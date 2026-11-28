@@ -33,12 +33,12 @@ export async function startEmpty(page: Page) {
 
 export async function openNewAccount(page: Page) {
   await page.goto('/');
-  const pill = page.getByRole('button', { name: 'Nueva cuenta' });
-  if (await pill.count()) {
-    await pill.first().click();
-  } else {
-    await page.getByRole('button', { name: 'Añadir cuenta' }).first().click();
-  }
+  // En el resumen con cuentas el alta es la píldora «Nueva cuenta»; sin
+  // cuentas, el estado vacío ofrece «Añadir cuenta». Esperamos a que aparezca
+  // cualquiera de las dos en vez de comprobar el DOM antes de que cargue.
+  const trigger = page.getByRole('button', { name: /^(Nueva cuenta|Añadir cuenta)$/ }).first();
+  await expect(trigger).toBeVisible();
+  await trigger.click();
   await expect(page.getByRole('dialog', { name: 'Nueva cuenta' })).toBeVisible();
 }
 
