@@ -6,7 +6,7 @@ import { createGroup, type Group, type MemberRole } from '@akari/domain';
 import {
   Button,
   Card,
-  Inline,
+  SectionHeader,
   SelectField,
   Stack,
   TextField,
@@ -18,7 +18,21 @@ import { errorMessage } from '../../lib/format';
 
 type DraftMember = { name: string; role: MemberRole };
 
-export function GroupForm({ onCreated }: { onCreated?: (group: Group) => void }) {
+export function GroupForm({
+  onCreated,
+  onCancel,
+  onSavingChange,
+  formId = 'group-form',
+  showActions = true,
+  framed = true,
+}: {
+  onCreated?: (group: Group) => void;
+  onCancel?: () => void;
+  onSavingChange?: (saving: boolean) => void;
+  formId?: string;
+  showActions?: boolean;
+  framed?: boolean;
+}) {
   const router = useRouter();
   const { repositories } = useData();
   const { toast } = useToast();
@@ -47,6 +61,7 @@ export function GroupForm({ onCreated }: { onCreated?: (group: Group) => void })
     if (Object.keys(nextErrors).length > 0) return;
 
     setSaving(true);
+    onSavingChange?.(true);
     try {
       const group = await createGroup(repositories, { name, currency, members: named });
       toast({ title: 'Grupo creado', tone: 'success' });
@@ -56,19 +71,21 @@ export function GroupForm({ onCreated }: { onCreated?: (group: Group) => void })
       const message = errorMessage(error, 'No se ha podido crear el grupo');
       toast({ title: 'Revisa los datos', description: message, tone: 'error' });
       setSaving(false);
+      onSavingChange?.(false);
     }
   };
 
-  return (
-    <Card padding="lg">
-      <form onSubmit={submit} noValidate>
-        <Stack gap={4}>
+  const form = (
+    <form id={formId} onSubmit={submit} noValidate>
+      <Stack gap={5}>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
           <TextField
             label="Nombre del grupo"
             value={name}
             onChange={(event) => setName(event.target.value)}
             error={errors.name}
             placeholder="Piso compartido"
+            autoComplete="off"
             required
           />
           <SelectField
@@ -77,15 +94,38 @@ export function GroupForm({ onCreated }: { onCreated?: (group: Group) => void })
             onValueChange={setCurrency}
             options={currencyOptions}
           />
-          <div className="flex flex-col gap-3">
-            <p className="text-ui-11-strong text-text-secondary">Miembros</p>
+        </div>
+
+        <section aria-labelledby="group-members" className="flex flex-col gap-3">
+          <SectionHeader
+            id="group-members"
+            title="Miembros"
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setMembers((current) => [...current, { name: '', role: 'editor' }])}
+              >
+                Añadir miembro
+              </Button>
+            }
+          />
+          <p className="text-ui-10 text-text-secondary">
+            Añade al menos dos personas. La administración del grupo podrá cambiar sus roles
+            después.
+          </p>
+          <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
             {members.map((member, index) => (
-              <div key={index} className="grid gap-2 md:grid-cols-[1fr_180px_auto]">
+              <div
+                key={index}
+                className="grid gap-2.5 p-3 md:grid-cols-[minmax(0,1fr)_160px_auto] md:items-end"
+              >
                 <TextField
                   label={`Miembro ${index + 1}`}
                   value={member.name}
                   onChange={(event) => updateMember(index, { name: event.target.value })}
                   placeholder="Nombre"
+                  autoComplete="off"
                 />
                 <SelectField
                   label="Rol"
@@ -93,39 +133,41 @@ export function GroupForm({ onCreated }: { onCreated?: (group: Group) => void })
                   onValueChange={(value) => updateMember(index, { role: value as MemberRole })}
                   options={memberRoleOptions}
                 />
-                <div className="flex items-end pb-6">
-                  <Button
-                    variant="tertiary"
-                    onClick={() => setMembers((current) => current.filter((_, position) => position !== index))}
-                    disabled={members.length <= 2}
-                    aria-label={`Quitar miembro ${index + 1}`}
-                  >
-                    Quitar
-                  </Button>
-                </div>
+                <Button
+                  variant="tertiary"
+                  size="sm"
+                  onClick={() =>
+                    setMembers((current) => current.filter((_, position) => position !== index))
+                  }
+                  disabled={members.length <= 2}
+                  aria-label={`Quitar miembro ${index + 1}`}
+                  className="justify-self-start md:justify-self-end"
+                >
+                  Quitar
+                </Button>
               </div>
             ))}
-            <Inline>
-              <Button
-                variant="secondary"
-                onClick={() => setMembers((current) => [...current, { name: '', role: 'editor' }])}
-              >
-                Añadir miembro
-              </Button>
-            </Inline>
-            {errors.members ? (
-              <p role="alert" className="text-ui-10 text-status-danger-text">
-                {errors.members}
-              </p>
-            ) : null}
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          {errors.members ? (
+            <p role="alert" className="text-ui-10 text-status-danger-text">
+              {errors.members}
+            </p>
+          ) : null}
+        </section>
+
+        {showActions ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
+              Cancelar
+            </Button>
             <Button type="submit" loading={saving}>
               Crear grupo
             </Button>
           </div>
-        </Stack>
-      </form>
-    </Card>
+        ) : null}
+      </Stack>
+    </form>
   );
+
+  return framed ? <Card padding="lg">{form}</Card> : form;
 }
