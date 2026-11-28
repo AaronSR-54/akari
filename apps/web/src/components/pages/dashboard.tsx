@@ -142,11 +142,10 @@ function OverviewBody({
         className="flex flex-col lg:flex-row lg:gap-x-4"
       >
         <div ref={leftRef} className="contents lg:flex lg:flex-1 lg:flex-col lg:justify-between lg:gap-4">
-        <div className="order-1 flex flex-col items-center gap-1.5 text-center lg:order-none lg:items-start lg:text-left" data-hero="balance">
-          <p className="text-ui-13-strong text-text-primary">
-            <span className="font-bold">Saldo total</span>
-            <span className="font-normal italic"> · {formatFullDate()}</span>
-          </p>
+        <div
+          className="order-1 flex flex-col items-center gap-1 text-center lg:order-none lg:items-start lg:pb-3 lg:pt-3 lg:text-left"
+          data-hero="balance"
+        >
           {overview.totalBalances.length === 0 ? (
             <p className="text-ui-44-bold text-text-tertiary">—</p>
           ) : (
@@ -161,6 +160,10 @@ function OverviewBody({
               ))}
             </div>
           )}
+          <p className="text-ui-13-strong text-text-primary">
+            <span className="font-bold">Saldo total</span>
+            <span className="font-normal italic"> · {formatFullDate()}</span>
+          </p>
         </div>
         <section
           aria-labelledby="ultimos"
@@ -212,7 +215,7 @@ function OverviewBody({
         <div className="contents lg:flex lg:flex-1 lg:flex-col">
         <div
           ref={chartRef}
-          className="order-2 hero-chart-emerge relative mt-6 flex min-h-40 flex-col lg:order-none lg:mt-0 lg:min-h-0"
+          className="order-2 hero-chart-emerge relative mt-6 flex min-h-40 flex-col lg:order-none lg:mt-0 lg:min-h-0 lg:pt-2.5"
           data-hero="month"
         >
           <MonthBalance
@@ -408,7 +411,7 @@ export function DashboardScreen() {
   return (
     <Stack gap={5.5}>
       <PageTitle title="Resumen" />
-      <div className="hidden md:block">
+      <div className="hidden md:block lg:hidden">
         <PageHeaderResponsive title={`${greeting()}, ${profileName}`} />
       </div>
       {overview.movementCount === 0 ? (

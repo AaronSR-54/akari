@@ -31,6 +31,42 @@ test.describe('dashboard hero', () => {
     );
   });
 
+  test('el saldo replica la composición del detalle de cuenta', async ({ page }) => {
+    await seedDemo(page);
+
+    const balance = page.locator('[data-hero="balance"]');
+    await expect(balance.locator('[data-amount]').first()).toBeVisible();
+    await expect(balance.locator('p').first()).toHaveText(/Saldo total · /);
+
+    const geometry = await balance.evaluate((el) => {
+      const amount = el.querySelector('[data-amount]');
+      const label = el.querySelector('p');
+      if (!amount || !label) return null;
+      const hero = el.getBoundingClientRect();
+      return {
+        amountBeforeLabel: amount.getBoundingClientRect().top < label.getBoundingClientRect().top,
+        top: hero.top,
+        height: hero.height,
+      };
+    });
+    expect(geometry?.amountBeforeLabel).toBe(true);
+
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+      expect(Math.round(geometry?.top ?? 0)).toBe(72);
+      expect(Math.round(geometry?.height ?? 0)).toBe(107);
+
+      const header = page.locator('header.h-\\[72px\\]');
+      const chart = page.locator('[data-hero="month"] > div').first();
+      const [headerBox, chartBox] = await Promise.all([
+        header.boundingBox(),
+        chart.boundingBox(),
+      ]);
+      expect(chartBox?.y ?? 0).toBeGreaterThanOrEqual(
+        (headerBox?.y ?? 0) + (headerBox?.height ?? 0),
+      );
+    }
+  });
+
   test('saldo del mes con base y detalle diario, y balance en tarjeta', async ({ page }) => {
     await seedDemo(page);
 
@@ -128,9 +164,11 @@ test.describe('dashboard hero', () => {
     if (chartBox && summaryBox) {
       const lineTop = await monthBlock.evaluate((element) => {
         const path = element.querySelector('svg path[fill="none"]');
-        if (!path) return null;
-        const box = element.getBoundingClientRect();
-        return path.getBoundingClientRect().top - box.top;
+        const svg = element.querySelector('svg');
+        if (!path || !svg) return null;
+        // El punto más alto toca el borde superior del área de dibujo; el
+        // contenedor reserva 10 px para que el marcador no quede bajo la cabecera.
+        return path.getBoundingClientRect().top - svg.getBoundingClientRect().top;
       });
       expect(lineTop).not.toBeNull();
       if (lineTop !== null) expect(Math.abs(lineTop)).toBeLessThanOrEqual(2);
@@ -138,7 +176,8 @@ test.describe('dashboard hero', () => {
         const svg = element.querySelector('svg');
         if (!svg) return null;
         const box = element.getBoundingClientRect();
-        return svg.getBoundingClientRect().height - box.height;
+        const paddingTop = Number.parseFloat(getComputedStyle(element).paddingTop) || 0;
+        return svg.getBoundingClientRect().height - (box.height - paddingTop);
       });
       expect(svgFill).not.toBeNull();
       if (svgFill !== null) expect(Math.abs(svgFill)).toBeLessThanOrEqual(1);

@@ -41,7 +41,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const { pay, busyId } = useNotificationPayments();
   const router = useRouter();
   const pathname = usePathname();
-  const flushContent = /^\/cuentas\/[^/]+$/.test(pathname ?? '');
+  const flushContent = pathname === '/' || /^\/cuentas\/[^/]+$/.test(pathname ?? '');
   const { title, meta, titleAction } = usePageTitle();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
