@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { endOfMonth, startOfMonth, subDays, subMonths } from 'date-fns';
 import {
   Amount,
+  CategoryDot,
   Button,
   Card,
   DateRangeField,
@@ -19,7 +20,7 @@ import {
   type BusinessDateRange,
   type DateRangePreset,
 } from '@akari/ui';
-import { useAccounts, useMovements } from '../../components/hooks';
+import { useAccounts, useCategories, useCategoryColors, useMovements } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
@@ -53,6 +54,16 @@ export function MovementsScreen() {
   const initialAccount = searchParams.get('cuenta') ?? '';
   const accounts = useAccounts();
   const movements = useMovements();
+  const catalog = useCategories();
+  const categoryColors = useCategoryColors();
+  const categoryFilterOptions =
+    catalog && catalog.length > 0
+      ? catalog.map((category) => ({
+          value: category.name,
+          label: category.name,
+          icon: <CategoryDot color={category.color} />,
+        }))
+      : movementCategoryOptions;
   const [query, setQuery] = useState('');
   const [type, setType] = useState<TypeFilter>('all');
   const [period, setPeriod] = useState<BusinessDateRange>({});
@@ -222,7 +233,7 @@ export function MovementsScreen() {
                 setCategory(value);
                 setPage(1);
               }}
-              options={[{ value: 'all', label: 'Todas las categorías' }, ...movementCategoryOptions]}
+              options={[{ value: 'all', label: 'Todas las categorías' }, ...categoryFilterOptions]}
             />
             <SelectPill
               ariaLabel="Cuenta"
@@ -304,7 +315,12 @@ export function MovementsScreen() {
                           </span>
                         </button>
                       </td>
-                      <td className="px-3 text-ui-13 text-text-secondary">{movement.category}</td>
+                      <td className="px-3 text-ui-13 text-text-secondary">
+                        <span className="inline-flex items-center gap-1.5">
+                          <CategoryDot color={categoryColors[movement.category]} />
+                          {movement.category}
+                        </span>
+                      </td>
                       <td className="px-3 text-ui-13 text-text-secondary">{accountName(movement.accountId)}</td>
                       <td className="px-3 text-right">
                         <Amount
@@ -373,6 +389,7 @@ export function MovementsScreen() {
                       key={movement.id}
                       concept={movement.concept}
                       category={movement.category}
+                      categoryColor={categoryColors[movement.category]}
                       dateLabel={formatShortDate(movement.date)}
                       amountMinor={movement.amountMinor}
                       currency={movement.currency}

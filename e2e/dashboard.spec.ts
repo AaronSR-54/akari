@@ -478,8 +478,7 @@ test.describe('dashboard hero', () => {
       expect(panelBox.y).toBeGreaterThan(accountsBox.y + accountsBox.height);
     }
 
-    await expect(page.getByText('El próximo pago vence pronto')).toBeVisible();
-    await expect(panel).not.toContainText('El próximo pago vence pronto');
+    await expect(page.getByText('El próximo pago vence pronto')).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Registrar cuota' })).toHaveCount(0);
 
     const tops: number[] = [];

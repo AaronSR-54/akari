@@ -6,6 +6,7 @@ import {
   parseISO,
   startOfMonth,
   startOfWeek,
+  startOfYear,
   subMonths,
 } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -34,6 +35,13 @@ import type { Repositories } from './ports.js';
 import type {
   Account,
   AccountInput,
+  BudgetPeriod,
+  Category,
+  CategoryBudget,
+  CategoryBudgetState,
+  CategoryBudgetStatus,
+  CategoryColor,
+  CategoryTotals,
   Frequency,
   Group,
   GroupExpense,
@@ -48,6 +56,7 @@ import type {
   Settings,
   Transfer,
 } from './types.js';
+import { categoryColorKeys } from './types.js';
 
 export function createId(prefix = 'id'): string {
   const cryptoObject = globalThis.crypto;
@@ -1006,6 +1015,366 @@ export async function getQuickAnswers(
 export function frequencyLabel(frequency: Frequency): string {
   return frequency === 'weekly' ? 'Semanal' : frequency === 'yearly' ? 'Anual' : 'Mensual';
 }
+
+export function budgetPeriodLabel(period: BudgetPeriod): string {
+  return period === 'weekly' ? 'Esta semana' : period === 'yearly' ? 'Este año' : 'Este mes';
+}
+
+/** Inicio del periodo natural del límite; el fin es siempre el día de hoy. */
+export function budgetPeriodStart(period: BudgetPeriod, today = new Date()): Date {
+  if (period === 'weekly') return startOfWeek(today, { weekStartsOn: 1 });
+  if (period === 'yearly') return startOfYear(today);
+  return startOfMonth(today);
+}
+
+function budgetState(percent: number): CategoryBudgetState {
+  if (percent >= 100) return 'over';
+  if (percent >= 80) return 'risk';
+  return 'ok';
+}
+
+export function categoryBudgetStatus(
+  budget: CategoryBudget,
+  movements: Movement[],
+  today = new Date(),
+): CategoryBudgetStatus {
+  const start = budgetPeriodStart(budget.period, today);
+  const todayKey = format(today, 'yyyy-MM-dd');
+  const spentMinor = movements.reduce((sum, movement) => {
+    if (movement.type !== 'expense') return sum;
+    if (movement.currency !== budget.currency) return sum;
+    if (movement.category !== budget.category) return sum;
+    if (movement.date < format(start, 'yyyy-MM-dd') || movement.date > todayKey) return sum;
+    return sum + movement.amountMinor;
+  }, 0);
+  const rawPercent = budget.amountMinor <= 0 ? 100 : (spentMinor / budget.amountMinor) * 100;
+  const percent = Math.round(rawPercent);
+  return {
+    budget,
+    spentMinor,
+    remainingMinor: budget.amountMinor - spentMinor,
+    percent,
+    state: budgetState(rawPercent),
+  };
+}
+
+export type BudgetSummary = {
+  limitMinor: number;
+  spentMinor: number;
+  remainingMinor: number;
+  percent: number;
+  state: CategoryBudgetState;
+};
+
+/** Agrega límites del mismo periodo y divisa; no suma importes incompatibles. */
+export function budgetSummary(statuses: CategoryBudgetStatus[]): BudgetSummary {
+  const limitMinor = statuses.reduce((sum, status) => sum + status.budget.amountMinor, 0);
+  const spentMinor = statuses.reduce((sum, status) => sum + status.spentMinor, 0);
+  const rawPercent = limitMinor <= 0 ? 0 : (spentMinor / limitMinor) * 100;
+  const percent = Math.round(rawPercent);
+  return {
+    limitMinor,
+    spentMinor,
+    remainingMinor: limitMinor - spentMinor,
+    percent,
+    state: budgetState(rawPercent),
+  };
+}
+
+/**
+ * Gasto del mes en curso por categoría, para el desglose circular.
+ * Ordena de mayor a menor y agrupa la cola en «Otros» a partir de la sexta.
+ */
+export function categoryTotals(
+  movements: Movement[],
+  currency: string,
+  today = new Date(),
+): CategoryTotals {
+  const start = startOfMonth(today);
+  const startKey = format(start, 'yyyy-MM-dd');
+  const todayKey = format(today, 'yyyy-MM-dd');
+  const byCategory = new Map<string, { amountMinor: number; count: number }>();
+  for (const movement of movements) {
+    if (movement.type !== 'expense') continue;
+    if (movement.currency !== currency) continue;
+    if (movement.date < startKey || movement.date > todayKey) continue;
+    const entry = byCategory.get(movement.category) ?? { amountMinor: 0, count: 0 };
+    entry.amountMinor += movement.amountMinor;
+    entry.count += 1;
+    byCategory.set(movement.category, entry);
+  }
+  const totalMinor = [...byCategory.values()].reduce(
+    (sum, entry) => sum + entry.amountMinor,
+    0,
+  );
+  if (totalMinor === 0) return { totalMinor: 0, items: [] };
+
+  const sorted = [...byCategory.entries()].sort(
+    ([categoryA, entryA], [categoryB, entryB]) =>
+      entryB.amountMinor - entryA.amountMinor || categoryA.localeCompare(categoryB),
+  );
+  const head = sorted.slice(0, 5);
+  if (sorted.length > 5) {
+    const tail = sorted.slice(5);
+    const tailMinor = tail.reduce((sum, [, entry]) => sum + entry.amountMinor, 0);
+    const tailCount = tail.reduce((sum, [, entry]) => sum + entry.count, 0);
+    const othersIndex = head.findIndex(([category]) => category === 'Otros');
+    if (othersIndex >= 0) {
+      const current = head[othersIndex]![1];
+      head[othersIndex] = [
+        'Otros',
+        { amountMinor: current.amountMinor + tailMinor, count: current.count + tailCount },
+      ];
+    } else {
+      head.push(['Otros', { amountMinor: tailMinor, count: tailCount }]);
+    }
+  }
+
+  return {
+    totalMinor,
+    items: head.map(([category, entry]) => ({
+      category,
+      amountMinor: entry.amountMinor,
+      percent: Math.round((entry.amountMinor / totalMinor) * 100),
+      count: entry.count,
+    })),
+  };
+}
+
+export type CategoryBudgetInput = {
+  category: string;
+  amountMinor: number;
+  currency: string;
+  period: BudgetPeriod;
+};
+
+function validateCategoryBudgetInput(input: CategoryBudgetInput): CategoryBudgetInput {
+  const category = input.category.trim();
+  if (!category) {
+    throw new ValidationError('La categoría es obligatoria', 'category');
+  }
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new ValidationError('El importe del límite debe ser mayor que cero', 'amountMinor');
+  }
+  const currency = input.currency.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    throw new ValidationError('La divisa debe ser un código ISO de tres letras', 'currency');
+  }
+  if (input.period !== 'monthly' && input.period !== 'weekly' && input.period !== 'yearly') {
+    throw new ValidationError('El periodo del límite no es válido', 'period');
+  }
+  return { category, amountMinor: input.amountMinor, currency, period: input.period };
+}
+
+function duplicateBudget(
+  budgets: CategoryBudget[],
+  category: string,
+  currency: string,
+  exceptId?: string,
+): CategoryBudget | undefined {
+  const normalized = category.trim().toLocaleLowerCase('es');
+  return budgets.find(
+    (budget) =>
+      budget.id !== exceptId &&
+      budget.currency === currency &&
+      budget.category.trim().toLocaleLowerCase('es') === normalized,
+  );
+}
+
+export async function createCategoryBudget(
+  repositories: Repositories,
+  input: CategoryBudgetInput,
+): Promise<CategoryBudget> {
+  const valid = validateCategoryBudgetInput(input);
+  const existing = await repositories.categoryBudgets.list();
+  if (duplicateBudget(existing, valid.category, valid.currency)) {
+    throw new ValidationError(
+      `Ya existe un límite para ${valid.category} en ${valid.currency}`,
+      'category',
+    );
+  }
+  const timestamp = nowIso();
+  const budget: CategoryBudget = {
+    id: createId('budget'),
+    ...valid,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+  await repositories.categoryBudgets.put(budget);
+  return budget;
+}
+
+export async function updateCategoryBudget(
+  repositories: Repositories,
+  budgetId: string,
+  input: Partial<CategoryBudgetInput>,
+): Promise<CategoryBudget> {
+  const existing = await repositories.categoryBudgets.get(budgetId);
+  if (!existing) throw new NotFoundError('El límite no existe');
+  const valid = validateCategoryBudgetInput({
+    category: input.category ?? existing.category,
+    amountMinor: input.amountMinor ?? existing.amountMinor,
+    currency: input.currency ?? existing.currency,
+    period: input.period ?? existing.period,
+  });
+  const budgets = await repositories.categoryBudgets.list();
+  if (duplicateBudget(budgets, valid.category, valid.currency, budgetId)) {
+    throw new ValidationError(
+      `Ya existe un límite para ${valid.category} en ${valid.currency}`,
+      'category',
+    );
+  }
+  const updated: CategoryBudget = {
+    ...existing,
+    ...valid,
+    updatedAt: nowIso(),
+  };
+  await repositories.categoryBudgets.put(updated);
+  return updated;
+}
+
+export async function deleteCategoryBudget(
+  repositories: Repositories,
+  budgetId: string,
+): Promise<void> {
+  const existing = await repositories.categoryBudgets.get(budgetId);
+  if (!existing) throw new NotFoundError('El límite no existe');
+  await repositories.categoryBudgets.delete(budgetId);
+}
+
+function validCategoryColor(color: string): CategoryColor {
+  if (!(categoryColorKeys as readonly string[]).includes(color)) {
+    throw new ValidationError('El color de la categoría no es válido', 'color');
+  }
+  return color as CategoryColor;
+}
+
+function activeCategoryUsage(
+  categoryName: string,
+  movements: Movement[],
+  budgets: CategoryBudget[],
+): { movements: number; budgets: number } {
+  const normalized = categoryName.trim().toLocaleLowerCase('es');
+  return {
+    movements: movements.filter(
+      (movement) => movement.category.trim().toLocaleLowerCase('es') === normalized,
+    ).length,
+    budgets: budgets.filter(
+      (budget) => budget.category.trim().toLocaleLowerCase('es') === normalized,
+    ).length,
+  };
+}
+
+export async function createCategory(
+  repositories: Repositories,
+  input: { name: string; color?: CategoryColor },
+): Promise<Category> {
+  const name = input.name.trim();
+  if (!name) throw new ValidationError('El nombre de la categoría es obligatorio', 'name');
+  if (name.length > 40) {
+    throw new ValidationError('El nombre no puede superar 40 caracteres', 'name');
+  }
+  const existing = await repositories.categories.list();
+  if (
+    existing.some(
+      (category) => category.name.trim().toLocaleLowerCase('es') === name.toLocaleLowerCase('es'),
+    )
+  ) {
+    throw new ValidationError(`Ya existe la categoría ${name}`, 'name');
+  }
+  const timestamp = nowIso();
+  const category: Category = {
+    id: createId('category'),
+    name,
+    color: input.color ? validCategoryColor(input.color) : 'amber',
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+  await repositories.categories.put(category);
+  return category;
+}
+
+export async function updateCategoryColor(
+  repositories: Repositories,
+  categoryId: string,
+  color: CategoryColor,
+): Promise<Category> {
+  const existing = await repositories.categories.get(categoryId);
+  if (!existing) throw new NotFoundError('La categoría no existe');
+  const updated: Category = {
+    ...existing,
+    color: validCategoryColor(color),
+    updatedAt: nowIso(),
+  };
+  await repositories.categories.put(updated);
+  return updated;
+}
+
+/**
+ * Borra una categoría del catálogo. Si tiene movimientos o límites, exige una
+ * categoría de destino y mueve esos datos antes de borrarla.
+ */
+export async function deleteCategory(
+  repositories: Repositories,
+  categoryId: string,
+  reassignToId?: string,
+): Promise<void> {
+  const existing = await repositories.categories.get(categoryId);
+  if (!existing) throw new NotFoundError('La categoría no existe');
+  const [movements, budgets, categories] = await Promise.all([
+    repositories.movements.list(),
+    repositories.categoryBudgets.list(),
+    repositories.categories.list(),
+  ]);
+  const usage = activeCategoryUsage(existing.name, movements, budgets);
+  if (usage.movements === 0 && usage.budgets === 0) {
+    await repositories.categories.delete(categoryId);
+    return;
+  }
+  if (!reassignToId) {
+    throw new ValidationError(
+      'Elige una categoría de destino para los movimientos y límites',
+      'reassignTo',
+    );
+  }
+  if (reassignToId === categoryId) {
+    throw new ValidationError('La categoría de destino debe ser distinta', 'reassignTo');
+  }
+  const target = categories.find((category) => category.id === reassignToId);
+  if (!target) throw new NotFoundError('La categoría de destino no existe');
+
+  const affectedMovements = movements.filter(
+    (movement) =>
+      movement.category.trim().toLocaleLowerCase('es') ===
+      existing.name.trim().toLocaleLowerCase('es'),
+  );
+  for (const movement of affectedMovements) {
+    await repositories.movements.put({ ...movement, category: target.name });
+  }
+
+  const affectedBudgets = budgets.filter(
+    (budget) =>
+      budget.category.trim().toLocaleLowerCase('es') ===
+      existing.name.trim().toLocaleLowerCase('es'),
+  );
+  for (const budget of affectedBudgets) {
+    const conflict = budgets.find(
+      (other) =>
+        other.id !== budget.id &&
+        other.currency === budget.currency &&
+        other.category.trim().toLocaleLowerCase('es') === target.name.toLocaleLowerCase('es'),
+    );
+    // Si el destino ya tiene un límite en esa divisa, prevalece el del destino.
+    if (conflict) {
+      await repositories.categoryBudgets.delete(budget.id);
+    } else {
+      await repositories.categoryBudgets.put({ ...budget, category: target.name, updatedAt: nowIso() });
+    }
+  }
+
+  await repositories.categories.delete(categoryId);
+}
+
 
 export function payableToLabel(
   group: Group,

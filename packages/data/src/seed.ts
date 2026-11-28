@@ -8,6 +8,7 @@ import {
   subDays,
   subMonths,
 } from 'date-fns';
+import { defaultCategories } from '@akari/domain';
 import type { Account, Group, GroupExpense, InstallmentPlan, Movement, Recurrence, Transfer } from '@akari/domain';
 import type { AkariRepositories } from './repositories.js';
 
@@ -504,6 +505,7 @@ export async function seedDemoData(
   const transfers = demoTransfers(today);
 
   await Promise.all([
+    ...defaultCategories.map((category) => repositories.categories.put(category)),
     ...accounts.map((account) => repositories.accounts.put(account)),
     ...movements.map((movement) => repositories.movements.put(movement)),
     ...recurrences.map((recurrence) => repositories.recurrences.put(recurrence)),

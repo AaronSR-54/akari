@@ -14,6 +14,7 @@ import {
 } from '@akari/domain';
 import {
   AmountField,
+  CategoryDot,
   Button,
   Card,
   DateField,
@@ -26,6 +27,7 @@ import {
   useToast,
 } from '@akari/ui';
 import { useData } from '../providers';
+import { useCategories } from '../hooks';
 import { frequencyOptions, movementCategoryOptions } from '../../lib/options';
 import { errorMessage } from '../../lib/format';
 import { appTodayKey } from '../../lib/clock';
@@ -78,6 +80,18 @@ export function MovementForm({
   const [date, setDate] = useState(movement?.date ?? appTodayKey());
   const [concept, setConcept] = useState(movement?.concept ?? '');
   const [category, setCategory] = useState(movement?.category ?? 'Alimentación');
+  const catalog = useCategories();
+  const catalogOptions =
+    catalog && catalog.length > 0
+      ? catalog.map((item) => ({
+          value: item.name,
+          label: item.name,
+          icon: <CategoryDot color={item.color} />,
+        }))
+      : movementCategoryOptions;
+  const categoryOptions = catalogOptions.some((option) => option.value === category)
+    ? catalogOptions
+    : [...catalogOptions, { value: category, label: category }];
   const [note, setNote] = useState(movement?.note ?? '');
   const [repeat, setRepeat] = useState(false);
   const [frequency, setFrequency] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
@@ -220,7 +234,7 @@ export function MovementForm({
             label="Categoría"
             value={category}
             onValueChange={setCategory}
-            options={movementCategoryOptions}
+            options={categoryOptions}
             disabled={readOnly}
           />
         </div>

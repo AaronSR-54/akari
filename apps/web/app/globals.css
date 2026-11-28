@@ -65,11 +65,7 @@
     }
   }
 
-  .content-fade-mask {
-    mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 200px), transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 200px), transparent 100%);
-  }
-
+  /* Solo en móvil: el desvanecido inferior recorta el final del contenido. */
   @media (max-width: 767px) {
     .content-fade-mask {
       mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 200px), transparent 100%);

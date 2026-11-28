@@ -48,6 +48,8 @@ Pantalla / hook
 | `movements` | Movimientos; `amount_minor` siempre positivo |
 | `recurrences` | Suscripciones e ingresos periódicos |
 | `installment_plans` | Planes de cuotas |
+| `category_budgets` | Límites de gasto por categoría y periodo |
+| `categories` | Catálogo de categorías y su color |
 | `groups` | Grupos y miembros en JSONB |
 | `group_expenses` | Gastos de grupo y repartos en JSONB |
 | `transfers` | Transferencias y liquidaciones |

@@ -80,7 +80,26 @@ class V3DB extends Dexie {
   }
 }
 
-let current: AkariDB | LegacyDB | V2DB | V3DB | null = null;
+class V4DB extends V3DB {
+  constructor(name: string) {
+    super(name);
+    this.version(4).stores({
+      accounts: 'id, type, bankId, includeInTotal, archivedAt',
+      movements:
+        'id, accountId, date, type, category, recurrenceId, installmentPlanId, [accountId+date]',
+      recurrences: 'id, accountId, nextDate',
+      installments: 'id, accountId',
+      groups: 'id',
+      groupExpenses: 'id, groupId, date, [groupId+date]',
+      transfers: 'id, groupId, status',
+      settings: 'id',
+      syncState: 'key, table, dirty, updatedAt',
+      syncMeta: 'key',
+    });
+  }
+}
+
+let current: AkariDB | LegacyDB | V2DB | V3DB | V4DB | null = null;
 
 afterEach(async () => {
   if (current) {
@@ -136,7 +155,7 @@ describe('migrations', () => {
     expect(movements).toHaveLength(1);
     expect(movements[0]?.concept).toBe('Cena');
     expect(movements[0]?.memberId).toBeNull();
-    expect(migrated.verno).toBe(4);
+    expect(migrated.verno).toBe(6);
   });
 
   it('migra de v2 a v3 sin reescribir cuentas ni movimientos', async () => {
@@ -176,7 +195,7 @@ describe('migrations', () => {
     expect(movements).toHaveLength(1);
     expect(movements[0]?.concept).toBe('Café');
     expect(movements[0]?.memberId).toBeNull();
-    expect(migrated.verno).toBe(4);
+    expect(migrated.verno).toBe(6);
   });
 
   it('migra de v3 a v4 conservando los datos y crea el estado de sincronización', async () => {
@@ -200,6 +219,29 @@ describe('migrations', () => {
     expect(await migrated.accounts.count()).toBe(1);
     expect(await migrated.syncState.count()).toBe(0);
     expect(await migrated.syncMeta.count()).toBe(0);
-    expect(migrated.verno).toBe(4);
+    expect(migrated.verno).toBe(6);
+  });
+
+  it('migra de v4 a v5 creando los límites sin tocar los datos', async () => {
+    const name = `migration-v5-${Math.random().toString(36).slice(2)}`;
+    const legacy = new V4DB(name);
+    current = legacy;
+    await legacy.table('accounts').put({
+      id: 'acc-1',
+      name: 'Antigua',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100,
+      includeInTotal: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    legacy.close();
+
+    const migrated = new AkariDB(name);
+    current = migrated;
+    expect(await migrated.accounts.count()).toBe(1);
+    expect(await migrated.categoryBudgets.count()).toBe(0);
+    expect(migrated.verno).toBe(6);
   });
 });
