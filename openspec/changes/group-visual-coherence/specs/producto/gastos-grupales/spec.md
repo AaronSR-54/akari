@@ -16,7 +16,7 @@ La aplicación SHALL permitir crear grupos con nombre, divisa y miembros, y SHAL
 - **WHEN** se pulsa «Crear grupo» desde la lista de grupos o desde su estado vacío
 - **THEN** se abre el modal «Nuevo grupo» con nombre, divisa y miembros en el cuerpo y las acciones «Cancelar» y «Crear grupo» en el pie del modal
 - **AND** el cuerpo no muestra una tarjeta anidada ni repite las acciones al final del formulario
-- **AND** los campos de nombre y divisa comparten una fila en escritorio y los miembros se editan en filas alineadas con su rol
+- **AND** los campos de nombre y divisa comparten una fila en escritorio y los miembros se editan en filas alineadas con su rol y su ingreso mensual opcional
 - **AND** «Añadir miembro» añade una fila nueva y «Quitar» solo está disponible cuando quedan más de dos filas
 
 #### Scenario: Grupo sin miembros suficientes
@@ -53,7 +53,7 @@ La aplicación SHALL listar los gastos de un grupo con importe, fecha, pagador, 
 
 ### Requirement: Detalle de grupo con la deuda como cifra protagonista
 
-El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato principal, seguido del formulario de gasto, la liquidación, los gastos, los miembros y la cuenta de cobro, con la misma jerarquía de tarjetas y filas que el resto de la app.
+El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato principal, seguido del formulario de gasto, la liquidación, los gastos y los miembros, con la cuenta de cobro en la cabecera y la misma jerarquía de tarjetas y filas que el resto de la app.
 
 #### Scenario: Grupo con deuda pendiente
 
@@ -76,7 +76,12 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 
 - **WHEN** se revisan las transferencias pendientes y los miembros
 - **THEN** cada transferencia muestra avatar del deudor, «deudor paga a acreedor», la cuenta de cobro, el importe y la acción «Marcar saldada»
-- **AND** cada miembro muestra avatar, nombre y su rol editable, sin una etiqueta que lo identifique como la persona que está mirando la pantalla
+- **AND** cada miembro muestra avatar, nombre, su rol editable y su ingreso mensual editable, sin una etiqueta que lo identifique como la persona que está mirando la pantalla
+
+#### Scenario: Cuenta de cobro única
+
+- **WHEN** se consulta el detalle de un grupo
+- **THEN** la cuenta de cobro se muestra una sola vez en la cabecera como selector y no se repite en un panel inferior
 
 ### Requirement: Registro de gasto grupal en la página
 
@@ -85,7 +90,7 @@ El detalle de grupo SHALL incluir un formulario «Registrar gasto» con datos, d
 #### Scenario: Registrar un gasto
 
 - **WHEN** se rellena el formulario «Registrar gasto» con importe, concepto, fecha y pagador
-- **THEN** el formulario muestra el reparto por participante y el resumen con el total y el destino
+- **THEN** el formulario muestra el reparto por participante y el resumen con el total y el destino, y permite repartir por partes iguales, porcentaje, ingresos o cantidad fija
 - **AND** al pulsar «Guardar y repartir» el gasto aparece en la lista, el formulario se vacía y sigue en la página
 - **AND** el formulario queda antes de la liquidación y de la lista de gastos
 
@@ -98,3 +103,23 @@ El detalle de grupo SHALL incluir un formulario «Registrar gasto» con datos, d
 
 - **WHEN** se elige una divisa distinta a la del grupo
 - **THEN** el formulario pide el tipo de cambio, muestra el total convertido y conserva el importe original en el gasto guardado
+
+### Requirement: Reparto según ingresos mensuales
+
+El grupo SHALL guardar un ingreso mensual opcional por miembro y SHALL permitir repartir un gasto en proporción a esos ingresos.
+
+#### Scenario: Reparto proporcional
+
+- **WHEN** se elige «Según ingresos» en un gasto con importe y participantes con ingreso declarado
+- **THEN** cada participante recibe una parte proporcional a su ingreso mensual y la suma coincide con el total
+- **AND** quien no tenga ingreso declarado recibe cero
+
+#### Scenario: Sin ingresos declarados
+
+- **WHEN** ningún participante seleccionado tiene ingreso mensual
+- **THEN** el reparto se bloquea con un mensaje que pide indicar el ingreso mensual
+
+#### Scenario: Ingreso editable
+
+- **WHEN** se cambia el ingreso mensual de un miembro en el detalle del grupo
+- **THEN** el nuevo valor se guarda y se usa en los siguientes repartos según ingresos

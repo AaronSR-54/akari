@@ -9,6 +9,7 @@ import {
   addGroupExpense,
   budgetPeriodStart,
   budgetSummary,
+  buildGroupExpenseFromForm,
   categoryBudgetStatus,
   categoryTotals,
   deleteCategory,
@@ -25,6 +26,7 @@ import {
   updateAccount,
   updateCategoryBudget,
   updateCategoryColor,
+  updateGroupMemberIncome,
   updateGroupRole,
   updateProfileName,
   updateProfilePreferences,
@@ -204,7 +206,9 @@ describe('services', () => {
     });
     expect((await updateAccount(repositories, account.id, { bankId: 'cash' })).bankId).toBe('cash');
     expect((await updateAccount(repositories, account.id, { bankId: null })).bankId).toBeNull();
-    expect((await updateAccount(repositories, account.id, { name: 'Renombrada' })).bankId).toBeNull();
+    expect(
+      (await updateAccount(repositories, account.id, { name: 'Renombrada' })).bankId,
+    ).toBeNull();
   });
 
   it('registra movimientos y crea la recurrencia cuando se repite', async () => {
@@ -527,6 +531,63 @@ describe('services', () => {
     expect(after?.transfers).toHaveLength(1);
   });
 
+  it('guarda y actualiza el ingreso mensual de los miembros', async () => {
+    const repositories = memoryRepositories();
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [
+        { name: 'Ana', monthlyIncomeMinor: 220000 },
+        { name: 'Luis', monthlyIncomeMinor: 0 },
+      ],
+    });
+    const [ana, luis] = group.members;
+    expect(ana?.monthlyIncomeMinor).toBe(220000);
+    expect(luis?.monthlyIncomeMinor).toBeUndefined();
+
+    const updated = await updateGroupMemberIncome(repositories, group.id, ana!.id, 180000);
+    expect(updated.members.find((member) => member.id === ana!.id)?.monthlyIncomeMinor).toBe(
+      180000,
+    );
+
+    const cleared = await updateGroupMemberIncome(repositories, group.id, ana!.id, null);
+    expect(
+      cleared.members.find((member) => member.id === ana!.id)?.monthlyIncomeMinor,
+    ).toBeUndefined();
+
+    await expect(updateGroupMemberIncome(repositories, group.id, ana!.id, -1)).rejects.toThrow(
+      ValidationError,
+    );
+  });
+
+  it('construye un reparto según ingresos', async () => {
+    const repositories = memoryRepositories();
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [
+        { name: 'Ana', monthlyIncomeMinor: 220000 },
+        { name: 'Luis', monthlyIncomeMinor: 140000 },
+      ],
+    });
+    const [ana, luis] = group.members;
+    const built = buildGroupExpenseFromForm({
+      group,
+      payerMemberId: ana!.id,
+      amountMinor: 5400,
+      currency: 'EUR',
+      splitMode: 'income',
+      memberIds: [ana!.id, luis!.id],
+      incomes: { [ana!.id]: ana!.monthlyIncomeMinor!, [luis!.id]: luis!.monthlyIncomeMinor! },
+      date: '2026-11-10',
+      concept: 'Cena',
+    });
+    expect(built.shares).toEqual([
+      { memberId: ana!.id, amountMinor: 3300 },
+      { memberId: luis!.id, amountMinor: 2100 },
+    ]);
+  });
+
   it('solo permite cambiar roles a administración', async () => {
     const repositories = memoryRepositories();
     const group = await createGroup(repositories, {
@@ -535,9 +596,9 @@ describe('services', () => {
       members: [{ name: 'Ana' }, { name: 'Luis' }],
     });
     const [ana, luis] = group.members;
-    await expect(updateGroupRole(repositories, group.id, luis!.id, 'admin', luis!.id)).rejects.toThrow(
-      /administradora/,
-    );
+    await expect(
+      updateGroupRole(repositories, group.id, luis!.id, 'admin', luis!.id),
+    ).rejects.toThrow(/administradora/);
     const updated = await updateGroupRole(repositories, group.id, luis!.id, 'admin', ana!.id);
     expect(updated.members.find((member) => member.id === luis!.id)?.role).toBe('admin');
   });
@@ -607,9 +668,9 @@ describe('nombre del perfil', () => {
     await expect(
       updateProfilePreferences(repositories, { primaryCurrency: 'euros' }),
     ).rejects.toThrow(ValidationError);
-    await expect(
-      updateProfilePreferences(repositories, { primaryIncomeDay: 32 }),
-    ).rejects.toThrow(/entre 1 y 31/);
+    await expect(updateProfilePreferences(repositories, { primaryIncomeDay: 32 })).rejects.toThrow(
+      /entre 1 y 31/,
+    );
     const settings = await repositories.settings.get();
     expect(settings.primaryCurrency).toBeUndefined();
     expect(settings.primaryIncomeDay).toBeUndefined();

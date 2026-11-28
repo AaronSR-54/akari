@@ -3,18 +3,18 @@
 ## 1. Alta de grupo en modal
 
 - [x] 1.1 Adaptar `GroupForm` para usarse dentro de un diálogo: props `formId`, `showActions`, `framed` y `onSavingChange`, sin `Card` ni botones internos cuando va en el modal; verificar con `npm run typecheck` y la prueba de componente.
-- [x] 1.2 Reordenar el formulario: nombre y divisa en una fila en escritorio y miembros en un bloque de filas alineadas con «Añadir miembro» y «Quitar», conservando las etiquetas «Miembro N» y «Rol»; verificar que los campos siguen siendo accesibles por nombre en la prueba.
+- [x] 1.2 Reordenar el formulario: nombre y divisa en una fila en escritorio y miembros en un bloque de filas alineadas con nombre, ingreso mensual, rol, «Añadir miembro» y «Quitar», conservando las etiquetas «Miembro N» y «Rol»; verificar que los campos siguen siendo accesibles por nombre en la prueba.
 - [x] 1.3 Crear `group-dialog.tsx` con `Modal width="wide"`, pie Cancelar/Crear grupo y estado de guardado, y sustituir el modal embebido en `groups.tsx`; verificar que crear un grupo navega a su detalle.
-- [x] 1.4 Añadir una prueba de componente del alta de grupo que cubra la validación de dos miembros, añadir/quitar filas y el envío correcto; verificar con `npm test`.
+- [x] 1.4 Añadir una prueba de componente del alta de grupo que cubra la validación de dos miembros, añadir/quitar filas, el ingreso mensual y el envío correcto; verificar con `npm test`.
 
 ## 2. Composición del detalle de grupo
 
-- [x] 2.1 Rehacer la cabecera: título, estado, acceso a la lista y `HeadingMeta` con miembros, divisa y cuenta de cobro; verificar que el nombre y el estado siguen visibles.
+- [x] 2.1 Rehacer la cabecera: título, estado, acceso a la lista y una línea con miembros, divisa y cuenta de cobro; verificar que el nombre y el estado siguen visibles.
 - [x] 2.2 Sustituir el banner duplicado por la cifra protagonista del pendiente con `Amount` y el estado del grupo; verificar el caso con deuda y el caso saldado.
-- [x] 2.3 Reorganizar la rejilla en gastos (izquierda) y liquidación, miembros y cuenta de cobro (derecha), con la liquidación antes que los gastos en móvil; verificar el orden en 390 px y en escritorio.
-- [x] 2.4 Rediseñar liquidación y miembros: avatares, «X paga a Y», cuenta de cobro, importe y «Marcar saldada»; miembros con avatar, nombre y rol, sin «(tú)»; verificar que «Marcar saldada» sigue actualizando el pendiente.
-- [x] 2.5 Convertir la cuenta de cobro en un ajuste del grupo con `SectionHeader`, descripción y guardado, y quitar el badge de estado repetido en cada gasto; verificar que el cambio de cuenta persiste.
-- [x] 2.6 Añadir una prueba de componente del detalle con hooks simulados que cubra la cifra pendiente, el estado saldado, la ausencia de «(tú)» y la presencia del formulario de gasto; verificar con `npm test`.
+- [x] 2.3 Reorganizar la rejilla en gastos (izquierda) y liquidación y miembros (derecha), con el formulario y la liquidación antes que los gastos en móvil; verificar el orden en 390 px y en escritorio.
+- [x] 2.4 Rediseñar liquidación y miembros: avatares, «X paga a Y», cuenta de cobro, importe y «Marcar saldada»; miembros con avatar, nombre, rol e ingreso mensual, sin «(tú)»; verificar que «Marcar saldada» sigue actualizando el pendiente.
+- [x] 2.5 Mover la cuenta de cobro a la cabecera como `SelectPill`, retirar la tarjeta inferior y quitar el badge de estado repetido en cada gasto; verificar que el cambio de cuenta persiste.
+- [x] 2.6 Añadir una prueba de componente del detalle con hooks simulados que cubra la cifra pendiente, el estado saldado, la ausencia de «(tú)», la cuenta de cobro en la cabecera y la presencia del formulario de gasto; verificar con `npm test`.
 
 ## 3. Registro de gasto grupal en la página
 
@@ -23,11 +23,19 @@
 - [x] 3.3 Actualizar `e2e/groups.spec.ts` y `e2e/date-picker.spec.ts` al formulario reagrupado en la página y cubrir el reparto porcentual inválido.
 - [x] 3.4 Añadir una prueba de componente del formulario de gasto que cubra el error de porcentajes y el total convertido con divisa distinta; verificar con `npm test`.
 
-## 4. Documentación y verificación
+## 4. Reparto según ingresos
 
-- [x] 4.1 Actualizar `docs/desarrollo/mapa-diseno-codigo.md` (M11, M12, W04 y las filas de correspondencia) y `docs/desarrollo/arquitectura.md` si la descripción de `/grupos/[id]` deja de ser exacta; verificar que no quedan referencias al compositor permanente de tres columnas.
-- [x] 4.2 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` y corregir lo que falle.
-- [x] 4.3 Validar el change con `openspec validate group-visual-coherence --strict` y comprobar que los artefactos están completos.
+- [x] 4.1 Añadir `monthlyIncomeMinor` a `Member`, el modo `income` a `SplitMode`, `splitByIncome` con reparto de resto y el caso de uso `updateGroupMemberIncome`; cubrir proporción, resto, ingresos vacíos y validación con pruebas de dominio.
+- [x] 4.2 Capturar el ingreso mensual en el alta de grupo (`createGroup`) y permitir editarlo en la tarjeta de miembros del detalle; verificar que se guarda y se borra.
+- [x] 4.3 Añadir «Según ingresos» al selector de reparto, calcular la previsualización con los ingresos del grupo, mostrar el aviso cuando no hay ingresos y guardar el gasto con `splitMode: 'income'`.
+- [x] 4.4 Declarar ingresos en el seed de demostración y añadir el caso E2E de reparto por ingresos (54 € → 22/14/18) en `e2e/groups.spec.ts`.
+- [x] 4.5 Añadir pruebas de componente del alta de grupo, del formulario de gasto y del detalle para el ingreso y el modo «Según ingresos»; verificar con `npm test`.
+
+## 5. Documentación y verificación
+
+- [x] 5.1 Actualizar `docs/desarrollo/mapa-diseno-codigo.md` (M11, M12, W04 y las filas de correspondencia) y `docs/desarrollo/arquitectura.md` con la nueva composición y el reparto por ingresos; verificar que no quedan referencias al compositor permanente de tres columnas.
+- [x] 5.2 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` y corregir lo que falle.
+- [x] 5.3 Validar el change con `openspec validate group-visual-coherence --strict` y comprobar que los artefactos están completos.
 
 ## Workflow follow-up
 

@@ -33,8 +33,8 @@ const group = {
   name: 'Piso compartido',
   currency: 'EUR',
   members: [
-    { id: 'mem_1', name: 'Ana', role: 'admin' as const },
-    { id: 'mem_2', name: 'Luis', role: 'editor' as const },
+    { id: 'mem_1', name: 'Ana', role: 'admin' as const, monthlyIncomeMinor: 220000 },
+    { id: 'mem_2', name: 'Luis', role: 'editor' as const, monthlyIncomeMinor: 140000 },
   ],
   settlementAccountId: null,
   createdAt: '2026-11-01T00:00:00.000Z',
@@ -108,6 +108,9 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByText('Pagó Ana · 20 nov 2026 · 2 participantes')).toBeVisible();
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
     expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Cuenta de cobro' })).toBeVisible();
+    expect(screen.queryByText('Cuenta de destino')).toBeNull();
+    expect(screen.getByLabelText('Ingreso mensual de Ana')).toHaveValue('2.200,00');
 
     expect(screen.getByText('Registrar gasto')).toBeVisible();
     expect(screen.getByLabelText(/^Concepto/)).toBeVisible();

@@ -27,6 +27,7 @@ import {
   convertMinor,
   memberName,
   splitByFixed,
+  splitByIncome,
   splitByPercentage,
   splitEqual,
   totalPendingForGroup,
@@ -511,7 +512,13 @@ export async function createGroup(
   input: {
     name: string;
     currency: string;
-    members: Array<Pick<Member, 'name'> & { id?: string; role?: MemberRole }>;
+    members: Array<
+      Pick<Member, 'name'> & {
+        id?: string;
+        role?: MemberRole;
+        monthlyIncomeMinor?: number | null;
+      }
+    >;
     settlementAccountId?: string | null;
   },
 ): Promise<Group> {
@@ -519,11 +526,18 @@ export async function createGroup(
   validateCurrency(input.currency);
   const members: Member[] = input.members
     .filter((member) => member.name.trim())
-    .map((member) => ({
-      id: member.id ?? createId('mem'),
-      name: member.name.trim(),
-      role: member.role ?? 'editor',
-    }));
+    .map((member) => {
+      const income = member.monthlyIncomeMinor ?? null;
+      if (income !== null && (!Number.isFinite(income) || income < 0)) {
+        throw new ValidationError('El ingreso mensual no puede ser negativo', 'members');
+      }
+      return {
+        id: member.id ?? createId('mem'),
+        name: member.name.trim(),
+        role: member.role ?? 'editor',
+        ...(income && income > 0 ? { monthlyIncomeMinor: Math.round(income) } : {}),
+      };
+    });
   if (members.length < 2) {
     throw new ValidationError('Un grupo necesita al menos dos miembros', 'members');
   }
@@ -572,6 +586,39 @@ export async function updateGroupRole(
   const updated: Group = {
     ...group,
     members: group.members.map((member) => (member.id === memberId ? { ...member, role } : member)),
+    updatedAt: nowIso(),
+  };
+  await repositories.groups.put(updated);
+  return updated;
+}
+
+export async function updateGroupMemberIncome(
+  repositories: Repositories,
+  groupId: string,
+  memberId: string,
+  monthlyIncomeMinor: number | null,
+): Promise<Group> {
+  const group = await repositories.groups.get(groupId);
+  if (!group) throw new NotFoundError('El grupo no existe');
+  if (!group.members.some((member) => member.id === memberId)) {
+    throw new NotFoundError('El miembro no existe');
+  }
+  if (
+    monthlyIncomeMinor !== null &&
+    (!Number.isFinite(monthlyIncomeMinor) || monthlyIncomeMinor < 0)
+  ) {
+    throw new ValidationError('El ingreso mensual no puede ser negativo', 'monthlyIncomeMinor');
+  }
+  const updated: Group = {
+    ...group,
+    members: group.members.map((member) => {
+      if (member.id !== memberId) return member;
+      const rest = { ...member };
+      delete rest.monthlyIncomeMinor;
+      return monthlyIncomeMinor && monthlyIncomeMinor > 0
+        ? { ...rest, monthlyIncomeMinor: Math.round(monthlyIncomeMinor) }
+        : rest;
+    }),
     updatedAt: nowIso(),
   };
   await repositories.groups.put(updated);
@@ -727,6 +774,7 @@ export function buildGroupExpenseFromForm(input: {
   memberIds: string[];
   percentages?: Record<string, number>;
   fixedAmounts?: Record<string, number>;
+  incomes?: Record<string, number>;
   date: string;
   concept: string;
   accountId?: string | null;
@@ -744,6 +792,14 @@ export function buildGroupExpenseFromForm(input: {
       input.memberIds.map((memberId) => ({
         memberId,
         percentage: input.percentages?.[memberId] ?? 0,
+      })),
+    );
+  } else if (input.splitMode === 'income') {
+    shares = splitByIncome(
+      total,
+      input.memberIds.map((memberId) => ({
+        memberId,
+        incomeMinor: input.incomes?.[memberId] ?? 0,
       })),
     );
   } else if (input.splitMode === 'fixed') {

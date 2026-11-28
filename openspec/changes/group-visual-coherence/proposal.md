@@ -7,11 +7,12 @@ Las cuentas y los movimientos ya se rediseñaron con un lenguaje común de modal
 ## What Changes
 
 - **Modal de alta de grupo coherente.** «Nuevo grupo» usa el modal ancho estándar con las acciones en el pie (Cancelar / Crear grupo), sin tarjeta anidada ni botones dentro del formulario. Nombre y divisa comparten una fila en escritorio y los miembros se editan en un bloque compacto de filas alineadas, con «Añadir miembro» como acción secundaria del bloque.
-- **Detalle de grupo con una cifra protagonista.** El importe pendiente de liquidar pasa a ser el dato destacado de la pantalla, con su estado y la cuenta de cobro como subtítulo. El aviso superior deja de duplicar la cifra y solo aparece cuando aporta contexto (grupo saldado).
+- **Detalle de grupo con una cifra protagonista.** El importe pendiente de liquidar pasa a ser el dato destacado de la pantalla, con su estado y la cuenta de cobro en la cabecera. El aviso superior deja de duplicar la cifra y solo aparece cuando aporta contexto (grupo saldado).
 - **Liquidación y miembros con el patrón de filas de la app.** Las transferencias pendientes encabezan el detalle en móvil y usan avatar, deudor → acreedor, importe y acción «Marcar saldada». El historial queda como lista secundaria. Los miembros muestran avatar, nombre y rol editable, sin la etiqueta ambigua «(tú)».
 - **Registro de gasto reagrupado en la página.** El formulario de gasto se mantiene en el detalle, dentro de una tarjeta «Registrar gasto», pero se reagrupa en datos del gasto, reparto y resumen con la misma jerarquía de campos que el resto de la app. La lista de gastos gana jerarquía (concepto, pagador, fecha, participantes e importe) y pierde el badge de estado repetido en cada fila.
-- **Cuenta de cobro como ajuste del grupo.** La selección de cuenta se alinea con las filas de ajustes del resto de la app, con su descripción y estado de guardado.
-- **Sin cambios de datos ni de cálculo.** Se conservan modelo, casos de uso, reparto, liquidación mínima, sincronización y las acciones disponibles en la página; el change es visual y de composición.
+- **Cuenta de cobro en la cabecera.** La cuenta de cobro deja de repetirse en un panel inferior: se muestra y se cambia desde la cabecera del grupo, junto a los miembros y la divisa.
+- **Reparto según ingresos.** Cada miembro puede declarar un ingreso mensual y el formulario de gasto añade el modo «Según ingresos», que reparte en proporción a esos ingresos. El ingreso se captura al crear el grupo, se puede editar en el detalle y se usa en los gastos posteriores.
+- **Sin cambios de cálculo de liquidación.** Se conservan el reparto igualitario, porcentual y fijo, la liquidación mínima y la sincronización; el modelo solo gana un ingreso mensual opcional por miembro y un modo de reparto.
 
 ## Capabilities
 
@@ -21,17 +22,18 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `producto/gastos-grupales`: el alta de grupo se hace en un modal con acciones en el pie y el detalle de grupo reorganiza la cifra pendiente, el formulario de gasto, la liquidación, los miembros, la cuenta de cobro y el historial con la jerarquía visual del resto de la app.
+- `producto/gastos-grupales`: el alta de grupo se hace en un modal con acciones en el pie, el detalle reorganiza la cifra pendiente, el formulario de gasto, la liquidación, los miembros y la cabecera, y el reparto gana el modo «Según ingresos» con un ingreso mensual por miembro.
 
 ## Impact
 
 - `apps/web/src/components/pages/groups.tsx`: usa un diálogo de alta en lugar de un modal con formulario embebido.
 - `apps/web/src/components/pages/group-detail.tsx`: rediseño de la composición y del formulario de gasto en la página.
 - `apps/web/src/components/forms/group-form.tsx`: formulario sin tarjeta anidada, accionable desde el pie del modal.
-- `apps/web/src/components/forms/group-expense-form.tsx`: reagrupación de campos y resumen dentro de la tarjeta «Registrar gasto».
+- `apps/web/src/components/forms/group-expense-form.tsx`: reagrupación de campos, resumen y modo «Según ingresos» dentro de la tarjeta «Registrar gasto».
 - Nuevo componente web: diálogo de alta de grupo.
+- `packages/domain`: `SplitMode` gana `income`, `Member` gana `monthlyIncomeMinor`, nuevo `splitByIncome` y caso de uso `updateGroupMemberIncome`, con validaciones y pruebas.
+- `packages/data`: el seed de ejemplo declara ingresos para el grupo de demostración. Los miembros viajan como JSON, así que la sincronización no cambia y no hay migración.
 - `packages/ui`: se reutilizan `Modal`, `Card`, `SectionHeader`, `Avatar`, `Badge`, `Amount`, `StatePage` y los campos existentes; sin componentes nuevos obligatorios.
-- `e2e/groups.spec.ts` y `e2e/date-picker.spec.ts`: se ajustan al formulario reagrupado en la página.
-- Pruebas de componente del alta de grupo y del detalle.
-- `docs/desarrollo/arquitectura.md` y `docs/desarrollo/desviaciones.md`: nota de composición si procede.
-- Sin cambios en `packages/domain`, `packages/data`, Supabase ni migraciones.
+- `e2e/groups.spec.ts` y `e2e/date-picker.spec.ts`: se ajustan al formulario reagrupado y al reparto por ingresos.
+- Pruebas de dominio, de componente del alta de grupo y del detalle.
+- `docs/desarrollo/arquitectura.md` y `docs/desarrollo/mapa-diseno-codigo.md`: composición y nuevo modo de reparto.

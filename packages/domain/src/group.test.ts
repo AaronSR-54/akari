@@ -4,6 +4,7 @@ import {
   convertMinor,
   minimizeTransfers,
   splitByFixed,
+  splitByIncome,
   splitByPercentage,
   splitEqual,
 } from './group.js';
@@ -61,6 +62,41 @@ describe('group splitting', () => {
     expect(shares.reduce((sum, share) => sum + share.amountMinor, 0)).toBe(1000);
   });
 
+  it('reparte según el ingreso y asigna el resto', () => {
+    const shares = splitByIncome(5400, [
+      { memberId: 'a', incomeMinor: 220000 },
+      { memberId: 'b', incomeMinor: 140000 },
+      { memberId: 'c', incomeMinor: 180000 },
+    ]);
+    expect(shares.map((share) => share.amountMinor)).toEqual([2200, 1400, 1800]);
+
+    const odd = splitByIncome(1000, [
+      { memberId: 'a', incomeMinor: 1 },
+      { memberId: 'b', incomeMinor: 2 },
+    ]);
+    expect(odd.reduce((sum, share) => sum + share.amountMinor, 0)).toBe(1000);
+    expect(odd.map((share) => share.amountMinor)).toEqual([333, 667]);
+  });
+
+  it('exige ingresos para repartir y deja en cero a quien no declara', () => {
+    expect(() =>
+      splitByIncome(1000, [
+        { memberId: 'a', incomeMinor: 0 },
+        { memberId: 'b', incomeMinor: 0 },
+      ]),
+    ).toThrow(/ingreso/);
+    expect(() => splitByIncome(1000, [])).toThrow(/participante/);
+    expect(
+      splitByIncome(1000, [
+        { memberId: 'a', incomeMinor: 100000 },
+        { memberId: 'b', incomeMinor: 0 },
+      ]),
+    ).toEqual([
+      { memberId: 'a', amountMinor: 1000 },
+      { memberId: 'b', amountMinor: 0 },
+    ]);
+  });
+
   it('valida cantidades fijas contra el total', () => {
     expect(() =>
       splitByFixed(1000, [
@@ -84,7 +120,9 @@ describe('settlement', () => {
   it('calcula quién paga a quién y salda todas las deudas', () => {
     const transfers = computeSettlement(group, [expense()], []);
     expect(transfers).toHaveLength(2);
-    const byFrom = Object.fromEntries(transfers.map((transfer) => [transfer.fromMemberId, transfer]));
+    const byFrom = Object.fromEntries(
+      transfers.map((transfer) => [transfer.fromMemberId, transfer]),
+    );
     expect(byFrom.luis?.amountMinor).toBe(3000);
     expect(byFrom.marta?.amountMinor).toBe(3000);
   });

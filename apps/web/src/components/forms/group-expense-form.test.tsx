@@ -27,8 +27,8 @@ const group: Group = {
   name: 'Piso compartido',
   currency: 'EUR',
   members: [
-    { id: 'mem_1', name: 'Ana', role: 'admin' },
-    { id: 'mem_2', name: 'Luis', role: 'editor' },
+    { id: 'mem_1', name: 'Ana', role: 'admin', monthlyIncomeMinor: 220000 },
+    { id: 'mem_2', name: 'Luis', role: 'editor', monthlyIncomeMinor: 140000 },
   ],
   settlementAccountId: null,
   createdAt: '2026-11-01T00:00:00.000Z',
@@ -93,6 +93,63 @@ describe('GroupExpenseForm', () => {
       }),
     );
     expect(onSaved).toHaveBeenCalled();
+  });
+
+  it('reparte según el ingreso mensual de cada miembro', async () => {
+    const user = userEvent.setup();
+    render(<GroupExpenseForm group={group} accounts={[]} />);
+
+    await user.type(screen.getByLabelText(/^Concepto/), 'Cena');
+    await user.type(screen.getByLabelText(/^Importe/), '54');
+    await user.click(
+      within(screen.getByRole('group', { name: 'Reparto' })).getByRole('button', {
+        name: 'Según ingresos',
+      }),
+    );
+
+    expect(screen.getByText(/33,00/)).toBeVisible();
+    expect(screen.getByText(/21,00/)).toBeVisible();
+    expect(screen.getByText(/2.200,00/)).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Guardar y repartir' }));
+
+    await waitFor(() => expect(add).toHaveBeenCalled());
+    expect(add).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        splitMode: 'income',
+        amountMinor: 5400,
+        shares: [
+          { memberId: 'mem_1', amountMinor: 3300 },
+          { memberId: 'mem_2', amountMinor: 2100 },
+        ],
+      }),
+    );
+  });
+
+  it('avisa si nadie tiene ingreso declarado', async () => {
+    const user = userEvent.setup();
+    render(
+      <GroupExpenseForm
+        group={{
+          ...group,
+          members: group.members.map((member) => ({ ...member, monthlyIncomeMinor: undefined })),
+        }}
+        accounts={[]}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/^Concepto/), 'Cena');
+    await user.type(screen.getByLabelText(/^Importe/), '30');
+    await user.click(
+      within(screen.getByRole('group', { name: 'Reparto' })).getByRole('button', {
+        name: 'Según ingresos',
+      }),
+    );
+
+    expect(screen.getAllByText(/Indica el ingreso mensual/).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Guardar y repartir' }));
+    expect(add).not.toHaveBeenCalled();
   });
 
   it('sin divisa extranjera muestra el total y la parte por persona', async () => {

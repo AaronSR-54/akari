@@ -102,9 +102,10 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | --- | --- | --- |
 | Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen` | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
 | Reparto editable | `GroupExpenseForm`, `group.ts` | `group-expense-form.test.tsx`, `group.test.ts`, E2E porcentaje |
+| Reparto según ingresos | `Member.monthlyIncomeMinor`, `splitByIncome`, selector «Según ingresos», ingreso editable en el detalle | `group.test.ts`, `services.test.ts`, `group-expense-form.test.tsx`, E2E ingresos |
 | Gasto sin cuenta asociada | opción «Sin cuenta» en formulario | `group.test.ts`, E2E grupo |
 | Liquidación entre participantes | panel de liquidación, `computeSettlement` | `group.test.ts`, `group-detail.test.tsx`, E2E liquidación |
-| Cuenta de cobro y divisas | selector de cuenta, tipo de cambio en formulario | `group.test.ts` (`convertMinor`) |
+| Cuenta de cobro y divisas | `SelectPill` en la cabecera, tipo de cambio en formulario | `group.test.ts` (`convertMinor`), `group-detail.test.tsx` |
 | Historial y estado del gasto | estado en la cabecera del panel y del resumen; historial en `/grupos/[id]` | `group-detail.test.tsx`, E2E `groups` |
 
 ### `producto/datos-locales`

@@ -41,21 +41,30 @@ No cambian modelo, casos de uso, reparto, liquidación ni sincronización.
 
 **3. Detalle en dos columnas con orden móvil explícito.**
 
-- Cabecera: `PageHeaderResponsive` con estado del grupo y acceso a la lista, más `HeadingMeta` con miembros, divisa y cuenta de cobro.
+- Cabecera: `PageHeaderResponsive` con estado del grupo y acceso a la lista, más una línea con miembros, divisa y un `SelectPill` para la cuenta de cobro. El selector sube aquí para no repetir la cuenta en un panel inferior.
 - Cifra protagonista: `Amount` con el pendiente y una línea de contexto, más la indicación de revisar y marcar las transferencias. El `Banner` de advertencia desaparece porque duplicaba la cifra; el de «grupo saldado» se mantiene como confirmación.
-- Formulario «Registrar gasto» a todo el ancho entre la cifra y la rejilla, con la misma agrupación de campos y el resumen que antes.
-- Rejilla `lg:grid-cols-[1.05fr_1fr]` con dos columnas: izquierda, gastos; derecha, liquidación, miembros y cuenta de cobro. En móvil el formulario va antes de la liquidación, la liquidación antes de los gastos y los miembros y la cuenta al final; en escritorio las columnas conservan su sitio.
+- Formulario «Registrar gasto» a todo el ancho entre la cifra y la rejilla, con la misma agrupación de campos, el resumen y los cuatro modos de reparto.
+- Rejilla `lg:grid-cols-[1.05fr_1fr]` con dos columnas: izquierda, gastos; derecha, liquidación y miembros. En móvil el formulario va antes de la liquidación, la liquidación antes de los gastos y los miembros al final; en escritorio las columnas conservan su sitio.
 - Liquidación: `Avatar` con iniciales del deudor, línea «X paga a Y», cuenta de cobro, importe y «Marcar saldada». El historial queda debajo como lista secundaria con `Inline`.
-- Miembros: filas con `Avatar`, nombre y `SelectPill` de rol. Se elimina la etiqueta «(tú)», que asumía que el administrador era quien miraba.
-- Cuenta de cobro: tarjeta con `SectionHeader`, descripción y `SelectField`, con el mismo tratamiento que un ajuste.
+- Miembros: filas con `Avatar`, nombre, `SelectPill` de rol e ingreso mensual editable en una línea secundaria. Se elimina la etiqueta «(tú)», que asumía que el administrador era quien miraba y se retira la tarjeta «Cuenta de cobro» inferior.
 - Gastos: `Card` con `SectionHeader` y contador. Cada fila muestra concepto, pagador, fecha, participantes, importe y, si procede, el importe original con el tipo aplicado. Sin badge por fila; el alta vive en el formulario superior.
 - Alternativa descartada: tabla de movimientos con `MovementRow`. El gasto grupal necesita pagador y participantes, que `MovementRow` no expone.
+
+**4. El reparto según ingresos vive en el dominio.**
+
+- `Member` gana `monthlyIncomeMinor` opcional. Viaja dentro del JSON de miembros que ya se guarda y sincroniza, así que no hay migración ni cambio de tabla.
+- `SplitMode` gana `income` y `splitByIncome` reparte en proporción al ingreso declarado, con el mismo reparto de resto que el modo porcentual. Si ningún participante declara ingreso, lanza `ValidationError`; quien no declara ingreso recibe cero.
+- `createGroup` acepta el ingreso y `updateGroupMemberIncome` lo guarda o lo borra desde el detalle. `buildGroupExpenseFromForm` recibe los ingresos para reutilizar el cálculo.
+- El formulario de gasto usa `splitByIncome` en la previsualización y guarda el modo `income` en el gasto, de modo que el historial conserva cómo se repartió.
+- Alternativa descartada: derivar el ingreso de los movimientos de cada persona. Los miembros del grupo son locales y no están vinculados a cuentas ni a usuarios; un campo declarado es explícito y editable.
 
 ## Risks / Trade-offs
 
 - [El detalle sigue siendo largo porque el formulario vuelve a la página] → Se mantiene el orden por prioridad (cifra, formulario, liquidación y gastos), se agrupan los campos en filas y la tarjeta del formulario queda antes de la rejilla, sin competir con la cifra.
 - [Cambiar el layout del formulario rompe los E2E existentes] → Actualizar `e2e/groups.spec.ts` y `e2e/date-picker.spec.ts` para el formulario reagrupado, manteniendo las etiquetas accesibles de los campos.
 - [Perder el badge por gasto puede leerse como pérdida de información] → El estado vive en la cabecera del panel y en el resumen; los gastos originales siguen completos y el historial de transferencias se mantiene.
+- [El ingreso mensual se declara a mano y puede quedar desactualizado] → Se edita en el mismo detalle del grupo y el reparto guarda el modo usado en cada gasto, así que el historial no cambia al actualizar ingresos.
+- [Quien no declara ingreso no paga en el modo «Según ingresos»] → El formulario lo avisa antes de guardar y el modo sigue siendo una elección explícita del usuario.
 
 ## Migration Plan
 

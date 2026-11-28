@@ -2,21 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { createGroup, type Group, type MemberRole } from '@akari/domain';
-import {
-  Button,
-  Card,
-  SectionHeader,
-  SelectField,
-  Stack,
-  TextField,
-  useToast,
-} from '@akari/ui';
+import { createGroup, parseAmountToMinor, type Group, type MemberRole } from '@akari/domain';
+import { Button, Card, SectionHeader, SelectField, Stack, TextField, useToast } from '@akari/ui';
 import { useData } from '../providers';
 import { currencyOptions, memberRoleOptions } from '../../lib/options';
 import { errorMessage } from '../../lib/format';
 
-type DraftMember = { name: string; role: MemberRole };
+type DraftMember = { name: string; role: MemberRole; income: string };
 
 export function GroupForm({
   onCreated,
@@ -39,8 +31,8 @@ export function GroupForm({
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('EUR');
   const [members, setMembers] = useState<DraftMember[]>([
-    { name: '', role: 'admin' },
-    { name: '', role: 'editor' },
+    { name: '', role: 'admin', income: '' },
+    { name: '', role: 'editor', income: '' },
   ]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -55,7 +47,20 @@ export function GroupForm({
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
     if (!name.trim()) nextErrors.name = 'El nombre del grupo es obligatorio';
-    const named = members.filter((member) => member.name.trim());
+    const named = members
+      .filter((member) => member.name.trim())
+      .map((member) => {
+        const raw = member.income.trim();
+        const income = raw ? parseAmountToMinor(raw, currency) : null;
+        if (raw && (income === null || income <= 0)) {
+          nextErrors.members = 'Revisa el ingreso mensual de los miembros';
+        }
+        return {
+          name: member.name,
+          role: member.role,
+          ...(income && income > 0 ? { monthlyIncomeMinor: income } : {}),
+        };
+      });
     if (named.length < 2) nextErrors.members = 'Añade al menos dos miembros';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -104,7 +109,9 @@ export function GroupForm({
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => setMembers((current) => [...current, { name: '', role: 'editor' }])}
+                onClick={() =>
+                  setMembers((current) => [...current, { name: '', role: 'editor', income: '' }])
+                }
               >
                 Añadir miembro
               </Button>
@@ -112,19 +119,27 @@ export function GroupForm({
           />
           <p className="text-ui-10 text-text-secondary">
             Añade al menos dos personas. La administración del grupo podrá cambiar sus roles
-            después.
+            después. El ingreso mensual es opcional y permite repartir gastos según ingresos.
           </p>
           <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
             {members.map((member, index) => (
               <div
                 key={index}
-                className="grid gap-2.5 p-3 md:grid-cols-[minmax(0,1fr)_160px_auto] md:items-end"
+                className="grid gap-2.5 p-3 md:grid-cols-[minmax(0,1fr)_124px_158px_auto] md:items-end"
               >
                 <TextField
                   label={`Miembro ${index + 1}`}
                   value={member.name}
                   onChange={(event) => updateMember(index, { name: event.target.value })}
                   placeholder="Nombre"
+                  autoComplete="off"
+                />
+                <TextField
+                  label="Ingreso mensual"
+                  value={member.income}
+                  onChange={(event) => updateMember(index, { income: event.target.value })}
+                  placeholder="0,00"
+                  inputMode="decimal"
                   autoComplete="off"
                 />
                 <SelectField

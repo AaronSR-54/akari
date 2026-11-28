@@ -1,11 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   formatMinor,
+  parseAmountToMinor,
   settleTransfer,
   updateGroup,
+  updateGroupMemberIncome,
   updateGroupRole,
+  type Group,
+  type Member,
   type MemberRole,
 } from '@akari/domain';
 import {
@@ -17,7 +21,6 @@ import {
   Card,
   Inline,
   SectionHeader,
-  SelectField,
   SelectPill,
   Stack,
   StatePage,
@@ -27,7 +30,6 @@ import { GroupExpenseForm } from '../../components/forms/group-expense-form';
 import { useAccounts, useGroupSummary } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
-import { HeadingMeta } from '../../components/heading-meta';
 import { useData } from '../../components/providers';
 import { ActionLink } from '../../components/action-link';
 import { GroupStatusBadge } from '../../components/group-status-badge';
@@ -35,6 +37,72 @@ import { PageSkeleton } from '../../components/page-skeleton';
 import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
 import { memberRoleOptions } from '../../lib/options';
+
+const incomeFormatter = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  // Igual que `formatMoney`: el diseño siempre muestra el separador de miles.
+  useGrouping: 'always',
+} as unknown as Intl.NumberFormatOptions);
+
+function MemberIncomeField({ group, member }: { group: Group; member: Member }) {
+  const { repositories } = useData();
+  const { toast } = useToast();
+  const initial = member.monthlyIncomeMinor
+    ? incomeFormatter.format(member.monthlyIncomeMinor / 100)
+    : '';
+  const [value, setValue] = useState(initial);
+
+  useEffect(() => {
+    setValue(initial);
+  }, [initial]);
+
+  const commit = async () => {
+    const raw = value.trim();
+    const minor = raw ? parseAmountToMinor(raw, group.currency) : null;
+    if (raw && (minor === null || minor <= 0)) {
+      toast({ title: 'Revisa el ingreso mensual', tone: 'error' });
+      setValue(initial);
+      return;
+    }
+    if ((minor ?? 0) === (member.monthlyIncomeMinor ?? 0)) return;
+    try {
+      await updateGroupMemberIncome(repositories, group.id, member.id, minor);
+      toast({ title: 'Ingreso actualizado', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido guardar el ingreso',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+      setValue(initial);
+    }
+  };
+
+  return (
+    <label className="flex items-center justify-between gap-2 pl-11 text-ui-10 text-text-secondary">
+      <span>Ingreso mensual</span>
+      <span className="flex items-center gap-1.5">
+        <input
+          aria-label={`Ingreso mensual de ${member.name}`}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onBlur={() => void commit()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+          inputMode="decimal"
+          placeholder="Sin ingreso"
+          className="h-8 w-24 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 text-text-primary placeholder:text-text-placeholder"
+        />
+        <span className="w-10">{group.currency}/mes</span>
+      </span>
+    </label>
+  );
+}
 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const summary = useGroupSummary(groupId);
@@ -129,12 +197,29 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             </>
           }
         />
-        <HeadingMeta
-          label={`${group.members.length} miembros`}
-          detail={`${group.currency} · ${
-            settlementAccountName ? `cobro en ${settlementAccountName}` : 'sin cuenta de cobro'
-          }`}
-        />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <p className="text-ui-13-strong text-text-primary">
+            <span className="font-bold">{group.members.length} miembros</span>
+            <span className="font-normal italic">{` · ${group.currency}`}</span>
+          </p>
+          <span aria-hidden="true" className="text-ui-10 text-text-secondary">
+            ·
+          </span>
+          <span className="text-ui-10 text-text-secondary">Cobro en</span>
+          <SelectPill
+            ariaLabel="Cuenta de cobro"
+            value={group.settlementAccountId ?? ''}
+            onChange={(value) => void changeSettlementAccount(value)}
+            options={[
+              { value: '', label: 'Sin cuenta' },
+              ...accounts.map((account) => ({
+                value: account.id,
+                label: `${account.name} · ${account.currency}`,
+              })),
+            ]}
+            className={savingAccount ? 'pointer-events-none opacity-60' : undefined}
+          />
+        </div>
 
         <div
           data-hero="pending"
@@ -253,7 +338,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
 
           <section
             aria-labelledby="gastos-grupo"
-            className="lg:col-start-1 lg:row-span-3 lg:row-start-1"
+            className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
           >
             <Card padding="lg" className="flex flex-col gap-3">
               <SectionHeader
@@ -316,23 +401,26 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 {group.members.map((member) => (
                   <div
                     key={member.id}
-                    className="flex items-center gap-2.5 border-b border-border-subtle py-2.5 first:pt-0 last:border-0 last:pb-0"
+                    className="flex flex-col gap-2 border-b border-border-subtle py-2.5 first:pt-0 last:border-0 last:pb-0"
                   >
-                    <Avatar
-                      initials={initialsFromName(member.name)}
-                      size="xs"
-                      tone="soft"
-                      label={member.name}
-                    />
-                    <p className="min-w-0 flex-1 truncate text-ui-12-strong text-text-primary">
-                      {member.name}
-                    </p>
-                    <SelectPill
-                      ariaLabel={`Rol de ${member.name}`}
-                      value={member.role}
-                      onChange={(value) => changeRole(member.id, value as MemberRole)}
-                      options={memberRoleOptions}
-                    />
+                    <div className="flex items-center gap-2.5">
+                      <Avatar
+                        initials={initialsFromName(member.name)}
+                        size="xs"
+                        tone="soft"
+                        label={member.name}
+                      />
+                      <p className="min-w-0 flex-1 truncate text-ui-12-strong text-text-primary">
+                        {member.name}
+                      </p>
+                      <SelectPill
+                        ariaLabel={`Rol de ${member.name}`}
+                        value={member.role}
+                        onChange={(value) => changeRole(member.id, value as MemberRole)}
+                        options={memberRoleOptions}
+                      />
+                    </div>
+                    <MemberIncomeField group={group} member={member} />
                   </div>
                 ))}
               </div>
@@ -340,28 +428,6 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 Solo la administración puede cambiar roles; siempre debe quedar al menos una persona
                 administradora.
               </p>
-            </Card>
-          </section>
-
-          <section aria-labelledby="cuenta-cobro" className="lg:col-start-2 lg:row-start-3">
-            <Card padding="lg" className="flex flex-col gap-3">
-              <SectionHeader id="cuenta-cobro" title="Cuenta de cobro" />
-              <p className="text-ui-10 text-text-secondary">
-                Donde se recibe la liquidación al marcar una transferencia como saldada.
-              </p>
-              <SelectField
-                label="Cuenta de destino"
-                value={group.settlementAccountId ?? ''}
-                onValueChange={(value) => void changeSettlementAccount(value)}
-                options={[
-                  { value: '', label: 'Sin cuenta' },
-                  ...accounts.map((account) => ({
-                    value: account.id,
-                    label: `${account.name} · ${account.currency}`,
-                  })),
-                ]}
-                disabled={savingAccount}
-              />
             </Card>
           </section>
         </div>

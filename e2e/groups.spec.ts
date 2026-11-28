@@ -59,6 +59,24 @@ test.describe('gastos grupales', () => {
     await expect(page.getByText(/Los porcentajes deben sumar 100/)).toBeVisible();
   });
 
+  test('reparte un gasto según el ingreso mensual', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/grupos/demo-grp-flat');
+    await page.getByLabel('Concepto').fill('Compra');
+    await page.getByLabel('Importe').fill('54');
+    await page
+      .getByRole('group', { name: 'Reparto' })
+      .getByRole('button', { name: 'Según ingresos' })
+      .click();
+
+    await expect(page.getByText('22,00 €')).toBeVisible();
+    await expect(page.getByText('14,00 €')).toBeVisible();
+    await expect(page.getByText('18,00 €')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await expect(page.getByText('Compra')).toBeVisible();
+  });
+
   test('convierte una divisa y conserva el importe original', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');

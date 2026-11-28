@@ -47,6 +47,34 @@ describe('GroupForm', () => {
     push.mockReset();
   });
 
+  it('guarda el ingreso mensual de cada miembro', async () => {
+    const user = userEvent.setup();
+    render(<GroupForm />);
+
+    await user.type(screen.getByRole('textbox', { name: /Nombre del grupo/ }), 'Piso');
+    await user.type(screen.getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
+    await user.type(screen.getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
+    const incomes = screen.getAllByLabelText(/Ingreso mensual/);
+    await user.type(incomes[0]!, '2200');
+    await user.type(incomes[1]!, '1400');
+
+    await user.click(screen.getByRole('button', { name: 'Crear grupo' }));
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        {},
+        {
+          name: 'Piso',
+          currency: 'EUR',
+          members: [
+            { name: 'Ana', role: 'admin', monthlyIncomeMinor: 220000 },
+            { name: 'Luis', role: 'editor', monthlyIncomeMinor: 140000 },
+          ],
+        },
+      ),
+    );
+  });
+
   it('valida dos miembros, añade y quita filas y crea el grupo', async () => {
     const user = userEvent.setup();
     render(<GroupForm />);
@@ -71,14 +99,17 @@ describe('GroupForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Crear grupo' }));
     await waitFor(() =>
-      expect(create).toHaveBeenCalledWith({}, {
-        name: 'Viaje',
-        currency: 'EUR',
-        members: [
-          { name: 'Ana', role: 'admin' },
-          { name: 'Luis', role: 'editor' },
-        ],
-      }),
+      expect(create).toHaveBeenCalledWith(
+        {},
+        {
+          name: 'Viaje',
+          currency: 'EUR',
+          members: [
+            { name: 'Ana', role: 'admin' },
+            { name: 'Luis', role: 'editor' },
+          ],
+        },
+      ),
     );
     expect(push).toHaveBeenCalledWith('/grupos/grp_1');
   });

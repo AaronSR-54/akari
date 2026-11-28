@@ -4,7 +4,7 @@ export type AccountType = 'personal' | 'joint' | 'deposit';
 export type MovementType = 'expense' | 'income';
 export type Frequency = 'weekly' | 'monthly' | 'yearly';
 export type MemberRole = 'admin' | 'editor' | 'viewer';
-export type SplitMode = 'equal' | 'percentage' | 'fixed';
+export type SplitMode = 'equal' | 'percentage' | 'income' | 'fixed';
 export type TransferStatus = 'pending' | 'settled';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ShellMode = 'sidebar' | 'header';
@@ -13,6 +13,8 @@ export type Member = {
   id: string;
   name: string;
   role: MemberRole;
+  /** Ingreso mensual neto declarado, en la divisa del grupo. Opcional. */
+  monthlyIncomeMinor?: number;
 };
 
 export type Account = {

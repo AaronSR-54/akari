@@ -2,6 +2,27 @@ import type { Group, GroupExpense, GroupShare, Member, Transfer } from './types.
 import { ValidationError } from './errors.js';
 
 export type PercentageShare = { memberId: string; percentage: number };
+export type IncomeShare = { memberId: string; incomeMinor: number };
+
+function distributeShares(
+  totalMinor: number,
+  raw: Array<{ memberId: string; exact: number }>,
+): GroupShare[] {
+  const result = raw.map((entry) => ({
+    memberId: entry.memberId,
+    amountMinor: Math.floor(entry.exact),
+  }));
+  let remainder = totalMinor - result.reduce((sum, entry) => sum + entry.amountMinor, 0);
+  const order = raw
+    .map((entry, index) => ({ index, fraction: entry.exact - Math.floor(entry.exact) }))
+    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+  for (const entry of order) {
+    if (remainder <= 0) break;
+    result[entry.index]!.amountMinor += 1;
+    remainder -= 1;
+  }
+  return result;
+}
 
 export function splitEqual(totalMinor: number, memberIds: string[]): GroupShare[] {
   if (memberIds.length === 0) throw new ValidationError('El gasto necesita al menos un participante');
@@ -20,25 +41,31 @@ export function splitByPercentage(totalMinor: number, shares: PercentageShare[])
     throw new ValidationError('Los porcentajes deben sumar 100 %');
   }
 
-  const raw = shares.map((share) => ({
-    memberId: share.memberId,
-    exact: (totalMinor * share.percentage) / 100,
-  }));
-  const result = raw.map((entry) => ({
-    memberId: entry.memberId,
-    amountMinor: Math.floor(entry.exact),
-  }));
-  let remainder =
-    totalMinor - result.reduce((sum, entry) => sum + entry.amountMinor, 0);
-  const order = raw
-    .map((entry, index) => ({ index, fraction: entry.exact - Math.floor(entry.exact) }))
-    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
-  for (const entry of order) {
-    if (remainder <= 0) break;
-    result[entry.index]!.amountMinor += 1;
-    remainder -= 1;
+  return distributeShares(
+    totalMinor,
+    shares.map((share) => ({
+      memberId: share.memberId,
+      exact: (totalMinor * share.percentage) / 100,
+    })),
+  );
+}
+
+export function splitByIncome(totalMinor: number, shares: IncomeShare[]): GroupShare[] {
+  if (shares.length === 0) throw new ValidationError('El gasto necesita al menos un participante');
+  const totalIncome = shares.reduce((sum, share) => sum + Math.max(0, share.incomeMinor), 0);
+  if (totalIncome <= 0) {
+    throw new ValidationError(
+      'Indica el ingreso mensual de los participantes para repartir según ingresos',
+    );
   }
-  return result;
+
+  return distributeShares(
+    totalMinor,
+    shares.map((share) => ({
+      memberId: share.memberId,
+      exact: (totalMinor * Math.max(0, share.incomeMinor)) / totalIncome,
+    })),
+  );
 }
 
 export function splitByFixed(totalMinor: number, amounts: GroupShare[]): GroupShare[] {

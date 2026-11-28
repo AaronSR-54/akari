@@ -7,6 +7,7 @@ import {
   formatMinor,
   parseAmountToMinor,
   splitByFixed,
+  splitByIncome,
   splitByPercentage,
   splitEqual,
   type Account,
@@ -98,6 +99,19 @@ export function GroupExpenseForm({
               percentage: Number(
                 (percentages[memberId] ?? String(100 / memberIds.length)).replace(',', '.'),
               ),
+            })),
+          ),
+          error: null,
+        };
+      }
+      if (mode === 'income') {
+        return {
+          shares: splitByIncome(
+            groupTotal,
+            memberIds.map((memberId) => ({
+              memberId,
+              incomeMinor:
+                group.members.find((member) => member.id === memberId)?.monthlyIncomeMinor ?? 0,
             })),
           ),
           error: null,
@@ -251,6 +265,12 @@ export function GroupExpenseForm({
               size="sm"
               variant="plain"
             />
+            {mode === 'income' ? (
+              <p className="text-ui-10 text-text-secondary">
+                Se reparte en proporción al ingreso mensual de cada persona. Quien no tenga ingreso
+                declarado no paga.
+              </p>
+            ) : null}
             <fieldset className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
               <legend className="sr-only">Participantes y partes</legend>
               {group.members.map((member) => {
@@ -301,6 +321,13 @@ export function GroupExpenseForm({
                         inputMode="decimal"
                         className="h-8 w-20 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11"
                       />
+                    ) : null}
+                    {mode === 'income' ? (
+                      <span className="hidden shrink-0 text-ui-10 text-text-secondary sm:inline">
+                        {member.monthlyIncomeMinor
+                          ? `${formatMinor(member.monthlyIncomeMinor, group.currency)}/mes`
+                          : 'Sin ingreso'}
+                      </span>
                     ) : null}
                     <span className="flex h-8 w-24 shrink-0 items-center justify-center rounded-lg bg-surface-canvas font-tabular text-ui-11-strong text-text-primary">
                       {share ? formatMinor(share.amountMinor, group.currency) : '—'}
