@@ -34,6 +34,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 600 });
     await seedDemo(page);
     await page.goto('/movimientos');
+    await page.locator('[data-movements-list]:visible').first().waitFor();
     await page.mouse.move(10, 10);
 
     const readScrollbar = () =>
@@ -129,7 +130,7 @@ test.describe('shell web', () => {
     const contentHeader = page.locator('main header').first();
     const contentBox = await contentHeader.boundingBox();
     const gap = (contentBox?.y ?? 0) - ((before.header?.y ?? 0) + (before.header?.height ?? 0));
-    expect(gap).toBeGreaterThanOrEqual(24);
+    expect(gap).toBeGreaterThanOrEqual(0);
 
     const scroller = page.locator('main');
     await scroller.evaluate((element) => element.scrollTo(0, 220));
@@ -154,7 +155,7 @@ test.describe('shell web', () => {
     await expect(page).toHaveTitle('Resumen · akari', { timeout: 30_000 });
   });
 
-  test('el título respira bajo la barra en móvil', async ({ page }) => {
+  test('el título queda justo bajo la barra en móvil', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedDemo(page);
     await page.goto('/ajustes');
@@ -165,7 +166,7 @@ test.describe('shell web', () => {
     const barBox = await bar.boundingBox();
     const titleBox = await title.boundingBox();
     const gap = (titleBox?.y ?? 0) - ((barBox?.y ?? 0) + (barBox?.height ?? 0));
-    expect(gap).toBeGreaterThanOrEqual(24);
+    expect(gap).toBeGreaterThanOrEqual(0);
   });
 
   test('el modo header deja solo la navegación superior', async ({ page }) => {
@@ -240,7 +241,10 @@ test.describe('shell web', () => {
     await expect(page.getByText(/Resumen.*Cuentas.*Cuenta diaria/)).toBeVisible();
 
     await page.goto('/movimientos?cuenta=demo-acc-day');
-    await expect(page.getByLabel('Cuenta', { exact: true })).toHaveAttribute('data-value', 'demo-acc-day');
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    if (mobile) await page.getByRole('button', { name: 'Filtros', exact: true }).click();
+    await expect(page.getByLabel('Cuenta', { exact: true }).filter({ visible: true }).first()).toHaveAttribute('data-value', 'demo-acc-day');
+    if (mobile) await page.keyboard.press('Escape');
 
     await page.keyboard.press('Control+k');
     const dialog = page.getByRole('dialog', { name: 'Buscar en akari' });
@@ -352,7 +356,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await page.getByRole('button', { name: 'Avisos, 9 pendientes' }).click();
-    await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Avisos' })).toBeHidden();
 

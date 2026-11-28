@@ -87,7 +87,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   ) : null;
 
   return (
-    <div className="min-h-screen bg-surface-canvas lg:h-screen lg:overflow-clip lg:p-4 lg:pr-0">
+    <div className="min-h-screen bg-surface-canvas lg:h-screen lg:p-4 lg:pr-0">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-accent-default focus:px-4 focus:py-2 focus:text-ui-12-strong focus:text-accent-ink"
@@ -131,7 +131,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           <main
             id="contenido"
             data-shell-scroll
-            className="flex-1 px-5 pb-24 pt-6 md:px-6 md:pb-8 lg:min-h-0 lg:overflow-y-auto lg:px-8"
+            className="flex-1 px-5 md:px-6 md:pb-8 lg:min-h-0 lg:overflow-y-auto lg:px-8"
           >
             {error ? (
               <StatePage
@@ -145,6 +145,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             ) : (
               children
             )}
+            <div className="h-24 md:hidden" aria-hidden="true" />
           </main>
         </div>
       </div>

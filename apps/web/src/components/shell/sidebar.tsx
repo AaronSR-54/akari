@@ -373,10 +373,14 @@ export function MobileTopBar({
   displayName?: string;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border-subtle bg-surface-default px-5 md:hidden">
+    <header
+      data-mobile-top-bar
+      className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border-subtle bg-surface-default px-5 md:hidden"
+    >
       <Link
         href="/"
         aria-label="akari, ir al resumen"
+        data-header-logo
         className="rounded-lg focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <NavLogo format="expanded" />

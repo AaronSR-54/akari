@@ -1,9 +1,21 @@
 'use client';
 
-import { formatMinor, type AccountType, type MovementType } from '@akari/domain';
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import {
+  formatMinor,
+  groupMovementsByDay,
+  type Account,
+  type AccountType,
+  type Money,
+  type Movement,
+  type MovementType,
+} from '@akari/domain';
+import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { cn } from './cn.js';
 import { IconArrows } from './icons.js';
+import { Card, Stack } from './layout.js';
+
+/** Tamaños disponibles para el distintivo de la cuenta. */
+export type AccountIconSize = 16 | 20 | 24 | 28 | 32 | 36 | 48 | 56 | 64;
 
 export function Amount({
   minor,
@@ -162,6 +174,7 @@ export function MovementRow({
   iconTone = 'type',
   onClick,
   action,
+  meta,
 }: {
   concept: string;
   category: string;
@@ -177,6 +190,8 @@ export function MovementRow({
   iconTone?: 'type' | 'plain';
   onClick?: () => void;
   action?: ReactNode;
+  /** Sustituye la línea de metadatos por defecto cuando la pantalla la compone. */
+  meta?: ReactNode;
 }) {
   const content = (
     <>
@@ -195,10 +210,14 @@ export function MovementRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-ui-13-strong text-text-primary">{concept}</span>
-        <span className="block truncate text-ui-11 text-text-secondary">
-          {dateLabel} · {category}
-          {accountName ? ` · ${accountName}` : ''}
-        </span>
+        {meta !== undefined ? (
+          <span className="block truncate text-ui-11 text-text-secondary">{meta}</span>
+        ) : (
+          <span className="block truncate text-ui-11 text-text-secondary">
+            {dateLabel} · {category}
+            {accountName ? ` · ${accountName}` : ''}
+          </span>
+        )}
       </span>
       <span className="flex shrink-0 items-center gap-3">
         <Amount
@@ -227,6 +246,205 @@ export function MovementRow({
     );
   }
   return <div className={classes}>{content}</div>;
+}
+
+/**
+ * Listado de movimientos compartido por escritorio y móvil. Construye una sola
+ * vez las secciones por día y las dibuja como tabla semántica o como tarjetas.
+ * No ofrece edición en línea ni columna de acciones: la fila completa abre el
+ * detalle a través de `onSelect`.
+ */
+export function MovementList({
+  movements,
+  accounts,
+  onSelect,
+  accountFilterActive = false,
+  formatDate,
+  formatDayLabel,
+  renderAccountIcon,
+  layout = 'both',
+}: {
+  movements: Movement[];
+  accounts: Account[];
+  onSelect: (id: string) => void;
+  accountFilterActive?: boolean;
+  /** Etiqueta corta de la fecha, usada como reserva si no hay `formatDayLabel`. */
+  formatDate?: (date: string) => string;
+  /** Etiqueta de la cabecera de día; por defecto usa `formatDate`. */
+  formatDayLabel?: (date: string) => string;
+  /** Distintivo de la cuenta; `null` lo oculta (por ejemplo, al filtrar por cuenta). */
+  renderAccountIcon?: (
+    account: Account | undefined,
+    size?: AccountIconSize,
+  ) => ReactNode;
+  /** Permite usar el mismo componente con conjuntos distintos por viewport. */
+  layout?: 'both' | 'desktop' | 'mobile';
+}) {
+  const groups = useMemo(() => groupMovementsByDay(movements), [movements]);
+  const accountById = useMemo(
+    () => new Map(accounts.map((account) => [account.id, account])),
+    [accounts],
+  );
+  const dayLabel = (date: string) => (formatDayLabel ?? formatDate ?? ((value: string) => value))(date);
+  const iconFor = (accountId: string, size?: AccountIconSize) =>
+    renderAccountIcon ? renderAccountIcon(accountById.get(accountId), size) : undefined;
+
+  const renderGroups = () => (
+    <Stack gap={5}>
+      {groups.map((group) => (
+        <div key={group.date}>
+          <p
+            data-day-group
+            data-date={group.date}
+            className="pb-1 pl-4 pt-3 text-left text-ui-12-strong text-text-primary"
+          >
+            <span data-day-band>{dayLabel(group.date)}</span>
+          </p>
+          <Card padding="none" data-day-card className="overflow-hidden">
+            <table className="w-full border-separate border-spacing-0 text-left">
+              <tbody>
+                {group.movements.map((movement) => (
+                  <tr
+                    key={movement.id}
+                    onClick={(event) => {
+                      if ((event.target as Element).closest('button, a')) return;
+                      onSelect(movement.id);
+                    }}
+                    className="group cursor-pointer transition-colors hover:bg-surface-sunken"
+                  >
+                    <td className="p-4 align-middle">
+                      <div className="flex h-10 items-center gap-2 text-ui-14-strong text-text-primary">
+                        {!accountFilterActive ? iconFor(movement.accountId, 32) : null}
+                        <button
+                          type="button"
+                          onClick={() => onSelect(movement.id)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <span data-concept className="block truncate">
+                            {movement.concept}
+                          </span>
+                          <span className="block truncate text-ui-11 font-normal text-text-secondary">
+                            {movement.category}
+                          </span>
+                        </button>
+                      </div>
+                    </td>
+                    <td className="p-4 align-middle">
+                      <div className="flex h-10 items-center justify-end text-right">
+                        <Amount
+                          minor={movement.amountMinor}
+                          currency={movement.currency}
+                          type={movement.type}
+                          signed
+                          className="text-ui-14-strong"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </div>
+      ))}
+    </Stack>
+  );
+
+  return (
+    <>
+      {layout !== 'mobile' ? (
+        <div data-movements-list className="hidden md:block">
+          {renderGroups()}
+        </div>
+      ) : null}
+
+      {layout !== 'desktop' ? (
+        <div data-movements-list className="md:hidden">
+          {renderGroups()}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Tarjeta de saldo del listado. Muestra el saldo agregado o el de la cuenta
+ * filtrada, agrupado por divisa, e integra las acciones del panel.
+ */
+export function BalanceCard({
+  label,
+  balances,
+  actions = null,
+  icon,
+  filters,
+  dateLabel,
+  labelControl,
+  bare = false,
+}: {
+  label: string;
+  balances: Money[];
+  actions?: ReactNode;
+  /** Distintivo opcional en la esquina superior derecha, por ejemplo el banco filtrado. */
+  icon?: ReactNode;
+  /** Controles de filtro que se integran en la tarjeta en móvil. */
+  filters?: ReactNode;
+  /** Fecha que acompaña a la etiqueta del saldo. */
+  dateLabel?: string;
+  /** Sustituye la etiqueta, por ejemplo por un selector de cuenta. */
+  labelControl?: ReactNode;
+  /** Muestra el saldo como texto suelto, sin borde ni fondo de tarjeta. */
+  bare?: boolean;
+}) {
+  return (
+    <Card
+      padding="md"
+      data-balance
+      className={cn('relative', bare && '!border-0 !bg-transparent !p-0 !rounded-none')}
+    >
+      {icon ? (
+        <div data-balance-icon className={cn('absolute right-5 top-2.5', bare && 'right-0 top-3')}>
+          {icon}
+        </div>
+      ) : null}
+      <div className={cn('flex flex-col gap-4', bare && '!gap-3')}>
+        <div className={cn('min-w-0', bare && 'flex flex-col-reverse items-start gap-1.5')}>
+          {labelControl ? (
+            <div>{labelControl}</div>
+          ) : (
+            <p
+              className={cn(
+                'text-ui-11 text-text-secondary',
+                bare && 'text-[13px] font-semibold leading-normal text-text-primary',
+              )}
+            >
+              <span className={cn(bare && 'font-bold')}>{label}</span>
+              {dateLabel ? (
+                <span className={cn(bare && 'font-normal italic')}> · {dateLabel}</span>
+              ) : null}
+            </p>
+          )}
+          {balances.length === 0 ? (
+            <p className="text-[40px] font-bold text-text-tertiary xl:text-[52px]">—</p>
+          ) : (
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              {balances.map((balance) => (
+                <Amount
+                  key={balance.currency}
+                  minor={balance.minor}
+                  currency={balance.currency}
+                  className="text-[40px] font-bold xl:text-[52px]"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        {actions ? (
+          <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">{actions}</div>
+        ) : null}
+        {filters ? <div className={cn(bare && 'md:hidden')}>{filters}</div> : null}
+      </div>
+    </Card>
+  );
 }
 
 export function BalanceSummary({

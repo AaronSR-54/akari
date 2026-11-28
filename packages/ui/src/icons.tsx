@@ -150,6 +150,16 @@ export function IconChevronDown(props: IconProps) {
   );
 }
 
+export function IconDownload(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M12 3.5v11" />
+      <path d="m8 10.5 4 4 4-4" />
+      <path d="M4.5 16.5v3h15v-3" />
+    </svg>
+  );
+}
+
 export function IconSliders(props: IconProps) {
   return (
     <svg {...baseProps(props)}>

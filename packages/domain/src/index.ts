@@ -6,5 +6,6 @@ export * from './accounts.js';
 export * from './recurrence.js';
 export * from './group.js';
 export * from './notifications.js';
+export * from './movements-view.js';
 export * from './ports.js';
 export * from './services.js';

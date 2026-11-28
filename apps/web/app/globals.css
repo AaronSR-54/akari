@@ -42,6 +42,15 @@
     overflow: hidden;
   }
 
+  html[data-compact-balance='true'] [data-mobile-top-bar] {
+    background-color: transparent;
+    border-bottom-color: transparent;
+  }
+
+  html[data-compact-balance='true'] [data-header-logo] {
+    visibility: hidden;
+  }
+
   @media (min-width: 1024px) {
     * {
       scrollbar-width: thin;
@@ -72,6 +81,10 @@
     box-shadow: 0 -8px 20px -8px rgba(31, 27, 22, 0.14);
   }
 
+  .compact-balance-in {
+    animation: compact-balance-in var(--motion-slow) cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
   @media (max-width: 1023px) {
     .hero-recent-union {
       border-top-width: 0;
@@ -99,8 +112,25 @@
   }
 }
 
+@keyframes compact-balance-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-chart-emerge {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .compact-balance-in {
     animation: none;
     opacity: 1;
     transform: none;

@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import {
   chooseOption,
   expectGreetingForViewport,
-  expectHeadingForViewport,
   seedDemo,
   startEmpty,
 } from './helpers';
@@ -310,7 +309,7 @@ test.describe('dashboard hero', () => {
     await chooseOption(page, 'Categoría', 'Ocio');
     await page.getByRole('button', { name: 'Guardar movimiento' }).click();
     await expect(page).toHaveURL(/\/movimientos$/);
-    await expectHeadingForViewport(page, 'Movimientos');
+    await expect(page.getByRole('heading', { name: 'Movimientos', exact: true })).toBeVisible();
 
     await page.goto('/');
     await expect(total).toBeVisible();
