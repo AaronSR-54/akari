@@ -26,6 +26,7 @@ import {
   updateAccount,
   updateCategoryBudget,
   updateCategoryColor,
+  updateGroupMemberAccount,
   updateGroupMemberIncome,
   updateGroupRole,
   updateProfileName,
@@ -586,6 +587,54 @@ describe('services', () => {
       { memberId: ana!.id, amountMinor: 3300 },
       { memberId: luis!.id, amountMinor: 2100 },
     ]);
+  });
+
+  it('calcula el ingreso automático desde la cuenta vinculada', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta diaria',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    await repositories.recurrences.put({
+      id: 'rec-1',
+      accountId: account.id,
+      type: 'income',
+      amountMinor: 240000,
+      currency: 'EUR',
+      concept: 'Nómina',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-12-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [
+        { name: 'Marta', accountId: account.id },
+        { name: 'Ana', monthlyIncomeMinor: 220000 },
+      ],
+    });
+    const [marta, ana] = group.members;
+    const summary = await getGroupSummary(repositories, group.id);
+    expect(summary?.memberIncomes[marta!.id]).toBe(240000);
+    expect(summary?.memberIncomes[ana!.id]).toBe(220000);
+    expect(summary?.memberAccountNames[marta!.id]).toBe('Cuenta diaria');
+
+    await expect(updateGroupMemberIncome(repositories, group.id, marta!.id, 1000)).rejects.toThrow(
+      /cuenta/,
+    );
+    await expect(
+      updateGroupMemberAccount(repositories, group.id, ana!.id, account.id),
+    ).rejects.toThrow(/vinculada/);
+
+    const unlinked = await updateGroupMemberAccount(repositories, group.id, marta!.id, null);
+    expect(unlinked.members.find((member) => member.id === marta!.id)?.accountId).toBeUndefined();
+    expect(
+      unlinked.members.find((member) => member.id === marta!.id)?.monthlyIncomeMinor,
+    ).toBeUndefined();
   });
 
   it('solo permite cambiar roles a administración', async () => {

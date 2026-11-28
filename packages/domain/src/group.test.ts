@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   computeSettlement,
   convertMinor,
+  memberIncomeMinor,
   minimizeTransfers,
+  monthlyIncomeFromRecurrences,
   splitByFixed,
   splitByIncome,
   splitByPercentage,
   splitEqual,
 } from './group.js';
-import type { Group, GroupExpense, Transfer } from './types.js';
+import type { Group, GroupExpense, Recurrence, Transfer } from './types.js';
 
 const group: Group = {
   id: 'g1',
@@ -95,6 +97,71 @@ describe('group splitting', () => {
       { memberId: 'a', amountMinor: 1000 },
       { memberId: 'b', amountMinor: 0 },
     ]);
+  });
+
+  it('calcula el ingreso mensual desde la recurrencia principal de la cuenta', () => {
+    const base = {
+      type: 'income' as const,
+      currency: 'EUR',
+      category: 'Ingresos',
+      nextDate: '2026-12-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const recurrences: Recurrence[] = [
+      {
+        ...base,
+        id: 'r1',
+        accountId: 'acc1',
+        amountMinor: 240000,
+        concept: 'Nómina',
+        frequency: 'monthly',
+      },
+      {
+        ...base,
+        id: 'r2',
+        accountId: 'acc1',
+        amountMinor: 360000,
+        concept: 'Extra',
+        frequency: 'yearly',
+      },
+      {
+        ...base,
+        id: 'r3',
+        accountId: 'acc1',
+        amountMinor: 50000,
+        concept: 'Otro',
+        frequency: 'monthly',
+        type: 'expense',
+      },
+      {
+        ...base,
+        id: 'r4',
+        accountId: 'acc2',
+        amountMinor: 90000,
+        concept: 'Otra cuenta',
+        frequency: 'monthly',
+      },
+    ];
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR')).toBe(240000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc2', 'EUR')).toBe(90000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc3', 'EUR')).toBe(0);
+    expect(
+      memberIncomeMinor(
+        { id: 'm1', name: 'Marta', role: 'editor', accountId: 'acc1' },
+        recurrences,
+        'EUR',
+      ),
+    ).toBe(240000);
+    expect(
+      memberIncomeMinor(
+        { id: 'm2', name: 'Ana', role: 'editor', monthlyIncomeMinor: 150000 },
+        recurrences,
+        'EUR',
+      ),
+    ).toBe(150000);
+    expect(memberIncomeMinor({ id: 'm3', name: 'Luis', role: 'editor' }, recurrences, 'EUR')).toBe(
+      0,
+    );
   });
 
   it('valida cantidades fijas contra el total', () => {

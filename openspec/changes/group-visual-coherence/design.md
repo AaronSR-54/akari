@@ -50,13 +50,14 @@ No cambian modelo, casos de uso, reparto, liquidación ni sincronización.
 - Gastos: `Card` con `SectionHeader` y contador. Cada fila muestra concepto, pagador, fecha, participantes, importe y, si procede, el importe original con el tipo aplicado. Sin badge por fila; el alta vive en el formulario superior.
 - Alternativa descartada: tabla de movimientos con `MovementRow`. El gasto grupal necesita pagador y participantes, que `MovementRow` no expone.
 
-**4. El reparto según ingresos vive en el dominio.**
+**4. El ingreso se resuelve por miembro y se reparte en el dominio.**
 
-- `Member` gana `monthlyIncomeMinor` opcional. Viaja dentro del JSON de miembros que ya se guarda y sincroniza, así que no hay migración local ni cambio de tabla. En Supabase, el modo `income` necesita una migración SQL que amplíe la restricción `split_mode` de `group_expenses`.
-- `SplitMode` gana `income` y `splitByIncome` reparte en proporción al ingreso declarado, con el mismo reparto de resto que el modo porcentual. Si ningún participante declara ingreso, lanza `ValidationError`; quien no declara ingreso recibe cero.
-- `createGroup` acepta el ingreso y `updateGroupMemberIncome` lo guarda o lo borra desde el detalle. `buildGroupExpenseFromForm` recibe los ingresos para reutilizar el cálculo.
-- El formulario de gasto usa `splitByIncome` en la previsualización y guarda el modo `income` en el gasto, de modo que el historial conserva cómo se repartió.
-- Alternativa descartada: derivar el ingreso de los movimientos de cada persona. Los miembros del grupo son locales y no están vinculados a cuentas ni a usuarios; un campo declarado es explícito y editable.
+- `Member` gana `accountId` opcional y conserva `monthlyIncomeMinor` para los externos. Ambos viajan dentro del JSON de miembros que ya se guarda y sincroniza, así que no hay migración local ni cambio de tabla. En Supabase, el modo `income` necesita una migración SQL que amplíe la restricción `split_mode` de `group_expenses`.
+- `monthlyIncomeFromRecurrences` toma la recurrencia de tipo ingreso de mayor importe de la cuenta vinculada, normaliza semanal/anual a mensual y solo considera las de la divisa del grupo. `memberIncomeMinor` devuelve el automático si hay cuenta y el manual si no.
+- `getGroupSummary` carga las recurrencias y expone `memberIncomes` y `memberAccountNames`; la vista no duplica el cálculo.
+- `SplitMode` gana `income` y `splitByIncome` reparte en proporción al ingreso resuelto, con el mismo reparto de resto que el modo porcentual. Si ningún participante tiene ingreso, lanza `ValidationError`; quien no tiene, recibe cero.
+- `createGroup` acepta la cuenta de cada miembro y valida que exista y no se repita; `updateGroupMemberAccount` vincula o desvincula y `updateGroupMemberIncome` solo actúa sobre miembros externos.
+- Alternativa descartada: derivar el ingreso de los movimientos del mes. La recurrencia principal es estable y ya existe en la app; los ingresos puntuales no deberían alterar el reparto.
 
 ## Risks / Trade-offs
 

@@ -25,6 +25,7 @@ import { addFrequency, installmentStatus, nextInstallment } from './recurrence.j
 import {
   computeSettlement,
   convertMinor,
+  memberIncomeMinor,
   memberName,
   splitByFixed,
   splitByIncome,
@@ -89,7 +90,10 @@ export async function updateProfilePreferences(
       throw new ValidationError('El nombre del perfil es obligatorio', 'displayName');
     }
     if (displayName.length > 40) {
-      throw new ValidationError('El nombre del perfil no puede superar 40 caracteres', 'displayName');
+      throw new ValidationError(
+        'El nombre del perfil no puede superar 40 caracteres',
+        'displayName',
+      );
     }
     patch.displayName = displayName;
   }
@@ -97,7 +101,10 @@ export async function updateProfilePreferences(
   if (input.primaryCurrency !== undefined) {
     const primaryCurrency = input.primaryCurrency.trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(primaryCurrency)) {
-      throw new ValidationError('La divisa debe ser un código ISO de tres letras', 'primaryCurrency');
+      throw new ValidationError(
+        'La divisa debe ser un código ISO de tres letras',
+        'primaryCurrency',
+      );
     }
     patch.primaryCurrency = primaryCurrency;
   }
@@ -143,7 +150,8 @@ function validateFrequency(frequency: Frequency): void {
 }
 
 function validateAccountInput(input: AccountInput): void {
-  if (!input.name.trim()) throw new ValidationError('El nombre de la cuenta es obligatorio', 'name');
+  if (!input.name.trim())
+    throw new ValidationError('El nombre de la cuenta es obligatorio', 'name');
   validateCurrency(input.currency);
   if (!Number.isInteger(input.initialBalanceMinor) || input.initialBalanceMinor <= 0) {
     throw new ValidationError('El saldo inicial debe ser mayor que cero', 'initialBalanceMinor');
@@ -214,10 +222,7 @@ export async function updateAccount(
   return account;
 }
 
-export async function deleteAccount(
-  repositories: Repositories,
-  accountId: string,
-): Promise<void> {
+export async function deleteAccount(repositories: Repositories, accountId: string): Promise<void> {
   const account = await repositories.accounts.get(accountId);
   if (!account) throw new NotFoundError('La cuenta no existe');
   const movements = await repositories.movements.listByAccount(accountId);
@@ -516,6 +521,7 @@ export async function createGroup(
       Pick<Member, 'name'> & {
         id?: string;
         role?: MemberRole;
+        accountId?: string | null;
         monthlyIncomeMinor?: number | null;
       }
     >;
@@ -524,20 +530,37 @@ export async function createGroup(
 ): Promise<Group> {
   if (!input.name.trim()) throw new ValidationError('El nombre del grupo es obligatorio', 'name');
   validateCurrency(input.currency);
-  const members: Member[] = input.members
-    .filter((member) => member.name.trim())
-    .map((member) => {
-      const income = member.monthlyIncomeMinor ?? null;
-      if (income !== null && (!Number.isFinite(income) || income < 0)) {
-        throw new ValidationError('El ingreso mensual no puede ser negativo', 'members');
-      }
-      return {
-        id: member.id ?? createId('mem'),
-        name: member.name.trim(),
-        role: member.role ?? 'editor',
-        ...(income && income > 0 ? { monthlyIncomeMinor: Math.round(income) } : {}),
-      };
-    });
+  const named = input.members.filter((member) => member.name.trim());
+  const accountIds = named
+    .map((member) => member.accountId)
+    .filter((accountId): accountId is string => Boolean(accountId));
+  if (new Set(accountIds).size !== accountIds.length) {
+    throw new ValidationError(
+      'Cada cuenta de la app solo puede vincularse a un miembro',
+      'members',
+    );
+  }
+  for (const accountId of accountIds) {
+    const account = await repositories.accounts.get(accountId);
+    if (!account) {
+      throw new ValidationError('La cuenta vinculada no existe', 'members');
+    }
+  }
+  const members: Member[] = named.map((member) => {
+    const income = member.monthlyIncomeMinor ?? null;
+    if (income !== null && (!Number.isFinite(income) || income < 0)) {
+      throw new ValidationError('El ingreso mensual no puede ser negativo', 'members');
+    }
+    return {
+      id: member.id ?? createId('mem'),
+      name: member.name.trim(),
+      role: member.role ?? 'editor',
+      ...(member.accountId ? { accountId: member.accountId } : {}),
+      ...(!member.accountId && income && income > 0
+        ? { monthlyIncomeMinor: Math.round(income) }
+        : {}),
+    };
+  });
   if (members.length < 2) {
     throw new ValidationError('Un grupo necesita al menos dos miembros', 'members');
   }
@@ -600,8 +623,12 @@ export async function updateGroupMemberIncome(
 ): Promise<Group> {
   const group = await repositories.groups.get(groupId);
   if (!group) throw new NotFoundError('El grupo no existe');
-  if (!group.members.some((member) => member.id === memberId)) {
+  const member = group.members.find((candidate) => candidate.id === memberId);
+  if (!member) {
     throw new NotFoundError('El miembro no existe');
+  }
+  if (member.accountId) {
+    throw new ValidationError('El ingreso de este miembro se calcula desde su cuenta');
   }
   if (
     monthlyIncomeMinor !== null &&
@@ -618,6 +645,39 @@ export async function updateGroupMemberIncome(
       return monthlyIncomeMinor && monthlyIncomeMinor > 0
         ? { ...rest, monthlyIncomeMinor: Math.round(monthlyIncomeMinor) }
         : rest;
+    }),
+    updatedAt: nowIso(),
+  };
+  await repositories.groups.put(updated);
+  return updated;
+}
+
+export async function updateGroupMemberAccount(
+  repositories: Repositories,
+  groupId: string,
+  memberId: string,
+  accountId: string | null,
+): Promise<Group> {
+  const group = await repositories.groups.get(groupId);
+  if (!group) throw new NotFoundError('El grupo no existe');
+  if (!group.members.some((member) => member.id === memberId)) {
+    throw new NotFoundError('El miembro no existe');
+  }
+  if (accountId) {
+    const account = await repositories.accounts.get(accountId);
+    if (!account) throw new ValidationError('La cuenta vinculada no existe', 'accountId');
+    if (group.members.some((member) => member.id !== memberId && member.accountId === accountId)) {
+      throw new ValidationError('Esa cuenta ya está vinculada a otro miembro', 'accountId');
+    }
+  }
+  const updated: Group = {
+    ...group,
+    members: group.members.map((member) => {
+      if (member.id !== memberId) return member;
+      const rest = { ...member };
+      delete rest.accountId;
+      delete rest.monthlyIncomeMinor;
+      return accountId ? { ...rest, accountId } : rest;
     }),
     updatedAt: nowIso(),
   };
@@ -645,7 +705,9 @@ export async function updateGroup(
     name,
     currency,
     settlementAccountId:
-      patch.settlementAccountId !== undefined ? patch.settlementAccountId : group.settlementAccountId,
+      patch.settlementAccountId !== undefined
+        ? patch.settlementAccountId
+        : group.settlementAccountId,
     updatedAt: nowIso(),
   };
   await repositories.groups.put(updated);
@@ -732,6 +794,9 @@ export type GroupSummary = {
   settlement: ReturnType<typeof computeSettlement>;
   pendingTotalMinor: number;
   memberNames: Record<string, string>;
+  /** Ingreso mensual resuelto por miembro: automático si tiene cuenta, manual si no. */
+  memberIncomes: Record<string, number>;
+  memberAccountNames: Record<string, string>;
   status: 'pending' | 'settled';
   settlementAccountName: string | null;
 };
@@ -742,14 +807,29 @@ export async function getGroupSummary(
 ): Promise<GroupSummary | null> {
   const group = await repositories.groups.get(groupId);
   if (!group) return null;
-  const [expenses, transfers, accounts] = await Promise.all([
+  const [expenses, transfers, accounts, recurrences] = await Promise.all([
     repositories.groupExpenses.listByGroup(groupId),
     repositories.transfers.listByGroup(groupId),
     repositories.accounts.list(),
+    repositories.recurrences.list(),
   ]);
   const settlement = computeSettlement(group, expenses, transfers);
   const pendingTotalMinor = totalPendingForGroup(group, expenses, transfers);
   const memberNames = Object.fromEntries(group.members.map((member) => [member.id, member.name]));
+  const memberIncomes = Object.fromEntries(
+    group.members.map((member) => [
+      member.id,
+      memberIncomeMinor(member, recurrences, group.currency),
+    ]),
+  );
+  const memberAccountNames = Object.fromEntries(
+    group.members
+      .filter((member) => member.accountId)
+      .map((member) => [
+        member.id,
+        accounts.find((account) => account.id === member.accountId)?.name ?? '',
+      ]),
+  );
   const settlementAccountName =
     accounts.find((account) => account.id === group.settlementAccountId)?.name ?? null;
   return {
@@ -759,6 +839,8 @@ export async function getGroupSummary(
     settlement,
     pendingTotalMinor,
     memberNames,
+    memberIncomes,
+    memberAccountNames,
     status: pendingTotalMinor > 0 ? 'pending' : 'settled',
     settlementAccountName,
   };
@@ -816,8 +898,7 @@ export function buildGroupExpenseFromForm(input: {
     groupId: input.group.id,
     payerMemberId: input.payerMemberId,
     amountMinor: total,
-    originalAmountMinor:
-      input.currency === input.group.currency ? undefined : input.amountMinor,
+    originalAmountMinor: input.currency === input.group.currency ? undefined : input.amountMinor,
     originalCurrency: input.currency === input.group.currency ? undefined : input.currency,
     exchangeRate: input.currency === input.group.currency ? null : (input.exchangeRate ?? null),
     accountId: input.accountId ?? null,
@@ -900,8 +981,7 @@ export async function getOverview(
   );
   const previousMonthEnd = format(endOfMonth(subMonths(today, 1)), 'yyyy-MM-dd');
   const openingBalanceMinor = balanceAccounts.reduce(
-    (sum, account) =>
-      sum + calculateAccountBalance(account, movements, previousMonthEnd).minor,
+    (sum, account) => sum + calculateAccountBalance(account, movements, previousMonthEnd).minor,
     0,
   );
 
@@ -984,7 +1064,10 @@ export async function getQuickAnswers(
   const biggest = [...relevant].sort((a, b) => b.amountMinor - a.amountMinor)[0];
   const byCategory = new Map<string, number>();
   for (const movement of relevant) {
-    byCategory.set(movement.category, (byCategory.get(movement.category) ?? 0) + movement.amountMinor);
+    byCategory.set(
+      movement.category,
+      (byCategory.get(movement.category) ?? 0) + movement.amountMinor,
+    );
   }
   const topCategory = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
 
@@ -1063,7 +1146,9 @@ export async function getQuickAnswers(
       monthIncomeMinor: monthIncome,
       savingsMinor: monthIncome - monthExpenseTotal,
       savingsPercent:
-        monthIncome === 0 ? null : Math.round(((monthIncome - monthExpenseTotal) / monthIncome) * 100),
+        monthIncome === 0
+          ? null
+          : Math.round(((monthIncome - monthExpenseTotal) / monthIncome) * 100),
     },
   };
 }

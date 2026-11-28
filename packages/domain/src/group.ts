@@ -1,4 +1,4 @@
-import type { Group, GroupExpense, GroupShare, Member, Transfer } from './types.js';
+import type { Group, GroupExpense, GroupShare, Member, Recurrence, Transfer } from './types.js';
 import { ValidationError } from './errors.js';
 
 export type PercentageShare = { memberId: string; percentage: number };
@@ -76,6 +76,42 @@ export function splitByFixed(totalMinor: number, amounts: GroupShare[]): GroupSh
     );
   }
   return amounts.map((share) => ({ ...share }));
+}
+
+export function monthlyIncomeFromRecurrences(
+  recurrences: Recurrence[],
+  accountId: string,
+  currency: string,
+): number {
+  let best = 0;
+  for (const recurrence of recurrences) {
+    if (
+      recurrence.accountId !== accountId ||
+      recurrence.type !== 'income' ||
+      recurrence.currency !== currency
+    ) {
+      continue;
+    }
+    const monthly =
+      recurrence.frequency === 'weekly'
+        ? (recurrence.amountMinor * 52) / 12
+        : recurrence.frequency === 'yearly'
+          ? recurrence.amountMinor / 12
+          : recurrence.amountMinor;
+    best = Math.max(best, Math.round(monthly));
+  }
+  return best;
+}
+
+export function memberIncomeMinor(
+  member: Member,
+  recurrences: Recurrence[],
+  currency: string,
+): number {
+  if (member.accountId) {
+    return monthlyIncomeFromRecurrences(recurrences, member.accountId, currency);
+  }
+  return member.monthlyIncomeMinor ?? 0;
 }
 
 export function convertMinor(amountMinor: number, rate: number): number {

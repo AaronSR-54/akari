@@ -12,6 +12,35 @@ vi.mock('../providers', () => ({
   useData: () => ({ repositories: {} }),
 }));
 
+vi.mock('../hooks', () => ({
+  useAccounts: () => [
+    {
+      id: 'acc_1',
+      name: 'Cuenta diaria',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 0,
+      includeInTotal: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ],
+  useRecurrences: () => [
+    {
+      id: 'rec_1',
+      accountId: 'acc_1',
+      type: 'income',
+      amountMinor: 240000,
+      currency: 'EUR',
+      concept: 'Nómina',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-12-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    },
+  ],
+}));
+
 vi.mock('@akari/ui', async () => {
   const actual = await vi.importActual<typeof import('@akari/ui')>('@akari/ui');
   return { ...actual, useToast: () => ({ toast: vi.fn() }) };
@@ -69,6 +98,38 @@ describe('GroupForm', () => {
           members: [
             { name: 'Ana', role: 'admin', monthlyIncomeMinor: 220000 },
             { name: 'Luis', role: 'editor', monthlyIncomeMinor: 140000 },
+          ],
+        },
+      ),
+    );
+  });
+
+  it('usa el ingreso automático de la cuenta vinculada', async () => {
+    const user = userEvent.setup();
+    render(<GroupForm />);
+
+    await user.type(screen.getByRole('textbox', { name: /Nombre del grupo/ }), 'Piso');
+    await user.type(screen.getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
+    await user.type(screen.getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
+
+    const accountSelects = screen.getAllByRole('combobox', { name: 'Cuenta de la app' });
+    await user.click(accountSelects[0]!);
+    await user.click(screen.getByRole('option', { name: 'Cuenta diaria · EUR' }));
+
+    expect(screen.getByText('2.400,00 €/mes')).toBeVisible();
+    expect(screen.getAllByLabelText(/Ingreso mensual/)).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Crear grupo' }));
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        {},
+        {
+          name: 'Piso',
+          currency: 'EUR',
+          members: [
+            { name: 'Ana', role: 'admin', accountId: 'acc_1' },
+            { name: 'Luis', role: 'editor' },
           ],
         },
       ),

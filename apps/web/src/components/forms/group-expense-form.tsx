@@ -37,6 +37,7 @@ import { initialsFromName } from '../../lib/profile';
 export function GroupExpenseForm({
   group,
   accounts,
+  memberIncomes = {},
   onSaved,
   onCancel,
   onSavingChange,
@@ -46,6 +47,7 @@ export function GroupExpenseForm({
 }: {
   group: Group;
   accounts: Account[];
+  memberIncomes?: Record<string, number>;
   onSaved?: () => void;
   onCancel?: () => void;
   onSavingChange?: (saving: boolean) => void;
@@ -110,8 +112,7 @@ export function GroupExpenseForm({
             groupTotal,
             memberIds.map((memberId) => ({
               memberId,
-              incomeMinor:
-                group.members.find((member) => member.id === memberId)?.monthlyIncomeMinor ?? 0,
+              incomeMinor: memberIncomes[memberId] ?? 0,
             })),
           ),
           error: null,
@@ -324,8 +325,8 @@ export function GroupExpenseForm({
                     ) : null}
                     {mode === 'income' ? (
                       <span className="hidden shrink-0 text-ui-10 text-text-secondary sm:inline">
-                        {member.monthlyIncomeMinor
-                          ? `${formatMinor(member.monthlyIncomeMinor, group.currency)}/mes`
+                        {memberIncomes[member.id]
+                          ? `${formatMinor(memberIncomes[member.id]!, group.currency)}/mes`
                           : 'Sin ingreso'}
                       </span>
                     ) : null}

@@ -25,12 +25,13 @@
 
 ## 4. Reparto según ingresos
 
-- [x] 4.1 Añadir `monthlyIncomeMinor` a `Member`, el modo `income` a `SplitMode`, `splitByIncome` con reparto de resto y el caso de uso `updateGroupMemberIncome`; cubrir proporción, resto, ingresos vacíos y validación con pruebas de dominio.
-- [x] 4.2 Capturar el ingreso mensual en el alta de grupo (`createGroup`) y permitir editarlo en la tarjeta de miembros del detalle; verificar que se guarda y se borra.
-- [x] 4.3 Añadir «Según ingresos» al selector de reparto, calcular la previsualización con los ingresos del grupo, mostrar el aviso cuando no hay ingresos y guardar el gasto con `splitMode: 'income'`.
-- [x] 4.4 Declarar ingresos en el seed de demostración y añadir el caso E2E de reparto por ingresos (54 € → 22/14/18) en `e2e/groups.spec.ts`.
-- [x] 4.5 Añadir la migración `20261128190000_group_expense_income_split.sql` para admitir `income` en `split_mode` y documentarla en `supabase/README.md`.
-- [x] 4.6 Añadir pruebas de componente del alta de grupo, del formulario de gasto y del detalle para el ingreso y el modo «Según ingresos»; verificar con `npm test`.
+- [x] 4.1 Añadir `accountId` y `monthlyIncomeMinor` a `Member`, el modo `income` a `SplitMode`, `splitByIncome`, `monthlyIncomeFromRecurrences` y `memberIncomeMinor`, y los casos de uso `updateGroupMemberAccount` y `updateGroupMemberIncome`; cubrir proporción, resto, ingreso automático, miembros externos, duplicados y validación con pruebas de dominio.
+- [x] 4.2 Resolver `memberIncomes` y `memberAccountNames` en `getGroupSummary` a partir de las recurrencias de las cuentas vinculadas.
+- [x] 4.3 Vincular cada miembro a una cuenta en el alta de grupo (con ingreso automático de solo lectura) o declarar el ingreso a mano si es externo, y permitir cambiar la vinculación o el ingreso manual en el detalle.
+- [x] 4.4 Añadir «Según ingresos» al selector de reparto, calcular la previsualización con los ingresos resueltos, mostrar el aviso cuando no hay ingresos y guardar el gasto con `splitMode: 'income'`.
+- [x] 4.5 Vincular a Marta con su cuenta en el seed de demostración y añadir el caso E2E de reparto por ingresos (54 € → 19,80/12,60/21,60) en `e2e/groups.spec.ts`.
+- [x] 4.6 Añadir la migración `20261128190000_group_expense_income_split.sql` para admitir `income` en `split_mode` y documentarla en `supabase/README.md`.
+- [x] 4.7 Añadir pruebas de componente del alta de grupo, del formulario de gasto y del detalle para la vinculación, el ingreso automático y el modo «Según ingresos»; verificar con `npm test`.
 
 ## 5. Documentación y verificación
 

@@ -69,9 +69,9 @@ test.describe('gastos grupales', () => {
       .getByRole('button', { name: 'Según ingresos' })
       .click();
 
-    await expect(page.getByText('22,00 €')).toBeVisible();
-    await expect(page.getByText('14,00 €')).toBeVisible();
-    await expect(page.getByText('18,00 €')).toBeVisible();
+    await expect(page.getByText('19,80 €')).toBeVisible();
+    await expect(page.getByText('12,60 €')).toBeVisible();
+    await expect(page.getByText('21,60 €')).toBeVisible();
 
     await page.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Compra')).toBeVisible();

@@ -6,6 +6,7 @@ import {
   parseAmountToMinor,
   settleTransfer,
   updateGroup,
+  updateGroupMemberAccount,
   updateGroupMemberIncome,
   updateGroupRole,
   type Group,
@@ -80,7 +81,7 @@ function MemberIncomeField({ group, member }: { group: Group; member: Member }) 
   };
 
   return (
-    <label className="flex items-center justify-between gap-2 pl-11 text-ui-10 text-text-secondary">
+    <label className="flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
       <span>Ingreso mensual</span>
       <span className="flex items-center gap-1.5">
         <input
@@ -157,6 +158,19 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
       });
     } finally {
       setSavingAccount(false);
+    }
+  };
+
+  const changeMemberAccount = async (memberId: string, accountId: string) => {
+    try {
+      await updateGroupMemberAccount(repositories, group.id, memberId, accountId || null);
+      toast({ title: 'Cuenta del miembro actualizada', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido vincular la cuenta',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
     }
   };
 
@@ -252,7 +266,12 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
           <Card padding="lg">
             <SectionHeader id="registrar-gasto" title="Registrar gasto" />
             <div className="pt-4">
-              <GroupExpenseForm group={group} accounts={accounts} framed={false} />
+              <GroupExpenseForm
+                group={group}
+                accounts={accounts}
+                memberIncomes={summary.memberIncomes}
+                framed={false}
+              />
             </div>
           </Card>
         </section>
@@ -420,7 +439,35 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                         options={memberRoleOptions}
                       />
                     </div>
-                    <MemberIncomeField group={group} member={member} />
+                    <div className="grid gap-x-4 gap-y-2 pl-11 sm:grid-cols-2">
+                      <label className="flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
+                        <span>Cuenta de la app</span>
+                        <SelectPill
+                          ariaLabel={`Cuenta de ${member.name}`}
+                          value={member.accountId ?? ''}
+                          onChange={(value) => void changeMemberAccount(member.id, value)}
+                          options={[
+                            { value: '', label: 'Manual' },
+                            ...accounts.map((account) => ({
+                              value: account.id,
+                              label: account.name,
+                            })),
+                          ]}
+                        />
+                      </label>
+                      {member.accountId ? (
+                        <p className="flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
+                          <span>Ingreso mensual</span>
+                          <span className="font-tabular text-ui-11-strong text-text-primary">
+                            {summary.memberIncomes[member.id]
+                              ? `${formatMinor(summary.memberIncomes[member.id]!, group.currency)}/mes`
+                              : 'Sin ingreso recurrente'}
+                          </span>
+                        </p>
+                      ) : (
+                        <MemberIncomeField group={group} member={member} />
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

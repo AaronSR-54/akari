@@ -64,6 +64,8 @@ const pending: GroupSummary = {
   settlement: [{ fromMemberId: 'mem_2', toMemberId: 'mem_1', amountMinor: 5000 }],
   pendingTotalMinor: 5000,
   memberNames: { mem_1: 'Ana', mem_2: 'Luis' },
+  memberIncomes: { mem_1: 220000, mem_2: 140000 },
+  memberAccountNames: {},
   status: 'pending',
   settlementAccountName: null,
 };
@@ -109,6 +111,7 @@ describe('GroupDetailScreen', () => {
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
     expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
     expect(screen.getByRole('combobox', { name: 'Cuenta de cobro' })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();
     expect(screen.queryByText('Cuenta de destino')).toBeNull();
     expect(screen.getByLabelText('Ingreso mensual de Ana')).toHaveValue('2.200,00');
 

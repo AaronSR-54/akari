@@ -16,7 +16,7 @@ La aplicación SHALL permitir crear grupos con nombre, divisa y miembros, y SHAL
 - **WHEN** se pulsa «Crear grupo» desde la lista de grupos o desde su estado vacío
 - **THEN** se abre el modal «Nuevo grupo» con nombre, divisa y miembros en el cuerpo y las acciones «Cancelar» y «Crear grupo» en el pie del modal
 - **AND** el cuerpo no muestra una tarjeta anidada ni repite las acciones al final del formulario
-- **AND** los campos de nombre y divisa comparten una fila en escritorio y los miembros se editan en filas alineadas con su rol y su ingreso mensual opcional
+- **AND** los campos de nombre y divisa comparten una fila en escritorio y los miembros se editan en filas alineadas con su rol y, opcionalmente, con una cuenta de la app o un ingreso manual
 - **AND** «Añadir miembro» añade una fila nueva y «Quitar» solo está disponible cuando quedan más de dos filas
 
 #### Scenario: Grupo sin miembros suficientes
@@ -76,7 +76,7 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 
 - **WHEN** se revisan las transferencias pendientes y los miembros
 - **THEN** cada transferencia muestra avatar del deudor, «deudor paga a acreedor», la cuenta de cobro, el importe y la acción «Marcar saldada»
-- **AND** cada miembro muestra avatar, nombre, su rol editable y su ingreso mensual editable, sin una etiqueta que lo identifique como la persona que está mirando la pantalla
+- **AND** cada miembro muestra avatar, nombre, su rol editable y su cuenta de la app o su ingreso manual, sin una etiqueta que lo identifique como la persona que está mirando la pantalla
 
 #### Scenario: Cuenta de cobro única
 
@@ -106,11 +106,28 @@ El detalle de grupo SHALL incluir un formulario «Registrar gasto» con datos, d
 
 ### Requirement: Reparto según ingresos mensuales
 
-El grupo SHALL guardar un ingreso mensual opcional por miembro y SHALL permitir repartir un gasto en proporción a esos ingresos.
+El grupo SHALL vincular cada miembro a una cuenta de la app para calcular su ingreso mensual automáticamente y SHALL permitir declararlo a mano para los miembros externos.
+
+#### Scenario: Ingreso automático de una cuenta
+
+- **WHEN** un miembro está vinculado a una cuenta de la app
+- **THEN** su ingreso mensual se toma de la recurrencia de tipo ingreso de mayor importe de esa cuenta, normalizada a mensual en la divisa del grupo
+- **AND** el ingreso no se puede editar a mano mientras la cuenta siga vinculada
+
+#### Scenario: Miembro externo
+
+- **WHEN** un miembro no está vinculado a una cuenta
+- **THEN** se puede indicar su ingreso mensual a mano y se usa en los repartos según ingresos
+
+#### Scenario: Vincular y desvincular
+
+- **WHEN** se cambia o se quita la cuenta vinculada de un miembro en el detalle del grupo
+- **THEN** el ingreso se recalcula o vuelve al modo manual
+- **AND** una misma cuenta no puede quedar vinculada a dos miembros
 
 #### Scenario: Reparto proporcional
 
-- **WHEN** se elige «Según ingresos» en un gasto con importe y participantes con ingreso declarado
+- **WHEN** se elige «Según ingresos» en un gasto con importe y participantes con ingreso resuelto
 - **THEN** cada participante recibe una parte proporcional a su ingreso mensual y la suma coincide con el total
 - **AND** quien no tenga ingreso declarado recibe cero
 
@@ -118,8 +135,3 @@ El grupo SHALL guardar un ingreso mensual opcional por miembro y SHALL permitir 
 
 - **WHEN** ningún participante seleccionado tiene ingreso mensual
 - **THEN** el reparto se bloquea con un mensaje que pide indicar el ingreso mensual
-
-#### Scenario: Ingreso editable
-
-- **WHEN** se cambia el ingreso mensual de un miembro en el detalle del grupo
-- **THEN** el nuevo valor se guarda y se usa en los siguientes repartos según ingresos

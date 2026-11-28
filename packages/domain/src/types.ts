@@ -13,7 +13,9 @@ export type Member = {
   id: string;
   name: string;
   role: MemberRole;
-  /** Ingreso mensual neto declarado, en la divisa del grupo. Opcional. */
+  /** Cuenta de la app vinculada; su ingreso mensual se calcula automáticamente. */
+  accountId?: string | null;
+  /** Ingreso mensual neto declarado, en la divisa del grupo. Solo para miembros externos. */
   monthlyIncomeMinor?: number;
 };
 

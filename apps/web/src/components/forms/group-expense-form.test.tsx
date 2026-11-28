@@ -97,7 +97,13 @@ describe('GroupExpenseForm', () => {
 
   it('reparte según el ingreso mensual de cada miembro', async () => {
     const user = userEvent.setup();
-    render(<GroupExpenseForm group={group} accounts={[]} />);
+    render(
+      <GroupExpenseForm
+        group={group}
+        accounts={[]}
+        memberIncomes={{ mem_1: 220000, mem_2: 140000 }}
+      />,
+    );
 
     await user.type(screen.getByLabelText(/^Concepto/), 'Cena');
     await user.type(screen.getByLabelText(/^Importe/), '54');
