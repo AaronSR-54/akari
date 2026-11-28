@@ -71,8 +71,8 @@ function OverviewBody({
         chart.style.height = '';
         return;
       }
-      // Regla del dashboard (desktop): todo hueco entre paneles = 16px.
-      const sideGap = 16;
+      // Regla del dashboard (desktop): todo hueco entre paneles = 8px.
+      const sideGap = 8;
       const minChart = 160;
       const height = left.offsetHeight - balance.offsetHeight - quick.offsetHeight - sideGap;
       chart.style.height = `${Math.max(height, minChart)}px`;
@@ -139,11 +139,11 @@ function OverviewBody({
     <Stack gap={5.5} className="lg:gap-4">
       <section
         aria-label="Resumen de saldo y gastos del mes"
-        className="flex flex-col lg:flex-row lg:gap-x-4"
+        className="flex flex-col lg:flex-row lg:gap-x-2"
       >
-        <div ref={leftRef} className="contents lg:flex lg:flex-1 lg:flex-col lg:justify-between lg:gap-4">
+        <div ref={leftRef} className="contents lg:flex lg:flex-1 lg:flex-col lg:justify-between lg:gap-2">
         <div
-          className="order-1 flex flex-col items-center gap-1 text-center lg:order-none lg:items-start lg:pb-3 lg:pt-3 lg:text-left"
+          className="order-1 flex flex-col items-start gap-1 text-left lg:order-none lg:pb-3 lg:pt-3"
           data-hero="balance"
         >
           {overview.totalBalances.length === 0 ? (
@@ -161,16 +161,16 @@ function OverviewBody({
             </div>
           )}
           <p className="text-ui-13-strong text-text-primary">
-            <span className="font-bold">Saldo total</span>
+            <span className="font-bold">Saldo actual</span>
             <span className="font-normal italic"> · {formatFullDate()}</span>
           </p>
         </div>
         <section
           aria-labelledby="ultimos"
           data-hero="recent"
-          className="order-3 relative z-10 lg:order-none lg:mt-0"
+          className="order-4 relative z-10 mt-5 lg:order-none lg:mt-0"
         >
-          <Card padding="md" className="flex h-full flex-col gap-2.5 hero-recent-union">
+          <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader
               id="ultimos"
               title={sectionTitle('Últimos movimientos')}
@@ -215,7 +215,7 @@ function OverviewBody({
         <div className="contents lg:flex lg:flex-1 lg:flex-col">
         <div
           ref={chartRef}
-          className="order-2 hero-chart-emerge relative mt-6 flex min-h-40 flex-col lg:order-none lg:mt-0 lg:min-h-0 lg:pt-2.5"
+          className="order-2 hero-chart-emerge relative mt-6 flex min-h-28 flex-col lg:order-none lg:mt-0 lg:min-h-0 lg:pt-2.5"
           data-hero="month"
         >
           <MonthBalance
@@ -229,7 +229,7 @@ function OverviewBody({
             className="flex-1"
           />
         </div>
-        <div ref={balanceRef} data-hero="month-summary" className="order-4 relative z-10 mt-5 lg:order-none lg:mt-0">
+        <div ref={balanceRef} data-hero="month-summary" className="order-3 relative z-10 lg:order-none lg:mt-0">
           <Card padding="md" className="hero-card-shadow flex h-full flex-col gap-1 border-t-0">
             <SectionHeader id="balance-mes" title={sectionTitle('Balance del mes')} />
             <p className="font-tabular text-ui-28-bold text-text-primary">
@@ -249,7 +249,7 @@ function OverviewBody({
           ref={quickRef}
           aria-label="Accesos rápidos"
           data-hero="quick"
-          className="order-5 mt-5 lg:order-none lg:mt-4"
+          className="order-5 mt-5 lg:order-none lg:mt-2"
         >
             <div className="flex items-center gap-2">
               <button
@@ -361,6 +361,9 @@ export function DashboardScreen() {
     );
     return (
       <Stack gap={5.5}>
+        <h1 className="flex h-10 items-center text-ui-28-bold text-text-primary md:hidden">
+          {greeting()}, {profileName}
+        </h1>
         <div className="hidden md:block">
           <PageHeaderResponsive title={`${greeting()}, ${profileName}`} actions={actions} />
         </div>
@@ -407,7 +410,18 @@ export function DashboardScreen() {
   return (
     <Stack gap={5.5}>
       <PageTitle title="Resumen" />
-      <div className="hidden md:block lg:hidden">
+      <h1
+        className={`flex h-10 items-center text-ui-28-bold text-text-primary md:hidden ${
+          overview.movementCount > 0 ? '-mb-5.5' : ''
+        }`}
+      >
+        {greeting()}, {profileName}
+      </h1>
+      <div
+        className={
+          settings?.shellMode === 'header' ? 'hidden md:block' : 'hidden md:block lg:hidden'
+        }
+      >
         <PageHeaderResponsive title={`${greeting()}, ${profileName}`} />
       </div>
       {overview.movementCount === 0 ? (

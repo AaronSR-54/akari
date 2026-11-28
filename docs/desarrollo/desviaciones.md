@@ -206,6 +206,7 @@ Quedan fuera, además de las superficies nativas: la creación de planes de plaz
 - **Motivo:** la tarjeta `otzs8noyp5hq` pide rediseñar la navegación móvil como barra flotante, y se amplió en la misma sesión para dar a la cabecera transparencia, acciones completas y estados de scroll con máscaras de contenido.
 - **Consecuencia:** en móvil el documento ya no hace scroll: lo hace el área de contenido, con `overscroll-contain`, lo que matiza lo descrito en la desviación 26. Mientras hay un overlay abierto, la barra flotante baja de capa para que los modales renderizados dentro de `main` reciban clics. El diseño está congelado: no se han modificado FigCraft, `design/` ni `docs/diseno/`.
 - **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/shell-web` y `producto/avisos`.
+
 ## 28. Límites de gasto y desglose por categoría (change `category-budgets`)
 
 - **Diseño:** la referencia histórica no contempla límites por categoría ni un reparto circular del gasto; el panel de cuotas marcaba el único precedente de progreso por categoría.
@@ -214,3 +215,20 @@ Quedan fuera, además de las superficies nativas: la creación de planes de plaz
 - **Motivo:** las tarjetas `19vnkr6e9q39` y la petición de un desglose circular independiente de los límites piden ambas piezas en el resumen; la gestión de categorías y colores llega en la misma iteración porque el anillo necesita un color estable por categoría.
 - **Consecuencia:** el panel no repite el patrón de barra por plan de «Próximas cuotas»; la barra de tramos y el anillo separan ambos lenguajes. Se retira el banner de próximo pago recurrente del resumen: los plazos siguen en «Próximas cuotas» y los pagos recurrentes en Avisos. El catálogo añade una tabla remota nueva y una migración SQL aditiva; las categorías de fábrica reponen el catálogo tras un restablecimiento o una copia antigua. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
 - **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/limites-gasto`, `producto/desglose-categorias` y `producto/categorias`.
+
+## 29. Unión de la gráfica y el balance en móvil (change `mobile-balance-chart-order`)
+
+- **Diseño:** la referencia histórica del bento apila en móvil saldo, gráfica, últimos movimientos, balance y accesos, con «Últimos movimientos» unido a la gráfica sin borde superior y con sombra.
+- **Implementación:** en móvil el hero se apila en saldo, gráfica, «Balance del mes», «Últimos movimientos» y accesos rápidos. La tarjeta de balance queda pegada a la gráfica, sin borde superior y con sombra superior sutil, igual que en escritorio; «Últimos movimientos» recupera su tarjeta y su borde, con aire respecto al balance. La gráfica móvil usa un mínimo de 112 px (96 px en el grupo interactivo) en lugar de los 160 px que se reservaban para igualar columnas; en escritorio el orden, la altura calculada con `ResizeObserver` y las dos columnas equilibradas no cambian. El orden del DOM se conserva para lectores de pantalla.
+- **Motivo:** la tarjeta `qst5yxbwj5l1` pide que en móvil la gráfica se lea como parte del balance del mes y no de los últimos movimientos, y que ocupe menos altura.
+- **Consecuencia:** el orden visual móvil difiere del orden del DOM —saldo, últimos movimientos, gráfica, balance, accesos— y de la referencia congelada, pero coincide con la agrupación de escritorio. El detalle diario sigue disponible con puntero y teclado y se dibuja por encima de la tarjeta de balance.
+- **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/dashboard-hero`. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
+
+## 30. Espaciado del saludo y del marco del shell (change `mobile-balance-chart-order`)
+
+- **Diseño:** la referencia histórica deja aire entre el saludo y el saldo, con la etiqueta del saldo encima del importe, y mantiene el contenido separado del borde de la ventana.
+- **Implementación:** en móvil el saludo es un `h1` de 40 px pegado al importe; en escritorio el primer bloque del hero arranca a ras del borde inferior de la cabecera fija, sin el hueco del `Stack`; en el resumen `<main>` conserva el scroll interno, llega hasta el borde inferior del viewport y deja 32 px inferiores para separar el último bloque, mientras el detalle de cuenta mantiene su `lg:pb-0` para que las columnas sigan cerrando alineadas; el marco exterior ya no recorta el desbordamiento.
+- **Motivo:** iteración visual sobre el frontal para eliminar huecos sobrantes, dejar que las sombras del contenido se pinten sin recorte y que el área de contenido ocupe todo el alto disponible.
+- **Consecuencia:** el resumen y el detalle de cuenta arrancan pegados a la cabecera fija; el resto de páginas conserva sus 24 px de aire. El área de scroll termina en el borde inferior, el resumen deja aire inferior y la sidebar sigue flotando con su margen. El documento no scrollea ni desborda en horizontal.
+- **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/dashboard-hero` y `producto/shell-web`. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
+

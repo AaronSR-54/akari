@@ -8,12 +8,7 @@ export async function seedDemo(page: Page) {
 }
 
 export async function expectGreetingForViewport(page: Page) {
-  const greeting = page.getByRole('heading', { name: /Buen[oa]s/ });
-  if ((page.viewportSize()?.width ?? 0) >= 768) {
-    await expect(greeting).toBeVisible();
-  } else {
-    await expect(greeting).toHaveCount(0);
-  }
+  await expect(page.getByRole('heading', { name: /Buen[oa]s/ })).toBeVisible();
 }
 
 export async function expectHeadingForViewport(page: Page, name: string) {

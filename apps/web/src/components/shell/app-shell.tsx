@@ -104,14 +104,14 @@ function AppShellInner({ children }: { children: ReactNode }) {
   ) : null;
 
   return (
-    <div className="h-screen overflow-clip bg-surface-canvas lg:p-4 lg:pr-0">
+    <div data-shell-frame className="h-screen bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-accent-default focus:px-4 focus:py-2 focus:text-ui-12-strong focus:text-accent-ink"
       >
         Saltar al contenido
       </a>
-      <div className="flex h-full gap-4 lg:h-[calc(100vh-2rem)] lg:min-h-0">
+      <div className="flex h-full gap-4 lg:min-h-0">
         {sidebarMode ? (
           <>
             <div
@@ -168,7 +168,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 : flushContent
                   ? 'lg:pt-0'
                   : null,
-              flushContent && 'lg:pb-0',
+              pathname === '/'
+                ? 'lg:pb-8'
+                : flushContent
+                  ? 'lg:pb-0'
+                  : null,
             )}
           >
             {error ? (
