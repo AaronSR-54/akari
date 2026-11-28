@@ -1,0 +1,16 @@
+{
+  "changeId": "periodic-payments",
+  "branch": "periodic-payments",
+  "cards": [
+    {
+      "publicId": "xyhsv0uysnh8",
+      "title": "feat: Gestión de gastos periodicos"
+    },
+    {
+      "publicId": "3jdt78izzx43",
+      "title": "feat: gestión de pagos a plazos con periodos de tiempo extensos"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-28T17:43:47.077Z"
+}
