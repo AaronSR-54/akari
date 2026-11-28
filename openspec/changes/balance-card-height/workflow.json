@@ -1,0 +1,12 @@
+{
+  "changeId": "balance-card-height",
+  "branch": "balance-card-height",
+  "cards": [
+    {
+      "publicId": "yvfldau7qs1c",
+      "title": "fix: ajustar altura de saldo actual en el dashboard para cuadrar con el detalle de cuenta"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-28T17:08:18.016Z"
+}
