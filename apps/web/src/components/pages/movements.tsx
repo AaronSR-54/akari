@@ -1,52 +1,54 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
-import { endOfMonth, startOfMonth, subDays, subMonths } from 'date-fns';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { format, parseISO, subDays } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { aggregateBalances, calculateAccountBalance } from '@akari/domain';
 import {
   Amount,
-  CategoryDot,
+  BalanceCard,
+  BottomSheet,
   Button,
+  Calendar,
   Card,
-  DateRangeField,
-  Inline,
-  MovementRow,
+  CategoryDot,
+  cn,
+  IconDownload,
+  IconSliders,
+  MOBILE_MEDIA_QUERY,
+  MovementList,
   SearchField,
+  SelectLabel,
   SelectPill,
   Stack,
   StatePage,
-  cn,
   toBusinessKey,
+  useMediaQuery,
   type BusinessDateRange,
-  type DateRangePreset,
 } from '@akari/ui';
 import { useAccounts, useCategories, useCategoryColors, useMovements } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
-import { HeadingMeta } from '../../components/heading-meta';
 import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { BankIcon } from '../../components/bank-icon';
 import { useMovementComposer } from '../../components/movement-composer';
 import { PageSkeleton } from '../../components/page-skeleton';
 import { appNow } from '../../lib/clock';
+import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
-import { formatShortDate } from '../../lib/format';
 import { movementCategoryOptions } from '../../lib/options';
 
 type TypeFilter = 'all' | 'expense' | 'income' | 'subscriptions';
+
+const MOBILE_TOP_BAR_HEIGHT = 56;
+const COMPACT_BALANCE_LINE = 164;
 
 const typeOptions = [
   { value: 'all' as const, label: 'Todos' },
   { value: 'expense' as const, label: 'Gastos' },
   { value: 'income' as const, label: 'Ingresos' },
   { value: 'subscriptions' as const, label: 'Suscripciones' },
-];
-
-const sortOptions = [
-  { value: 'date-desc', label: 'Fecha ↓' },
-  { value: 'date-asc', label: 'Fecha ↑' },
-  { value: 'amount-desc', label: 'Importe ↓' },
-  { value: 'amount-asc', label: 'Importe ↑' },
 ];
 
 export function MovementsScreen() {
@@ -64,48 +66,18 @@ export function MovementsScreen() {
           icon: <CategoryDot color={category.color} />,
         }))
       : movementCategoryOptions;
+  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const [query, setQuery] = useState('');
   const [type, setType] = useState<TypeFilter>('all');
   const [period, setPeriod] = useState<BusinessDateRange>({});
   const [category, setCategory] = useState('all');
   const [accountId, setAccountId] = useState(initialAccount);
-  const [sort, setSort] = useState('date-desc');
-  const [page, setPage] = useState(1);
-  const [visible, setVisible] = useState(10);
   const [detailId, setDetailId] = useState<string | null>(null);
   const openMovement = useMovementComposer();
-
-  const periodPresets = useMemo<DateRangePreset[]>(() => {
-    const today = appNow();
-    const previousMonth = subMonths(today, 1);
-    return [
-      { value: 'all', label: 'Cualquier fecha', range: {} },
-      {
-        value: 'current-month',
-        label: 'Este mes',
-        range: {
-          start: toBusinessKey(startOfMonth(today)),
-          end: toBusinessKey(endOfMonth(today)),
-        },
-      },
-      {
-        value: 'previous-month',
-        label: 'Mes anterior',
-        range: {
-          start: toBusinessKey(startOfMonth(previousMonth)),
-          end: toBusinessKey(endOfMonth(previousMonth)),
-        },
-      },
-      {
-        value: 'last-30-days',
-        label: 'Últimos 30 días',
-        range: {
-          start: toBusinessKey(subDays(today, 29)),
-          end: toBusinessKey(today),
-        },
-      },
-    ];
-  }, []);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [compactBalance, setCompactBalance] = useState(false);
+  const [visibleDate, setVisibleDate] = useState<string | null>(null);
+  const balanceRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => {
     if (!movements) return [];
@@ -122,27 +94,99 @@ export function MovementsScreen() {
         if (accountId && movement.accountId !== accountId) return false;
         return true;
       })
-      .sort((a, b) => {
-        if (sort === 'amount-desc') return b.amountMinor - a.amountMinor;
-        if (sort === 'amount-asc') return a.amountMinor - b.amountMinor;
-        if (sort === 'date-asc') return a.date.localeCompare(b.date);
-        return b.date.localeCompare(a.date);
-      });
-  }, [movements, query, type, period, category, accountId, sort]);
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [movements, query, type, period, category, accountId]);
+
+  const todayKey = toBusinessKey(appNow());
+  const balances = useMemo(() => {
+    if (!accounts || !movements) return [];
+    if (accountId) {
+      const account = accounts.find((item) => item.id === accountId);
+      return account ? [calculateAccountBalance(account, movements, todayKey)] : [];
+    }
+    return aggregateBalances(accounts, movements, todayKey);
+  }, [accounts, movements, accountId, todayKey]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isMobile) {
+      delete root.dataset.compactBalance;
+      setCompactBalance(false);
+      setVisibleDate(null);
+      return;
+    }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const card = balanceRef.current;
+      const shouldCompact = Boolean(card && card.getBoundingClientRect().bottom <= MOBILE_TOP_BAR_HEIGHT);
+      setCompactBalance(shouldCompact);
+      if (shouldCompact) {
+        root.dataset.compactBalance = 'true';
+      } else {
+        delete root.dataset.compactBalance;
+      }
+      if (!shouldCompact) {
+        setVisibleDate(null);
+        return;
+      }
+      const groups = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-day-group][data-date]'),
+      ).filter((element) => element.getBoundingClientRect().width > 0);
+      const active =
+        groups.filter((element) => element.getBoundingClientRect().top <= COMPACT_BALANCE_LINE).pop() ??
+        groups[0];
+      setVisibleDate(active?.dataset.date ?? null);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+    const target: EventTarget = scroller ?? window;
+    update();
+    target.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      target.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+      delete root.dataset.compactBalance;
+    };
+  }, [isMobile]);
+
+  const historicalKey =
+    compactBalance && visibleDate ? toBusinessKey(subDays(parseISO(visibleDate), 1)) : null;
+  const displayBalances = useMemo(() => {
+    if (!historicalKey || !accounts || !movements) return balances;
+    if (accountId) {
+      const account = accounts.find((item) => item.id === accountId);
+      return account ? [calculateAccountBalance(account, movements, historicalKey)] : balances;
+    }
+    return aggregateBalances(accounts, movements, historicalKey);
+  }, [accounts, movements, accountId, balances, historicalKey]);
+
+  const exportCsv = useCallback(() => {
+    const name = (id: string) => accounts?.find((account) => account.id === id)?.name ?? '—';
+    downloadCsv(
+      `akari-movimientos-${new Date().toISOString().slice(0, 10)}.csv`,
+      movementsToCsv(filtered, name),
+    );
+  }, [accounts, filtered]);
+  const yesterdayKey = toBusinessKey(subDays(appNow(), 1));
+  const dayLabelFor = (date: string) => {
+    if (date === todayKey) return 'Hoy';
+    if (date === yesterdayKey) return 'Ayer';
+    const label = format(parseISO(date), 'EEE d MMM', { locale: es });
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  };
 
   if (!movements || !accounts) {
     return <PageSkeleton />;
   }
 
-  const pageSize = 10;
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, pageCount);
-  const start = (safePage - 1) * pageSize;
-  const pageItems = filtered.slice(start, start + pageSize);
-  const mobileItems = filtered.slice(0, visible);
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? '—';
-  const bankIdFor = (id: string) => accounts.find((account) => account.id === id)?.bankId;
   const accountFilterActive = Boolean(accountId);
+  const baseBalanceLabel = accountFilterActive ? `Saldo Actual de ${accountName(accountId)}` : 'Saldo Actual';
   const periodActive = Boolean(period.start || period.end);
 
   const hasFilters = Boolean(
@@ -155,263 +199,269 @@ export function MovementsScreen() {
     setPeriod({});
     setCategory('all');
     setAccountId('');
-    setPage(1);
-    setVisible(10);
   };
 
-  const exportCsv = () => {
-    downloadCsv(`akari-movimientos-${new Date().toISOString().slice(0, 10)}.csv`, movementsToCsv(filtered, accountName));
+  const changePeriod = (value: BusinessDateRange) => {
+    setPeriod(value);
   };
+
+  const actionButtons = (
+    <>
+      <Button variant="secondary" size="sm" onClick={exportCsv}>
+        Exportar CSV
+      </Button>
+      <Button size="sm" onClick={() => openMovement()}>
+        Añadir movimiento
+      </Button>
+    </>
+  );
+
+  const calendar = (
+    <div data-calendar-filter className="rounded-xl border-transparent bg-surface-sunken">
+      <Calendar
+        range={period}
+        onRangeChange={changePeriod}
+        showToday={false}
+      />
+    </div>
+  );
+
+  const searchControl = (
+    <SearchField
+      aria-label="Buscar movimientos"
+      placeholder="Buscar por concepto"
+      showShortcut={false}
+      value={query}
+      onChange={(event) => {
+        setQuery(event.target.value);
+      }}
+      className="min-w-0 flex-1 !rounded-xl !border-0 !bg-surface-sunken md:w-72 md:flex-none lg:w-full"
+    />
+  );
+
+  const accountOptions = [
+    { value: '', label: 'Todas las cuentas' },
+    ...accounts.map((account) => ({
+      value: account.id,
+      label: account.name,
+      icon: <BankIcon bankId={account.bankId} size={16} />,
+    })),
+  ];
+
+  const accountLabel = (
+    <SelectLabel
+      ariaLabel="Cuenta"
+      value={accountId}
+      onChange={(value) => setAccountId(value)}
+      options={accountOptions}
+    />
+  );
+
+  const advancedFilters = (
+    <>
+      <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:ml-auto lg:grid lg:ml-0 lg:w-full">
+        <SelectPill
+          ariaLabel="Tipo"
+          placeholder="Tipo"
+          className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
+          value={type}
+          onChange={(value) => {
+            setType(value as TypeFilter);
+          }}
+          options={typeOptions}
+        />
+        <SelectPill
+          ariaLabel="Categoría"
+          placeholder="Categorías"
+          className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
+          value={category}
+          onChange={(value) => {
+            setCategory(value);
+          }}
+          options={[
+            { value: 'all', label: 'Todas las categorías' },
+            ...categoryFilterOptions,
+          ]}
+        />
+      </div>
+      <div className="w-full">{calendar}</div>
+    </>
+  );
+
+  const clearFiltersButton = hasFilters ? (
+    <Button variant="tertiary" size="sm" onClick={clearFilters} className="w-full">
+      Limpiar filtros
+    </Button>
+  ) : null;
+
+  const filterFields = (
+    <Card data-filters-panel padding="sm" className="hidden md:block">
+      <div className="flex flex-col gap-2.5 lg:items-stretch">
+        {searchControl}
+        {advancedFilters}
+      </div>
+    </Card>
+  );
+
+  const mobileFilters = (
+    <div className="flex items-center gap-2">
+      {searchControl}
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<IconSliders size={18} />}
+        aria-label="Filtros"
+        onClick={() => setFiltersOpen(true)}
+        className="shrink-0 px-3"
+      />
+    </div>
+  );
 
   return (
     <div>
       <PageTitle title="Movimientos" />
-      <Stack gap={5}>
+      <div className="flex flex-col">
+        <div className="mt-2 flex items-center justify-between gap-3 md:hidden">
+          <h1 className="text-ui-28-bold text-text-primary">Movimientos</h1>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label="Exportar CSV"
+            icon={<IconDownload size={18} />}
+            onClick={exportCsv}
+          />
+        </div>
         <div className="hidden md:block">
-          <PageHeaderResponsive
-            title="Movimientos"
-            actions={
-              <>
-                <Button variant="secondary" onClick={exportCsv}>
-                  Exportar CSV
-                </Button>
-                <Button onClick={() => openMovement()}>Añadir movimiento</Button>
-              </>
-            }
-          />
+          <PageHeaderResponsive title="Movimientos" />
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 md:hidden">
-          <Button variant="secondary" onClick={exportCsv}>
-            Exportar CSV
-          </Button>
-          <Button onClick={() => openMovement()}>Añadir movimiento</Button>
-        </div>
-        <div className="flex w-full items-center justify-between gap-2 md:w-72">
-          <HeadingMeta label={`${filtered.length} movimientos`} />
-          <DateRangeField
-            label="Periodo"
-            className="min-w-0"
-            value={period}
-            onValueChange={(value) => {
-              setPeriod(value);
-              setPage(1);
-              setVisible(10);
-            }}
-            presets={periodPresets}
-            variant="pill"
-            showToday={false}
-            showHint={false}
-          />
-        </div>
-
-        <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
-          <SearchField
-            aria-label="Buscar movimientos"
-            placeholder="Buscar por concepto o cuenta"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(1);
-              setVisible(10);
-            }}
-            className="w-full md:w-72"
-          />
-          <div className="flex flex-wrap items-center gap-2 md:ml-auto">
-            <SelectPill
-              ariaLabel="Tipo"
-              value={type}
-              onChange={(value) => {
-                setType(value as TypeFilter);
-                setPage(1);
-              }}
-              options={typeOptions}
-            />
-            <SelectPill
-              ariaLabel="Categoría"
-              value={category}
-              onChange={(value) => {
-                setCategory(value);
-                setPage(1);
-              }}
-              options={[{ value: 'all', label: 'Todas las categorías' }, ...categoryFilterOptions]}
-            />
-            <SelectPill
-              ariaLabel="Cuenta"
-              value={accountId}
-              onChange={(value) => {
-                setAccountId(value);
-                setPage(1);
-              }}
-              options={[
-                { value: '', label: 'Todas las cuentas' },
-                ...accounts.map((account) => ({
-                  value: account.id,
-                  label: account.name,
-                  icon: <BankIcon bankId={account.bankId} size={16} />,
-                })),
-              ]}
-            />
-            <SelectPill
-              ariaLabel="Orden"
-              value={sort}
-              onChange={setSort}
-              options={sortOptions}
-            />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
+          <Stack gap={5} data-side-panel className="min-w-0 self-start lg:sticky lg:top-0">
+            <div ref={balanceRef}>
+              <BalanceCard
+                label={baseBalanceLabel}
+                dateLabel={formatFullDate()}
+                balances={balances}
+                labelControl={compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel}
+                bare
+              />
+            </div>
+            <div className="hidden md:block">
+              {filterFields}
+              {clearFiltersButton}
+            </div>
+          </Stack>
+          <div className="min-w-0">
+            <div className="lg:mt-[23px] xl:mt-[41px]">
+              {isMobile ? (
+                <div data-mobile-toolbar className={cn('mb-3', compactBalance && 'invisible')}>
+                  {mobileFilters}
+                </div>
+              ) : (
+                <div className="mb-3 flex items-center justify-end gap-2">{actionButtons}</div>
+              )}
+              {filtered.length === 0 ? (
+                <div className="lg:mt-[43px]">
+                  <StatePage
+                    type="empty"
+                    title={hasFilters ? 'Ningún movimiento coincide' : 'Todavía no hay movimientos'}
+                    description={
+                      hasFilters
+                        ? 'Prueba con otros filtros o límpialos para ver todo.'
+                        : 'Registra el primer gasto o ingreso para empezar.'
+                    }
+                    primaryAction={
+                      hasFilters ? (
+                        <Button onClick={clearFilters}>Limpiar filtros</Button>
+                      ) : (
+                        <Button onClick={() => openMovement()}>Añadir movimiento</Button>
+                      )
+                    }
+                    className="!mx-0 !max-w-none w-full lg:min-h-[calc(100vh-194px)] xl:min-h-[calc(100vh-212px)] lg:justify-center"
+                  />
+                </div>
+              ) : (
+                <>
+                  <MovementList
+                    layout="desktop"
+                    movements={filtered}
+                    accounts={accounts}
+                    accountFilterActive={accountFilterActive}
+                    categoryColors={categoryColors}
+                    onSelect={setDetailId}
+                    formatDayLabel={dayLabelFor}
+                    renderAccountIcon={(account, size) => (
+                      <BankIcon bankId={account?.bankId} size={size} />
+                    )}
+                  />
+                  <MovementList
+                    layout="mobile"
+                    movements={filtered}
+                    accounts={accounts}
+                    accountFilterActive={accountFilterActive}
+                    categoryColors={categoryColors}
+                    onSelect={setDetailId}
+                    formatDayLabel={dayLabelFor}
+                    renderAccountIcon={(account, size) => (
+                      <BankIcon bankId={account?.bankId} size={size} />
+                    )}
+                  />
+                </>
+              )}
+            </div>
           </div>
         </div>
-
-        {filtered.length === 0 ? (
-          <StatePage
-            type="empty"
-            title={hasFilters ? 'Ningún movimiento coincide' : 'Todavía no hay movimientos'}
-            description={
-              hasFilters
-                ? 'Prueba con otros filtros o límpialos para ver todo.'
-                : 'Registra el primer gasto o ingreso para empezar.'
-            }
-            primaryAction={
-              hasFilters ? (
-                <Button onClick={clearFilters}>Limpiar filtros</Button>
-              ) : (
-                <Button onClick={() => openMovement()}>Añadir movimiento</Button>
-              )
-            }
-          />
-        ) : (
-          <>
-            <Card padding="none" className="hidden overflow-hidden md:block">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="h-11 border-b border-border-subtle text-ui-11-strong text-text-secondary">
-                    <th className="w-[90px] px-3 font-semibold">Fecha</th>
-                    <th className="px-3 font-semibold">Concepto</th>
-                    <th className="w-[170px] px-3 font-semibold">Categoría</th>
-                    <th className="w-[190px] px-3 font-semibold">Cuenta</th>
-                    <th className="w-[120px] px-3 text-right font-semibold">Importe</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageItems.map((movement) => (
-                    <tr
-                      key={movement.id}
-                      onClick={(event) => {
-                        if ((event.target as Element).closest('button, a')) return;
-                        setDetailId(movement.id);
-                      }}
-                      className="h-16 cursor-pointer border-b border-border-subtle transition-colors last:border-0 hover:bg-surface-sunken"
-                    >
-                      <td className="px-3 text-ui-13 text-text-secondary">{formatShortDate(movement.date)}</td>
-                      <td className="px-3 text-ui-14-strong text-text-primary">
-                        <button
-                          type="button"
-                          onClick={() => setDetailId(movement.id)}
-                          className="text-left"
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            {!accountFilterActive ? (
-                              <BankIcon bankId={bankIdFor(movement.accountId)} />
-                            ) : null}
-                            {movement.concept}
-                          </span>
-                        </button>
-                      </td>
-                      <td className="px-3 text-ui-13 text-text-secondary">
-                        <span className="inline-flex items-center gap-1.5">
-                          <CategoryDot color={categoryColors[movement.category]} />
-                          {movement.category}
-                        </span>
-                      </td>
-                      <td className="px-3 text-ui-13 text-text-secondary">{accountName(movement.accountId)}</td>
-                      <td className="px-3 text-right">
-                        <Amount
-                          minor={movement.amountMinor}
-                          currency={movement.currency}
-                          type={movement.type}
-                          signed
-                          className="text-ui-14-strong"
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex items-center justify-between gap-3 px-3 py-2">
-                <p className="text-ui-11 text-text-secondary">
-                  {filtered.length === 0 ? 0 : start + 1}–{Math.min(start + pageSize, filtered.length)} de{' '}
-                  {filtered.length} movimientos
-                </p>
-                <Inline gap={1}>
-                  <Button
-                    variant="tertiary"
-                    size="sm"
-                    onClick={() => setPage((value) => Math.max(1, value - 1))}
-                    disabled={safePage === 1}
-                  >
-                    Anterior
-                  </Button>
-                  {Array.from({ length: Math.min(5, pageCount) }, (_, index) => {
-                    const number = Math.max(1, Math.min(pageCount - 4, safePage - 2)) + index;
-                    if (number > pageCount) return null;
-                    return (
-                      <button
-                        key={number}
-                        type="button"
-                        aria-current={number === safePage ? 'page' : undefined}
-                        onClick={() => setPage(number)}
-                        className={cn(
-                          'inline-flex h-7 w-7 items-center justify-center rounded-full text-ui-11-strong',
-                          number === safePage
-                            ? 'bg-text-primary text-text-inverse'
-                            : 'text-text-secondary hover:bg-surface-sunken',
-                        )}
-                      >
-                        {number}
-                      </button>
-                    );
-                  })}
-                  <Button
-                    variant="tertiary"
-                    size="sm"
-                    onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-                    disabled={safePage === pageCount}
-                  >
-                    Siguiente
-                  </Button>
-                </Inline>
-              </div>
-            </Card>
-
-            <div className="md:hidden">
-              <Card padding="sm">
-                <Stack gap={2}>
-                  {mobileItems.map((movement) => (
-                    <MovementRow
-                      key={movement.id}
-                      concept={movement.concept}
-                      category={movement.category}
-                      categoryColor={categoryColors[movement.category]}
-                      dateLabel={formatShortDate(movement.date)}
-                      amountMinor={movement.amountMinor}
-                      currency={movement.currency}
-                      type={movement.type}
-                      icon={accountFilterActive ? null : <BankIcon bankId={bankIdFor(movement.accountId)} />}
-                      iconTone="plain"
-                      onClick={() => setDetailId(movement.id)}
+      </div>
+      {compactBalance ? (
+        <div
+          data-balance-compact
+          className="compact-balance-in fixed inset-x-0 top-0 z-20 md:hidden"
+        >
+          <Card
+            padding="md"
+            className="!rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
+          >
+            <div className="flex min-w-0 flex-col items-start">
+              <p className="pr-28 text-ui-11 font-semibold text-text-secondary">
+                {dayLabelFor(visibleDate ?? todayKey)}
+              </p>
+              <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-3">
+                {displayBalances.length === 0 ? (
+                  <span className="text-ui-20-strong text-text-tertiary">—</span>
+                ) : (
+                  displayBalances.map((balance) => (
+                    <Amount
+                      key={balance.currency}
+                      minor={balance.minor}
+                      currency={balance.currency}
+                      className="text-ui-24-bold"
                     />
-                  ))}
-                </Stack>
-              </Card>
-              {visible < filtered.length ? (
-                <div className="mt-3 flex justify-center">
-                  <Button variant="secondary" onClick={() => setVisible((value) => value + 10)}>
-                    Cargar más
-                  </Button>
-                </div>
-              ) : null}
+                  ))
+                )}
+              </div>
+              <div className="mt-1">{accountLabel}</div>
+              <div className="mt-3 w-full">{mobileFilters}</div>
             </div>
-          </>
-        )}
-      </Stack>
+          </Card>
+        </div>
+      ) : null}
+      {isMobile ? (
+        <BottomSheet
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          title="Filtros"
+          className="h-[calc(100dvh-64px)] !max-h-[calc(100dvh-64px)]"
+          footer={
+            <Button className="w-full" onClick={() => setFiltersOpen(false)}>
+              Ver movimientos
+            </Button>
+          }
+        >
+          <div className="flex flex-col gap-2.5">
+            {advancedFilters}
+            {clearFiltersButton}
+          </div>
+        </BottomSheet>
+      ) : null}
       <MovementDetailDialog
         movementId={detailId}
         open={Boolean(detailId)}

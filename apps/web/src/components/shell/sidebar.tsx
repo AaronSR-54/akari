@@ -400,6 +400,7 @@ export function MobileTopBar({
   return (
     <>
       <header
+        data-mobile-top-bar
         className={cn(
           'sticky top-0 -mb-14 flex h-14 items-center px-5 md:hidden',
           notificationsOpen ? 'z-50' : 'z-30',
@@ -410,6 +411,7 @@ export function MobileTopBar({
           aria-label="akari, ir al resumen"
           aria-hidden={scrolled}
           tabIndex={scrolled ? -1 : undefined}
+          data-header-logo
           className={cn(
             'rounded-lg transition-opacity duration-fast focus-visible:ring-2 focus-visible:ring-focus-ring',
             scrolled ? 'pointer-events-none opacity-0' : 'opacity-100',

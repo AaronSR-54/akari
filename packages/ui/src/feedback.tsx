@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from './cn.js';
 import { Button } from './buttons.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
@@ -97,7 +98,7 @@ export function Modal({
 
   const bottom = placement === 'bottom';
 
-  return (
+  const content = (
     <div
       className={cn(
         'fixed inset-0 z-50 flex justify-center bg-overlay-scrim/50 backdrop-blur-sm',
@@ -135,13 +136,19 @@ export function Modal({
             ✕
           </Button>
         </div>
-        <div className="mr-1.5 min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div className="mr-1.5 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
           <div className="text-ui-13 text-text-secondary">{children}</div>
-          {footer ? <div className="mt-6 flex justify-end gap-2">{footer}</div> : null}
+          {footer ? (
+            <div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-surface-raised pt-6">
+              {footer}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
   );
+
+  return typeof document === 'undefined' ? content : createPortal(content, document.body);
 }
 
 export function BottomSheet(props: ModalProps) {

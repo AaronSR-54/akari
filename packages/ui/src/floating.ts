@@ -54,16 +54,20 @@ export function useFloatingPanel({
 }: FloatingPanelOptions): FloatingPanelPosition | null {
   const [position, setPosition] = useState<FloatingPanelPosition | null>(null);
   const basePositionRef = useRef<FloatingPanelPosition | null>(null);
-  const baseScrollRef = useRef({ x: 0, y: 0 });
+  const baseAnchorRef = useRef<{ left: number; top: number } | null>(null);
 
   useIsomorphicLayoutEffect(() => {
     if (!open) {
       basePositionRef.current = null;
+      baseAnchorRef.current = null;
       return;
     }
     const commit = (next: FloatingPanelPosition) => {
       basePositionRef.current = next;
-      baseScrollRef.current = { x: window.scrollX, y: window.scrollY };
+      const anchorRect = anchorRef.current?.getBoundingClientRect();
+      baseAnchorRef.current = anchorRect
+        ? { left: anchorRect.left, top: anchorRect.top }
+        : null;
       setPosition(next);
     };
     const update = () => {
@@ -121,15 +125,18 @@ export function useFloatingPanel({
       const target = event.target;
       if (target instanceof Node && panelRef.current?.contains(target)) return;
       const base = basePositionRef.current;
-      if (!base) return;
-      const deltaX = window.scrollX - baseScrollRef.current.x;
-      const deltaY = window.scrollY - baseScrollRef.current.y;
+      const origin = baseAnchorRef.current;
+      const anchor = anchorRef.current;
+      if (!base || !origin || !anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const deltaX = rect.left - origin.left;
+      const deltaY = rect.top - origin.top;
       if (deltaX === 0 && deltaY === 0) return;
       setPosition({
         ...base,
-        left: base.left - deltaX,
-        top: base.top === undefined ? undefined : base.top - deltaY,
-        bottom: base.bottom === undefined ? undefined : base.bottom + deltaY,
+        left: base.left + deltaX,
+        top: base.top === undefined ? undefined : base.top + deltaY,
+        bottom: base.bottom === undefined ? undefined : base.bottom - deltaY,
       });
     };
 

@@ -30,6 +30,7 @@ test.describe('modal de movimiento', () => {
   });
 
   test('crea un movimiento sin salir del listado', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'En móvil el alta se hace desde el botón flotante');
     await seedDemo(page);
     await page.goto('/movimientos');
 

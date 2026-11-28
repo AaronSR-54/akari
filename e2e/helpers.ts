@@ -48,7 +48,9 @@ export async function openNav(page: Page, name: string) {
 }
 
 export async function chooseOption(page: Page, label: string, option: string) {
-  const trigger = page.getByLabel(label, { exact: true }).first();
+  const dialogs = page.getByRole('dialog').filter({ visible: true });
+  const root = (await dialogs.count()) > 0 ? dialogs.first() : page;
+  const trigger = root.getByLabel(label, { exact: true }).filter({ visible: true }).first();
   await trigger.click();
   await page.getByRole('option', { name: option, exact: true }).click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');

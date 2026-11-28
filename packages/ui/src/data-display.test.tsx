@@ -1,12 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import type { Account, Movement } from '@akari/domain';
+import { describe, expect, it, vi } from 'vitest';
 import {
   AccountCard,
   Amount,
   Badge,
+  BalanceCard,
   BalanceSummary,
   ChartArea,
   ChartBars,
+  MovementList,
   MovementRow,
   ProgressInstallments,
 } from './data-display.js';
@@ -220,5 +223,247 @@ describe('data display', () => {
     );
     expect(screen.getByRole('img', { name: 'Gasto semanal' })).toBeInTheDocument();
     expect(screen.getByText('X')).toBeInTheDocument();
+  });
+});
+
+const listAccounts: Account[] = [
+  {
+    id: 'a1',
+    name: 'Cuenta diaria',
+    type: 'personal',
+    currency: 'EUR',
+    initialBalanceMinor: 0,
+    includeInTotal: true,
+    createdAt: '2026-11-01T10:00:00.000Z',
+    updatedAt: '2026-11-01T10:00:00.000Z',
+  },
+];
+
+function listMovement(id: string, date: string, concept: string): Movement {
+  return {
+    id,
+    accountId: 'a1',
+    type: 'expense',
+    amountMinor: 4500,
+    currency: 'EUR',
+    date,
+    concept,
+    category: 'Ocio',
+    createdAt: '2026-11-27T10:00:00.000Z',
+  };
+}
+
+describe('MovementList', () => {
+  const movements = [
+    listMovement('m1', '2026-11-27', 'Cena'),
+    listMovement('m2', '2026-11-26', 'Taxi'),
+    listMovement('m3', '2026-11-27', 'Libro'),
+  ];
+
+  it('usa una sola estructura agrupada con cabeceras de día en ambos layouts', () => {
+    render(
+      <MovementList
+        movements={movements}
+        accounts={listAccounts}
+        onSelect={() => {}}
+        formatDate={(date) => date}
+        formatDayLabel={(date) => `Día ${date}`}
+      />,
+    );
+
+    expect(document.querySelector('thead')).toBeNull();
+    expect(document.querySelectorAll('[data-day-group]')).toHaveLength(4);
+    expect(screen.getAllByText('Cena')).toHaveLength(2);
+    expect(screen.getAllByText('Día 2026-11-27')).toHaveLength(2);
+  });
+
+  it('abre el detalle desde la fila sin ofrecer edición en línea', () => {
+    const onSelect = vi.fn();
+    render(
+      <MovementList
+        movements={movements}
+        accounts={listAccounts}
+        onSelect={onSelect}
+        formatDate={(date) => date}
+      />,
+    );
+
+    const [concept] = screen.getAllByText('Cena');
+    if (!concept) throw new Error('No se encontró el concepto en el listado');
+    fireEvent.click(concept);
+    expect(onSelect).toHaveBeenCalledWith('m1');
+    expect(screen.queryByRole('button', { name: /editar/i })).not.toBeInTheDocument();
+  });
+
+  it('muestra el distintivo de la cuenta salvo cuando hay filtro de cuenta', () => {
+    const renderIcon = (account: Account | undefined) =>
+      account ? <span data-testid={`icono-${account.id}`} /> : null;
+    const { rerender } = render(
+      <MovementList
+        movements={movements}
+        accounts={listAccounts}
+        onSelect={() => {}}
+        formatDate={(date) => date}
+        renderAccountIcon={renderIcon}
+      />,
+    );
+    expect(screen.getAllByTestId('icono-a1')).toHaveLength(6);
+
+    rerender(
+      <MovementList
+        movements={movements}
+        accounts={listAccounts}
+        onSelect={() => {}}
+        accountFilterActive
+        formatDate={(date) => date}
+        renderAccountIcon={renderIcon}
+      />,
+    );
+    expect(screen.queryByTestId('icono-a1')).not.toBeInTheDocument();
+  });
+
+  it('usa 1 logo y 2 frases apiladas en la fila de escritorio', () => {
+    render(
+      <MovementList
+        movements={movements}
+        accounts={listAccounts}
+        onSelect={() => {}}
+        renderAccountIcon={(account) =>
+          account ? <span data-testid={`icono-${account.id}`} /> : null
+        }
+      />,
+    );
+
+    const [icon] = screen.getAllByTestId('icono-a1');
+    const concept = screen.getAllByText('Cena')[0]!;
+    const category = screen.getAllByText('Ocio')[0]!;
+    // El logo es una columna aparte, hermana del bloque de texto.
+    expect(icon?.parentElement?.querySelector('[data-concept]')).toBe(concept);
+    expect(concept.parentElement).not.toContainElement(icon!);
+    // Concepto y categoría son las dos frases del mismo bloque.
+    expect(concept.parentElement).toBe(category.parentElement);
+    expect(screen.queryByText('Cuenta diaria')).toBeNull();
+    const categories = screen.getAllByText('Ocio');
+    categories.forEach((category) => expect(category).not.toHaveClass('rounded-full'));
+  });
+
+  it('no repite la fecha en las filas ni muestra encabezados de columna', () => {
+    render(
+      <MovementList
+        movements={movements}
+        accounts={listAccounts}
+        onSelect={() => {}}
+        formatDayLabel={(date) => `Día ${date}`}
+      />,
+    );
+
+    const cells = [...document.querySelectorAll('tbody tr td:first-child')];
+    expect(cells).toHaveLength(6);
+    expect(cells.slice(0, 3).map((cell) => cell.querySelector('[data-concept]')?.textContent)).toEqual([
+      'Cena',
+      'Libro',
+      'Taxi',
+    ]);
+    expect(document.querySelector('thead')).toBeNull();
+    expect(document.querySelector('tbody th')).toBeNull();
+    expect(document.querySelectorAll('[data-day-group]')).toHaveLength(4);
+  });
+});
+
+describe('BalanceCard', () => {
+  it('muestra el saldo y las acciones integradas', () => {
+    render(
+      <BalanceCard
+        label="Saldo total"
+        balances={[{ minor: 245001, currency: 'EUR' }]}
+        actions={<button type="button">Exportar CSV</button>}
+      />,
+    );
+
+    expect(screen.getByText('Saldo total')).toBeInTheDocument();
+    expect(document.querySelector('[data-balance]')).toBeInTheDocument();
+    expect(document.querySelector('[data-amount]')).toHaveTextContent('2.450,01');
+    expect(screen.getByRole('button', { name: 'Exportar CSV' })).toBeInTheDocument();
+  });
+
+  it('sustituye la etiqueta por el control de cuenta en escritorio', () => {
+    render(
+      <BalanceCard
+        label="Saldo Actual"
+        balances={[{ minor: 1000, currency: 'EUR' }]}
+        labelControl={<button type="button">Todas las cuentas</button>}
+      />,
+    );
+
+    const control = screen.getByRole('button', { name: 'Todas las cuentas' });
+    expect(control.parentElement).not.toHaveClass('hidden');
+    expect(screen.queryByText('Saldo Actual')).toBeNull();
+  });
+
+  it('muestra un importe por divisa sin convertir', () => {
+    render(
+      <BalanceCard
+        label="Saldo total"
+        balances={[
+          { minor: 245001, currency: 'EUR' },
+          { minor: 50000, currency: 'JPY' },
+        ]}
+        actions={<button type="button">Añadir movimiento</button>}
+      />,
+    );
+
+    expect(document.querySelectorAll('[data-amount]')).toHaveLength(2);
+  });
+
+  it('coloca el distintivo opcional en la esquina superior derecha', () => {
+    render(
+      <BalanceCard
+        label="Saldo Total"
+        balances={[{ minor: 1000, currency: 'EUR' }]}
+        actions={<button type="button">Añadir movimiento</button>}
+        icon={<span data-testid="icono-saldo" />}
+      />,
+    );
+
+    expect(screen.getByTestId('icono-saldo').parentElement).toHaveClass('absolute', 'right-5', 'top-2.5');
+  });
+
+  it('no muestra signo explícito en el saldo positivo', () => {
+    render(
+      <BalanceCard
+        label="Saldo total"
+        balances={[{ minor: 1000, currency: 'EUR' }]}
+        actions={<button type="button">Añadir movimiento</button>}
+      />,
+    );
+
+    expect(document.querySelector('[data-amount]')).toHaveTextContent(/^10,00/);
+  });
+
+  it('integra los filtros dentro de la tarjeta cuando se aportan', () => {
+    render(
+      <BalanceCard
+        label="Saldo total"
+        balances={[{ minor: 1000, currency: 'EUR' }]}
+        actions={<button type="button">Añadir movimiento</button>}
+        filters={<input aria-label="Filtro de prueba" />}
+      />,
+    );
+
+    expect(
+      within(document.querySelector('[data-balance]')!).getByLabelText('Filtro de prueba'),
+    ).toBeInTheDocument();
+  });
+
+  it('muestra un guion cuando no hay saldo', () => {
+    render(
+      <BalanceCard
+        label="Saldo de Cuenta diaria"
+        balances={[]}
+        actions={<button type="button">Exportar CSV</button>}
+      />,
+    );
+
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 });

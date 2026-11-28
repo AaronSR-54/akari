@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   Icon,
+  IconDownload,
   MonthBalance,
   MovementRow,
   SectionHeader,
@@ -274,7 +275,7 @@ function OverviewBody({
                 aria-label="Exportar"
                 className="border-border-strong bg-surface-default text-text-primary inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <Icon name="arrows" size={20} />
+                <IconDownload size={20} />
                 <span>Exportar</span>
               </Link>
               <Link
