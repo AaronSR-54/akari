@@ -7,12 +7,13 @@ test.describe('gastos grupales', () => {
     await page.goto('/grupos');
     await page.getByRole('link', { name: /Piso compartido/ }).click();
     await expect(page.getByRole('heading', { name: 'Piso compartido' })).toBeVisible();
-    await expect(page.getByText(/Quedan 50,00/)).toBeVisible();
+    await expect(page.getByText('Pendiente de liquidar')).toBeVisible();
+    await expect(page.getByText(/50,00/).first()).toBeVisible();
 
     await chooseOption(page, 'Rol de Luis', 'Administración');
     await expect(page.getByText('Rol actualizado')).toBeVisible();
     await page.getByRole('button', { name: 'Marcar saldada' }).first().click();
-    await expect(page.getByText(/Quedan 20,00/)).toBeVisible();
+    await expect(page.getByText(/20,00/).first()).toBeVisible();
     await expect(page.getByText(/Luis → Ana/)).toBeVisible();
 
     await page.getByLabel('Concepto').fill('Taxi');

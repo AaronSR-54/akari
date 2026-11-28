@@ -1,0 +1,127 @@
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GroupExpense, GroupSummary, Transfer, Account } from '@akari/domain';
+
+const state = vi.hoisted(() => ({
+  summary: null as GroupSummary | null,
+  accounts: [] as Account[],
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+}));
+
+vi.mock('../providers', () => ({
+  useData: () => ({ repositories: {} }),
+}));
+
+vi.mock('../hooks', () => ({
+  useGroupSummary: () => state.summary,
+  useAccounts: () => state.accounts,
+  useSettings: () => ({ shellMode: 'header' }),
+}));
+
+vi.mock('@akari/ui', async () => {
+  const actual = await vi.importActual<typeof import('@akari/ui')>('@akari/ui');
+  return { ...actual, useToast: () => ({ toast: vi.fn() }) };
+});
+
+import { GroupDetailScreen } from './group-detail';
+
+const group = {
+  id: 'grp_1',
+  name: 'Piso compartido',
+  currency: 'EUR',
+  members: [
+    { id: 'mem_1', name: 'Ana', role: 'admin' as const },
+    { id: 'mem_2', name: 'Luis', role: 'editor' as const },
+  ],
+  settlementAccountId: null,
+  createdAt: '2026-11-01T00:00:00.000Z',
+  updatedAt: '2026-11-01T00:00:00.000Z',
+};
+
+const expense: GroupExpense = {
+  id: 'exp_1',
+  groupId: 'grp_1',
+  payerMemberId: 'mem_1',
+  amountMinor: 3000,
+  currency: 'EUR',
+  splitMode: 'equal',
+  shares: [
+    { memberId: 'mem_1', amountMinor: 1500 },
+    { memberId: 'mem_2', amountMinor: 1500 },
+  ],
+  date: '2026-11-20',
+  concept: 'Cena',
+  createdAt: '2026-11-20T00:00:00.000Z',
+};
+
+const pending: GroupSummary = {
+  group,
+  expenses: [expense],
+  transfers: [],
+  settlement: [{ fromMemberId: 'mem_2', toMemberId: 'mem_1', amountMinor: 5000 }],
+  pendingTotalMinor: 5000,
+  memberNames: { mem_1: 'Ana', mem_2: 'Luis' },
+  status: 'pending',
+  settlementAccountName: null,
+};
+
+const transfer: Transfer = {
+  id: 'tr_1',
+  groupId: 'grp_1',
+  fromMemberId: 'mem_2',
+  toMemberId: 'mem_1',
+  amountMinor: 5000,
+  currency: 'EUR',
+  status: 'settled',
+  settledAt: '2026-11-25T00:00:00.000Z',
+  createdAt: '2026-11-25T00:00:00.000Z',
+};
+
+const settled: GroupSummary = {
+  ...pending,
+  transfers: [transfer],
+  settlement: [],
+  pendingTotalMinor: 0,
+  status: 'settled',
+};
+
+describe('GroupDetailScreen', () => {
+  beforeEach(() => {
+    state.summary = pending;
+    state.accounts = [];
+  });
+
+  it('destaca la deuda, muestra la liquidación y mantiene el formulario de gasto', () => {
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByText('Pendiente de liquidar')).toBeVisible();
+    expect(screen.getAllByText(/50,00/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && element.textContent === 'Luis paga a Ana',
+      ),
+    ).toBeVisible();
+    expect(screen.getByText('Cena')).toBeVisible();
+    expect(screen.getByText('Pagó Ana · 20 nov 2026 · 2 participantes')).toBeVisible();
+    expect(screen.queryByText(/\(tú\)/)).toBeNull();
+    expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
+
+    expect(screen.getByText('Registrar gasto')).toBeVisible();
+    expect(screen.getByLabelText(/^Concepto/)).toBeVisible();
+    expect(screen.getByLabelText(/^Importe/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Guardar y repartir' })).toBeVisible();
+  });
+
+  it('marca el grupo como saldado sin ocultar el historial', () => {
+    state.summary = settled;
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByText('Grupo saldado')).toBeVisible();
+    expect(screen.getByText('Todo saldado')).toBeVisible();
+    expect(screen.getByText('Historial de transferencias')).toBeVisible();
+    expect(screen.getByText('Cena')).toBeVisible();
+  });
+});

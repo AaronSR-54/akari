@@ -85,14 +85,16 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 | `/cuentas/[id]/editar` | `M06` edición | A · Edición y borrado |
 | `/cuotas/[id]` | Detalle de pago a plazos | E · Progreso y registro |
 | `/movimientos` | `W03` + modal de alta y edición | B/E · Movimientos |
-| `/grupos` | índice de grupos | C/F · Grupos |
-| `/grupos/[id]` | `W04` + `M12` | C · Gasto y liquidación |
+| `/grupos` | índice de grupos con alta en modal | C/F · Grupos |
+| `/grupos/[id]` | `W04` + `M12` | C · Deuda pendiente, registro de gasto y liquidación |
 | `/preguntas` | `W05` | D · Preguntas |
 | `/ajustes` | `W06` | F · Datos |
 
 El alta de movimientos vive en un compositor global montado en el shell: el resumen, la barra móvil, el detalle de cuenta, las preguntas rápidas y el listado abren el mismo modal sobre la pantalla actual, con la cuenta preseleccionada cuando el acceso lo permite. Al guardar no se cambia de URL. El detalle de un movimiento reutiliza el formulario en modo lectura y ofrece «Editar» para activarlo; la edición conserva el borrado con deshacer. El alta de cuenta (`M06`) no tiene ruta propia: se abre en un modal desde el resumen, el selector de cuentas y los avisos de «sin cuentas». El detalle de `/cuotas/[id]` y el bloque de plazos del detalle de cuenta comparten los cálculos de `installmentProgress`, `installmentStatus` y `nextInstallment`; el detalle de cuenta enlaza cada plan a `/cuotas/[id]`, donde se registra la cuota con `registerInstallment`.
 
 El detalle de cuenta ocupa la pantalla bajo la cabecera, sin padding superior ni scroll propio en la columna derecha, y usa el scroll de la raíz de la aplicación (`main`): el saldo y la columna izquierda (gráfica, balance y detalles) quedan siempre fijos con `position: sticky` y solo avanza la columna derecha (movimientos, próximas cuotas y recurrentes), que empieza debajo del saldo y sube hasta el borde superior pasando difuminada por detrás de la cabecera fija (translúcida con `backdrop-blur`); su borde inferior se funde con una máscara de degradado de 20 px como la del panel de avisos. Al final del scroll, el último panel de la derecha queda a la altura del último de la izquierda. La gráfica se ajusta al alto disponible sin superar su máximo y reserva margen arriba para que el punto de hover del valor máximo no se recorte. El nombre de la cuenta de la cabecera lleva un chevron que abre `AccountMenu`, que reutiliza `AccountCard` del resumen en una versión reducida (con el tipo en la esquina superior), en un panel de una columna en escritorio y en una hoja inferior en móvil; no hay breadcrumb ni barra de tipo, divisa o actualización.
+
+El detalle de grupo sigue la misma jerarquía: la cifra pendiente de liquidar abre la pantalla como dato protagonista, sin banner que la repita, y debajo el formulario de gasto ocupa una tarjeta a todo el ancho con los campos reagrupados y el resumen. Después se reparten los gastos (izquierda) y la liquidación, los miembros y la cuenta de cobro (derecha); en móvil el formulario va antes de la liquidación y la liquidación antes que los gastos. El alta de grupo usa `GroupDialog` con el patrón de modal del resto de altas.
 
 El resumen comparte ese arranque a sangre bajo la cabecera en escritorio. Su bloque de saldo replica la composición del detalle de cuenta —importe primero y etiqueta «Saldo total · fecha» debajo— y mide lo mismo, de modo que al pasar del resumen al detalle el saldo no salta de posición.
 

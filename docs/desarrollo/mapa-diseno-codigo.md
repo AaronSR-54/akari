@@ -16,8 +16,8 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M08` | Movimientos | `/movimientos` con alta en modal y detalle/edición del movimiento | Implementada |
 | `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas, preguntas y barra móvil) | Implementada en modal |
 | `M10` | Plazos | Sección «Próximas cuotas» en `/cuentas/[id]` | Implementada (consulta y enlace al detalle del plan) |
-| `M11` | Gasto grupal | Formulario en `/grupos/[id]` | Implementada |
-| `M12` | Liquidación | Sección «Liquidación» en `/grupos/[id]` | Implementada |
+| `M11` | Gasto grupal | Formulario «Registrar gasto» en `/grupos/[id]` | Implementada (formulario reagrupado) |
+| `M12` | Liquidación | Sección «Liquidación» en `/grupos/[id]` | Implementada (deuda protagonista y transferencias con avatar) |
 | `M13` | Pregunta rápida | Tarjetas de `/preguntas` | Implementada |
 | `M14` | Cuenta conjunta / miembros | Miembros y roles locales en `/grupos/[id]` | Parcial: sin invitaciones remotas |
 | `M15` | Avisos | Banner de próximo pago en `/` | Parcial: sin notificaciones del sistema |
@@ -28,7 +28,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, tarjeta de balance con signo, color y saldo total estimado bajo la gráfica, próximo pago, cuentas y movimientos; sin gráfico semanal) |
 | `W02` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector, balance del mes y altas de plazos y recurrentes) |
 | `W03` | Movimientos (tabla) | `/movimientos` | Implementada (chips, tabla y paginación) |
-| `W04` | Gasto grupal (web) | `/grupos/[id]` | Implementada (compositor de 3 columnas + liquidación) |
+| `W04` | Gasto grupal (web) | `/grupos/[id]` | Implementada (formulario reagrupado + liquidación) |
 | `W05` | Preguntas rápidas | `/preguntas` | Implementada |
 | `W06` | Datos y sincronización | `/ajustes` | Parcial: datos, copia y almacenamiento; sync diferida |
 | `W07` | Tablet 768 | Shell responsive | Verificada en E2E a 900 y 768 |
@@ -100,12 +100,12 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 
 | Requisito | Implementación | Verificación |
 | --- | --- | --- |
-| Grupos y miembros | `GroupForm`, `GroupDetailScreen` | E2E `groups` |
-| Reparto editable | `GroupExpenseForm`, `group.ts` | `group.test.ts`, E2E porcentaje |
+| Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen` | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Reparto editable | `GroupExpenseForm`, `group.ts` | `group-expense-form.test.tsx`, `group.test.ts`, E2E porcentaje |
 | Gasto sin cuenta asociada | opción «Sin cuenta» en formulario | `group.test.ts`, E2E grupo |
-| Liquidación entre participantes | panel de liquidación, `computeSettlement` | `group.test.ts`, E2E liquidación |
+| Liquidación entre participantes | panel de liquidación, `computeSettlement` | `group.test.ts`, `group-detail.test.tsx`, E2E liquidación |
 | Cuenta de cobro y divisas | selector de cuenta, tipo de cambio en formulario | `group.test.ts` (`convertMinor`) |
-| Historial y estado del gasto | historial en `/grupos/[id]` | E2E `groups` |
+| Historial y estado del gasto | estado en la cabecera del panel y del resumen; historial en `/grupos/[id]` | `group-detail.test.tsx`, E2E `groups` |
 
 ### `producto/datos-locales`
 

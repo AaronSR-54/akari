@@ -1,0 +1,110 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push, back: vi.fn() }),
+}));
+
+vi.mock('../providers', () => ({
+  useData: () => ({ repositories: {} }),
+}));
+
+vi.mock('@akari/ui', async () => {
+  const actual = await vi.importActual<typeof import('@akari/ui')>('@akari/ui');
+  return { ...actual, useToast: () => ({ toast: vi.fn() }) };
+});
+
+vi.mock('@akari/domain', async () => {
+  const actual = await vi.importActual<typeof import('@akari/domain')>('@akari/domain');
+  return { ...actual, createGroup: vi.fn() };
+});
+
+import { createGroup, type Group } from '@akari/domain';
+import { GroupDialog } from '../group-dialog';
+import { GroupForm } from './group-form';
+
+const create = vi.mocked(createGroup);
+
+const created: Group = {
+  id: 'grp_1',
+  name: 'Viaje',
+  currency: 'EUR',
+  members: [
+    { id: 'mem_1', name: 'Ana', role: 'admin' },
+    { id: 'mem_2', name: 'Luis', role: 'editor' },
+  ],
+  settlementAccountId: null,
+  createdAt: '2026-11-28T00:00:00.000Z',
+  updatedAt: '2026-11-28T00:00:00.000Z',
+};
+
+describe('GroupForm', () => {
+  beforeEach(() => {
+    create.mockReset().mockResolvedValue(created);
+    push.mockReset();
+  });
+
+  it('valida dos miembros, añade y quita filas y crea el grupo', async () => {
+    const user = userEvent.setup();
+    render(<GroupForm />);
+
+    await user.click(screen.getByRole('button', { name: 'Crear grupo' }));
+    expect(screen.getByText('El nombre del grupo es obligatorio')).toBeVisible();
+    expect(screen.getByText('Añade al menos dos miembros')).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+
+    await user.type(screen.getByRole('textbox', { name: /Nombre del grupo/ }), 'Viaje');
+    await user.type(screen.getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
+    await user.type(screen.getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
+    expect(screen.getByRole('button', { name: 'Quitar miembro 1' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Añadir miembro' }));
+    await user.type(screen.getByRole('textbox', { name: 'Miembro 3' }), 'Eva');
+    expect(screen.getByRole('button', { name: 'Quitar miembro 1' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Quitar miembro 3' }));
+    expect(screen.queryByRole('textbox', { name: 'Miembro 3' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Quitar miembro 1' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Crear grupo' }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith({}, {
+        name: 'Viaje',
+        currency: 'EUR',
+        members: [
+          { name: 'Ana', role: 'admin' },
+          { name: 'Luis', role: 'editor' },
+        ],
+      }),
+    );
+    expect(push).toHaveBeenCalledWith('/grupos/grp_1');
+  });
+});
+
+describe('GroupDialog', () => {
+  beforeEach(() => {
+    create.mockReset().mockResolvedValue(created);
+    push.mockReset();
+  });
+
+  it('muestra el título, las acciones en el pie y un único botón de crear', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<GroupDialog open onClose={onClose} />);
+
+    const dialog = screen.getByRole('dialog', { name: 'Nuevo grupo' });
+    expect(within(dialog).getAllByRole('button', { name: 'Crear grupo' })).toHaveLength(1);
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeVisible();
+
+    await user.type(within(dialog).getByRole('textbox', { name: /Nombre del grupo/ }), 'Viaje');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
+    await user.click(within(dialog).getByRole('button', { name: 'Crear grupo' }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(push).toHaveBeenCalledWith('/grupos/grp_1');
+  });
+});
