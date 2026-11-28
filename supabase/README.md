@@ -19,6 +19,7 @@ Los archivos se aplican **por orden** y son idempotentes en su mayor parte. Cada
 | 3 | `migrations/20261126100200_cloud_rls.sql` | Row Level Security y permisos |
 | 4 | `migrations/20261126100300_profile_preferences.sql` | Día de ingreso y preferencias del perfil |
 | 5 | `migrations/20261126100400_optional_income_day.sql` | Día de ingreso opcional en el alta |
+| 6 | `migrations/20261128190000_group_expense_income_split.sql` | Reparto de gastos según el ingreso mensual |
 
 ### Opción A · Editor SQL (recomendada para empezar)
 

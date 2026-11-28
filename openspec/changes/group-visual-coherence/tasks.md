@@ -29,7 +29,8 @@
 - [x] 4.2 Capturar el ingreso mensual en el alta de grupo (`createGroup`) y permitir editarlo en la tarjeta de miembros del detalle; verificar que se guarda y se borra.
 - [x] 4.3 Añadir «Según ingresos» al selector de reparto, calcular la previsualización con los ingresos del grupo, mostrar el aviso cuando no hay ingresos y guardar el gasto con `splitMode: 'income'`.
 - [x] 4.4 Declarar ingresos en el seed de demostración y añadir el caso E2E de reparto por ingresos (54 € → 22/14/18) en `e2e/groups.spec.ts`.
-- [x] 4.5 Añadir pruebas de componente del alta de grupo, del formulario de gasto y del detalle para el ingreso y el modo «Según ingresos»; verificar con `npm test`.
+- [x] 4.5 Añadir la migración `20261128190000_group_expense_income_split.sql` para admitir `income` en `split_mode` y documentarla en `supabase/README.md`.
+- [x] 4.6 Añadir pruebas de componente del alta de grupo, del formulario de gasto y del detalle para el ingreso y el modo «Según ingresos»; verificar con `npm test`.
 
 ## 5. Documentación y verificación
 

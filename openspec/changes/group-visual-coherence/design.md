@@ -52,7 +52,7 @@ No cambian modelo, casos de uso, reparto, liquidación ni sincronización.
 
 **4. El reparto según ingresos vive en el dominio.**
 
-- `Member` gana `monthlyIncomeMinor` opcional. Viaja dentro del JSON de miembros que ya se guarda y sincroniza, así que no hay migración ni cambio de tabla.
+- `Member` gana `monthlyIncomeMinor` opcional. Viaja dentro del JSON de miembros que ya se guarda y sincroniza, así que no hay migración local ni cambio de tabla. En Supabase, el modo `income` necesita una migración SQL que amplíe la restricción `split_mode` de `group_expenses`.
 - `SplitMode` gana `income` y `splitByIncome` reparte en proporción al ingreso declarado, con el mismo reparto de resto que el modo porcentual. Si ningún participante declara ingreso, lanza `ValidationError`; quien no declara ingreso recibe cero.
 - `createGroup` acepta el ingreso y `updateGroupMemberIncome` lo guarda o lo borra desde el detalle. `buildGroupExpenseFromForm` recibe los ingresos para reutilizar el cálculo.
 - El formulario de gasto usa `splitByIncome` en la previsualización y guarda el modo `income` en el gasto, de modo que el historial conserva cómo se repartió.
@@ -68,4 +68,4 @@ No cambian modelo, casos de uso, reparto, liquidación ni sincronización.
 
 ## Migration Plan
 
-Sin migración de datos. El cambio se despliega con la web; no hay rutas nuevas ni formatos persistidos. Rollback: revertir los componentes web y los E2E; los datos de grupos siguen siendo compatibles.
+Sin migración de datos locales. Se añade `20261128190000_group_expense_income_split.sql` para ampliar la restricción de `split_mode` en Supabase; debe aplicarse antes de desplegar el código que guarde gastos con `income`. El cambio se despliega con la web; no hay rutas nuevas ni formatos persistidos. Rollback: revertir los componentes web y los E2E; los datos de grupos siguen siendo compatibles.

@@ -32,7 +32,7 @@ Ninguna.
 - `apps/web/src/components/forms/group-expense-form.tsx`: reagrupación de campos, resumen y modo «Según ingresos» dentro de la tarjeta «Registrar gasto».
 - Nuevo componente web: diálogo de alta de grupo.
 - `packages/domain`: `SplitMode` gana `income`, `Member` gana `monthlyIncomeMinor`, nuevo `splitByIncome` y caso de uso `updateGroupMemberIncome`, con validaciones y pruebas.
-- `packages/data`: el seed de ejemplo declara ingresos para el grupo de demostración. Los miembros viajan como JSON, así que la sincronización no cambia y no hay migración.
+- `packages/data`: el seed de ejemplo declara ingresos para el grupo de demostración. Los miembros viajan como JSON, así que la sincronización no cambia. La restricción `split_mode` de Supabase se amplía con una migración nueva.
 - `packages/ui`: se reutilizan `Modal`, `Card`, `SectionHeader`, `Avatar`, `Badge`, `Amount`, `StatePage` y los campos existentes; sin componentes nuevos obligatorios.
 - `e2e/groups.spec.ts` y `e2e/date-picker.spec.ts`: se ajustan al formulario reagrupado y al reparto por ingresos.
 - Pruebas de dominio, de componente del alta de grupo y del detalle.
