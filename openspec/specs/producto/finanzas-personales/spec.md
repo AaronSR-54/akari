@@ -8,7 +8,7 @@ Define el comportamiento de las finanzas personales de akari —cuentas, movimie
 
 ### Requirement: Alta y edición de cuentas
 
-La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de depósito con nombre, tipo, divisa y saldo inicial obligatorio, SHALL mostrar los campos condicionales de cada tipo y SHALL ofrecer un selector opcional de banco del catálogo local.
+La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de depósito con nombre, tipo, divisa y saldo inicial obligatorio, SHALL mostrar los campos condicionales de cada tipo, SHALL ofrecer un selector opcional de banco del catálogo local y SHALL crear cuentas desde un modal sobre la pantalla actual, sin ruta de alta propia.
 
 #### Scenario: Saldo inicial obligatorio
 
@@ -30,6 +30,25 @@ La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de 
 - **WHEN** se abre el formulario de alta o edición de una cuenta
 - **THEN** aparece un selector con los bancos del catálogo, «Efectivo» y «Sin banco / Otro», y la cuenta se puede guardar sin elegir ninguno
 
+#### Scenario: Alta en modal
+
+- **WHEN** la persona pulsa «Nueva cuenta» o «Añadir cuenta» desde el resumen, el selector de cuentas o un aviso de «sin cuentas»
+- **THEN** se abre un modal con el formulario completo sobre la pantalla actual sin cambiar la URL
+- **AND** al guardar, el modal se cierra y la nueva cuenta queda disponible para abrir su detalle
+- **AND** cancelar cierra el modal sin crear nada
+
+#### Scenario: Sin ruta de alta
+
+- **WHEN** se navega directamente a `/cuentas/nueva`
+- **THEN** la aplicación muestra el estado de página no encontrada y no un formulario de alta
+
+#### Scenario: Eliminar una cuenta
+
+- **WHEN** se abre la edición de una cuenta sin movimientos
+- **THEN** aparece la acción de eliminar dentro de la edición, pide confirmación y, al aceptar, vuelve al resumen
+- **AND** el detalle de la cuenta no muestra una acción de eliminar
+- **AND** si la cuenta tiene movimientos, la eliminación se rechaza con un mensaje comprensible
+
 ### Requirement: Saldo agregado y saldo estimado
 
 La aplicación SHALL mostrar el saldo total de las cuentas incluidas y SHALL separar el saldo real del saldo estimado a fin de mes o de los ingresos previstos.
@@ -46,7 +65,7 @@ La aplicación SHALL mostrar el saldo total de las cuentas incluidas y SHALL sep
 
 ### Requirement: Registro de movimientos
 
-La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta desde el listado en un modal con ese formulario, sin abandonar el listado. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
+La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta en un modal desde cualquier acceso de la app —listado, resumen, barra móvil, detalle de cuenta o preguntas rápidas— sin cambiar de URL. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
 
 #### Scenario: Movimiento único
 
@@ -67,6 +86,24 @@ La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cu
 
 - **WHEN** se pulsa «Añadir movimiento» en el listado de movimientos
 - **THEN** se abre un modal con el formulario completo sobre el listado y, al guardar, el nuevo movimiento aparece en la lista sin cambiar de URL
+
+#### Scenario: Alta desde cualquier acceso
+
+- **WHEN** se pulsa un acceso de alta de movimiento en el resumen, la barra móvil, el detalle de una cuenta o las preguntas rápidas
+- **THEN** se abre el mismo modal sobre la pantalla actual, sin navegar ni cambiar la URL
+- **AND** al guardar, el movimiento aparece en las listas y saldos de la pantalla de origen
+
+#### Scenario: Cuenta preseleccionada
+
+- **WHEN** el alta se abre desde el detalle de una cuenta o desde un aviso de pago recurrente
+- **THEN** el formulario abre con la cuenta correspondiente ya seleccionada
+- **AND** la persona puede cambiarla antes de guardar
+
+#### Scenario: Ruta de alta retirada
+
+- **WHEN** se abre `/movimientos/nuevo` directamente
+- **THEN** la aplicación muestra la página de no encontrado
+- **AND** ningún enlace de la interfaz apunta a esa ruta
 
 #### Scenario: Autor en cuenta conjunta
 
@@ -304,17 +341,71 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 ### Requirement: Detalle de cuenta
 
-La aplicación SHALL mostrar el detalle de una cuenta con su saldo real, su estimado, la evolución reciente y los movimientos asociados.
+La aplicación SHALL mostrar el detalle de una cuenta como panel de cuentas: la cuenta activa con un selector para cambiar de cuenta, su saldo actual, el balance del mes y los paneles de detalles, últimos movimientos, plazos y recurrentes.
 
 #### Scenario: Navegación desde el resumen
 
 - **WHEN** se selecciona una cuenta en el resumen
 - **THEN** se abre su detalle con el contexto de esa cuenta y una forma de volver al resumen
 
+#### Scenario: Selector de cuentas en escritorio
+
+- **WHEN** se abre el panel de una cuenta en escritorio
+- **THEN** el nombre de la cuenta en la cabecera tiene un chevron que despliega un selector en una sola columna con las cuentas activas en tarjetas reducidas, con banco, nombre, saldo y tipo en la esquina superior
+- **AND** al elegir otra cuenta se navega a su detalle en `/cuentas/<id>` sin recargar la aplicación
+
+#### Scenario: Selector de cuentas en móvil
+
+- **WHEN** se abre el panel de una cuenta en viewport estrecho
+- **THEN** el chevron del nombre abre una hoja inferior anclada al borde inferior de la pantalla, no un modal centrado, con las tarjetas de las cuentas activas
+- **AND** al elegir otra cuenta se navega a su detalle y la hoja se cierra
+
+#### Scenario: Resumen depurado
+
+- **WHEN** se revisa la parte superior del panel de cuenta
+- **THEN** solo aparece la cifra de saldo actual, con su etiqueta y la fecha debajo, y sin barra de tipo, divisa ni actualización
+- **AND** no aparece una tarjeta de saldo estimado ni una tarjeta de movimientos del mes
+- **AND** la cabecera no muestra las acciones «Editar», «Añadir movimiento» ni «Eliminar»
+
+#### Scenario: Balance del mes
+
+- **WHEN** se revisa el panel de balance de la cuenta
+- **THEN** se muestra la evolución diaria del saldo con la base del cierre del mes anterior, el balance neto del mes con signo y color y el saldo estimado a fin de mes
+- **AND** se reutiliza el mismo componente de balance del resumen y los mismos cálculos de progreso diario
+
+#### Scenario: Panel en dos columnas
+
+- **WHEN** se abre el panel de una cuenta en escritorio
+- **THEN** el saldo, la gráfica, el balance del mes y los detalles de la cuenta ocupan la parte fija, y los últimos movimientos, las próximas cuotas y las recurrentes la columna derecha
+- **AND** el scroll vive en la raíz de la aplicación, el saldo y la columna izquierda quedan siempre fijos y solo se desplaza la columna derecha, que empieza debajo del saldo
+- **AND** la columna derecha sube hasta el borde superior de la raíz y pasa difuminada por detrás de la cabecera fija, sin cortarse a la altura del saldo; su borde inferior se funde con una máscara de degradado de 20 px como la del panel de avisos
+- **AND** al llegar al final del scroll, el último panel de la derecha termina alineado con el último panel de la izquierda
+- **AND** la gráfica se ajusta al alto disponible sin superar su tamaño máximo y deja margen arriba para que el punto de hover no se recorte
+
 #### Scenario: Cuenta sin movimientos
 
 - **WHEN** una cuenta no tiene movimientos
 - **THEN** el detalle muestra un estado vacío con la acción de añadir el primero
+
+#### Scenario: Detalles de la cuenta
+
+- **WHEN** se consulta el panel «Detalles de la cuenta»
+- **THEN** se ven tipo, divisa, titular, inclusión en el saldo total, TAE cuando proceda y fecha de creación
+- **AND** el panel integra la acción «Editar» que abre la edición de la cuenta
+
+#### Scenario: Últimos movimientos con subtítulo
+
+- **WHEN** se consulta el panel de últimos movimientos
+- **THEN** el subtítulo indica cuántos movimientos tiene la cuenta este mes y la variación de gasto frente al mes anterior, o que no hay comparación
+- **AND** el panel ofrece «Añadir movimiento», que abre el modal de movimiento con la cuenta preseleccionada sin cambiar de ruta
+- **AND** en móvil la acción de añadir aparece en el pie del panel
+
+#### Scenario: Plazos y recurrentes existentes
+
+- **WHEN** la cuenta tiene planes de plazos o recurrencias
+- **THEN** el panel «Próximas cuotas» reutiliza el componente, el progreso y la próxima cuota del resumen, y cada plan enlaza a su detalle para registrar la cuota
+- **AND** el panel de recurrentes lista concepto e importe de cada una
+- **AND** cada panel ofrece un botón para añadir un plan o una recurrencia
 
 ### Requirement: Dashboard y preguntas rápidas
 
@@ -504,3 +595,58 @@ La cabecera del listado SHALL mostrar un saldo dinámico: el saldo agregado de l
 
 - **WHEN** el periodo u otro filtro no devuelve movimientos
 - **THEN** se muestra el estado vacío con la acción de limpiar filtros
+
+### Requirement: Detalle de movimiento como formulario en modo lectura
+
+El detalle de un movimiento SHALL mostrar los mismos campos del formulario de edición —tipo, importe, cuenta, concepto, fecha, categoría y nota— en modo lectura, y SHALL ofrecer «Editar» para activarlos con el formulario editable.
+
+#### Scenario: Detalle con aspecto de formulario
+
+- **WHEN** se selecciona un movimiento en el listado, el resumen o el detalle de una cuenta
+- **THEN** el modal muestra los campos del formulario con los valores del movimiento
+- **AND** los campos están bloqueados y no se puede modificar el movimiento desde ese estado
+- **AND** el pie conserva las acciones «Eliminar» y «Editar»
+
+#### Scenario: Pasar a edición
+
+- **WHEN** se pulsa «Editar» en el detalle
+- **THEN** se abre el formulario editable con los mismos datos
+- **AND** al guardar se actualiza el movimiento y se vuelve a mostrar el detalle en modo lectura
+
+#### Scenario: Cerrar sin editar
+
+- **WHEN** se cierra el detalle en modo lectura
+- **THEN** el movimiento conserva sus datos anteriores
+
+### Requirement: Alta de un plan de plazos
+
+La aplicación SHALL permitir crear un plan de plazos desde el panel de la cuenta con concepto, importe total, número de cuotas, fecha de la primera cuota y frecuencia, y SHALL calcular la cuota a partir del importe total sin registrar ningún movimiento hasta que se registre una cuota.
+
+#### Scenario: Validación del plan
+
+- **WHEN** faltan concepto, importe, número de cuotas o primera fecha, o el importe no es positivo o las cuotas son menores que dos
+- **THEN** se muestra un error en texto y el plan no se crea
+
+#### Scenario: Plan creado
+
+- **WHEN** se guarda un plan válido desde el modal de la cuenta
+- **THEN** el plan aparece en el panel de plazos con su progreso «0 de N» y su próxima cuota
+- **AND** no se crea ningún movimiento hasta registrar la primera cuota
+- **AND** la divisa del plan es la de la cuenta
+
+### Requirement: Alta de una recurrencia
+
+La aplicación SHALL permitir crear una recurrencia desde el panel de la cuenta con tipo, importe, concepto, categoría, frecuencia, próxima fecha y fecha de fin opcional, sin registrar el movimiento hasta que se pague.
+
+#### Scenario: Validación de la recurrencia
+
+- **WHEN** faltan concepto, importe, próxima fecha o frecuencia, o el importe no es positivo
+- **THEN** se muestra un error en texto y la recurrencia no se crea
+- **AND** si se indica una fecha de fin anterior a la próxima fecha, se rechaza con un mensaje
+
+#### Scenario: Recurrencia creada
+
+- **WHEN** se guarda una recurrencia válida desde el modal de la cuenta
+- **THEN** aparece en el panel de recurrentes con su concepto e importe
+- **AND** no se crea ningún movimiento hasta que se registre su pago
+- **AND** la recurrencia queda vinculada a la cuenta y a su divisa

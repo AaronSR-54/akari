@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   chooseOption,
   expectGreetingForViewport,
+  openNewAccount,
   seedDemo,
   startEmpty,
 } from './helpers';
@@ -30,6 +31,42 @@ test.describe('dashboard hero', () => {
     );
   });
 
+  test('el saldo replica la composición del detalle de cuenta', async ({ page }) => {
+    await seedDemo(page);
+
+    const balance = page.locator('[data-hero="balance"]');
+    await expect(balance.locator('[data-amount]').first()).toBeVisible();
+    await expect(balance.locator('p').first()).toHaveText(/Saldo total · /);
+
+    const geometry = await balance.evaluate((el) => {
+      const amount = el.querySelector('[data-amount]');
+      const label = el.querySelector('p');
+      if (!amount || !label) return null;
+      const hero = el.getBoundingClientRect();
+      return {
+        amountBeforeLabel: amount.getBoundingClientRect().top < label.getBoundingClientRect().top,
+        top: hero.top,
+        height: hero.height,
+      };
+    });
+    expect(geometry?.amountBeforeLabel).toBe(true);
+
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+      expect(Math.round(geometry?.top ?? 0)).toBe(72);
+      expect(Math.round(geometry?.height ?? 0)).toBe(107);
+
+      const header = page.locator('header.h-\\[72px\\]');
+      const chart = page.locator('[data-hero="month"] > div').first();
+      const [headerBox, chartBox] = await Promise.all([
+        header.boundingBox(),
+        chart.boundingBox(),
+      ]);
+      expect(chartBox?.y ?? 0).toBeGreaterThanOrEqual(
+        (headerBox?.y ?? 0) + (headerBox?.height ?? 0),
+      );
+    }
+  });
+
   test('saldo del mes con base y detalle diario, y balance en tarjeta', async ({ page }) => {
     await seedDemo(page);
 
@@ -54,17 +91,13 @@ test.describe('dashboard hero', () => {
     await expect(quick).toBeVisible();
     await expect(quick).toHaveAttribute('aria-label', 'Accesos rápidos');
     const isDesktopWidth = (page.viewportSize()?.width ?? 1280) >= 768;
-    const nuevoQuick = quick.getByRole('link', { name: 'Nuevo movimiento' });
+    const nuevoQuick = quick.getByRole('button', { name: 'Nuevo movimiento' });
     if (isDesktopWidth) {
-      await expect(nuevoQuick).toHaveAttribute('href', '/movimientos/nuevo');
       await expect(nuevoQuick).toBeVisible();
     } else {
       await expect(nuevoQuick).toBeHidden();
     }
-    await expect(quick.getByRole('link', { name: 'Nueva cuenta' })).toHaveAttribute(
-      'href',
-      '/cuentas/nueva',
-    );
+    await expect(quick.getByRole('button', { name: 'Nueva cuenta' })).toBeVisible();
     await expect(quick.getByRole('link', { name: 'Preguntas rápidas' })).toHaveAttribute(
       'href',
       '/preguntas',
@@ -73,13 +106,12 @@ test.describe('dashboard hero', () => {
       'href',
       '/ajustes',
     );
-    const addNav = page.locator('nav[aria-label="Navegación principal"] a[aria-label="Añadir movimiento"]');
-    await expect(addNav).toHaveAttribute('href', '/movimientos/nuevo');
+    const addNav = page.locator('nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]');
     if (isDesktopWidth) {
       await expect(addNav).toBeHidden();
       const deskPills = [
         nuevoQuick,
-        quick.getByRole('link', { name: 'Nueva cuenta' }),
+        quick.getByRole('button', { name: 'Nueva cuenta' }),
         quick.getByRole('link', { name: 'Preguntas rápidas' }),
         quick.getByRole('link', { name: 'Exportar' }),
       ];
@@ -91,7 +123,7 @@ test.describe('dashboard hero', () => {
     } else {
       await expect(addNav).toBeVisible();
       const pills = [
-        quick.getByRole('link', { name: 'Nueva cuenta' }),
+        quick.getByRole('button', { name: 'Nueva cuenta' }),
         quick.getByRole('link', { name: 'Preguntas rápidas' }),
         quick.getByRole('link', { name: 'Exportar' }),
       ];
@@ -132,9 +164,11 @@ test.describe('dashboard hero', () => {
     if (chartBox && summaryBox) {
       const lineTop = await monthBlock.evaluate((element) => {
         const path = element.querySelector('svg path[fill="none"]');
-        if (!path) return null;
-        const box = element.getBoundingClientRect();
-        return path.getBoundingClientRect().top - box.top;
+        const svg = element.querySelector('svg');
+        if (!path || !svg) return null;
+        // El punto más alto toca el borde superior del área de dibujo; el
+        // contenedor reserva 10 px para que el marcador no quede bajo la cabecera.
+        return path.getBoundingClientRect().top - svg.getBoundingClientRect().top;
       });
       expect(lineTop).not.toBeNull();
       if (lineTop !== null) expect(Math.abs(lineTop)).toBeLessThanOrEqual(2);
@@ -142,7 +176,8 @@ test.describe('dashboard hero', () => {
         const svg = element.querySelector('svg');
         if (!svg) return null;
         const box = element.getBoundingClientRect();
-        return svg.getBoundingClientRect().height - box.height;
+        const paddingTop = Number.parseFloat(getComputedStyle(element).paddingTop) || 0;
+        return svg.getBoundingClientRect().height - (box.height - paddingTop);
       });
       expect(svgFill).not.toBeNull();
       if (svgFill !== null) expect(Math.abs(svgFill)).toBeLessThanOrEqual(1);
@@ -298,20 +333,22 @@ test.describe('dashboard hero', () => {
     const total = summary.locator('p.font-tabular').first();
     const before = await total.textContent();
 
-    const addNavLink = page.locator('nav[aria-label="Navegación principal"] a[aria-label="Añadir movimiento"]');
-    if (await addNavLink.isVisible()) {
-      await addNavLink.click();
+    const addNavButton = page.locator('nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]');
+    if (await addNavButton.isVisible()) {
+      await addNavButton.click();
     } else {
-      await page.getByRole('link', { name: 'Nuevo movimiento' }).first().click();
+      await page.getByRole('button', { name: 'Nuevo movimiento' }).first().click();
     }
-    await page.getByLabel('Importe').fill('25');
-    await page.getByLabel('Concepto').fill('Entradas');
+    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await dialog.getByLabel('Importe').fill('25');
+    await dialog.getByLabel('Concepto').fill('Entradas');
     await chooseOption(page, 'Categoría', 'Ocio');
-    await page.getByRole('button', { name: 'Guardar movimiento' }).click();
-    await expect(page).toHaveURL(/\/movimientos$/);
-    await expect(page.getByRole('heading', { name: 'Movimientos', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
 
-    await page.goto('/');
     await expect(total).toBeVisible();
     expect(toNumber(await total.textContent())).toBeCloseTo(toNumber(before) - 25, 2);
 
@@ -355,7 +392,7 @@ test.describe('dashboard hero', () => {
     await expect(panel).toHaveCount(1);
     await expect(panel.getByRole('heading', { name: 'Cuentas · 3 cuentas en este dispositivo' })).toBeVisible();
     const manage = panel.getByRole('link', { name: 'Gestionar cuentas' });
-    await expect(manage).toHaveAttribute('href', '/cuentas/nueva');
+    await expect(manage).toHaveCount(0);
     const blocks = accounts.locator('a[data-account]');
     await expect(blocks).toHaveCount(3);
 
@@ -441,8 +478,7 @@ test.describe('dashboard hero', () => {
       expect(panelBox.y).toBeGreaterThan(accountsBox.y + accountsBox.height);
     }
 
-    await expect(page.getByText('El próximo pago vence pronto')).toBeVisible();
-    await expect(panel).not.toContainText('El próximo pago vence pronto');
+    await expect(page.getByText('El próximo pago vence pronto')).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Registrar cuota' })).toHaveCount(0);
 
     const tops: number[] = [];
@@ -492,7 +528,7 @@ test.describe('dashboard hero', () => {
     await expect(page.locator('[data-panel="installments"]')).toHaveCount(0);
 
     const addAccount = async (name: string) => {
-      await page.goto('/cuentas/nueva');
+      await openNewAccount(page);
       await page.getByLabel('Nombre de la cuenta').fill(name);
       await page.getByLabel('Saldo inicial').fill('100');
       await page.getByRole('button', { name: 'Guardar cuenta' }).click();
@@ -502,7 +538,7 @@ test.describe('dashboard hero', () => {
     await addAccount('Única');
     await page.goto('/');
     const accounts = page.locator('section[aria-labelledby="cuentas"]');
-    await expect(accounts.locator('a[href="/cuentas/nueva"]')).toHaveCount(1);
+    await expect(accounts.locator('a[href="/cuentas/nueva"]')).toHaveCount(0);
     await expect(accounts.locator('a[data-account]')).toHaveCount(1);
     await expect(accounts.getByText('Única')).toBeVisible();
 

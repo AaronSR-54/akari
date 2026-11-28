@@ -1,22 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import {
   createAccount,
+  createCategory,
+  createCategoryBudget,
   createGroup,
+  createInstallmentPlan,
+  createRecurrence,
   addGroupExpense,
+  budgetPeriodStart,
+  budgetSummary,
+  categoryBudgetStatus,
+  categoryTotals,
+  deleteCategory,
+  deleteCategoryBudget,
   getGroupSummary,
   getOverview,
   getQuickAnswers,
   installmentProgress,
   nextInstallment,
+  NotFoundError,
   payRecurrence,
   recordMovement,
   settleTransfer,
   updateAccount,
+  updateCategoryBudget,
+  updateCategoryColor,
   updateGroupRole,
   updateProfileName,
   updateProfilePreferences,
   ValidationError,
   type BankId,
+  type Category,
+  type CategoryBudget,
   type Group,
   type InstallmentPlan,
   type Movement,
@@ -36,6 +51,8 @@ function memoryRepositories() {
   const groups = new Map<string, Group>();
   const groupExpenses = new Map<string, GroupExpense>();
   const transfers = new Map<string, Transfer>();
+  const categoryBudgets = new Map<string, CategoryBudget>();
+  const categories = new Map<string, Category>();
   let settings: Settings = {
     id: 'app',
     theme: 'system',
@@ -100,6 +117,18 @@ function memoryRepositories() {
         settings = { ...settings, ...patch, id: 'app' };
         return settings;
       },
+    },
+    categoryBudgets: {
+      list: async () => [...categoryBudgets.values()],
+      get: async (id) => categoryBudgets.get(id),
+      put: async (budget) => void categoryBudgets.set(budget.id, budget),
+      delete: async (id) => void categoryBudgets.delete(id),
+    },
+    categories: {
+      list: async () => [...categories.values()],
+      get: async (id) => categories.get(id),
+      put: async (category) => void categories.set(category.id, category),
+      delete: async (id) => void categories.delete(id),
     },
   };
 
@@ -584,5 +613,353 @@ describe('nombre del perfil', () => {
     const settings = await repositories.settings.get();
     expect(settings.primaryCurrency).toBeUndefined();
     expect(settings.primaryIncomeDay).toBeUndefined();
+  });
+});
+
+describe('altas de plazos y recurrencias', () => {
+  async function account(repositories: Repositories, currency = 'EUR') {
+    return createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency,
+      initialBalanceMinor: 100000,
+    });
+  }
+
+  it('crea un plan de plazos con la divisa de la cuenta y sin movimientos', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories, 'USD');
+
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: ' Portátil ',
+      totalMinor: 30000,
+      installments: 3,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+
+    expect(plan.concept).toBe('Portátil');
+    expect(plan.currency).toBe('USD');
+    expect(plan.paidInstallments).toBe(0);
+    expect(plan.installments).toBe(3);
+    expect(await repositories.installments.list()).toHaveLength(1);
+    expect(await repositories.movements.list()).toHaveLength(0);
+    expect(nextInstallment(plan)?.dueDate).toBe('2026-12-01');
+  });
+
+  it('rechaza planes de plazos inválidos', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const base = {
+      accountId: created.id,
+      concept: 'Portátil',
+      totalMinor: 30000,
+      installments: 3,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly' as const,
+    };
+
+    await expect(createInstallmentPlan(repositories, { ...base, concept: ' ' })).rejects.toThrow(
+      /concepto/,
+    );
+    await expect(createInstallmentPlan(repositories, { ...base, totalMinor: 0 })).rejects.toThrow(
+      /importe total/,
+    );
+    await expect(createInstallmentPlan(repositories, { ...base, installments: 1 })).rejects.toThrow(
+      /dos cuotas/,
+    );
+    await expect(
+      createInstallmentPlan(repositories, { ...base, firstDueDate: '2026-13-01' }),
+    ).rejects.toThrow(/fecha/);
+    await expect(
+      createInstallmentPlan(repositories, { ...base, accountId: 'acc_missing' }),
+    ).rejects.toThrow(/cuenta/);
+    expect(await repositories.installments.list()).toHaveLength(0);
+  });
+
+  it('crea una recurrencia sin movimiento y con fin opcional', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories, 'USD');
+
+    const recurrence = await createRecurrence(repositories, {
+      accountId: created.id,
+      type: 'expense',
+      amountMinor: 1299,
+      concept: 'Suscripción vídeo',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-12-15',
+    });
+
+    expect(recurrence.currency).toBe('USD');
+    expect(recurrence.endDate).toBeNull();
+    expect(await repositories.recurrences.list()).toHaveLength(1);
+    expect(await repositories.movements.list()).toHaveLength(0);
+
+    const withEnd = await createRecurrence(repositories, {
+      accountId: created.id,
+      type: 'income',
+      amountMinor: 240000,
+      concept: 'Nómina',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-12-25',
+      endDate: '2027-12-25',
+    });
+    expect(withEnd.endDate).toBe('2027-12-25');
+  });
+
+  it('rechaza recurrencias inválidas', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const base = {
+      accountId: created.id,
+      type: 'expense' as const,
+      amountMinor: 1299,
+      concept: 'Suscripción',
+      category: 'Suscripciones',
+      frequency: 'monthly' as const,
+      nextDate: '2026-12-15',
+    };
+
+    await expect(createRecurrence(repositories, { ...base, amountMinor: 0 })).rejects.toThrow(
+      /importe/,
+    );
+    await expect(createRecurrence(repositories, { ...base, concept: ' ' })).rejects.toThrow(
+      /concepto/,
+    );
+    await expect(
+      createRecurrence(repositories, { ...base, endDate: '2026-12-01' }),
+    ).rejects.toThrow(/fecha de fin/);
+    await expect(
+      createRecurrence(repositories, { ...base, nextDate: '15/12/2026' }),
+    ).rejects.toThrow(/fecha/);
+    await expect(
+      createRecurrence(repositories, { ...base, accountId: 'acc_missing' }),
+    ).rejects.toThrow(/cuenta/);
+    expect(await repositories.recurrences.list()).toHaveLength(0);
+  });
+});
+
+describe('límites de gasto por categoría', () => {
+  const TODAY = new Date(2026, 10, 18);
+
+  function budget(overrides: Partial<CategoryBudget> = {}): CategoryBudget {
+    return {
+      id: 'budget-1',
+      category: 'Alimentación',
+      amountMinor: 40000,
+      currency: 'EUR',
+      period: 'monthly',
+      createdAt: '2026-11-01T00:00:00.000Z',
+      updatedAt: '2026-11-01T00:00:00.000Z',
+      ...overrides,
+    };
+  }
+
+  function expense(overrides: Partial<Movement> = {}): Movement {
+    return {
+      id: `mov-${Math.random().toString(36).slice(2)}`,
+      accountId: 'acc-1',
+      type: 'expense',
+      amountMinor: 1000,
+      currency: 'EUR',
+      date: '2026-11-10',
+      concept: 'Compra',
+      category: 'Alimentación',
+      createdAt: '2026-11-10T00:00:00.000Z',
+      ...overrides,
+    };
+  }
+
+  it('calcula el inicio del periodo natural', () => {
+    expect(budgetPeriodStart('monthly', TODAY)).toEqual(new Date(2026, 10, 1));
+    expect(budgetPeriodStart('weekly', TODAY)).toEqual(new Date(2026, 10, 16));
+    expect(budgetPeriodStart('yearly', TODAY)).toEqual(new Date(2026, 0, 1));
+  });
+
+  it('suma solo gastos de la categoría, divisa y periodo', () => {
+    const status = categoryBudgetStatus(
+      budget(),
+      [
+        expense({ amountMinor: 30000 }),
+        expense({ amountMinor: 5000, type: 'income' }),
+        expense({ amountMinor: 2000, date: '2026-11-19' }),
+        expense({ amountMinor: 10000, currency: 'USD' }),
+        expense({ amountMinor: 2000, category: 'Ocio' }),
+        expense({ amountMinor: 9000, date: '2026-10-31' }),
+      ],
+      TODAY,
+    );
+    expect(status.spentMinor).toBe(30000);
+    expect(status.remainingMinor).toBe(10000);
+    expect(status.percent).toBe(75);
+    expect(status.state).toBe('ok');
+  });
+
+  it('marca riesgo al 80 % y excedido al 100 %', () => {
+    expect(categoryBudgetStatus(budget(), [expense({ amountMinor: 31999 })], TODAY).state).toBe(
+      'ok',
+    );
+    expect(categoryBudgetStatus(budget(), [expense({ amountMinor: 32000 })], TODAY).state).toBe(
+      'risk',
+    );
+    expect(categoryBudgetStatus(budget(), [expense({ amountMinor: 40000 })], TODAY).state).toBe(
+      'over',
+    );
+    const over = categoryBudgetStatus(budget(), [expense({ amountMinor: 43000 })], TODAY);
+    expect(over.percent).toBe(108);
+    expect(over.remainingMinor).toBe(-3000);
+  });
+
+  it('agrega límites del mismo periodo y divisa', () => {
+    const summary = budgetSummary([
+      categoryBudgetStatus(budget(), [expense({ amountMinor: 32000 })], TODAY),
+      categoryBudgetStatus(
+        budget({ id: 'budget-2', category: 'Ocio', amountMinor: 20000 }),
+        [expense({ category: 'Ocio', amountMinor: 5000 })],
+        TODAY,
+      ),
+    ]);
+    expect(summary.limitMinor).toBe(60000);
+    expect(summary.spentMinor).toBe(37000);
+    expect(summary.remainingMinor).toBe(23000);
+    expect(summary.percent).toBe(62);
+    expect(summary.state).toBe('ok');
+  });
+
+  it('desglosa el gasto del mes y agrupa la cola en Otros', () => {
+    const movements = Array.from({ length: 7 }, (_, index) =>
+      expense({ category: `Cat ${index + 1}`, amountMinor: (index + 1) * 100 }),
+    );
+    const totals = categoryTotals(
+      [
+        ...movements,
+        expense({ amountMinor: 5000, type: 'income' }),
+        expense({ amountMinor: 5000, date: '2026-11-19' }),
+        expense({ amountMinor: 5000, currency: 'USD' }),
+      ],
+      'EUR',
+      TODAY,
+    );
+    expect(totals.totalMinor).toBe(2800);
+    expect(totals.items).toHaveLength(6);
+    expect(totals.items[0]?.category).toBe('Cat 7');
+    expect(totals.items[0]?.count).toBe(1);
+    expect(totals.items[5]).toMatchObject({ category: 'Otros', amountMinor: 300, count: 2 });
+  });
+
+  it('devuelve un desglose vacío sin gastos', () => {
+    expect(categoryTotals([expense({ type: 'income' })], 'EUR', TODAY)).toEqual({
+      totalMinor: 0,
+      items: [],
+    });
+  });
+
+  it('crea, recolorea y borra categorías del catálogo', async () => {
+    const repositories = memoryRepositories();
+    const created = await createCategory(repositories, { name: ' Mascotas ', color: 'olive' });
+    expect(created.name).toBe('Mascotas');
+    expect(created.color).toBe('olive');
+    await expect(createCategory(repositories, { name: 'mascotas' })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(
+      createCategory(repositories, { name: 'Otro', color: '#fff' as never }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    const recolored = await updateCategoryColor(repositories, created.id, 'plum');
+    expect(recolored.color).toBe('plum');
+    await deleteCategory(repositories, created.id);
+    expect(await repositories.categories.list()).toHaveLength(0);
+  });
+
+  it('exige reasignar antes de borrar una categoría en uso', async () => {
+    const repositories = memoryRepositories();
+    const source = await createCategory(repositories, { name: 'Comida', color: 'amber' });
+    const target = await createCategory(repositories, { name: 'Casa', color: 'clay' });
+    await repositories.movements.put(
+      expense({ category: 'Comida', amountMinor: 1200 }),
+    );
+    await createCategoryBudget(repositories, {
+      category: 'Comida',
+      amountMinor: 5000,
+      currency: 'EUR',
+      period: 'monthly',
+    });
+
+    await expect(deleteCategory(repositories, source.id)).rejects.toBeInstanceOf(ValidationError);
+    await deleteCategory(repositories, source.id, target.id);
+
+    const movements = await repositories.movements.list();
+    expect(movements[0]?.category).toBe('Casa');
+    const budgets = await repositories.categoryBudgets.list();
+    expect(budgets[0]?.category).toBe('Casa');
+    expect(await repositories.categories.list()).toHaveLength(1);
+  });
+
+  it('crea, actualiza y borra un límite con validación', async () => {
+    const repositories = memoryRepositories();
+    const created = await createCategoryBudget(repositories, {
+      category: ' Ocio ',
+      amountMinor: 20000,
+      currency: 'eur',
+      period: 'monthly',
+    });
+    expect(created.id).toMatch(/^budget_/);
+    expect(created.category).toBe('Ocio');
+    expect(created.currency).toBe('EUR');
+
+    await expect(
+      createCategoryBudget(repositories, {
+        category: 'ocio',
+        amountMinor: 10000,
+        currency: 'EUR',
+        period: 'weekly',
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    const otherCurrency = await createCategoryBudget(repositories, {
+      category: 'Ocio',
+      amountMinor: 10000,
+      currency: 'USD',
+      period: 'monthly',
+    });
+    expect(otherCurrency.currency).toBe('USD');
+
+    const updated = await updateCategoryBudget(repositories, created.id, {
+      amountMinor: 25000,
+      period: 'yearly',
+    });
+    expect(updated.amountMinor).toBe(25000);
+    expect(updated.period).toBe('yearly');
+
+    await expect(
+      updateCategoryBudget(repositories, created.id, { category: 'Ocio', currency: 'USD' }),
+    ).rejects.toThrow(/Ya existe un límite/);
+
+    await deleteCategoryBudget(repositories, created.id);
+    expect(await repositories.categoryBudgets.get(created.id)).toBeUndefined();
+    await expect(deleteCategoryBudget(repositories, created.id)).rejects.toThrow(NotFoundError);
+  });
+
+  it('rechaza importes no positivos y periodos inválidos', async () => {
+    const repositories = memoryRepositories();
+    await expect(
+      createCategoryBudget(repositories, {
+        category: 'Ocio',
+        amountMinor: 0,
+        currency: 'EUR',
+        period: 'monthly',
+      }),
+    ).rejects.toThrow(/mayor que cero/);
+    await expect(
+      createCategoryBudget(repositories, {
+        category: '',
+        amountMinor: 100,
+        currency: 'EUR',
+        period: 'monthly',
+      }),
+    ).rejects.toThrow(/categoría es obligatoria/);
   });
 });

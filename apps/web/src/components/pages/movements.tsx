@@ -12,6 +12,7 @@ import {
   Button,
   Calendar,
   Card,
+  CategoryDot,
   cn,
   IconDownload,
   IconSliders,
@@ -26,12 +27,12 @@ import {
   useMediaQuery,
   type BusinessDateRange,
 } from '@akari/ui';
-import { useAccounts, useMovements } from '../../components/hooks';
+import { useAccounts, useCategories, useCategoryColors, useMovements } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { BankIcon } from '../../components/bank-icon';
-import { MovementDialog } from '../../components/movement-dialog';
+import { useMovementComposer } from '../../components/movement-composer';
 import { PageSkeleton } from '../../components/page-skeleton';
 import { appNow } from '../../lib/clock';
 import { formatFullDate } from '../../lib/format';
@@ -55,6 +56,16 @@ export function MovementsScreen() {
   const initialAccount = searchParams.get('cuenta') ?? '';
   const accounts = useAccounts();
   const movements = useMovements();
+  const catalog = useCategories();
+  const categoryColors = useCategoryColors();
+  const categoryFilterOptions =
+    catalog && catalog.length > 0
+      ? catalog.map((category) => ({
+          value: category.name,
+          label: category.name,
+          icon: <CategoryDot color={category.color} />,
+        }))
+      : movementCategoryOptions;
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const [query, setQuery] = useState('');
   const [type, setType] = useState<TypeFilter>('all');
@@ -62,7 +73,7 @@ export function MovementsScreen() {
   const [category, setCategory] = useState('all');
   const [accountId, setAccountId] = useState(initialAccount);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const openMovement = useMovementComposer();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compactBalance, setCompactBalance] = useState(false);
   const [visibleDate, setVisibleDate] = useState<string | null>(null);
@@ -130,11 +141,13 @@ export function MovementsScreen() {
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
+    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+    const target: EventTarget = scroller ?? window;
     update();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    target.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      target.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       if (frame) window.cancelAnimationFrame(frame);
       delete root.dataset.compactBalance;
@@ -197,7 +210,7 @@ export function MovementsScreen() {
       <Button variant="secondary" size="sm" onClick={exportCsv}>
         Exportar CSV
       </Button>
-      <Button size="sm" onClick={() => setCreating(true)}>
+      <Button size="sm" onClick={() => openMovement()}>
         Añadir movimiento
       </Button>
     </>
@@ -267,7 +280,7 @@ export function MovementsScreen() {
           }}
           options={[
             { value: 'all', label: 'Todas las categorías' },
-            ...movementCategoryOptions,
+            ...categoryFilterOptions,
           ]}
         />
       </div>
@@ -360,7 +373,7 @@ export function MovementsScreen() {
                       hasFilters ? (
                         <Button onClick={clearFilters}>Limpiar filtros</Button>
                       ) : (
-                        <Button onClick={() => setCreating(true)}>Añadir movimiento</Button>
+                        <Button onClick={() => openMovement()}>Añadir movimiento</Button>
                       )
                     }
                     className="!mx-0 !max-w-none w-full lg:min-h-[calc(100vh-194px)] xl:min-h-[calc(100vh-212px)] lg:justify-center"
@@ -373,6 +386,7 @@ export function MovementsScreen() {
                     movements={filtered}
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
+                    categoryColors={categoryColors}
                     onSelect={setDetailId}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
@@ -384,6 +398,7 @@ export function MovementsScreen() {
                     movements={filtered}
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
+                    categoryColors={categoryColors}
                     onSelect={setDetailId}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
@@ -447,7 +462,6 @@ export function MovementsScreen() {
           </div>
         </BottomSheet>
       ) : null}
-      <MovementDialog accounts={accounts} open={creating} onClose={() => setCreating(false)} />
       <MovementDetailDialog
         movementId={detailId}
         open={Boolean(detailId)}

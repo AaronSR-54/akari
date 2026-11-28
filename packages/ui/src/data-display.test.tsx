@@ -64,7 +64,8 @@ describe('data display', () => {
       />,
     );
     expect(screen.getByText('Cena')).toBeInTheDocument();
-    expect(screen.getByText(/10 nov · Ocio/)).toBeInTheDocument();
+    expect(screen.getByText(/10 nov/)).toBeInTheDocument();
+    expect(screen.getByText('Ocio')).toBeInTheDocument();
   });
 
   it('movement row acepta un icono propio sin perder el genérico por defecto', () => {

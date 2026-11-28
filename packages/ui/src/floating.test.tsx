@@ -168,8 +168,8 @@ describe('useFloatingPanel', () => {
     expect(panel().style.top).toBe('352px');
 
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 120 });
-    rect.top = 100;
-    rect.bottom = 148;
+    rect.top = 180;
+    rect.bottom = 228;
     fireEvent.scroll(window);
     expect(panel().style.top).toBe('232px');
 

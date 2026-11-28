@@ -1,5 +1,7 @@
 import type {
   Account,
+  Category,
+  CategoryBudget,
   Group,
   GroupExpense,
   InstallmentPlan,
@@ -66,6 +68,20 @@ export interface SettingsRepository {
   update(patch: Partial<Settings>): Promise<Settings>;
 }
 
+export interface CategoryBudgetsRepository {
+  list(): Promise<CategoryBudget[]>;
+  get(id: string): Promise<CategoryBudget | undefined>;
+  put(budget: CategoryBudget): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface CategoriesRepository {
+  list(): Promise<Category[]>;
+  get(id: string): Promise<Category | undefined>;
+  put(category: Category): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
 export type Repositories = {
   accounts: AccountRepository;
   movements: MovementRepository;
@@ -75,6 +91,8 @@ export type Repositories = {
   groupExpenses: GroupExpenseRepository;
   transfers: TransferRepository;
   settings: SettingsRepository;
+  categoryBudgets: CategoryBudgetsRepository;
+  categories: CategoriesRepository;
   /** Opcional: ejecuta varias escrituras de forma atómica. */
   transaction?: <T>(work: () => Promise<T>) => Promise<T>;
 };

@@ -67,10 +67,12 @@ Los importes se guardan como enteros en la unidad menor de su divisa (`minor`). 
 - `Movement`: gasto o ingreso; puede enlazar una recurrencia, un plan de plazos o un gasto grupal, y guarda el miembro autor cuando la cuenta es conjunta.
 - `Recurrence`: suscripción o ingreso periódico; próxima fecha y fin opcional.
 - `InstallmentPlan`: plan de cuotas con progreso y estado.
+- `CategoryBudget`: techo de gasto por categoría y divisa, con periodo mensual, semanal o anual; su gasto y margen se calculan al leer a partir de los movimientos.
 - `Group`, `GroupExpense`, `Transfer`: grupos, repartos y liquidaciones.
+- `Category`: catálogo editable de categorías con su color; alimenta los selectores de movimientos y límites y el anillo del gasto.
 - `Settings`: tema, shell, onboarding y datos de ejemplo.
 
-El esquema Dexie está versionado en `packages/data/src/db.ts`; la versión 2 añade índices compuestos y normaliza ajustes, la versión 3 incorpora `bankId` en el índice de cuentas y el autor del movimiento, y la versión 4 añade `syncState` y `syncMeta` para la nube. Las migraciones conservan los datos.
+El esquema Dexie está versionado en `packages/data/src/db.ts`; la versión 2 añade índices compuestos y normaliza ajustes, la versión 3 incorpora `bankId` en el índice de cuentas y el autor del movimiento, la versión 4 añade `syncState` y `syncMeta` para la nube, la versión 5 añade `categoryBudgets` y la versión 6 añade `categories`. Las migraciones conservan los datos.
 
 Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` y `deleted_at`, protegidas con RLS. Cada cambio del esquema remoto vive en `supabase/migrations/` como un archivo SQL aplicable por separado.
 
@@ -81,18 +83,22 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 | `/onboarding` | `M01`–`M04` adaptadas | 0 · Asistente de nombre, divisa, ingreso, bancos y nube |
 | `/entrar` | formulario de acceso | 0/F · Cuenta en la nube (acceso y alta) |
 | `/` | `W01` | E · Resumen |
-| `/cuentas/nueva` | `M06` en shell web | A · Alta de cuenta |
-| `/cuentas/[id]` | `W02` | E · Detalle |
-| `/cuentas/[id]/editar` | `M06` edición | A · Edición |
+| `/cuentas/[id]` | `W02` · panel de cuentas con selector | E · Detalle y cambio de cuenta |
+| `/cuentas/[id]/editar` | `M06` edición | A · Edición y borrado |
 | `/cuotas/[id]` | Detalle de pago a plazos | E · Progreso y registro |
 | `/movimientos` | `W03` + modal de alta y edición | B/E · Movimientos |
-| `/movimientos/nuevo` | `M09` en shell web (enlace directo) | B · Registro |
 | `/grupos` | índice de grupos | C/F · Grupos |
 | `/grupos/[id]` | `W04` + `M12` | C · Gasto y liquidación |
 | `/preguntas` | `W05` | D · Preguntas |
 | `/ajustes` | `W06` | F · Datos |
 
-El alta desde `/movimientos` y la edición de un movimiento comparten un modal que reutiliza el formulario de `M09`; la ruta `/movimientos/nuevo` sigue disponible como enlace directo. El detalle de `/cuotas/[id]` y el bloque de plazos del detalle de cuenta comparten los cálculos de `installmentProgress`, `installmentStatus` y `nextInstallment`, y registran con `registerInstallment`.
+El alta de movimientos vive en un compositor global montado en el shell: el resumen, la barra móvil, el detalle de cuenta, las preguntas rápidas y el listado abren el mismo modal sobre la pantalla actual, con la cuenta preseleccionada cuando el acceso lo permite. Al guardar no se cambia de URL. El detalle de un movimiento reutiliza el formulario en modo lectura y ofrece «Editar» para activarlo; la edición conserva el borrado con deshacer. El alta de cuenta (`M06`) no tiene ruta propia: se abre en un modal desde el resumen, el selector de cuentas y los avisos de «sin cuentas». El detalle de `/cuotas/[id]` y el bloque de plazos del detalle de cuenta comparten los cálculos de `installmentProgress`, `installmentStatus` y `nextInstallment`; el detalle de cuenta enlaza cada plan a `/cuotas/[id]`, donde se registra la cuota con `registerInstallment`.
+
+El detalle de cuenta ocupa la pantalla bajo la cabecera, sin padding superior ni scroll propio en la columna derecha, y usa el scroll de la raíz de la aplicación (`main`): el saldo y la columna izquierda (gráfica, balance y detalles) quedan siempre fijos con `position: sticky` y solo avanza la columna derecha (movimientos, próximas cuotas y recurrentes), que empieza debajo del saldo y sube hasta el borde superior pasando difuminada por detrás de la cabecera fija (translúcida con `backdrop-blur`); su borde inferior se funde con una máscara de degradado de 20 px como la del panel de avisos. Al final del scroll, el último panel de la derecha queda a la altura del último de la izquierda. La gráfica se ajusta al alto disponible sin superar su máximo y reserva margen arriba para que el punto de hover del valor máximo no se recorte. El nombre de la cuenta de la cabecera lleva un chevron que abre `AccountMenu`, que reutiliza `AccountCard` del resumen en una versión reducida (con el tipo en la esquina superior), en un panel de una columna en escritorio y en una hoja inferior en móvil; no hay breadcrumb ni barra de tipo, divisa o actualización.
+
+El resumen comparte ese arranque a sangre bajo la cabecera en escritorio. Su bloque de saldo replica la composición del detalle de cuenta —importe primero y etiqueta «Saldo total · fecha» debajo— y mide lo mismo, de modo que al pasar del resumen al detalle el saldo no salta de posición.
+
+El dashboard compone bajo Cuentas una sección de categorías con dos piezas: el desglose circular del gasto del mes (`categoryTotals` + `CategoryDonut`) y el panel de límites (`useCategoryBudgets`, `categoryBudgetStatus` y `budgetSummary`), que también admite una variante compacta para otras pantallas. El modal `CategoryBudgetDialog` crea, edita y elimina los límites sin salir del resumen.
 
 `W07` se verifica como comportamiento responsive y `W08` con el modo `header` del mismo shell.
 
@@ -102,7 +108,7 @@ El alta desde `/movimientos` y la edición de un movimiento comparten un modal q
 - `768–1023 px`: barra superior de tablet.
 - `< 768 px`: barra superior móvil y navegación inferior; una columna.
 - El panel expandido de la sidebar flota sobre el contenido y no desplaza el layout.
-- La navegación principal permanece fija al hacer scroll. En la variante sidebar, la sidebar se pega a 16 px y la barra de acciones (buscador y avisos) usa `sticky top-0` con una compensación del inset del shell: permanece pegada al borde superior también en reposo. En la variante `header`, `HeaderNav` es la única barra superior y también ocupa el borde superior desde el reposo.
+- La navegación principal permanece fija al hacer scroll. En la variante sidebar, la sidebar se pega a 16 px y la barra de acciones (buscador y avisos) es fija, translúcida y con desenfoque de fondo: el contenido se desplaza difuminado por detrás y la columna derecha del detalle de cuenta sube hasta el borde superior. En la variante `header`, `HeaderNav` es la única barra superior y también ocupa el borde superior desde el reposo.
 - No hay animaciones de ocultación o aparición ligadas al scroll. El overscroll elástico del documento se contiene desde 768 px (`overscroll-behavior-y: none` en la raíz); en móvil se conserva el comportamiento nativo.
 - Las barras fijas usan superficies opacas de los tokens (`surface/canvas` en escritorio y `surface/default` en la navegación inferior móvil). No se usan modificadores de opacidad sobre los tokens de color.
 - La cabecera de la variante sidebar muestra el título de la sección como único H1 visible en escritorio y, debajo, su subtítulo (`meta`/`description`); el encabezado del contenido no repite ninguno en `lg`. `actions` y `breadcrumbs` siguen en el contenido. La identidad de la persona se muestra una sola vez, en el pie de la sidebar o en `HeaderNav`; la cabecera no repite el avatar y conserva el buscador y el botón de avisos.

@@ -31,6 +31,17 @@ export async function startEmpty(page: Page) {
   await page.waitForURL(/\/$/);
 }
 
+export async function openNewAccount(page: Page) {
+  await page.goto('/');
+  // En el resumen con cuentas el alta es la píldora «Nueva cuenta»; sin
+  // cuentas, el estado vacío ofrece «Añadir cuenta». Esperamos a que aparezca
+  // cualquiera de las dos en vez de comprobar el DOM antes de que cargue.
+  const trigger = page.getByRole('button', { name: /^(Nueva cuenta|Añadir cuenta)$/ }).first();
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  await expect(page.getByRole('dialog', { name: 'Nueva cuenta' })).toBeVisible();
+}
+
 export async function openNav(page: Page, name: string) {
   await page.getByRole('link', { name, exact: true }).first().click();
   await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible();
@@ -39,7 +50,7 @@ export async function openNav(page: Page, name: string) {
 export async function chooseOption(page: Page, label: string, option: string) {
   const dialogs = page.getByRole('dialog').filter({ visible: true });
   const root = (await dialogs.count()) > 0 ? dialogs.first() : page;
-  const trigger = root.getByLabel(label).filter({ visible: true }).first();
+  const trigger = root.getByLabel(label, { exact: true }).filter({ visible: true }).first();
   await trigger.click();
   await page.getByRole('option', { name: option, exact: true }).click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');

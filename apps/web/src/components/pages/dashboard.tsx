@@ -2,11 +2,10 @@
 
 import Link from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { formatMinor, type AccountType, type Overview } from '@akari/domain';
+import { formatMinor, type Overview } from '@akari/domain';
 import {
   Amount,
-  Badge,
-  Banner,
+  Button,
   Card,
   Icon,
   IconDownload,
@@ -17,20 +16,23 @@ import {
   StatePage,
 } from '@akari/ui';
 import { useOverview, useSettings } from '../hooks';
+import { AccountCard } from '../account-card';
 import { BankIcon } from '../bank-icon';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
-import { ActionLink } from '../action-link';
+import { ActionButton } from '../action-link';
 import { PageSkeleton } from '../page-skeleton';
 import { MovementDetailDialog } from '../movement-detail-dialog';
+import { useMovementComposer } from '../movement-composer';
+import { AccountDialog } from '../account-dialog';
 import { UpcomingInstallments } from '../upcoming-installments';
+import { CategoryBudgetsPanel } from '../category-budgets-panel';
+import { CategoryBreakdown } from '../category-breakdown';
 import { appNow } from '../../lib/clock';
 import { defaultProfile } from '../../lib/profile';
 import {
-  formatDayMonth,
   formatFullDate,
   formatShortDate,
-  formatUpdated,
   formatWeekdayDate,
   formatWeekdayFullDate,
 } from '../../lib/format';
@@ -42,13 +44,14 @@ function greeting() {
   return 'Buenas noches';
 }
 
-const accountTypeLabel: Record<AccountType, string> = {
-  personal: 'Personal',
-  joint: 'Conjunta',
-  deposit: 'Depósito',
-};
-
-function OverviewBody({ overview }: { overview: Overview }) {
+function OverviewBody({
+  overview,
+  onCreateAccount,
+}: {
+  overview: Overview;
+  onCreateAccount: () => void;
+}) {
+  const openMovement = useMovementComposer();
   const [detailId, setDetailId] = useState<string | null>(null);
   const bankIdFor = (accountId: string) =>
     overview.accounts.find((account) => account.id === accountId)?.bankId;
@@ -89,7 +92,6 @@ function OverviewBody({ overview }: { overview: Overview }) {
   const currency = overview.accounts[0]?.currency ?? 'EUR';
   const month = overview.month;
   const projected = overview.projections.find((entry) => entry.currency === currency);
-  const nextRecurrence = overview.upcoming.find((payment) => payment.kind === 'recurrence');
   const plural = (count: number, one: string, many: string) =>
     `${count} ${count === 1 ? one : many}`;
   const monthDays = month.days.map((day) => ({
@@ -140,11 +142,10 @@ function OverviewBody({ overview }: { overview: Overview }) {
         className="flex flex-col lg:flex-row lg:gap-x-4"
       >
         <div ref={leftRef} className="contents lg:flex lg:flex-1 lg:flex-col lg:justify-between lg:gap-4">
-        <div className="order-1 flex flex-col items-center gap-1.5 text-center lg:order-none lg:items-start lg:text-left" data-hero="balance">
-          <p className="text-ui-13-strong text-text-primary">
-            <span className="font-bold">Saldo total</span>
-            <span className="font-normal italic"> · {formatFullDate()}</span>
-          </p>
+        <div
+          className="order-1 flex flex-col items-center gap-1 text-center lg:order-none lg:items-start lg:pb-3 lg:pt-3 lg:text-left"
+          data-hero="balance"
+        >
           {overview.totalBalances.length === 0 ? (
             <p className="text-ui-44-bold text-text-tertiary">—</p>
           ) : (
@@ -159,6 +160,10 @@ function OverviewBody({ overview }: { overview: Overview }) {
               ))}
             </div>
           )}
+          <p className="text-ui-13-strong text-text-primary">
+            <span className="font-bold">Saldo total</span>
+            <span className="font-normal italic"> · {formatFullDate()}</span>
+          </p>
         </div>
         <section
           aria-labelledby="ultimos"
@@ -183,7 +188,7 @@ function OverviewBody({ overview }: { overview: Overview }) {
                 type="empty"
                 title="Todavía no hay movimientos"
                 description="Registra el primero para ver tu resumen cobrar vida."
-                primaryAction={<ActionLink href="/movimientos/nuevo">Añadir movimiento</ActionLink>}
+                primaryAction={<ActionButton onClick={() => openMovement()}>Añadir movimiento</ActionButton>}
                 className="border-0 bg-transparent py-6"
               />
             ) : (
@@ -210,7 +215,7 @@ function OverviewBody({ overview }: { overview: Overview }) {
         <div className="contents lg:flex lg:flex-1 lg:flex-col">
         <div
           ref={chartRef}
-          className="order-2 hero-chart-emerge relative mt-6 flex min-h-40 flex-col lg:order-none lg:mt-0 lg:min-h-0"
+          className="order-2 hero-chart-emerge relative mt-6 flex min-h-40 flex-col lg:order-none lg:mt-0 lg:min-h-0 lg:pt-2.5"
           data-hero="month"
         >
           <MonthBalance
@@ -247,22 +252,24 @@ function OverviewBody({ overview }: { overview: Overview }) {
           className="order-5 mt-5 lg:order-none lg:mt-4"
         >
             <div className="flex items-center gap-2">
-              <Link
-                href="/movimientos/nuevo"
+              <button
+                type="button"
+                onClick={() => openMovement()}
                 aria-label="Nuevo movimiento"
                 className="bg-accent-default text-accent-ink hidden h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:inline-flex"
               >
                 <Icon name="add" size={20} />
                 <span>Nuevo movimiento</span>
-              </Link>
-              <Link
-                href="/cuentas/nueva"
+              </button>
+              <button
+                type="button"
+                onClick={onCreateAccount}
                 aria-label="Nueva cuenta"
                 className="border-border-strong bg-surface-default text-text-primary inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Icon name="wallet" size={20} />
                 <span>Nueva cuenta</span>
-              </Link>
+              </button>
               <Link
                 href="/ajustes"
                 aria-label="Exportar"
@@ -290,72 +297,38 @@ function OverviewBody({ overview }: { overview: Overview }) {
           <SectionHeader
             id="cuentas"
             title={accountsTitle}
-            action={
-              <Link
-                href="/cuentas/nueva"
-                className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-              >
-                Gestionar cuentas
-              </Link>
-            }
             className="mb-4"
           />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3">
             {overview.accounts.map((account) => (
-              <Link
+              <AccountCard
                 key={account.id}
-                href={`/cuentas/${account.id}`}
-                data-account={account.id}
-                className="flex h-full min-w-0 flex-col gap-2.5 rounded-xl bg-surface-sunken p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <BankIcon bankId={account.bankId} size={20} />
-                    <p className="min-w-0 truncate text-ui-13-strong text-text-primary">
-                      {account.name}
-                    </p>
-                  </span>
-                  <Badge tone={account.includeInTotal ? 'positive' : 'neutral'}>
-                    {account.includeInTotal ? 'Al día' : 'Excluida'}
-                  </Badge>
-                </div>
-                <Amount
-                  minor={overview.balancesByAccount[account.id]?.minor ?? 0}
-                  currency={account.currency}
-                  className="text-ui-28-bold"
-                />
-                <p className="text-ui-11 text-text-secondary">Saldo disponible</p>
-                <div className="mt-auto flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
-                  <span className="truncate">{formatUpdated(account.updatedAt)}</span>
-                  <span className="shrink-0">{accountTypeLabel[account.type]}</span>
-                </div>
-              </Link>
+                account={account}
+                balanceMinor={overview.balancesByAccount[account.id]?.minor ?? 0}
+              />
             ))}
           </div>
         </Card>
       </section>
 
-      <UpcomingInstallments plans={overview.installments} />
-
-      {nextRecurrence ? (
-        <Banner
-          tone={nextRecurrence.overdue ? 'error' : 'warning'}
-          title={
-            nextRecurrence.overdue ? 'El pago está vencido' : 'El próximo pago vence pronto'
-          }
-          action={
-            <Link
-              href={`/movimientos/nuevo?cuenta=${nextRecurrence.accountId}`}
-              className="text-ui-12-strong underline underline-offset-4"
-            >
-              Pagar ahora
-            </Link>
-          }
+      {overview.installments.length > 0 ? (
+        <section
+          aria-label="Gasto por categoría y próximas cuotas"
+          className="grid gap-4 lg:grid-cols-2 lg:items-start"
         >
-          {formatMinor(nextRecurrence.amountMinor, nextRecurrence.currency)} de{' '}
-          {nextRecurrence.label} · {formatDayMonth(nextRecurrence.date)}.
-        </Banner>
-      ) : null}
+          <div className="flex flex-col gap-4">
+            <CategoryBreakdown currency={currency} />
+            <CategoryBudgetsPanel currency={currency} />
+          </div>
+          <UpcomingInstallments plans={overview.installments} />
+        </section>
+      ) : (
+        <>
+          <CategoryBreakdown currency={currency} />
+          <CategoryBudgetsPanel currency={currency} />
+        </>
+      )}
+
       <MovementDetailDialog
         movementId={detailId}
         open={Boolean(detailId)}
@@ -368,7 +341,10 @@ function OverviewBody({ overview }: { overview: Overview }) {
 export function DashboardScreen() {
   const overview = useOverview();
   const settings = useSettings();
+  const openMovement = useMovementComposer();
+  const [creatingAccount, setCreatingAccount] = useState(false);
   const profileName = settings?.displayName ?? defaultProfile.displayName;
+  const openAccountDialog = () => setCreatingAccount(true);
 
   if (!overview) {
     return <PageSkeleton variant="cards" />;
@@ -377,10 +353,10 @@ export function DashboardScreen() {
   if (overview.accounts.length === 0) {
     const actions = (
       <>
-        <ActionLink href="/cuentas/nueva">Añadir cuenta</ActionLink>
-        <ActionLink href="/movimientos/nuevo" variant="secondary">
+        <Button onClick={openAccountDialog}>Añadir cuenta</Button>
+        <ActionButton variant="secondary" onClick={() => openMovement()}>
           Añadir movimiento
-        </ActionLink>
+        </ActionButton>
       </>
     );
     return (
@@ -393,7 +369,7 @@ export function DashboardScreen() {
           type="empty"
           title="Tu resumen empieza con una cuenta"
           description="Crea una cuenta personal, conjunta o de depósito y registra su saldo inicial. Después te guiaremos para añadir tu primer movimiento."
-          primaryAction={<ActionLink href="/cuentas/nueva">Añadir cuenta</ActionLink>}
+          primaryAction={<Button onClick={openAccountDialog}>Añadir cuenta</Button>}
         />
         <Card padding="md" data-first-steps>
           <SectionHeader title="Primeros pasos" />
@@ -408,9 +384,9 @@ export function DashboardScreen() {
                   Indica su saldo inicial y, si quieres, su banco.
                 </p>
               </div>
-              <ActionLink href="/cuentas/nueva" variant="secondary">
+              <Button variant="secondary" size="sm" onClick={openAccountDialog}>
                 Crear
-              </ActionLink>
+              </Button>
             </li>
             <li className="flex items-center gap-3 opacity-60">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-sunken text-ui-11-strong text-text-tertiary">
@@ -423,6 +399,7 @@ export function DashboardScreen() {
             </li>
           </ol>
         </Card>
+        <AccountDialog open={creatingAccount} onClose={() => setCreatingAccount(false)} />
       </Stack>
     );
   }
@@ -430,7 +407,7 @@ export function DashboardScreen() {
   return (
     <Stack gap={5.5}>
       <PageTitle title="Resumen" />
-      <div className="hidden md:block">
+      <div className="hidden md:block lg:hidden">
         <PageHeaderResponsive title={`${greeting()}, ${profileName}`} />
       </div>
       {overview.movementCount === 0 ? (
@@ -456,17 +433,18 @@ export function DashboardScreen() {
                   Un gasto o un ingreso para empezar a ver el resumen.
                 </p>
               </div>
-              <ActionLink
-                href={`/movimientos/nuevo?cuenta=${overview.accounts[0]?.id ?? ''}`}
+              <ActionButton
                 variant="secondary"
+                onClick={() => openMovement({ accountId: overview.accounts[0]?.id })}
               >
                 Añadir
-              </ActionLink>
+              </ActionButton>
             </div>
           </div>
         </Card>
       ) : null}
-      <OverviewBody overview={overview} />
+      <OverviewBody overview={overview} onCreateAccount={openAccountDialog} />
+      <AccountDialog open={creatingAccount} onClose={() => setCreatingAccount(false)} />
     </Stack>
   );
 }

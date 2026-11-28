@@ -10,6 +10,7 @@ import {
   type MovementType,
 } from '@akari/domain';
 import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { CategoryDot } from './category-dot.js';
 import { cn } from './cn.js';
 import { IconArrows } from './icons.js';
 import { Card, Stack } from './layout.js';
@@ -164,6 +165,7 @@ export function AccountCard({
 export function MovementRow({
   concept,
   category,
+  categoryColor,
   dateLabel,
   amountMinor,
   currency,
@@ -178,6 +180,8 @@ export function MovementRow({
 }: {
   concept: string;
   category: string;
+  /** Color del catálogo para el punto junto a la categoría; sin color no se muestra el punto. */
+  categoryColor?: string | null;
   dateLabel: string;
   amountMinor: number;
   currency: string;
@@ -214,7 +218,11 @@ export function MovementRow({
           <span className="block truncate text-ui-11 text-text-secondary">{meta}</span>
         ) : (
           <span className="block truncate text-ui-11 text-text-secondary">
-            {dateLabel} · {category}
+            {dateLabel} ·{' '}
+            <span className="inline-flex items-center gap-1.5 align-middle">
+              {categoryColor ? <CategoryDot color={categoryColor} /> : null}
+              {category}
+            </span>
             {accountName ? ` · ${accountName}` : ''}
           </span>
         )}
@@ -262,6 +270,7 @@ export function MovementList({
   formatDate,
   formatDayLabel,
   renderAccountIcon,
+  categoryColors,
   layout = 'both',
 }: {
   movements: Movement[];
@@ -277,6 +286,8 @@ export function MovementList({
     account: Account | undefined,
     size?: AccountIconSize,
   ) => ReactNode;
+  /** Colores del catálogo por nombre de categoría, para el punto de cada fila. */
+  categoryColors?: Record<string, string>;
   /** Permite usar el mismo componente con conjuntos distintos por viewport. */
   layout?: 'both' | 'desktop' | 'mobile';
 }) {
@@ -324,7 +335,14 @@ export function MovementList({
                             {movement.concept}
                           </span>
                           <span className="block truncate text-ui-11 font-normal text-text-secondary">
-                            {movement.category}
+                            {categoryColors?.[movement.category] ? (
+                              <span className="inline-flex items-center gap-1.5 align-middle text-text-secondary">
+                                <CategoryDot color={categoryColors[movement.category]} />
+                                {movement.category}
+                              </span>
+                            ) : (
+                              movement.category
+                            )}
                           </span>
                         </button>
                       </div>

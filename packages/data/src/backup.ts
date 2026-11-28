@@ -1,4 +1,4 @@
-import { defaultSettings, normalizeBankId } from '@akari/domain';
+import { defaultCategories, defaultSettings, normalizeBankId } from '@akari/domain';
 import type { AkariDB } from './db.js';
 import { SCHEMA_VERSION } from './db.js';
 
@@ -17,6 +17,8 @@ export type AkariBackup = {
     movements: unknown[];
     recurrences: unknown[];
     installments: unknown[];
+    categoryBudgets: unknown[];
+    categories: unknown[];
     groups: unknown[];
     groupExpenses: unknown[];
     transfers: unknown[];
@@ -29,6 +31,8 @@ const TABLE_NAMES = [
   'movements',
   'recurrences',
   'installments',
+  'categoryBudgets',
+  'categories',
   'groups',
   'groupExpenses',
   'transfers',
@@ -82,6 +86,10 @@ export function validateBackup(input: unknown): AkariBackup {
     throw new Error('La copia no contiene datos');
   }
   const data = candidate.data as AkariBackup['data'];
+  // Las copias anteriores a la v5 no incluyen límites; se importan sin ellos.
+  if (!Array.isArray(data.categoryBudgets)) data.categoryBudgets = [];
+  // Las copias anteriores a la v6 no incluyen el catálogo; se reconstruye al leer.
+  if (!Array.isArray(data.categories)) data.categories = [];
   for (const name of TABLE_NAMES) {
     if (!Array.isArray(data[name])) {
       throw new Error(`La sección "${name}" de la copia no es válida`);
@@ -113,6 +121,10 @@ export async function importBackup(db: AkariDB, input: unknown): Promise<{ impor
   const settings = await db.settings.get('app');
   if (!settings) {
     await db.settings.put(defaultSettings);
+  }
+  // Una copia anterior a la v6 llega sin catálogo: se repone el de fábrica.
+  if ((await db.categories.count()) === 0) {
+    await db.categories.bulkPut(defaultCategories);
   }
   // La copia sustituye el contenido local: el estado de sincronización anterior
   // ya no describe estas filas y se reconstruye al conectar una cuenta.

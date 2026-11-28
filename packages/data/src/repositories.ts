@@ -115,6 +115,30 @@ export function createRepositories(db: AkariDB) {
     },
   };
 
+  const categoryBudgets = {
+    list: async () =>
+      (await db.categoryBudgets.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    get: async (id: string) => db.categoryBudgets.get(id),
+    put: async (budget: Parameters<typeof db.categoryBudgets.put>[0]) => {
+      await db.categoryBudgets.put(budget);
+    },
+    delete: async (id: string) => {
+      await db.categoryBudgets.delete(id);
+    },
+  };
+
+  const categories = {
+    list: async () =>
+      (await db.categories.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    get: async (id: string) => db.categories.get(id),
+    put: async (category: Parameters<typeof db.categories.put>[0]) => {
+      await db.categories.put(category);
+    },
+    delete: async (id: string) => {
+      await db.categories.delete(id);
+    },
+  };
+
   const settings = {
     get: async (): Promise<Settings> => {
       const stored = await db.settings.get('app');
@@ -137,6 +161,8 @@ export function createRepositories(db: AkariDB) {
     groupExpenses: wrapRepository(groupExpenses),
     transfers: wrapRepository(transfers),
     settings: wrapRepository(settings),
+    categoryBudgets: wrapRepository(categoryBudgets),
+    categories: wrapRepository(categories),
     transaction: <T>(work: () => Promise<T>) => db.transaction('rw', db.tables, work),
   };
 }
