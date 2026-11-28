@@ -1,14 +1,18 @@
 'use client';
 
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   buildNotifications,
+  categoryBudgetStatus,
+  categoryTotals,
+  defaultCategories,
   getGroupSummary,
   getOverview,
   getQuickAnswers,
   projectMonthEnd,
   type Account,
+  type CategoryBudgetStatus,
   type Group,
   type GroupExpense,
   type InstallmentPlan,
@@ -236,4 +240,49 @@ export function useAccountSummary(accountId: string) {
       ),
     };
   }, [repositories, ready, accountId, key]);
+}
+
+export function useCategoryBudgets() {
+  const { repositories, ready } = useData();
+  const key = appTodayKey();
+  return useLiveQuery(async () => {
+    if (!ready) return undefined;
+    const today = parseDateOnly(key);
+    const [budgets, movements, accounts] = await Promise.all([
+      repositories.categoryBudgets.list(),
+      repositories.movements.list(),
+      repositories.accounts.list(),
+    ]);
+    const statuses: CategoryBudgetStatus[] = budgets.map((budget) =>
+      categoryBudgetStatus(budget, movements, today),
+    );
+    return { budgets, statuses, accounts };
+  }, [repositories, ready, key]);
+}
+
+export function useCategoryTotals(currency: string) {
+  const { repositories, ready } = useData();
+  const key = appTodayKey();
+  return useLiveQuery(async () => {
+    if (!ready) return undefined;
+    const movements = await repositories.movements.list();
+    return categoryTotals(movements, currency, parseDateOnly(key));
+  }, [repositories, ready, key, currency]);
+}
+
+export function useCategoryColors(): Record<string, string> {
+  const categories = useCategories();
+  return useMemo(
+    () => Object.fromEntries((categories ?? []).map((category) => [category.name, category.color])),
+    [categories],
+  );
+}
+
+export function useCategories() {
+  const { repositories, ready } = useData();
+  return useLiveQuery(async () => {
+    if (!ready) return undefined;
+    const categories = await repositories.categories.list();
+    return categories.length > 0 ? categories : defaultCategories;
+  }, [repositories, ready]);
 }

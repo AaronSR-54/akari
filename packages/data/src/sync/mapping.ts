@@ -1,5 +1,7 @@
 import type {
   Account,
+  Category,
+  CategoryBudget,
   Group,
   GroupExpense,
   InstallmentPlan,
@@ -15,6 +17,8 @@ export type SyncEntity =
   | Movement
   | Recurrence
   | InstallmentPlan
+  | CategoryBudget
+  | Category
   | Group
   | GroupExpense
   | Transfer;
@@ -100,6 +104,26 @@ export function toRemoteRow(
         first_due_date: plan.firstDueDate,
         frequency: plan.frequency,
         created_at: plan.createdAt,
+      };
+    }
+    case 'categoryBudgets': {
+      const budget = entity as CategoryBudget;
+      return {
+        id: budget.id,
+        category: budget.category,
+        amount_minor: budget.amountMinor,
+        currency: budget.currency,
+        period: budget.period,
+        created_at: budget.createdAt,
+      };
+    }
+    case 'categories': {
+      const category = entity as Category;
+      return {
+        id: category.id,
+        name: category.name,
+        color: category.color,
+        created_at: category.createdAt,
       };
     }
     case 'groups': {
@@ -222,6 +246,24 @@ export function fromRemoteRow(table: SyncTable, row: CloudRow): SyncEntity {
         frequency: str(row.frequency) as InstallmentPlan['frequency'],
         createdAt: str(row.created_at),
       }
+    case 'categoryBudgets':
+      return {
+        id: str(row.id),
+        category: str(row.category),
+        amountMinor: num(row.amount_minor),
+        currency: str(row.currency),
+        period: str(row.period) as CategoryBudget['period'],
+        createdAt: str(row.created_at),
+        updatedAt: str(row.updated_at ?? row.created_at),
+      };
+    case 'categories':
+      return {
+        id: str(row.id),
+        name: str(row.name),
+        color: str(row.color) as Category['color'],
+        createdAt: str(row.created_at),
+        updatedAt: str(row.updated_at ?? row.created_at),
+      };
     case 'groups':
       return {
         id: str(row.id),

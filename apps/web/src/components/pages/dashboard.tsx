@@ -5,7 +5,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { formatMinor, type Overview } from '@akari/domain';
 import {
   Amount,
-  Banner,
   Button,
   Card,
   Icon,
@@ -26,10 +25,11 @@ import { MovementDetailDialog } from '../movement-detail-dialog';
 import { useMovementComposer } from '../movement-composer';
 import { AccountDialog } from '../account-dialog';
 import { UpcomingInstallments } from '../upcoming-installments';
+import { CategoryBudgetsPanel } from '../category-budgets-panel';
+import { CategoryBreakdown } from '../category-breakdown';
 import { appNow } from '../../lib/clock';
 import { defaultProfile } from '../../lib/profile';
 import {
-  formatDayMonth,
   formatFullDate,
   formatShortDate,
   formatWeekdayDate,
@@ -91,7 +91,6 @@ function OverviewBody({
   const currency = overview.accounts[0]?.currency ?? 'EUR';
   const month = overview.month;
   const projected = overview.projections.find((entry) => entry.currency === currency);
-  const nextRecurrence = overview.upcoming.find((payment) => payment.kind === 'recurrence');
   const plural = (count: number, one: string, many: string) =>
     `${count} ${count === 1 ? one : many}`;
   const monthDays = month.days.map((day) => ({
@@ -311,28 +310,24 @@ function OverviewBody({
         </Card>
       </section>
 
-      <UpcomingInstallments plans={overview.installments} />
-
-      {nextRecurrence ? (
-        <Banner
-          tone={nextRecurrence.overdue ? 'error' : 'warning'}
-          title={
-            nextRecurrence.overdue ? 'El pago está vencido' : 'El próximo pago vence pronto'
-          }
-          action={
-            <button
-              type="button"
-              onClick={() => openMovement({ accountId: nextRecurrence.accountId })}
-              className="text-ui-12-strong underline underline-offset-4"
-            >
-              Pagar ahora
-            </button>
-          }
+      {overview.installments.length > 0 ? (
+        <section
+          aria-label="Gasto por categoría y próximas cuotas"
+          className="grid gap-4 lg:grid-cols-2 lg:items-start"
         >
-          {formatMinor(nextRecurrence.amountMinor, nextRecurrence.currency)} de{' '}
-          {nextRecurrence.label} · {formatDayMonth(nextRecurrence.date)}.
-        </Banner>
-      ) : null}
+          <div className="flex flex-col gap-4">
+            <CategoryBreakdown currency={currency} />
+            <CategoryBudgetsPanel currency={currency} />
+          </div>
+          <UpcomingInstallments plans={overview.installments} />
+        </section>
+      ) : (
+        <>
+          <CategoryBreakdown currency={currency} />
+          <CategoryBudgetsPanel currency={currency} />
+        </>
+      )}
+
       <MovementDetailDialog
         movementId={detailId}
         open={Boolean(detailId)}

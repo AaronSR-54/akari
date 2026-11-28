@@ -85,6 +85,13 @@ export const semanticColors: Record<string, SemanticColor> = {
   'data/3': { light: '#2F7D5A', dark: '#6FC59C' },
   'data/4': { light: '#B5453A', dark: '#E58C82' },
   'data/5': { light: '#6B6257', dark: '#C9BFAF' },
+  'chart/1': { light: '#C9821F', dark: '#F0B45A' },
+  'chart/2': { light: '#B4603F', dark: '#E2A184' },
+  'chart/3': { light: '#6E7F45', dark: '#B4C48C' },
+  'chart/4': { light: '#4A6E8A', dark: '#A3C2D8' },
+  'chart/5': { light: '#7C5A7D', dark: '#C7AAC7' },
+  'chart/6': { light: '#A65263', dark: '#E3A3AF' },
+  'chart/7': { light: '#94795A', dark: '#D6C0A2' },
 };
 
 export const space: Record<string, number> = {

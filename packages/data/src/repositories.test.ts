@@ -98,4 +98,23 @@ describe('repositories', () => {
     ).rejects.toThrow('fallo simulado');
     expect(await repositories.accounts.list()).toHaveLength(0);
   });
+
+  it('guarda y borra límites de gasto por categoría', async () => {
+    await repositories.categoryBudgets.put({
+      id: 'budget-1',
+      category: 'Ocio',
+      amountMinor: 40000,
+      currency: 'EUR',
+      period: 'monthly',
+      createdAt: '2026-11-01T00:00:00.000Z',
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    });
+    const listed = await repositories.categoryBudgets.list();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.category).toBe('Ocio');
+    expect((await repositories.categoryBudgets.get('budget-1'))?.amountMinor).toBe(40000);
+
+    await repositories.categoryBudgets.delete('budget-1');
+    expect(await repositories.categoryBudgets.list()).toHaveLength(0);
+  });
 });

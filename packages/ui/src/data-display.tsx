@@ -2,6 +2,7 @@
 
 import { formatMinor, type AccountType, type MovementType } from '@akari/domain';
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import { CategoryDot } from './category-dot.js';
 import { cn } from './cn.js';
 import { IconArrows } from './icons.js';
 
@@ -152,6 +153,7 @@ export function AccountCard({
 export function MovementRow({
   concept,
   category,
+  categoryColor,
   dateLabel,
   amountMinor,
   currency,
@@ -165,6 +167,8 @@ export function MovementRow({
 }: {
   concept: string;
   category: string;
+  /** Color del catálogo para el punto junto a la categoría; sin color no se muestra el punto. */
+  categoryColor?: string | null;
   dateLabel: string;
   amountMinor: number;
   currency: string;
@@ -196,7 +200,11 @@ export function MovementRow({
       <span className="min-w-0 flex-1">
         <span className="block truncate text-ui-13-strong text-text-primary">{concept}</span>
         <span className="block truncate text-ui-11 text-text-secondary">
-          {dateLabel} · {category}
+          {dateLabel} ·{' '}
+          <span className="inline-flex items-center gap-1.5 align-middle">
+            {categoryColor ? <CategoryDot color={categoryColor} /> : null}
+            {category}
+          </span>
           {accountName ? ` · ${accountName}` : ''}
         </span>
       </span>

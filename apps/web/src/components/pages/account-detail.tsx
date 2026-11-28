@@ -22,7 +22,7 @@ import {
   Stack,
   StatePage,
 } from '@akari/ui';
-import { useAccountSummary, useAccounts, useOverview, useRecurrences } from '../../components/hooks';
+import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecurrences } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
@@ -54,6 +54,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const summary = useAccountSummary(accountId);
   const accounts = useAccounts();
   const overview = useOverview();
+  const categoryColors = useCategoryColors();
   const recurrences = useRecurrences(accountId);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [creatingAccount, setCreatingAccount] = useState(false);
@@ -434,6 +435,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                         key={movement.id}
                         concept={movement.concept}
                         category={movement.category}
+                        categoryColor={categoryColors[movement.category]}
                         dateLabel={formatShortDate(movement.date)}
                         amountMinor={movement.amountMinor}
                         currency={movement.currency}
