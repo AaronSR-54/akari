@@ -68,6 +68,8 @@
 - [x] 10.6 Limitar «Próximas cuotas» del resumen a los cuatro planes más próximos con acceso a `/pagos`, separar y compactar los marcadores del calendario y añadir un resumen del día al pasar el ratón; verificar con pruebas de componente y E2E.
 - [x] 10.7 Retirar el nombre del plan y la numeración repetida de la tarjeta de progreso del detalle y alinear la vista de lista con las filas del resto de la app.
 
+- [x] 10.8 Editar un plan desde una modal única con concepto, cuenta, importe total, cuotas, primera cuota y frecuencia, conservando el progreso, y mover allí «Finalizar plan» y «Eliminar plan»; verificar con pruebas de dominio, componente y E2E.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida expresamente.

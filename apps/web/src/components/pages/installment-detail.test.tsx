@@ -11,6 +11,7 @@ const put = vi.fn().mockResolvedValue(undefined);
 
 vi.mock('../hooks', () => ({
   useInstallmentDetail: () => state.detail,
+  useAccounts: () => (state.detail ? [state.detail.account] : []),
   useSettings: () => undefined,
 }));
 vi.mock('../providers', () => ({
@@ -83,6 +84,21 @@ describe('InstallmentDetailScreen', () => {
     );
   });
 
+  it('solo muestra Editar en la cabecera y abre la modal de edición', async () => {
+    const user = userEvent.setup();
+    state.detail = { plan, account };
+    render(<InstallmentDetailScreen planId="plan-1" />);
+
+    expect(screen.queryByRole('button', { name: 'Marcar como finalizado' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Eliminar plan' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    const dialog = screen.getByRole('dialog', { name: 'Editar plan de plazos' });
+    expect(within(dialog).getByLabelText(/Concepto/)).toHaveValue('Portátil');
+    expect(within(dialog).getByRole('button', { name: 'Finalizar plan' })).not.toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Eliminar plan' })).not.toBeNull();
+  });
+
   it('cambia la primera cuota desde el calendario', async () => {
     const user = userEvent.setup();
     render(<InstallmentDetailScreen planId="plan-1" />);
@@ -101,7 +117,9 @@ describe('InstallmentDetailScreen', () => {
     const user = userEvent.setup();
     render(<InstallmentDetailScreen planId="plan-1" />);
 
-    await user.click(screen.getByRole('button', { name: 'Marcar como finalizado' }));
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    const editDialog = screen.getByRole('dialog', { name: 'Editar plan de plazos' });
+    await user.click(within(editDialog).getByRole('button', { name: 'Finalizar plan' }));
     const dialog = screen.getByRole('dialog', { name: 'Marcar plan como finalizado' });
     await user.click(within(dialog).getByRole('button', { name: 'Marcar como finalizado' }));
 
@@ -129,7 +147,9 @@ describe('InstallmentDetailScreen', () => {
     push.mockClear();
     render(<InstallmentDetailScreen planId="plan-1" />);
 
-    await user.click(screen.getByRole('button', { name: 'Eliminar plan' }));
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    const editDialog = screen.getByRole('dialog', { name: 'Editar plan de plazos' });
+    await user.click(within(editDialog).getByRole('button', { name: 'Eliminar plan' }));
     const dialog = screen.getByRole('dialog', { name: 'Eliminar plan' });
     const confirm = within(dialog).getByRole('button', { name: 'Eliminar plan' });
     expect(confirm.hasAttribute('disabled')).toBe(true);

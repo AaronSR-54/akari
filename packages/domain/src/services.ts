@@ -513,6 +513,54 @@ export async function deleteRecurrence(
   await repositories.recurrences.delete(recurrenceId);
 }
 
+export type InstallmentPlanEditInput = {
+  accountId: string;
+  concept: string;
+  totalMinor: number;
+  installments: number;
+  firstDueDate: string;
+  frequency: Frequency;
+};
+
+export async function updateInstallmentPlan(
+  repositories: Repositories,
+  planId: string,
+  input: InstallmentPlanEditInput,
+): Promise<InstallmentPlan> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  const account = await repositories.accounts.get(input.accountId);
+  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+  const concept = input.concept.trim();
+  if (!concept) throw new ValidationError('El concepto es obligatorio', 'concept');
+  if (!Number.isInteger(input.totalMinor) || input.totalMinor <= 0) {
+    throw new ValidationError('El importe total debe ser mayor que cero', 'totalMinor');
+  }
+  if (!Number.isInteger(input.installments) || input.installments < 2) {
+    throw new ValidationError('El plan debe tener al menos dos cuotas', 'installments');
+  }
+  if (input.installments < plan.paidInstallments) {
+    throw new ValidationError(
+      'Las cuotas no pueden ser menos que las ya pagadas',
+      'installments',
+    );
+  }
+  validateDate(input.firstDueDate);
+  validateFrequency(input.frequency);
+  const updated: InstallmentPlan = {
+    ...plan,
+    accountId: account.id,
+    concept,
+    totalMinor: input.totalMinor,
+    currency: account.currency,
+    installments: input.installments,
+    firstDueDate: input.firstDueDate,
+    frequency: input.frequency,
+  };
+  await repositories.installments.put(updated);
+  return updated;
+}
+
 export async function updateInstallmentPlanFirstDueDate(
   repositories: Repositories,
   planId: string,

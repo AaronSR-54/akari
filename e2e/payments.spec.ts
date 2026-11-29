@@ -91,11 +91,28 @@ test.describe('pagos periódicos', () => {
     await expect(page).toHaveURL(/\/cuotas\//);
   });
 
+  test('edita los datos del plan desde la modal', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/cuotas/demo-plan-laptop');
+
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Editar plan de plazos' });
+    await dialog.getByLabel(/Concepto/).fill('Portátil Pro');
+    await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Portátil Pro' })).toBeVisible();
+    await page.goto('/pagos');
+    await expect(page.getByRole('link', { name: /Ver detalle de Portátil Pro/ }).first()).toBeVisible();
+  });
+
   test('finaliza un plan sin borrar su historial y lo reactiva', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/cuotas/demo-plan-laptop');
 
-    await page.getByRole('button', { name: 'Marcar como finalizado' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar plan de plazos' });
+    await edit.getByRole('button', { name: 'Finalizar plan' }).click();
     const dialog = page.getByRole('dialog', { name: 'Marcar plan como finalizado' });
     await dialog.getByRole('button', { name: 'Marcar como finalizado' }).click();
     await expect(page.getByText('Plan finalizado').first()).toBeVisible();
@@ -115,7 +132,9 @@ test.describe('pagos periódicos', () => {
     await seedDemo(page);
     await page.goto('/cuotas/demo-plan-laptop');
 
-    await page.getByRole('button', { name: 'Eliminar plan' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar plan de plazos' });
+    await edit.getByRole('button', { name: 'Eliminar plan' }).click();
     const dialog = page.getByRole('dialog', { name: 'Eliminar plan' });
     const confirm = dialog.getByRole('button', { name: 'Eliminar plan' });
     await expect(confirm).toBeDisabled();

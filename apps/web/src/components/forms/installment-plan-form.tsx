@@ -3,11 +3,15 @@
 import { useState } from 'react';
 import {
   createInstallmentPlan,
+  decimalString,
   formatMinor,
+  money,
   parseAmountToMinor,
   resolveInstallmentPlanInput,
+  updateInstallmentPlan,
   type Account,
   type Frequency,
+  type InstallmentPlan,
 } from '@akari/domain';
 import {
   AmountField,
@@ -36,6 +40,7 @@ const dataModeOptions: Array<{ value: DataMode; label: string }> = [
 export function InstallmentPlanForm({
   accounts,
   account,
+  plan,
   formId = 'installment-plan-form',
   showActions = true,
   framed = true,
@@ -46,6 +51,8 @@ export function InstallmentPlanForm({
   accounts: Account[];
   /** Cuenta fija: se usa al crear desde una cuenta. */
   account?: Account;
+  /** Plan que se edita; sin él el formulario crea uno nuevo. */
+  plan?: InstallmentPlan;
   formId?: string;
   showActions?: boolean;
   framed?: boolean;
@@ -55,25 +62,29 @@ export function InstallmentPlanForm({
 }) {
   const { repositories } = useData();
   const { toast } = useToast();
-  const [accountId, setAccountId] = useState(account?.id ?? accounts[0]?.id ?? '');
-  const [concept, setConcept] = useState('');
+  const [accountId, setAccountId] = useState(plan?.accountId ?? account?.id ?? accounts[0]?.id ?? '');
+  const [concept, setConcept] = useState(plan?.concept ?? '');
   const [mode, setMode] = useState<DataMode>('total-count');
-  const [total, setTotal] = useState('');
-  const [installments, setInstallments] = useState('3');
+  const [total, setTotal] = useState(
+    plan ? decimalString(money(plan.totalMinor, plan.currency)).replace('.', ',') : '',
+  );
+  const [installments, setInstallments] = useState(plan ? String(plan.installments) : '3');
   const [installmentAmount, setInstallmentAmount] = useState('');
   const [endDate, setEndDate] = useState('');
   const [paidInstallments, setPaidInstallments] = useState('0');
-  const [firstDueDate, setFirstDueDate] = useState(appTodayKey());
-  const [frequency, setFrequency] = useState<Frequency>('monthly');
+  const [firstDueDate, setFirstDueDate] = useState(plan?.firstDueDate ?? appTodayKey());
+  const [frequency, setFrequency] = useState<Frequency>(plan?.frequency ?? 'monthly');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  const selectedAccount = account ?? accounts.find((candidate) => candidate.id === accountId);
+  const selectedAccount =
+    (plan ? undefined : account) ?? accounts.find((candidate) => candidate.id === accountId);
   const currency = selectedAccount?.currency ?? 'EUR';
-  const usesTotal = mode === 'total-count' || mode === 'total-end';
-  const usesCount = mode === 'total-count' || mode === 'amount-count';
-  const usesAmount = mode === 'amount-count' || mode === 'amount-end';
-  const usesEndDate = mode === 'total-end' || mode === 'amount-end';
+  const editing = Boolean(plan);
+  const usesTotal = editing || mode === 'total-count' || mode === 'total-end';
+  const usesCount = editing || mode === 'total-count' || mode === 'amount-count';
+  const usesAmount = !editing && (mode === 'amount-count' || mode === 'amount-end');
+  const usesEndDate = !editing && (mode === 'total-end' || mode === 'amount-end');
 
   const resolve = () =>
     resolveInstallmentPlanInput({
@@ -106,6 +117,13 @@ export function InstallmentPlanForm({
     const count = usesCount ? Number(installments.replace(',', '.')) : null;
     if (usesCount && (count === null || !Number.isInteger(count) || count < 2)) {
       nextErrors.installments = 'El plan debe tener al menos dos cuotas';
+    } else if (
+      plan &&
+      count !== null &&
+      Number.isInteger(count) &&
+      count < plan.paidInstallments
+    ) {
+      nextErrors.installments = 'No puede haber menos cuotas que las ya pagadas';
     }
     const amountMinor = usesAmount ? parseAmountToMinor(installmentAmount, currency) : null;
     if (usesAmount && (amountMinor === null || amountMinor <= 0)) {
@@ -123,18 +141,32 @@ export function InstallmentPlanForm({
     setSaving(true);
     onSavingChange?.(true);
     try {
-      await createInstallmentPlan(repositories, {
-        accountId: selectedAccount!.id,
-        concept,
-        totalMinor: usesTotal ? totalMinor : null,
-        installments: usesCount ? count : null,
-        installmentAmountMinor: usesAmount ? amountMinor : null,
-        endDate: usesEndDate ? endDate : null,
-        firstDueDate,
-        frequency,
-        paidInstallments: paid,
+      if (plan) {
+        await updateInstallmentPlan(repositories, plan.id, {
+          accountId: selectedAccount?.id ?? plan.accountId,
+          concept,
+          totalMinor: totalMinor!,
+          installments: count!,
+          firstDueDate,
+          frequency,
+        });
+      } else {
+        await createInstallmentPlan(repositories, {
+          accountId: selectedAccount!.id,
+          concept,
+          totalMinor: usesTotal ? totalMinor : null,
+          installments: usesCount ? count : null,
+          installmentAmountMinor: usesAmount ? amountMinor : null,
+          endDate: usesEndDate ? endDate : null,
+          firstDueDate,
+          frequency,
+          paidInstallments: paid,
+        });
+      }
+      toast({
+        title: plan ? 'Plan actualizado' : 'Plan de plazos creado',
+        tone: 'success',
       });
-      toast({ title: 'Plan de plazos creado', tone: 'success' });
       onSaved?.();
     } catch (error) {
       const field =
@@ -144,7 +176,10 @@ export function InstallmentPlanForm({
       }
       toast({
         title: 'Revisa los datos',
-        description: errorMessage(error, 'No se ha podido crear el plan'),
+        description: errorMessage(
+          error,
+          plan ? 'No se ha podido guardar el plan' : 'No se ha podido crear el plan',
+        ),
         tone: 'error',
       });
     } finally {
@@ -156,7 +191,7 @@ export function InstallmentPlanForm({
   const form = (
     <form id={formId} onSubmit={submit} noValidate>
       <Stack gap={4}>
-        {account ? null : (
+        {account || (plan && accounts.length < 2) ? null : (
           <SelectField
             label="Cuenta"
             value={accountId}
@@ -177,15 +212,17 @@ export function InstallmentPlanForm({
           required
           autoComplete="off"
         />
-        <SelectField
-          label="¿Qué datos recuerdas?"
-          value={mode}
-          onValueChange={(value) => {
-            setMode(value as DataMode);
-            setErrors({});
-          }}
-          options={dataModeOptions}
-        />
+        {editing ? null : (
+          <SelectField
+            label="¿Qué datos recuerdas?"
+            value={mode}
+            onValueChange={(value) => {
+              setMode(value as DataMode);
+              setErrors({});
+            }}
+            options={dataModeOptions}
+          />
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           {usesTotal ? (
             <AmountField
@@ -243,14 +280,16 @@ export function InstallmentPlanForm({
             options={frequencyOptions}
           />
         </div>
-        <TextField
-          label="Cuotas ya pagadas"
-          value={paidInstallments}
-          inputMode="numeric"
-          onChange={(event) => setPaidInstallments(event.target.value)}
-          error={errors.paidInstallments}
-          help="Déjalo en 0 si empiezas ahora. Sirve para hipotecas y préstamos en curso."
-        />
+        {editing ? null : (
+          <TextField
+            label="Cuotas ya pagadas"
+            value={paidInstallments}
+            inputMode="numeric"
+            onChange={(event) => setPaidInstallments(event.target.value)}
+            error={errors.paidInstallments}
+            help="Déjalo en 0 si empiezas ahora. Sirve para hipotecas y préstamos en curso."
+          />
+        )}
         {summary ? (
           <p className="text-ui-11 text-text-secondary" data-installment-summary>
             {summary.installments} cuotas de ≈ {formatMinor(summary.installmentAmountMinor, currency)}{' '}
@@ -264,7 +303,7 @@ export function InstallmentPlanForm({
               Cancelar
             </Button>
             <Button type="submit" loading={saving}>
-              Crear plan
+              {plan ? 'Guardar cambios' : 'Crear plan'}
             </Button>
           </div>
         ) : null}

@@ -21,6 +21,7 @@ import {
   Button,
   Card,
   DateField,
+  Icon,
   InfoRow,
   Modal,
   ProgressInstallments,
@@ -30,12 +31,13 @@ import {
   TextField,
   useToast,
 } from '@akari/ui';
-import { useInstallmentDetail } from '../hooks';
+import { useAccounts, useInstallmentDetail } from '../hooks';
 import { useData } from '../providers';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageSkeleton } from '../page-skeleton';
+import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { PaymentCalendar } from '../payment-calendar';
 import { planPaymentEntries } from '../../lib/payment-entries';
 import { appTodayKey } from '../../lib/clock';
@@ -43,10 +45,12 @@ import { errorMessage, formatLongDate } from '../../lib/format';
 
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const detail = useInstallmentDetail(planId);
+  const accounts = useAccounts();
   const { repositories } = useData();
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState('');
   const [finalizeOpen, setFinalizeOpen] = useState(false);
@@ -181,18 +185,19 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Icon name="pencil" size={16} />}
+              onClick={() => setEditing(true)}
+            >
+              Editar
+            </Button>
             {plan.finishedAt ? (
-              <Button variant="secondary" onClick={() => void reopen()} loading={busy}>
+              <Button size="sm" variant="secondary" onClick={() => void reopen()} loading={busy}>
                 Reactivar
               </Button>
-            ) : status !== 'completed' ? (
-              <Button variant="tertiary" onClick={() => setFinalizeOpen(true)}>
-                Marcar como finalizado
-              </Button>
             ) : null}
-            <Button variant="tertiary" onClick={openDelete}>
-              Eliminar plan
-            </Button>
           </div>
         </section>
 
@@ -297,6 +302,21 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           </Card>
         </div>
       </Stack>
+
+      <InstallmentPlanDialog
+        accounts={(accounts ?? []).filter((candidate) => !candidate.archivedAt)}
+        plan={plan}
+        open={editing}
+        onClose={() => setEditing(false)}
+        onFinish={() => {
+          setEditing(false);
+          setFinalizeOpen(true);
+        }}
+        onDelete={() => {
+          setEditing(false);
+          openDelete();
+        }}
+      />
 
       <Modal
         open={dateOpen}

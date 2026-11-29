@@ -32,6 +32,7 @@ import {
   updateCategoryBudget,
   updateCategoryColor,
   updateGroupRole,
+  updateInstallmentPlan,
   updateInstallmentPlanFirstDueDate,
   updateProfileName,
   updateProfilePreferences,
@@ -979,6 +980,62 @@ describe('altas de plazos y recurrencias', () => {
     expect(updated.paidInstallments).toBe(1);
     expect(nextInstallment(updated)?.dueDate).toBe('2027-01-15');
     expect(await repositories.installments.get(plan.id)).toEqual(updated);
+  });
+
+  it('edita los datos de un plan sin perder su progreso', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Portátil',
+      totalMinor: 60000,
+      installments: 3,
+      paidInstallments: 1,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+
+    const updated = await updateInstallmentPlan(repositories, plan.id, {
+      accountId: created.id,
+      concept: 'Portátil Pro',
+      totalMinor: 90000,
+      installments: 4,
+      firstDueDate: '2026-12-15',
+      frequency: 'monthly',
+    });
+
+    expect(updated.concept).toBe('Portátil Pro');
+    expect(updated.totalMinor).toBe(90000);
+    expect(updated.installments).toBe(4);
+    expect(updated.paidInstallments).toBe(1);
+    expect(updated.firstDueDate).toBe('2026-12-15');
+    expect(await repositories.installments.get(plan.id)).toEqual(updated);
+  });
+
+  it('no reduce las cuotas por debajo de las ya pagadas', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Portátil',
+      totalMinor: 80000,
+      installments: 4,
+      paidInstallments: 3,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+
+    await expect(
+      updateInstallmentPlan(repositories, plan.id, {
+        accountId: created.id,
+        concept: 'Portátil',
+        totalMinor: 80000,
+        installments: 2,
+        firstDueDate: '2026-12-01',
+        frequency: 'monthly',
+      }),
+    ).rejects.toThrow(ValidationError);
+    expect((await repositories.installments.get(plan.id))?.installments).toBe(4);
   });
 
   it('finaliza un plan sin borrar sus datos y lo reactiva', async () => {

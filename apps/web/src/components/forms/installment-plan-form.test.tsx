@@ -4,10 +4,21 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addMonths, format } from 'date-fns';
 import { describe, expect, it, vi } from 'vitest';
-import type { Account } from '@akari/domain';
+import type { Account, InstallmentPlan } from '@akari/domain';
+
+const { put, getPlan, getAccount } = vi.hoisted(() => ({
+  put: vi.fn().mockResolvedValue(undefined),
+  getPlan: vi.fn(),
+  getAccount: vi.fn(),
+}));
 
 vi.mock('../providers', () => ({
-  useData: () => ({ repositories: {} }),
+  useData: () => ({
+    repositories: {
+      installments: { put, get: getPlan },
+      accounts: { get: getAccount },
+    },
+  }),
 }));
 vi.mock('@akari/ui', async () => {
   const actual = await vi.importActual<typeof import('@akari/ui')>('@akari/ui');
@@ -41,6 +52,19 @@ const joint: Account = {
 };
 
 const summary = () => document.querySelector('[data-installment-summary]')?.textContent ?? '';
+
+const plan: InstallmentPlan = {
+  id: 'plan-1',
+  accountId: personal.id,
+  concept: 'Portátil',
+  totalMinor: 120000,
+  currency: 'EUR',
+  installments: 12,
+  paidInstallments: 3,
+  firstDueDate: '2026-11-15',
+  frequency: 'monthly',
+  createdAt: '2026-11-01T00:00:00.000Z',
+};
 
 async function chooseMode(user: ReturnType<typeof userEvent.setup>, label: string) {
   await user.click(screen.getByRole('combobox', { name: /Qué datos recuerdas/ }));
@@ -118,6 +142,28 @@ describe('InstallmentPlanForm', () => {
     await pickNextMonth(user, 'Fecha de la última cuota');
 
     expect(summary()).toContain('2 cuotas de');
+  });
+
+  it('edita un plan existente y conserva su progreso', async () => {
+    const user = userEvent.setup();
+    put.mockClear();
+    getPlan.mockResolvedValue(plan);
+    getAccount.mockResolvedValue(personal);
+    render(<InstallmentPlanForm accounts={[personal]} plan={plan} />);
+
+    const concept = screen.getByRole('textbox', { name: /Concepto/ });
+    await user.clear(concept);
+    await user.type(concept, 'Portátil nuevo');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'plan-1',
+        concept: 'Portátil nuevo',
+        installments: 12,
+        paidInstallments: 3,
+      }),
+    );
   });
 
   it('muestra los errores al guardar sin datos', async () => {

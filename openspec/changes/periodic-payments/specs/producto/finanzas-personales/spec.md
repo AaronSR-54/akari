@@ -261,7 +261,7 @@ La aplicación SHALL permitir marcar un plan de cuotas como finalizado sin borra
 
 #### Scenario: Marcar como finalizado
 
-- **WHEN** la persona marca un plan como finalizado desde su detalle
+- **WHEN** la persona abre «Editar» en el detalle y elige «Finalizar plan»
 - **THEN** el plan deja de contar en próximos pagos y avisos
 - **AND** sigue apareciendo en `/pagos` dentro de «Finalizados» y conserva su detalle y sus cuotas
 - **AND** el detalle muestra el estado Finalizado y la fecha en que se finalizó
@@ -284,13 +284,34 @@ La aplicación SHALL permitir marcar un plan de cuotas como finalizado sin borra
 - **THEN** no se ofrece ni se ejecuta el registro automático de sus cuotas
 - **AND** sus datos siguen disponibles solo para consulta
 
+### Requirement: Edición de un plan de cuotas
+
+La aplicación SHALL permitir editar el concepto, la cuenta, el importe total, el número de cuotas, la primera cuota y la frecuencia de un plan desde su detalle. La edición MUST conservar las cuotas ya pagadas y MUST rechazar un número de cuotas menor que las pagadas.
+
+#### Scenario: Editar los datos del plan
+
+- **WHEN** la persona abre «Editar» en el detalle, ajusta el concepto o el importe y guarda
+- **THEN** la modal se cierra y el detalle muestra los valores nuevos
+- **AND** el progreso, las cuotas pagadas y su importe se conservan
+- **AND** `/pagos`, el resumen y los próximos pagos usan el plan actualizado
+
+#### Scenario: Cuotas nuevas por debajo de las pagadas
+
+- **WHEN** la persona indica un número de cuotas menor que las ya pagadas
+- **THEN** se muestra el error en el campo y no se guarda el plan
+
+#### Scenario: Datos inválidos al editar
+
+- **WHEN** la persona guarda sin concepto, con un importe total no positivo o con menos de dos cuotas
+- **THEN** se muestra el error correspondiente y el plan conserva sus datos
+
 ### Requirement: Eliminación de un pago a plazos
 
 La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con una confirmación que exija escribir «eliminar», y SHALL conservar los movimientos ya registrados en la cuenta.
 
 #### Scenario: Eliminar desde el detalle
 
-- **WHEN** la persona pulsa «Eliminar plan» y escribe «eliminar» para confirmar
+- **WHEN** la persona abre «Editar», elige «Eliminar plan» y escribe «eliminar» para confirmar
 - **THEN** se vuelve al panel de pagos sin el plan
 - **AND** los movimientos de las cuotas ya pagadas siguen en la cuenta y en su saldo
 
@@ -308,7 +329,7 @@ La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con u
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base, la de finalizar o reactivar y la de eliminar con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -336,6 +357,13 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 - **WHEN** la persona cambia la primera cuota desde el calendario de pagos
 - **THEN** se recalcula el calendario completo con la nueva fecha
 - **AND** el progreso, las cuotas pagadas y su importe se mantienen
+
+#### Scenario: Cabecera con una sola acción
+
+- **WHEN** la persona abre el detalle de un plan activo
+- **THEN** la cabecera ofrece «Editar» y no muestra botones sueltos de finalizar o eliminar
+- **AND** «Finalizar plan» y «Eliminar plan» se encuentran dentro de la modal de edición
+- **AND** un plan finalizado añade «Reactivar» en la cabecera
 
 #### Scenario: Registro desde el detalle
 
