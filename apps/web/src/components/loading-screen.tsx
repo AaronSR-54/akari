@@ -11,9 +11,10 @@ export type LoadingScreenProps = {
 };
 
 /**
- * Pantalla de carga de marca: el punto cae sobre la `ı`, golpea, rebota y
- * hace crecer la palabra hasta el logo expandido. La animación vive en
- * `apps/web/app/globals.css` para poder pararla con `prefers-reduced-motion`.
+ * Pantalla de carga de marca: el punto espera en el suelo, la `ı` se tumba
+ * sobre él, el contacto la devuelve a su sitio y después crece la palabra
+ * hasta el logo expandido. La animación vive en `apps/web/app/globals.css`
+ * para poder pararla con `prefers-reduced-motion`.
  */
 export function LoadingScreen({
   fullscreen = false,

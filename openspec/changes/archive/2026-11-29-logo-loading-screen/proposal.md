@@ -6,7 +6,7 @@ Hoy la carga se resuelve con esqueletos grises genéricos: no dicen nada de akar
 
 ## What Changes
 
-- Añadir `LoadingScreen`, un estado de carga presentacional que anima el logo compacto hasta el expandido: el punto parte del logo compacto, salta sobre la `ı` sin punto, cae, golpea el tallo, rebota, la palabra «akar» crece desde la `i` y el punto aterriza como punto final de la marca.
+- Añadir `LoadingScreen`, un estado de carga presentacional que anima el logo compacto hasta el expandido: el punto espera en el suelo junto a la `ı`, la `ı` se inclina, cae estirándose, aplasta el punto al tocarlo y el rebote elástico la devuelve a su sitio; después la palabra «akar» crece desde la `ı` y el punto queda como punto final de la marca.
 - Usarlo como pantalla de carga a pantalla completa durante el arranque, mientras se abren IndexedDB y los ajustes, con una duración mínima de unos 1300 ms para que la secuencia se complete. El shell se monta debajo y la pantalla se funde al terminar.
 - Usarlo como estado de carga dentro del contenido en todos los sitios donde hoy aparece `PageSkeleton` (resumen, preguntas, grupos, detalle de grupo, movimientos, cuentas, cuotas y ajustes). En las cargas de contenido no se añade espera artificial: si el dato llega antes de 120 ms, el logo ni siquiera aparece.
 - Respetar `prefers-reduced-motion`: logo expandido estático, sin caída, rebote ni crecimiento, conservando `role="status"` y el nombre accesible.
