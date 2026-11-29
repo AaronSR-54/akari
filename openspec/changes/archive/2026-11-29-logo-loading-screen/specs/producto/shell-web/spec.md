@@ -25,13 +25,13 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 #### Scenario: Secuencia del logo
 
 - **WHEN** la pantalla de carga está visible
-- **THEN** el punto parte del logo compacto, salta sobre la `ı`, cae, golpea el tallo, el golpe tumba la `ı`, el rebote la incorpora, la palabra «akar» crece desde la `ı` y el punto aterriza como punto final de la marca
+- **THEN** el punto espera en el suelo junto a la `ı`; la `ı` se tumba sobre él con un estiramiento al caer, el contacto aplasta el punto y devuelve la `ı` a su sitio con un rebote elástico; después la palabra «akar» crece desde la `ı` y el punto queda como punto final de la marca
 - **AND** mientras la carga continúe, la secuencia se repite en bucle: la palabra se recoge, el logo vuelve a la forma compacta y el punto vuelve a saltar
 
 #### Scenario: Arranque
 
 - **WHEN** la aplicación se abre por primera vez en una sesión o tras una recarga completa
-- **THEN** el shell se monta bajo una capa a pantalla completa con la pantalla de carga, que permanece al menos el tiempo de la secuencia (unos 800 ms) y se funde cuando IndexedDB y los ajustes están listos
+- **THEN** el shell se monta bajo una capa a pantalla completa con la pantalla de carga, que permanece al menos el tiempo de la secuencia (unos 1,3 s) y se funde cuando IndexedDB y los ajustes están listos
 - **AND** el shell no muestra la barra lateral con el modo o el nombre por defecto durante ese arranque
 
 #### Scenario: Carga de contenido

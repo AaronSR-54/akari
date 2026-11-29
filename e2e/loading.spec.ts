@@ -34,7 +34,7 @@ test.describe('pantalla de carga', () => {
       const animations = node.getAnimations({ subtree: true });
       for (const animation of animations) {
         animation.pause();
-        animation.currentTime = 2200;
+        animation.currentTime = 3000;
       }
       if (!dot || !word) return null;
       return {
@@ -46,7 +46,7 @@ test.describe('pantalla de carga', () => {
     });
 
     expect(loop?.iterations).toBe(Number.POSITIVE_INFINITY);
-    expect(loop?.duration).toBe(2400);
+    expect(loop?.duration).toBe(3400);
     expect(loop?.wordClip).toContain('100%');
     expect(loop?.dotTransform).toBe('matrix(1, 0, 0, 1, 0, 0)');
   });

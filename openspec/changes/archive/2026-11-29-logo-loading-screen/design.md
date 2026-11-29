@@ -18,7 +18,7 @@ La animación es un momento de marca, no un indicador funcional: debe ser corta,
 
 **Non-Goals:**
 
-- Convertir la carga en un escaparate largo: el bucle dura 2,4 s y no añade golpes ni efectos nuevos; la marca se recoge y repite la misma secuencia.
+- Convertir la carga en un escaparate largo: el bucle dura 3,4 s y no añade golpes ni efectos nuevos; la marca se recoge y repite la misma secuencia.
 - Animar el layout de las páginas ni cambiar la estructura de datos.
 - Reescribir `Logo` o el componente `Skeleton` de `@akari/ui`.
 - Añadir un esqueleto distinto por pantalla; esa tarjeta queda para un change posterior.
@@ -34,28 +34,27 @@ La separación entre «akar» y la `ı` la resuelve el `letter-spacing` negativo
 - **Alternativa descartada:** añadir una prop `animated` a `Logo`. Mezcla una animación de web con un componente presentacional compartido con la futura app móvil y obliga a mantener dos APIs de composición.
 - **Alternativa descartada:** usar una imagen o un SVG del logo. Perdería el texto real, el ajuste tipográfico y la adaptación automática al tema.
 
-### 2. Coreografía: caída, impacto, rebote y crecimiento
+### 2. Coreografía: caída, rebote y crecimiento
 
-La secuencia se divide en cuatro beats, todos con `transform`, `opacity` y `clip-path`; no se animan `width`, `height` ni posiciones de layout:
+La secuencia se divide en cinco beats, todos con `transform`, `opacity` y `clip-path`; no se animan `width`, `height` ni posiciones de layout. La caída y el rebote son el núcleo: ocupan algo más de un segundo y llevan anticipación, estiramiento y aplastado, como en la animación clásica.
 
-1. **Compacto (0–150 ms).** Entra la marca compacta: la `ı` con el punto a su derecha en la línea base, como el logo `initial`. El escenario se centra con `translateX(calc(-50% + 0.265em))` porque la palabra todavía está recortada.
-2. **Despegue (150–300 ms).** El punto se comprime, salta y sube hasta colocarse sobre la `ı` sin punto, como el punto de una `i` completa; el escenario se desplaza unos 0,12 em para centrar la `i` en ese estado.
-3. **Caída e impacto (300–380 ms).** El punto cae con easing de gravedad (`cubic-bezier(0.55, 0, 1, 0.6)`), se aplasta contra la parte superior del tallo (`scale(1.3, 0.68)`), el golpe tumba el tallo hacia la derecha (hasta unos 80°) y un anillo fino de acento sale del punto de impacto y se desvanece.
-4. **Rebote, crecimiento y aterrizaje (380–800 ms).** El punto rebota; al empezar el descenso, la `ı` se incorpora como empujada por el rebote, con un muelle que sobrepasa la vertical y se asienta. La palabra «akar» se revela desde la `ı` hacia la izquierda con `clip-path: inset(... 100%) → inset(... 0)`, el escenario se recentra y el punto describe un arco corto hasta su posición final a la derecha de la `ı`, con un pequeño overshoot. La marca queda idéntica al logo expandido.
+1. **Compacto y anticipación (0–280 ms).** La marca compacta espera con la `ı` y el punto en la línea base. La `ı` se inclina unos 7° hacia atrás y se estira un poco antes de vencerse.
+2. **Caída (280–620 ms).** La `ı` cae hacia el punto con easing de gravedad (`cubic-bezier(0.55, 0, 1, 0.6)`); al acelerar se estira en su eje (`scale(0.88, 1.16)`), mientras el punto se aplasta ligeramente al verla venir.
+3. **Impacto (620–700 ms).** La `ı` toca el punto, que se aplasta (`scale(1.3, 0.7)`), y el tallo se comprime sobre él (`scale(1.08, 0.92)`); un anillo de acento sale del punto de contacto. El tallo queda por encima del punto en el apilado para que la caída se lea.
+4. **Rebote (700–1300 ms).** El punto recupera su forma con un estirón y un salto mínimo; la `ı` se incorpora empujada por ese rebote, se pasa de la vertical (hasta −10°) y se bambolea hasta asentarse. La palabra «akar» se revela desde la `ı` hacia la izquierda con `clip-path: inset(... 100%) → inset(... 0)`, el escenario se recentra y la palabra entra con un pequeño estirón vertical.
+5. **Bucle (1300–3400 ms).** El logo expandido se sostiene unos 900 ms. Si la carga sigue, la palabra se recoge con el `clip-path` inverso, el escenario vuelve a centrar la forma compacta y la `ı` vuelve a caer al empezar el ciclo siguiente. El pulso tenue sobre el punto acompaña la espera y mantiene la marca viva sin añadir golpes nuevos.
 
-5. **Bucle (800–2400 ms).** El logo expandido se sostiene unos 900 ms. Si la carga sigue, la palabra se recoge con el `clip-path` inverso, el escenario vuelve a centrar la forma compacta y el punto vuelve a saltar al empezar el ciclo siguiente. El pulso tenue sobre el punto acompaña la espera y mantiene la marca viva sin añadir golpes nuevos.
-
-El punto final no se posiciona en absoluto: es un hijo en flujo del escenario, así que su posición coincide exactamente con la del logo expandido. La animación solo lo desplaza temporalmente con `translate`. Al terminar cada ciclo, `transform` vuelve a `0` y la marca coincide con el logo estático.
+El punto final no se posiciona en absoluto: es un hijo en flujo del escenario, así que su posición coincide exactamente con la del logo expandido. La animación no lo desplaza: solo lo aplasta y lo estira con `scale` alrededor de su base. Al terminar cada ciclo, `transform` vuelve a `0` y la marca coincide con el logo estático.
 
 - **Alternativa descartada:** animar `left`/`top` del punto. Provoca layout en cada frame y desalinea la marca al cambiar el tamaño de fuente.
 - **Alternativa descartada:** hacer crecer la palabra animando `width`. Obliga a conocer el ancho del texto o a medirlo con JS y provoca saltos de centrado. `clip-path` recorta sin cambiar el layout.
-- **Decisión revisada:** la primera versión descartaba repetir la secuencia para no convertir la espera en un espectáculo. La revisión pide el bucle explícitamente, así que el ciclo se estira a 2,4 s: unos 900 ms de logo expandido y ~480 ms de respiro en compacto entre golpes. La recogida de la palabra usa el `clip-path` inverso, de modo que el reinicio no es un corte.
+- **Decisión revisada:** la primera versión descartaba repetir la secuencia para no convertir la espera en un espectáculo. La revisión pide el bucle y luego un rebote más lento y cartoon, así que el ciclo se estira a 3,4 s: la caída y el rebote ocupan ~1 s, el logo expandido se sostiene ~900 ms y quedan ~750 ms de respiro en compacto entre golpes. La recogida de la palabra usa el `clip-path` inverso, de modo que el reinicio no es un corte.
 
 ### 3. Pantalla completa en el arranque, integrada en el contenido
 
 El arranque monta el shell y la pantalla de carga a la vez: el splash es una capa `fixed inset-0` por encima del shell, con fondo `surface-canvas` y un halo radial cálido. El shell queda `inert` y `aria-hidden` mientras el splash está presente, para que el foco y los lectores no entren en una navegación todavía sin configurar. Las páginas se montan debajo y empiezan sus consultas durante la animación; cuando el splash se funde, el contenido ya está listo.
 
-La duración mínima es de 810 ms desde el montaje. No es una espera arbitraria de varios segundos: cubre exactamente la coreografía (unos 800 ms) y evita que un arranque muy rápido corte la historia a la mitad. Si IndexedDB tarda más, el splash sigue hasta que `ready` y `settings` estén disponibles; nunca se va antes de que la app pueda pintar su contenido. La salida es un fundido de 160 ms.
+La duración mínima es de 1350 ms desde el montaje. No es una espera arbitraria: cubre la caída, el impacto, el rebote y el crecimiento de la palabra (unos 1300 ms) y evita que un arranque muy rápido corte la historia a la mitad. Es más larga que la versión inicial de 800 ms porque la caída y el rebote se han convertido en el núcleo de la pieza. Si IndexedDB tarda más, el splash sigue hasta que `ready` y `settings` estén disponibles; nunca se va antes de que la app pueda pintar su contenido. La salida es un fundido de 160 ms.
 
 La variante de contenido no tiene duración mínima. Su secuencia arranca con 120 ms de retardo: si la consulta resuelve antes, el logo no llega a verse y no hay parpadeo. Ocupa el área de contenido con una altura mínima cómoda y no cubre la navegación.
 
@@ -65,7 +64,7 @@ La variante de contenido no tiene duración mínima. Su secuencia arranca con 12
 
 ### 4. Espera mínima solo en el arranque
 
-`AppShell` guarda tres estados: `bootElapsed` (810 ms), `bootLeaving` (fundido) y `bootDone`. El splash permanece mientras `!ready || !settings || !settings.onboardingCompleted` o hasta que se cumple la espera mínima. Si hay un error de almacenamiento, el splash se retira y se muestra el estado de error existente; nunca se tapa un error con una animación.
+`AppShell` guarda tres estados: `bootElapsed` (1350 ms), `bootLeaving` (fundido) y `bootDone`. El splash permanece mientras `!ready || !settings || !settings.onboardingCompleted` o hasta que se cumple la espera mínima. Si hay un error de almacenamiento, el splash se retira y se muestra el estado de error existente; nunca se tapa un error con una animación.
 
 El temporizador se limpia al desmontar y la salida se cancela si el arranque vuelve a quedar pendiente (por ejemplo, un reintento), de modo que el splash reaparezca entero en lugar de quedarse a medias.
 
@@ -83,7 +82,7 @@ La variante de contenido usa un tamaño menor (`clamp(48px, 8vw, 72px)`) y la de
 
 ## Risks / Trade-offs
 
-- **El arranque añade 810 ms percibidos.** Es el coste de que la historia se vea entera. Se mitiga montando el shell y las consultas debajo, y limitando la espera a la primera carga dura, no a la navegación interna.
+- **El arranque añade 1350 ms percibidos.** Es el coste de que la caída y el rebote se vean enteros. Se mitiga montando el shell y las consultas debajo, y limitando la espera a la primera carga dura, no a la navegación interna.
 - **El punto y la `ı` dependen de la métrica de Inter.** Los desplazamientos están en `em` y se validan visualmente a varios tamaños; si la fuente cambia, hay que revisar la geometría del punto.
 - **`clip-path` no es compositado en todos los motores.** El área es pequeña y la animación dura menos de 500 ms; el coste es aceptable frente a animar layout.
 - **Dos estados de carga en el arranque si una página tarda más que el splash.** La variante de contenido tiene retardo de 120 ms para que no parpadee; si una consulta tarda, el logo de página aparece de forma coherente.

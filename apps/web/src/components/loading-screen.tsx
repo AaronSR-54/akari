@@ -37,11 +37,10 @@ export function LoadingScreen({
           <span className="akari-loading__word">
             <span>akar</span>
           </span>
-          <span className="akari-loading__stem">
-            ı
+          <span className="akari-loading__stem">ı</span>
+          <span className="akari-loading__dot">
             <span className="akari-loading__ring" />
           </span>
-          <span className="akari-loading__dot" />
         </div>
       </div>
     </div>

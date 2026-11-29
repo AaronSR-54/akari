@@ -57,7 +57,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const booting = !error && (!ready || !settings || !settings.onboardingCompleted);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setBootElapsed(true), 810);
+    const timer = window.setTimeout(() => setBootElapsed(true), 1350);
     return () => window.clearTimeout(timer);
   }, []);
 
