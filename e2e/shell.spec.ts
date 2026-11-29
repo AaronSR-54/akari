@@ -57,6 +57,7 @@ test.describe('shell web', () => {
         };
       });
 
+    await expect.poll(async () => (await readScrollbar()).scrolls).toBe(true);
     const light = await readScrollbar();
     expect(light.scrollbarWidth).toBe('thin');
     expect(light.scrollbarColor).toContain('232, 163, 61');
@@ -130,7 +131,12 @@ test.describe('shell web', () => {
     const contentHeader = page.locator('main header').first();
     const contentBox = await contentHeader.boundingBox();
     const gap = (contentBox?.y ?? 0) - ((before.header?.y ?? 0) + (before.header?.height ?? 0));
-    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeGreaterThanOrEqual(24);
+    const mainPadding = await page.locator('main').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { top: style.paddingTop, bottom: style.paddingBottom };
+    });
+    expect(mainPadding.bottom).toBe('32px');
 
     const scroller = page.locator('main');
     await scroller.evaluate((element) => element.scrollTo(0, 220));
@@ -150,8 +156,25 @@ test.describe('shell web', () => {
     await expect(header.getByRole('heading', { name: /Buen[oa]s/ })).toBeVisible();
     await expect(header).not.toContainText('domingo, 29 de noviembre');
     await expect(page.locator('[data-hero="balance"]')).toContainText(
-      'Saldo total · domingo, 29 de noviembre',
+      'Saldo actual · domingo, 29 de noviembre',
     );
+    const mainBox = await page.locator('main').boundingBox();
+    const headerBox = await header.boundingBox();
+    const balanceBox = await page.locator('[data-hero="balance"]').boundingBox();
+    expect(
+      Math.round((balanceBox?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0))),
+    ).toBe(0);
+    expect(Math.round((mainBox?.y ?? 0) + (mainBox?.height ?? 0))).toBe(
+      page.viewportSize()?.height,
+    );
+    const mainPaddingBottom = await page
+      .locator('main')
+      .evaluate((element) => getComputedStyle(element).paddingBottom);
+    expect(mainPaddingBottom).toBe('32px');
+    const frameOverflow = await page
+      .locator('[data-shell-frame]')
+      .evaluate((element) => getComputedStyle(element).overflow);
+    expect(frameOverflow).toBe('visible');
     await expect(page).toHaveTitle('Resumen · akari', { timeout: 30_000 });
   });
 
@@ -342,7 +365,7 @@ test.describe('shell web', () => {
     await page.getByRole('button', { name: 'Avisos, 9 pendientes' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Avisos' });
-    await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
     const settlement = dialog.getByRole('link', { name: /Debes 30,00.* a Ana/ });
     await expect(settlement).toBeVisible();
     await expect(dialog.getByRole('link', { name: /Debes 20,00.* a Luis/ })).toBeVisible();
@@ -356,7 +379,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await page.getByRole('button', { name: 'Avisos, 9 pendientes' }).click();
-    await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
     await expect(page.locator('[data-notification-kind]:visible').first()).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Avisos' })).toBeHidden();

@@ -23,8 +23,20 @@ test.describe('dashboard hero', () => {
       await expect(header.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(header).not.toContainText('domingo, 29 de noviembre');
     }
+    if (width < 768) {
+      const greeting = page.getByRole('heading', { name: /Buen[oa]s/ });
+      const greetingBox = await greeting.boundingBox();
+      const amountBox = await page
+        .locator('[data-hero="balance"] [data-amount]')
+        .first()
+        .boundingBox();
+      expect(greetingBox?.height).toBe(40);
+      const gap =
+        (amountBox?.y ?? 0) - ((greetingBox?.y ?? 0) + (greetingBox?.height ?? 0));
+      expect(Math.round(gap)).toBe(0);
+    }
     await expect(page.locator('[data-hero="balance"]')).toContainText(
-      'Saldo total · domingo, 29 de noviembre',
+      'Saldo actual · domingo, 29 de noviembre',
     );
     await expect(page.locator('section[aria-labelledby="cuentas"]')).toContainText(
       'Cuentas · 3 cuentas en este dispositivo',
@@ -36,7 +48,7 @@ test.describe('dashboard hero', () => {
 
     const balance = page.locator('[data-hero="balance"]');
     await expect(balance.locator('[data-amount]').first()).toBeVisible();
-    await expect(balance.locator('p').first()).toHaveText(/Saldo total · /);
+    await expect(balance.locator('p').first()).toHaveText(/Saldo actual · /);
 
     const geometry = await balance.evaluate((el) => {
       const amount = el.querySelector('[data-amount]');
@@ -75,7 +87,12 @@ test.describe('dashboard hero', () => {
     const quick = page.locator('[data-hero="quick"]');
     const recent = page.locator('[data-hero="recent"]');
     const summary = page.locator('[data-hero="month-summary"]');
-    await expect(balance).toContainText('Saldo total · domingo, 29 de noviembre');
+    await expect(balance).toContainText('Saldo actual · domingo, 29 de noviembre');
+    const amountBox = await balance.locator('[data-amount]').first().boundingBox();
+    const labelBox = await balance.locator('p').filter({ hasText: 'Saldo actual' }).boundingBox();
+    expect(amountBox).not.toBeNull();
+    expect(labelBox).not.toBeNull();
+    if (amountBox && labelBox) expect(labelBox.y).toBeGreaterThan(amountBox.y);
     await expect(monthBlock).toBeVisible();
     await expect(monthBlock).not.toContainText('Base 1 nov');
     await expect(recent).toContainText('Últimos movimientos');
@@ -184,21 +201,29 @@ test.describe('dashboard hero', () => {
       if ((page.viewportSize()?.width ?? 0) >= 1024) {
         expect(summaryBox.y - (chartBox.y + chartBox.height)).toBeLessThanOrEqual(1);
       } else {
+        expect(summaryBox.y).toBeGreaterThan(chartBox.y);
         const recentBox = await recent.boundingBox();
         expect(recentBox).not.toBeNull();
         if (recentBox) {
-          expect(recentBox.y).toBeGreaterThan(chartBox.y);
-          expect(summaryBox.y).toBeGreaterThan(recentBox.y);
+          expect(recentBox.y).toBeGreaterThan(summaryBox.y);
           const quickBoxM = await quick.boundingBox();
           expect(quickBoxM).not.toBeNull();
           if (quickBoxM) {
-            expect(quickBoxM.y).toBeGreaterThan(summaryBox.y + summaryBox.height);
+            expect(quickBoxM.y).toBeGreaterThan(recentBox.y + recentBox.height);
           }
-          expect(Math.abs(recentBox.y - (chartBox.y + chartBox.height))).toBeLessThanOrEqual(1);
-          await expect(balance).toHaveCSS('text-align', 'center');
+          expect(Math.abs(summaryBox.y - (chartBox.y + chartBox.height))).toBeLessThanOrEqual(1);
+          expect(recentBox.y - (summaryBox.y + summaryBox.height)).toBeGreaterThanOrEqual(16);
+          expect(chartBox.height).toBeLessThan(160);
+          await expect(balance).toHaveCSS('text-align', 'left');
           const recentCard = recent.locator('div').first();
           expect(await recentCard.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe(
+            '1px',
+          );
+          expect(await summaryCard.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe(
             '0px',
+          );
+          expect(await summaryCard.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe(
+            'none',
           );
         }
       }
@@ -214,7 +239,7 @@ test.describe('dashboard hero', () => {
           expect(quickBox).not.toBeNull();
           if (quickBox) {
             expect(quickBox.y).toBeGreaterThan(summaryBox.y + summaryBox.height);
-            expect(quickBox.y - (summaryBox.y + summaryBox.height)).toBeGreaterThanOrEqual(16);
+            expect(quickBox.y - (summaryBox.y + summaryBox.height)).toBeGreaterThanOrEqual(8);
           }
           expect(quickBox ? quickBox.height : 0).toBeGreaterThan(0);
           const leftBottom = recentBox.y + recentBox.height;
@@ -278,6 +303,23 @@ test.describe('dashboard hero', () => {
       .first()
       .evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(detailBackground).toBe(accountBackground);
+
+    if ((page.viewportSize()?.width ?? 0) < 1024) {
+      const summary = page.locator('[data-hero="month-summary"]');
+      const detailZ = await detail.evaluate((element) => Number(getComputedStyle(element).zIndex));
+      const summaryZ = await summary.evaluate((element) => Number(getComputedStyle(element).zIndex));
+      expect(detailZ).toBeGreaterThan(summaryZ);
+      const detailOnTop = await detail.evaluate((element) => {
+        const target = element as HTMLElement;
+        const previous = target.style.pointerEvents;
+        target.style.pointerEvents = 'auto';
+        const box = target.getBoundingClientRect();
+        const topmost = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        target.style.pointerEvents = previous;
+        return Boolean(topmost?.closest('[data-testid="month-balance-detail"]'));
+      });
+      expect(detailOnTop).toBe(true);
+    }
   });
 
   test('la línea de la gráfica usa el acento mostaza en ambos temas', async ({ page }) => {
