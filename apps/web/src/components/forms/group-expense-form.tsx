@@ -208,6 +208,7 @@ export function GroupExpenseForm({
                 onChange={(event) => setAmount(event.target.value)}
                 placeholder="0,00"
                 required
+                className="!h-12"
               />
               <TextField
                 label="Concepto"
