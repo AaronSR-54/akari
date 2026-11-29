@@ -25,13 +25,10 @@ test.describe('gastos grupales', () => {
     await page.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Taxi')).toBeVisible();
     await expect(page.getByText(/30,00/).first()).toBeVisible();
-    await expect(page.getByText('Pagó Ana · 3 participantes')).toBeVisible();
+    const taxiRow = page.getByRole('button', { name: 'Ver detalle de Taxi' });
+    await expect(taxiRow.getByText('Pagó Ana · 3 participantes')).toBeVisible();
     const pickedDay = pickedDate.split(' ')[0];
-    await expect(
-      page
-        .getByRole('region', { name: 'Gastos del grupo' })
-        .getByText(new RegExp(`^${pickedDay} `)),
-    ).toBeVisible();
+    await expect(taxiRow.getByText(new RegExp(`^${pickedDay} `))).toBeVisible();
   });
 
   test('crea un grupo y valida que haya dos miembros', async ({ page }) => {
@@ -84,6 +81,28 @@ test.describe('gastos grupales', () => {
 
     await page.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Compra')).toBeVisible();
+  });
+
+  test('edita un gasto del grupo desde su fila', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/grupos/demo-grp-flat');
+
+    await page.getByRole('button', { name: 'Ver detalle de Cena del piso' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Editar gasto' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel(/^Concepto/)).toHaveValue('Cena del piso');
+    await expect(dialog.getByLabel(/^Importe/)).toHaveValue('90,00');
+
+    await dialog.getByLabel(/^Concepto/).fill('Cena del piso (editada)');
+    await dialog.getByLabel(/^Importe/).fill('60');
+    await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('Gasto actualizado')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Ver detalle de Cena del piso (editada)' }),
+    ).toBeVisible();
+    await expect(page.getByText(/60,00/).first()).toBeVisible();
   });
 
   test('convierte una divisa y conserva el importe original', async ({ page }) => {

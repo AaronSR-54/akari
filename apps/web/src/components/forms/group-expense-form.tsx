@@ -333,7 +333,7 @@ export function GroupExpenseForm({
               compact
             />
             {mode === 'income' ? (
-              <p className="text-ui-10 text-text-secondary">
+              <p className="split-hint-in text-ui-10 text-text-secondary">
                 Se reparte en proporción al ingreso mensual de cada persona. Quien no tenga ingreso
                 declarado no paga.
               </p>
