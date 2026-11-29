@@ -26,7 +26,7 @@ import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecu
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
-import { PageSkeleton } from '../../components/page-skeleton';
+import { PageLoader } from '../../components/page-loader';
 import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { useMovementComposer } from '../../components/movement-composer';
 import { BankIcon } from '../../components/bank-icon';
@@ -187,7 +187,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   }, [summary]);
 
   if (summary === undefined || accounts === undefined) {
-    return <PageSkeleton />;
+    return <PageLoader />;
   }
 
   if (summary === null) {

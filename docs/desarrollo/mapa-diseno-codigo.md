@@ -69,7 +69,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Comportamiento responsive | breakpoints 1024/768, `MobileNav` | E2E `shell` (1440/900/390) |
 | Rutas, deep links y contexto | App Router, `PageTitle`, breadcrumbs | E2E `shell` (cuenta y grupo) |
 | Atajos de teclado | `⌘K`/`Ctrl+K`, Escape | E2E `shell` |
-| Estados de página del shell | `Skeleton`, `StatePage`, gates | pruebas de componentes y páginas |
+| Estados de página del shell | `LoadingScreen` (pantalla de carga de marca), `StatePage`, gates | `loading-screen.test.tsx`, E2E `loading` y `shell` |
 
 ### `producto/finanzas-personales`
 

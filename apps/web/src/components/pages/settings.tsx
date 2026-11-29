@@ -38,7 +38,7 @@ import { HeadingMeta } from '../../components/heading-meta';
 import { defaultProfile, initialsFromName } from '../../lib/profile';
 import { currencyOptions } from '../../lib/options';
 import { useData } from '../../components/providers';
-import { PageSkeleton } from '../../components/page-skeleton';
+import { PageLoader } from '../../components/page-loader';
 import { useCloud } from '../../components/cloud-provider';
 import { CloudAccountCard } from '../../components/account-panel';
 
@@ -74,7 +74,7 @@ export function SettingsScreen() {
   }, []);
 
   if (!settings) {
-    return <PageSkeleton variant="single" />;
+    return <PageLoader />;
   }
 
   const profileName = settings.displayName ?? defaultProfile.displayName;

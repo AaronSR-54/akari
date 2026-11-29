@@ -77,8 +77,20 @@
   /* Solo en móvil: el desvanecido inferior recorta el final del contenido. */
   @media (max-width: 767px) {
     .content-fade-mask {
-      mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 200px), transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 200px), transparent 100%);
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 56px,
+        #000 calc(100% - 200px),
+        transparent 100%
+      );
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 56px,
+        #000 calc(100% - 200px),
+        transparent 100%
+      );
     }
   }
 
@@ -163,6 +175,282 @@
   will-change: height;
 }
 
+/* Pantalla de carga de marca: el punto del logo compacto salta sobre la `ı`,
+   cae, golpea, rebota y hace crecer la palabra hasta el logo expandido. */
+.akari-loading {
+  --akari-loader-size: clamp(48px, 8vw, 72px);
+  --akari-loader-dot-size: 0.2em;
+  --akari-loader-dot-gap: 0.05em;
+  --akari-loader-dot-from-x: -0.29em;
+  --akari-loader-dot-from-y: -0.86em;
+  display: grid;
+  width: 100%;
+  place-items: center;
+  color: var(--color-text-primary);
+}
+
+.akari-loading--page {
+  min-height: min(52vh, 420px);
+  padding-block: 3rem;
+}
+
+.akari-loading--fullscreen {
+  --akari-loader-size: clamp(64px, 10vw, 104px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(58% 46% at 50% 44%, rgb(var(--color-accent-soft-rgb) / 0.6), transparent 72%),
+    var(--color-surface-canvas);
+}
+
+.akari-loading--leaving {
+  animation: akari-loader-leave 160ms ease-in forwards;
+}
+
+.akari-loading--leaving .akari-loading__mark {
+  animation: akari-loader-mark-leave 120ms ease-in forwards;
+}
+
+.akari-loading__mark {
+  animation: akari-loader-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.akari-loading--page .akari-loading__mark {
+  animation-delay: 120ms;
+}
+
+.akari-loading--page .akari-loading__stage,
+.akari-loading--page .akari-loading__stem,
+.akari-loading--page .akari-loading__dot {
+  animation-delay: 120ms;
+}
+
+.akari-loading--page .akari-loading__word,
+.akari-loading--page .akari-loading__word > span {
+  animation-delay: 500ms;
+}
+
+.akari-loading--page .akari-loading__ring {
+  animation-delay: 490ms;
+}
+
+.akari-loading__stage {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: var(--akari-loader-size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: normal;
+  transform: translateX(calc(-50% + 0.265em));
+  animation: akari-loader-recenter 800ms linear forwards;
+  will-change: transform;
+}
+
+.akari-loading__word {
+  display: inline-block;
+  white-space: nowrap;
+  letter-spacing: -0.03em;
+  clip-path: inset(-0.35em 0 -0.35em 100%);
+  animation: akari-loader-word 370ms cubic-bezier(0.22, 1, 0.36, 1) 380ms forwards;
+}
+
+.akari-loading__word > span {
+  display: inline-block;
+  opacity: 0.5;
+  transform: translateY(0.06em);
+  animation: akari-loader-word-in 370ms cubic-bezier(0.22, 1, 0.36, 1) 380ms forwards;
+}
+
+.akari-loading__stem {
+  position: relative;
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: akari-loader-stem 220ms cubic-bezier(0.34, 1.56, 0.64, 1) 330ms;
+}
+
+.akari-loading__ring {
+  position: absolute;
+  top: 0.35em;
+  left: 50%;
+  width: 0.62em;
+  height: 0.62em;
+  border: max(1px, 0.018em) solid var(--color-accent-default);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: akari-loader-ring 360ms cubic-bezier(0.16, 1, 0.3, 1) 370ms;
+}
+
+.akari-loading__dot {
+  position: relative;
+  display: inline-block;
+  width: var(--akari-loader-dot-size);
+  height: var(--akari-loader-dot-size);
+  margin-left: var(--akari-loader-dot-gap);
+  border-radius: 999px;
+  background-color: var(--color-accent-default);
+  transform-origin: 50% 100%;
+  animation: akari-loader-dot 780ms linear both;
+  will-change: transform;
+}
+
+.akari-loading__dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--color-accent-default);
+  opacity: 0;
+  animation: akari-loader-pulse 2.4s ease-in-out 900ms infinite;
+}
+
+@keyframes akari-loader-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes akari-loader-recenter {
+  0% {
+    transform: translateX(calc(-50% + 0.265em));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  19% {
+    transform: translateX(calc(-50% + 0.265em));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  38% {
+    transform: translateX(calc(-50% + 0.385em));
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  48% {
+    transform: translateX(calc(-50% + 0.385em));
+    animation-timing-function: cubic-bezier(0.34, 1.28, 0.64, 1);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes akari-loader-word {
+  from {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
+  }
+  to {
+    clip-path: inset(-0.35em 0 -0.35em 0);
+  }
+}
+
+@keyframes akari-loader-word-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(0.06em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes akari-loader-stem {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  34% {
+    transform: translateY(0.035em) scaleY(0.955);
+  }
+  70% {
+    transform: translateY(0) scaleY(1.012);
+  }
+}
+
+@keyframes akari-loader-ring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  4% {
+    opacity: 0.6;
+  }
+  30% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
+  }
+}
+
+@keyframes akari-loader-dot {
+  0% {
+    transform: translate(0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  19% {
+    transform: translate(0, 0) scale(0.88);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  30% {
+    transform: translate(calc(var(--akari-loader-dot-from-x) * 0.6), -0.55em) scale(0.92, 1.08);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  38% {
+    transform: translate(var(--akari-loader-dot-from-x), var(--akari-loader-dot-from-y)) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  48% {
+    transform: translate(var(--akari-loader-dot-from-x), -0.52em) scale(1.3, 0.68);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  60% {
+    transform: translate(calc(var(--akari-loader-dot-from-x) + 0.02em), -0.72em) scale(0.94, 1.06);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  80% {
+    transform: translate(-0.06em, -0.18em) scale(1);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  94% {
+    transform: translate(0.012em, 0.012em) scale(1.08, 0.92);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes akari-loader-pulse {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  45% {
+    opacity: 0.18;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes akari-loader-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes akari-loader-mark-leave {
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
 .login-logo-compact {
   display: none;
 }
@@ -221,5 +509,40 @@
 
   .auth-height {
     transition: none;
+  }
+
+  .akari-loading--leaving,
+  .akari-loading--leaving .akari-loading__mark,
+  .akari-loading__mark,
+  .akari-loading__stage,
+  .akari-loading__word,
+  .akari-loading__word > span,
+  .akari-loading__stem,
+  .akari-loading__ring,
+  .akari-loading__dot,
+  .akari-loading__dot::after {
+    animation: none;
+  }
+
+  .akari-loading__stage {
+    transform: none;
+  }
+
+  .akari-loading__word {
+    clip-path: none;
+  }
+
+  .akari-loading__word > span {
+    opacity: 1;
+    transform: none;
+  }
+
+  .akari-loading__dot {
+    transform: none;
+  }
+
+  .akari-loading__ring,
+  .akari-loading__dot::after {
+    display: none;
   }
 }

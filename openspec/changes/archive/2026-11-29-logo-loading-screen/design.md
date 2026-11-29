@@ -1,0 +1,87 @@
+# Design
+
+## Context
+
+`Logo` (`packages/ui/src/logo.tsx`) tiene tres formas: `expanded` (`akarı` + círculo), `initial` (`ı` + círculo) y `reduced` (círculo con `a`). La forma expandida es la que da identidad a la carga: la `ı` sin punto y el círculo ámbar que hace de punto final. La app arranca en `AppShell` (`apps/web/src/components/shell/app-shell.tsx`), que hoy pinta el shell y deja un `PageSkeleton` en el `main` hasta que `ready` y `settings` están disponibles. Las páginas repiten ese patrón con `PageSkeleton` cuando `useLiveQuery` todavía devuelve `undefined`.
+
+La animación es un momento de marca, no un indicador funcional: debe ser corta, no bloquear más de lo necesario y desaparecer en cuanto el contenido está listo. La referencia visual histórica de `docs/diseno/` no se toca; la composición se decide en código.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Contar en menos de un segundo que el punto de la `i` cae, golpea, rebota y hace crecer la palabra hasta el logo expandido.
+- Que la pantalla de arranque no enseñe el shell a medio configurar y que el contenido se monte debajo para que el fundido final descubra la app ya cargada.
+- Que el mismo estado de carga sustituya a los esqueletos de página sin introducir esperas perceptibles en la navegación.
+- Que la animación sea accesible: `role="status"`, nombre accesible, logo decorativo oculto a lectores y versión estática con `prefers-reduced-motion`.
+- Mantener el coste en CSS puro: sin librerías de animación, sin JS por frame y sin medir texto en tiempo de ejecución.
+
+**Non-Goals:**
+
+- Convertir la carga en un escaparate largo: no hay animación de varios segundos ni bucles llamativos.
+- Animar el layout de las páginas ni cambiar la estructura de datos.
+- Reescribir `Logo` o el componente `Skeleton` de `@akari/ui`.
+- Añadir un esqueleto distinto por pantalla; esa tarjeta queda para un change posterior.
+
+## Decisions
+
+### 1. Composición tipográfica propia en la pantalla de carga
+
+La pantalla no reutiliza `Logo` directamente porque necesita separar «akar», la `ı` y el punto en tres piezas animables. El escenario se compone con las mismas reglas que el logo estático: `font-weight: 700`, `letter-spacing: -0.03em` en la palabra, color `text-primary`, punto `accent-default`, `line-height: 1` y alineación por línea base. La palabra y la `ı` se separan en dos spans para poder recortar la palabra y dejar la `ı` fija como ancla.
+
+La separación entre «akar» y la `ı` la resuelve el `letter-spacing` negativo de la palabra (como en el logo real), no un `gap`. Entre la `ı` y el punto se usa un margen pequeño en `em`, de modo que toda la geometría escala con el tamaño de fuente y no depende de píxeles.
+
+- **Alternativa descartada:** añadir una prop `animated` a `Logo`. Mezcla una animación de web con un componente presentacional compartido con la futura app móvil y obliga a mantener dos APIs de composición.
+- **Alternativa descartada:** usar una imagen o un SVG del logo. Perdería el texto real, el ajuste tipográfico y la adaptación automática al tema.
+
+### 2. Coreografía: caída, impacto, rebote y crecimiento
+
+La secuencia se divide en cuatro beats, todos con `transform`, `opacity` y `clip-path`; no se animan `width`, `height` ni posiciones de layout:
+
+1. **Compacto (0–150 ms).** Entra la marca compacta: la `ı` con el punto a su derecha en la línea base, como el logo `initial`. El escenario se centra con `translateX(calc(-50% + 0.265em))` porque la palabra todavía está recortada.
+2. **Despegue (150–300 ms).** El punto se comprime, salta y sube hasta colocarse sobre la `ı` sin punto, como el punto de una `i` completa; el escenario se desplaza unos 0,12 em para centrar la `i` en ese estado.
+3. **Caída e impacto (300–380 ms).** El punto cae con easing de gravedad (`cubic-bezier(0.55, 0, 1, 0.6)`), se aplasta contra la parte superior del tallo (`scale(1.3, 0.68)`), el tallo responde con una compresión mínima y un anillo fino de acento sale del punto de impacto y se desvanece.
+4. **Rebote, crecimiento y aterrizaje (380–800 ms).** El punto rebota, la palabra «akar» se revela desde la `ı` hacia la izquierda con `clip-path: inset(... 100%) → inset(... 0)`, el escenario se recentra y el punto describe un arco corto hasta su posición final a la derecha de la `ı`, con un pequeño overshoot. La marca queda idéntica al logo expandido. Después, un pulso muy tenue y lento mantiene viva la espera si la carga se alarga.
+
+El punto final no se posiciona en absoluto: es un hijo en flujo del escenario, así que su posición coincide exactamente con la del logo expandido. La animación solo lo desplaza temporalmente con `translate`. Al terminar, `transform` vuelve a `0` y la marca queda idéntica al logo estático.
+
+- **Alternativa descartada:** animar `left`/`top` del punto. Provoca layout en cada frame y desalinea la marca al cambiar el tamaño de fuente.
+- **Alternativa descartada:** hacer crecer la palabra animando `width`. Obliga a conocer el ancho del texto o a medirlo con JS y provoca saltos de centrado. `clip-path` recorta sin cambiar el layout.
+- **Alternativa descartada:** repetir la secuencia completa en bucle. Un golpe cada dos segundos cansa y convierte la espera en un espectáculo. Después del primer golpe solo queda un pulso de opacidad muy bajo.
+
+### 3. Pantalla completa en el arranque, integrada en el contenido
+
+El arranque monta el shell y la pantalla de carga a la vez: el splash es una capa `fixed inset-0` por encima del shell, con fondo `surface-canvas` y un halo radial cálido. El shell queda `inert` y `aria-hidden` mientras el splash está presente, para que el foco y los lectores no entren en una navegación todavía sin configurar. Las páginas se montan debajo y empiezan sus consultas durante la animación; cuando el splash se funde, el contenido ya está listo.
+
+La duración mínima es de 810 ms desde el montaje. No es una espera arbitraria de varios segundos: cubre exactamente la coreografía (unos 800 ms) y evita que un arranque muy rápido corte la historia a la mitad. Si IndexedDB tarda más, el splash sigue hasta que `ready` y `settings` estén disponibles; nunca se va antes de que la app pueda pintar su contenido. La salida es un fundido de 160 ms.
+
+La variante de contenido no tiene duración mínima. Su secuencia arranca con 120 ms de retardo: si la consulta resuelve antes, el logo no llega a verse y no hay parpadeo. Ocupa el área de contenido con una altura mínima cómoda y no cubre la navegación.
+
+- **Alternativa descartada:** devolver el splash con un `return` temprano antes de montar el shell. Es más simple, pero retrasa el arranque de las consultas de las páginas y produce un segundo estado de carga al descubrir el shell.
+- **Alternativa descartada:** usar el splash también en navegación cliente. Taparía contenido ya cacheado y haría que la app se sintiera más lenta.
+- **Alternativa descartada:** poner la pantalla de carga dentro del `main` también en el arranque. Deja visible la barra lateral con el modo y el nombre por defecto, que es justo el parpadeo que se quiere evitar.
+
+### 4. Espera mínima solo en el arranque
+
+`AppShell` guarda tres estados: `bootElapsed` (810 ms), `bootLeaving` (fundido) y `bootDone`. El splash permanece mientras `!ready || !settings || !settings.onboardingCompleted` o hasta que se cumple la espera mínima. Si hay un error de almacenamiento, el splash se retira y se muestra el estado de error existente; nunca se tapa un error con una animación.
+
+El temporizador se limpia al desmontar y la salida se cancela si el arranque vuelve a quedar pendiente (por ejemplo, un reintento), de modo que el splash reaparezca entero en lugar de quedarse a medias.
+
+### 5. Accesibilidad y movimiento reducido
+
+El contenedor es `role="status"` con `aria-label="Cargando contenido"`. El escenario animado es `aria-hidden="true"` para no duplicar la lectura del texto decorativo. El splash usa `inert` y `aria-hidden` en el shell subyacente mientras está visible.
+
+Con `prefers-reduced-motion: reduce` se desactivan todas las animaciones y el recorte: se muestra directamente el logo expandido, el punto en su sitio y sin anillo. La pantalla sigue anunciando la carga y desaparece igual. No se usa una versión «más lenta»: el movimiento reducido es ausencia de movimiento.
+
+### 6. CSS puro en `globals.css`
+
+Las animaciones viven en `apps/web/app/globals.css` junto a las keyframes existentes (`auth-swap`, `compact-balance-in`). Se usan variables locales (`--akari-loader-size`) y unidades `em` para que la marca escale sin cálculos en JS. No se añade ninguna dependencia ni se toca el preset de Tailwind.
+
+La variante de contenido usa un tamaño menor (`clamp(48px, 8vw, 72px)`) y la de arranque uno mayor (`clamp(64px, 10vw, 104px)`). El halo solo se pinta en la variante de pantalla completa, para no ensuciar tarjetas y listados.
+
+## Risks / Trade-offs
+
+- **El arranque añade 810 ms percibidos.** Es el coste de que la historia se vea entera. Se mitiga montando el shell y las consultas debajo, y limitando la espera a la primera carga dura, no a la navegación interna.
+- **El punto y la `ı` dependen de la métrica de Inter.** Los desplazamientos están en `em` y se validan visualmente a varios tamaños; si la fuente cambia, hay que revisar la geometría del punto.
+- **`clip-path` no es compositado en todos los motores.** El área es pequeña y la animación dura menos de 500 ms; el coste es aceptable frente a animar layout.
+- **Dos estados de carga en el arranque si una página tarda más que el splash.** La variante de contenido tiene retardo de 120 ms para que no parpadee; si una consulta tarda, el logo de página aparece de forma coherente.

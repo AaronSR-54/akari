@@ -28,7 +28,7 @@ import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { HeadingMeta } from '../heading-meta';
-import { PageSkeleton } from '../page-skeleton';
+import { PageLoader } from '../page-loader';
 import { appTodayKey } from '../../lib/clock';
 import { errorMessage, formatLongDate } from '../../lib/format';
 
@@ -44,7 +44,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
 
-  if (detail === undefined) return <PageSkeleton />;
+  if (detail === undefined) return <PageLoader />;
 
   if (detail === null) {
     return (

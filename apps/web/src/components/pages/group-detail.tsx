@@ -29,7 +29,7 @@ import { HeadingMeta } from '../../components/heading-meta';
 import { useData } from '../../components/providers';
 import { ActionLink } from '../../components/action-link';
 import { GroupStatusBadge } from '../../components/group-status-badge';
-import { PageSkeleton } from '../../components/page-skeleton';
+import { PageLoader } from '../../components/page-loader';
 import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 import { memberRoleOptions } from '../../lib/options';
 
@@ -41,7 +41,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const [savingAccount, setSavingAccount] = useState(false);
 
   if (summary === undefined || !accounts) {
-    return <PageSkeleton />;
+    return <PageLoader />;
   }
 
   if (summary === null) {
