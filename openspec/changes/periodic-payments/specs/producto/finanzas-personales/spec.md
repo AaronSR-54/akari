@@ -4,7 +4,7 @@
 
 ### Requirement: Panel global de pagos periódicos
 
-La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Los pagos SHALL ordenarse por su próxima fecha y agruparse por mes, con un resumen del compromiso mensual y un filtro por tipo. Cada elemento MUST ser navegable a su página de detalle y MUST NOT mostrar botones de edición o borrado en la fila.
+La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Cada cobro SHALL aparecer en el mes en el que se pasa y el panel SHALL incluir un resumen del compromiso mensual y un filtro por tipo. Cada elemento MUST ser navegable a su detalle y MUST NOT mostrar botones de edición o borrado en la fila.
 
 #### Scenario: Pagos de todas las cuentas
 
@@ -12,6 +12,19 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 - **THEN** ve sus recurrencias y sus planes de cuotas en una sola lista agrupada por mes, cada elemento con la cuenta a la que pertenece
 - **AND** puede abrir el detalle de cualquier pago y la cuenta a la que pertenece
 - **AND** el resumen muestra el compromiso mensual de los pagos visibles; los ingresos recurrentes no se suman
+
+#### Scenario: Cobros repetidos por mes
+
+- **WHEN** la persona consulta un plan con varias cuotas pendientes
+- **THEN** cada cuota aparece en el mes de su vencimiento, con su número de cuota y la cuenta
+- **AND** dentro de cada mes los cobros se ordenan por fecha
+- **AND** las recurrencias activas se repiten mes a mes durante los próximos doce meses y las pausadas no aparecen
+
+#### Scenario: Total del mes
+
+- **WHEN** la persona mira la cabecera de un mes
+- **THEN** a la derecha del nombre del mes ve cuántos pagos tiene y el total en dinero de sus cobros
+- **AND** el total respeta el filtro activo y no cuenta los ingresos recurrentes
 
 #### Scenario: Filas navegables
 
@@ -51,7 +64,7 @@ La aplicación SHALL distinguir en cada fila si un pago es una recurrencia o un 
 #### Scenario: Filtro de recurrentes
 
 - **WHEN** la persona filtra por recurrentes
-- **THEN** aparecen suscripciones, facturas, alquiler e ingresos periódicos con su importe, su frecuencia y su próxima fecha
+- **THEN** aparecen suscripciones, facturas, alquiler e ingresos periódicos con su importe, su frecuencia y su fecha de cobro
 - **AND** los planes de cuotas desaparecen de la lista y del resumen
 
 #### Scenario: Filtro de pagos a plazos

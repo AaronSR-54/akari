@@ -26,17 +26,16 @@ test.describe('pagos periódicos', () => {
       page.locator('[data-payments-calendar]').getByRole('button', { name: /12,99/ }).first(),
     ).toBeVisible();
 
-    const recurrence = page.getByRole('link', { name: 'Ver detalle de Suscripción vídeo' });
+    const recurrence = page.getByRole('link', { name: /Ver detalle de Suscripción vídeo/ }).first();
     await expect(recurrence).toHaveAttribute('href', /\/recurrentes\//);
 
     await page.getByRole('tab', { name: 'A plazos' }).click();
 
     await expect(page.getByText('Portátil').first()).toBeVisible();
     await expect(page.getByText('Suscripción vídeo')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Ver detalle de Portátil' })).toHaveAttribute(
-      'href',
-      /\/cuotas\//,
-    );
+    await expect(
+      page.getByRole('link', { name: /Ver detalle de Portátil/ }).first(),
+    ).toHaveAttribute('href', /\/cuotas\//);
   });
 
   test('crea una recurrencia, abre su detalle y la pausa', async ({ page }) => {
@@ -51,7 +50,7 @@ test.describe('pagos periódicos', () => {
     await dialog.getByRole('button', { name: 'Crear recurrencia' }).click();
     await expect(dialog).toBeHidden();
 
-    const row = page.getByRole('link', { name: 'Ver detalle de Revista cultural' });
+    const row = page.getByRole('link', { name: /Ver detalle de Revista cultural/ }).first();
     await expect(row).toBeVisible();
     await row.click();
     await expect(page).toHaveURL(/\/recurrentes\//);
@@ -85,7 +84,7 @@ test.describe('pagos periódicos', () => {
     await dialog.getByRole('button', { name: 'Crear plan' }).click();
     await expect(dialog).toBeHidden();
 
-    const row = page.getByRole('link', { name: 'Ver detalle de Hipoteca' });
+    const row = page.getByRole('link', { name: /Ver detalle de Hipoteca/ }).first();
     await expect(row).toBeVisible();
     await expect(row).toContainText('Cuota 2 de 2');
     await row.click();
@@ -103,7 +102,7 @@ test.describe('pagos periódicos', () => {
     await expect(page.getByRole('button', { name: 'Reactivar' })).toBeVisible();
 
     await page.goto('/pagos');
-    const row = page.getByRole('link', { name: 'Ver detalle de Portátil' });
+    const row = page.getByRole('link', { name: /Ver detalle de Portátil/ }).first();
     await expect(row).toBeVisible();
     await expect(row.getByText('Finalizado')).toBeVisible();
     await row.click();
@@ -124,7 +123,7 @@ test.describe('pagos periódicos', () => {
     await confirm.click();
 
     await expect(page).toHaveURL(/\/pagos$/);
-    await expect(page.getByRole('link', { name: 'Ver detalle de Portátil' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Ver detalle de Portátil/ })).toHaveCount(0);
   });
 
   test('el calendario de pagos alterna lista y calendario y cambia la fecha base', async ({

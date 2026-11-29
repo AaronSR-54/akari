@@ -96,19 +96,47 @@ describe('PaymentsScreen', () => {
     load();
     render(<PaymentsScreen />);
 
-    expect(screen.getByText('Vídeo')).not.toBeNull();
+    expect(screen.getAllByText('Vídeo').length).toBeGreaterThan(1);
     expect(screen.getByText('Gimnasio')).not.toBeNull();
-    expect(screen.getByText('Portátil')).not.toBeNull();
+    expect(screen.getAllByText('Portátil').length).toBeGreaterThan(1);
     expect(screen.getByText('Pausada')).not.toBeNull();
     expect(screen.getByText('Diciembre de 2026')).not.toBeNull();
     expect(screen.getByText('Febrero de 2027')).not.toBeNull();
     expect(
-      screen.getByRole('link', { name: 'Ver detalle de Vídeo' }).getAttribute('href'),
+      screen
+        .getAllByRole('link', { name: /Ver detalle de Vídeo/ })[0]
+        ?.getAttribute('href'),
     ).toBe('/recurrentes/rec-1');
     expect(
-      screen.getByRole('link', { name: 'Ver detalle de Portátil' }).getAttribute('href'),
+      screen
+        .getAllByRole('link', { name: /Ver detalle de Portátil/ })[0]
+        ?.getAttribute('href'),
     ).toBe('/cuotas/plan-1');
     expect(screen.queryByRole('button', { name: /Pausar|Editar|Finalizar|Eliminar/ })).toBeNull();
+  });
+
+  it('repite cada cuota en su mes y suma el total del mes en la cabecera', () => {
+    load();
+    render(<PaymentsScreen />);
+
+    const monthTotal = (key: string) =>
+      document.querySelector(`[data-month-total="${key}"]`)?.textContent?.replace(/\u00a0/g, ' ');
+
+    const december = screen.getByRole('region', { name: 'Diciembre de 2026' });
+    expect(within(december).getByText(/1 pago/)).not.toBeNull();
+    expect(monthTotal('2026-12')).toBe('12,99 €');
+
+    const february = screen.getByRole('region', { name: 'Febrero de 2027' });
+    expect(within(february).getByText('Cuota 4 de 12 · Cuenta diaria')).not.toBeNull();
+    expect(monthTotal('2027-02')).toBe('112,99 €');
+
+    const march = screen.getByRole('region', { name: 'Marzo de 2027' });
+    expect(within(march).getByText('Cuota 5 de 12 · Cuenta diaria')).not.toBeNull();
+    expect(monthTotal('2027-03')).toBe('112,99 €');
+
+    expect(
+      screen.getAllByRole('link', { name: /Ver detalle de Portátil/ }),
+    ).toHaveLength(9);
   });
 
   it('filtra por recurrentes y por pagos a plazos', async () => {
@@ -117,11 +145,11 @@ describe('PaymentsScreen', () => {
     render(<PaymentsScreen />);
 
     await user.click(screen.getByRole('tab', { name: 'Recurrentes' }));
-    expect(screen.getByText('Vídeo')).not.toBeNull();
+    expect(screen.getAllByText('Vídeo').length).toBeGreaterThan(0);
     expect(screen.queryByText('Portátil')).toBeNull();
 
     await user.click(screen.getByRole('tab', { name: 'A plazos' }));
-    expect(screen.getByText('Portátil')).not.toBeNull();
+    expect(screen.getAllByText('Portátil').length).toBeGreaterThan(0);
     expect(screen.queryByText('Vídeo')).toBeNull();
   });
 

@@ -448,11 +448,12 @@ test.describe('dashboard hero', () => {
     const panel = page.locator('[data-panel="installments"]');
     await expect(panel.getByRole('heading', { name: 'Próximas cuotas' })).toBeVisible();
     const plans = panel.locator('[data-installment-plan]');
-    await expect(plans).toHaveCount(4);
+    await expect(plans).toHaveCount(10);
     await expect(plans.nth(0)).toContainText('Móvil');
     await expect(plans.nth(1)).toContainText('Portátil');
     await expect(plans.nth(2)).toContainText('Sofá');
     await expect(plans.nth(3)).toContainText('Viaje');
+    await expect(panel.locator('[data-installment-plan="demo-plan-washer"]')).toHaveCount(0);
 
     const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
     await expect(laptop).toContainText('2 de 6');

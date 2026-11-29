@@ -63,6 +63,8 @@
 - [x] 10.3 Mostrar el calendario agregado bajo las altas de `/pagos`, con los mismos fondos por estado que el detalle, y animar el compromiso mensual con un ticker al cambiar de filtro; verificar con pruebas de componente y revisión visual.
 - [x] 10.4 Actualizar specs, diseño y documentación; ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
 
+- [x] 10.5 Repetir cada cuota en el mes de su vencimiento, proyectar las recurrencias doce meses completos y mostrar el número de pagos y el total del mes en su cabecera; verificar con pruebas de componente y ampliar los datos de ejemplo.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida expresamente.

@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { format } from 'date-fns';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { addMonths, endOfMonth, format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
+  addFrequency,
   formatMinor,
   frequencyLabel,
+  installmentAmounts,
+  installmentDueDate,
   installmentProgress,
   nextInstallment,
   type Recurrence,
@@ -50,9 +53,15 @@ import {
 
 type PaymentsFilter = 'all' | 'recurrences' | 'installments';
 
+/** Meses de proyección de las recurrencias en la lista. */
+const RECURRENCE_HORIZON_MONTHS = 12;
+const MAX_OCCURRENCES = 400;
+
 type PaymentStatus = 'pending' | 'overdue' | 'paused' | 'completed' | 'finished';
 
 type PaymentEntry = {
+  /** Identificador único de la fila: la entidad o una de sus ocurrencias. */
+  occurrence: string;
   id: string;
   kind: 'recurrence' | 'installment';
   concept: string;
@@ -86,6 +95,29 @@ export function PaymentsScreen() {
   const [filter, setFilter] = useState<PaymentsFilter>('all');
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
   const [creatingPlan, setCreatingPlan] = useState(false);
+  const leftColumnRef = useRef<HTMLDivElement>(null);
+
+  // La izquierda se queda fija mientras la derecha avanza, como en el detalle de
+  // cuenta. Solo se le pone scroll propio si no cabe en la ventana, para no
+  // recortar su final en pantallas muy bajas.
+  useLayoutEffect(() => {
+    const left = leftColumnRef.current;
+    const scroll = left?.closest<HTMLElement>('[data-shell-scroll]');
+    if (!left || !scroll) return;
+    const update = () => {
+      left.style.removeProperty('max-height');
+      left.style.removeProperty('overflow-y');
+      if (!window.matchMedia('(min-width: 1024px)').matches) return;
+      const padTop = Number.parseFloat(window.getComputedStyle(scroll).paddingTop) || 0;
+      const available = scroll.clientHeight - padTop - 16;
+      if (left.offsetHeight <= available) return;
+      left.style.maxHeight = `${available}px`;
+      left.style.overflowY = 'auto';
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [accounts, plans, recurrences]);
 
   const today = appTodayKey();
 
@@ -124,6 +156,7 @@ export function PaymentsScreen() {
 
   const entries = useMemo<PaymentEntry[]>(() => {
     const recurrenceEntries: PaymentEntry[] = visibleRecurrences.map((recurrence) => ({
+      occurrence: recurrence.id,
       id: recurrence.id,
       kind: 'recurrence',
       concept: recurrence.concept,
@@ -144,6 +177,7 @@ export function PaymentsScreen() {
       const next = nextInstallment(plan);
       const progress = installmentProgress(plan);
       return {
+        occurrence: plan.id,
         id: plan.id,
         kind: 'installment',
         concept: plan.concept,
@@ -214,22 +248,90 @@ export function PaymentsScreen() {
     };
   }, [filtered, visibleRecurrences]);
 
+  // Cada cobro aparece en el mes en el que se pasa: las cuotas de un plan se
+  // repiten mes a mes y las recurrencias se proyectan doce meses completos.
+  const scheduleEntries = useMemo<PaymentEntry[]>(() => {
+    const list: PaymentEntry[] = [];
+    const horizon = format(
+      endOfMonth(addMonths(parseDateOnly(today), RECURRENCE_HORIZON_MONTHS)),
+      'yyyy-MM-dd',
+    );
+    if (filter !== 'installments') {
+      for (const recurrence of visibleRecurrences) {
+        if (recurrence.paused) continue;
+        let cursor = recurrence.nextDate;
+        for (let index = 0; index < MAX_OCCURRENCES && cursor <= horizon; index += 1) {
+          if (recurrence.endDate && cursor > recurrence.endDate) break;
+          list.push({
+            occurrence: `${recurrence.id}-${cursor}`,
+            id: recurrence.id,
+            kind: 'recurrence',
+            concept: recurrence.concept,
+            category: recurrence.category,
+            accountName: accountName(recurrence.accountId),
+            amountMinor: recurrence.amountMinor,
+            currency: recurrence.currency,
+            date: cursor,
+            status: cursor < today ? 'overdue' : 'pending',
+            meta: `${frequencyLabel(recurrence.frequency)} · ${accountName(recurrence.accountId)}`,
+            income: recurrence.type === 'income',
+          });
+          cursor = addFrequency(cursor, recurrence.frequency);
+        }
+      }
+    }
+    if (filter !== 'recurrences') {
+      for (const plan of visiblePlans) {
+        if (plan.finishedAt) continue;
+        const amounts = installmentAmounts(plan);
+        amounts.forEach((amount, position) => {
+          if (position < plan.paidInstallments) return;
+          const date = installmentDueDate(plan, position);
+          if (date > horizon) return;
+          list.push({
+            occurrence: `${plan.id}-${position + 1}`,
+            id: plan.id,
+            kind: 'installment',
+            concept: plan.concept,
+            category: 'A plazos',
+            accountName: accountName(plan.accountId),
+            amountMinor: amount,
+            currency: plan.currency,
+            date,
+            status: date < today ? 'overdue' : 'pending',
+            meta: `Cuota ${position + 1} de ${plan.installments} · ${accountName(plan.accountId)}`,
+            income: false,
+          });
+        });
+      }
+    }
+    return list;
+  }, [filter, visibleRecurrences, visiblePlans, accountName, today]);
+
   const monthGroups = useMemo(() => {
     const map = new Map<string, PaymentEntry[]>();
-    for (const entry of filtered.filter(
-      (item) => item.status === 'pending' || item.status === 'overdue',
-    )) {
+    for (const entry of scheduleEntries) {
       const key = entry.date.slice(0, 7);
       map.set(key, [...(map.get(key) ?? []), entry]);
     }
     return [...map.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, items]) => ({
-        key,
-        label: groupLabel(items[0]?.date ?? `${key}-01`),
-        entries: items.sort((a, b) => a.date.localeCompare(b.date)),
-      }));
-  }, [filtered]);
+      .map(([key, items]) => {
+        const totals = new Map<string, number>();
+        for (const item of items) {
+          if (item.income) continue;
+          totals.set(item.currency, (totals.get(item.currency) ?? 0) + item.amountMinor);
+        }
+        return {
+          key,
+          label: groupLabel(items[0]?.date ?? `${key}-01`),
+          entries: items.sort(
+            (a, b) => a.date.localeCompare(b.date) || a.concept.localeCompare(b.concept),
+          ),
+          totals: [...totals.entries()].map(([currency, minor]) => ({ currency, minor })),
+        };
+      });
+  }, [scheduleEntries]);
 
   const pausedEntries = filtered.filter((entry) => entry.status === 'paused');
   const completedEntries = filtered.filter((entry) => entry.status === 'completed');
@@ -254,7 +356,11 @@ export function PaymentsScreen() {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-0 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <div
+            ref={leftColumnRef}
+            data-payments-aside
+            className="flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
+          >
             <div data-hero="payments" className="flex flex-col gap-1">
               <p className="text-[13px] font-bold leading-normal text-text-primary">
                 Compromiso mensual
@@ -354,17 +460,35 @@ export function PaymentsScreen() {
                   <section key={group.key} aria-label={group.label} className="flex flex-col gap-1.5">
                     <div className="flex items-baseline justify-between gap-3 px-4">
                       <h2 className="text-ui-12-strong text-text-primary">{group.label}</h2>
-                      <span className="text-ui-10 text-text-secondary">
-                        {group.entries.length === 1
-                          ? '1 pago'
-                          : `${group.entries.length} pagos`}
+                      <span className="flex items-baseline gap-2 text-ui-10 text-text-secondary">
+                        <span>
+                          {group.entries.length === 1
+                            ? '1 pago'
+                            : `${group.entries.length} pagos`}
+                        </span>
+                        {group.totals.length > 0 ? (
+                          <span aria-hidden="true">·</span>
+                        ) : null}
+                        {group.totals.length > 0 ? (
+                          <span
+                            data-month-total={group.key}
+                            className="font-tabular text-ui-11-strong text-text-primary"
+                          >
+                            {group.totals.map((total, index) => (
+                              <span key={total.currency}>
+                                {index > 0 ? ' · ' : null}
+                                {formatMinor(total.minor, total.currency)}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
                       </span>
                     </div>
                     <Card padding="none" className="overflow-hidden">
                       <div className="flex flex-col divide-y divide-border-subtle">
                         {group.entries.map((entry) => (
                           <PaymentRow
-                            key={`${entry.kind}-${entry.id}`}
+                            key={`${entry.kind}-${entry.occurrence}`}
                             entry={entry}
                             today={today}
                             categoryColor={categoryColors?.[entry.category]}
@@ -382,7 +506,7 @@ export function PaymentsScreen() {
                       <div className="flex flex-col divide-y divide-border-subtle">
                         {pausedEntries.map((entry) => (
                           <PaymentRow
-                            key={`${entry.kind}-${entry.id}`}
+                            key={`${entry.kind}-${entry.occurrence}`}
                             entry={entry}
                             today={today}
                             categoryColor={categoryColors?.[entry.category]}
@@ -400,7 +524,7 @@ export function PaymentsScreen() {
                       <div className="flex flex-col divide-y divide-border-subtle">
                         {completedEntries.map((entry) => (
                           <PaymentRow
-                            key={`${entry.kind}-${entry.id}`}
+                            key={`${entry.kind}-${entry.occurrence}`}
                             entry={entry}
                             today={today}
                             categoryColor={categoryColors?.[entry.category]}
@@ -418,7 +542,7 @@ export function PaymentsScreen() {
                       <div className="flex flex-col divide-y divide-border-subtle">
                         {finishedEntries.map((entry) => (
                           <PaymentRow
-                            key={`${entry.kind}-${entry.id}`}
+                            key={`${entry.kind}-${entry.occurrence}`}
                             entry={entry}
                             today={today}
                             categoryColor={categoryColors?.[entry.category]}
@@ -464,7 +588,7 @@ function PaymentRow({
       href={href}
       data-recurrence={entry.kind === 'recurrence' ? entry.id : undefined}
       data-installment-plan={entry.kind === 'installment' ? entry.id : undefined}
-      aria-label={`Ver detalle de ${entry.concept}`}
+      aria-label={`Ver detalle de ${entry.concept} · ${formatShortDate(entry.date)}`}
       className="group flex items-center gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
     >
       <span
