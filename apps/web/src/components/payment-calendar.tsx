@@ -121,20 +121,19 @@ export function PaymentCalendar({
   }, [sorted, today, nextPayment]);
   const [view, setView] = useState<'calendar' | 'list'>('calendar');
   const [selectedDate, setSelectedDate] = useState(initialDate);
-  // La lista va en orden cronológico y arranca en el bloque del próximo pago:
-  // «Anterior» retrocede al historial y «Siguiente» avanza hacia el futuro.
-  const initialPage = useMemo(() => {
-    const nextIndex = sorted.findIndex((entry) => entry.status !== 'paid');
-    const target = nextIndex === -1 ? Math.max(0, sorted.length - 1) : nextIndex;
-    return Math.floor(target / PAGE_SIZE);
-  }, [sorted]);
-  const [page, setPage] = useState(initialPage);
+  // La lista muestra solo lo que queda por pagar desde hoy: lo ya pasado se
+  // consulta en el calendario, que conserva los pagos realizados y los vencidos.
+  const upcoming = useMemo(
+    () => sorted.filter((entry) => entry.status !== 'paid' && entry.date >= today),
+    [sorted, today],
+  );
+  const [page, setPage] = useState(0);
 
   const dayEntries = sorted.filter((entry) => entry.date === selectedDate);
-  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(upcoming.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const firstIndex = safePage * PAGE_SIZE;
-  const pageEntries = sorted.slice(firstIndex, firstIndex + PAGE_SIZE);
+  const pageEntries = upcoming.slice(firstIndex, firstIndex + PAGE_SIZE);
 
   const dayBadges = useMemo(() => paymentDayBadges(sorted), [sorted]);
 
@@ -164,7 +163,7 @@ export function PaymentCalendar({
         value={view}
         onChange={(value) => {
           setView(value as 'calendar' | 'list');
-          setPage(initialPage);
+          setPage(0);
         }}
       />
 
@@ -193,39 +192,43 @@ export function PaymentCalendar({
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        upcoming.length === 0 ? (
+          <p className="py-4 text-center text-ui-11 text-text-secondary">
+            No quedan pagos pendientes. Consulta el calendario para ver los ya realizados.
+          </p>
+        ) : (
           <div className="flex flex-col gap-2">
             {pageEntries.map((entry) => (
               <Card key={entry.id} padding="none" className="overflow-hidden">
                 <PaymentRow entry={entry} today={today} />
               </Card>
             ))}
-          </div>
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <span className="text-ui-10 text-text-secondary" data-payment-range>
-              Pagos {firstIndex + 1}–{Math.min(firstIndex + PAGE_SIZE, sorted.length)} de{' '}
-              {sorted.length}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                size="sm"
-                variant="tertiary"
-                disabled={safePage === 0}
-                onClick={() => setPage((current) => Math.max(0, current - 1))}
-              >
-                Anterior
-              </Button>
-              <Button
-                size="sm"
-                variant="tertiary"
-                disabled={safePage >= pageCount - 1}
-                onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
-              >
-                Siguiente
-              </Button>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="text-ui-10 text-text-secondary" data-payment-range>
+                Pagos {firstIndex + 1}–{Math.min(firstIndex + PAGE_SIZE, upcoming.length)} de{' '}
+                {upcoming.length}
+              </span>
+              <div className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="tertiary"
+                  disabled={safePage === 0}
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  size="sm"
+                  variant="tertiary"
+                  disabled={safePage >= pageCount - 1}
+                  onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+                >
+                  Siguiente
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        )
       )}
     </Card>
   );

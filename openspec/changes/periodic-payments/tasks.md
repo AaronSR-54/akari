@@ -72,6 +72,8 @@
 
 - [x] 10.9 Paginar la lista en orden cronológico desde el bloque del próximo pago, de cinco en cinco, y ajustar el alto para no forzar scroll en el detalle; verificar con pruebas de componente y medidas a 1024, 1280 y 1440.
 
+- [x] 10.10 Dejar en la lista solo los pagos pendientes desde hoy, con un aviso cuando no queda ninguno y remitiendo el historial al calendario; verificar con pruebas de componente.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida expresamente.

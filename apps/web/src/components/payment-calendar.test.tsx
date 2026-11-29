@@ -109,30 +109,24 @@ describe('PaymentCalendar', () => {
     expect(screen.getByText('Pago 1')).not.toBeNull();
   });
 
-  it('arranca en el bloque del próximo pago y deja el historial hacia atrás', async () => {
+  it('oculta en la lista los pagos ya pasados y los deja en el calendario', async () => {
     const user = userEvent.setup();
     renderCalendar({
       entries: [
-        ...[1, 2, 3, 4, 5].map((index) => ({ ...entry(index), status: 'paid' as const })),
-        { ...entry(6), status: 'pending' as const },
-        { ...entry(7), status: 'paid' as const },
+        { ...entry(1), status: 'paid' as const },
+        { ...entry(2), status: 'overdue' as const, date: '2020-01-02' },
+        { ...entry(3), status: 'pending' as const },
       ],
     });
 
+    expect(screen.getByRole('button', { name: /02 ene 2020/ })).not.toBeNull();
+
     await user.click(screen.getByRole('tab', { name: 'Lista' }));
 
-    expect(screen.getByText(/Pagos 6–7 de 7/)).not.toBeNull();
-    expect(screen.getByText('Pago 6')).not.toBeNull();
+    expect(screen.getByText(/Pagos 1–1 de 1/)).not.toBeNull();
+    expect(screen.getByText('Pago 3')).not.toBeNull();
     expect(screen.queryByText('Pago 1')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Anterior' }));
-
-    expect(screen.getByText(/Pagos 1–5 de 7/)).not.toBeNull();
-    expect(screen.getByText('Pago 1')).not.toBeNull();
-    expect(screen.queryByText('Pago 6')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-    expect(screen.getByText('Pago 6')).not.toBeNull();
+    expect(screen.queryByText('Pago 2')).toBeNull();
   });
 
   it('avisa de los pagos vencidos y permite cambiar la fecha base', async () => {
