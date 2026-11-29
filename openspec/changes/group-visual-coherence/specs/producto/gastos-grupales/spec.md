@@ -90,6 +90,12 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 - **THEN** se despliega la misma lista de cuentas que el cambio de cuenta, con nombre, tipo y saldo, más la opción de dejarla sin cuenta o en manual
 - **AND** el disparador conserva su sitio y su tamaño, y al elegir una cuenta el cambio se guarda
 
+#### Scenario: Filas agrupadas como el resto de la app
+
+- **WHEN** se consultan «Gastos del grupo» y «Liquidación»
+- **THEN** los gastos se agrupan por mes con su recuento, y las transferencias en «Pendiente» e «Historial de transferencias»
+- **AND** cada fila muestra un icono o avatar en círculo, el concepto o «X paga a Y», el detalle de participantes o la cuenta, el importe a la derecha y la fecha, el estado o la acción debajo
+
 ### Requirement: Registro de gasto grupal en la página
 
 El detalle de grupo SHALL incluir un formulario «Registrar gasto» con datos, divisa, cuenta, reparto y resumen, y SHALL guardar los gastos desde él sin salir de la página.

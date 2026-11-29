@@ -25,7 +25,13 @@ test.describe('gastos grupales', () => {
     await page.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Taxi')).toBeVisible();
     await expect(page.getByText(/30,00/).first()).toBeVisible();
-    await expect(page.getByText(new RegExp(`${pickedDate} · \\d+ participantes`))).toBeVisible();
+    await expect(page.getByText('Pagó Ana · 3 participantes')).toBeVisible();
+    const pickedDay = pickedDate.split(' ')[0];
+    await expect(
+      page
+        .getByRole('region', { name: 'Gastos del grupo' })
+        .getByText(new RegExp(`^${pickedDay} `)),
+    ).toBeVisible();
   });
 
   test('crea un grupo y valida que haya dos miembros', async ({ page }) => {
