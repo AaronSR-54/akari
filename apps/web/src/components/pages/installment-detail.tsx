@@ -16,7 +16,6 @@ import {
   updateInstallmentPlanFirstDueDate,
 } from '@akari/domain';
 import {
-  Badge,
   Button,
   Card,
   DateField,
@@ -37,18 +36,6 @@ import { PageSkeleton } from '../page-skeleton';
 import { PaymentCalendar, type PaymentCalendarEntry } from '../payment-calendar';
 import { appTodayKey } from '../../lib/clock';
 import { errorMessage, formatLongDate } from '../../lib/format';
-
-const statusLabel = {
-  'on-track': 'Al día',
-  overdue: 'Atrasado',
-  completed: 'Completado',
-} as const;
-
-const statusTone = {
-  'on-track': 'neutral',
-  overdue: 'negative',
-  completed: 'positive',
-} as const;
 
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const detail = useInstallmentDetail(planId);
@@ -174,14 +161,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 {account ? ` · ${account.name}` : ''}
               </span>
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={statusTone[status]}>{statusLabel[status]}</Badge>
-              <span className="text-ui-11 text-text-secondary">
-                {next
-                  ? `Cuota ${next.number} de ${plan.installments} · ${formatLongDate(next.dueDate)}`
-                  : 'Todas las cuotas están registradas'}
-              </span>
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">

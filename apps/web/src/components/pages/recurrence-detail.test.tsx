@@ -109,7 +109,6 @@ describe('RecurrenceDetailScreen', () => {
 
     expect(screen.getAllByText('Vídeo').length).toBeGreaterThan(0);
     expect(screen.getAllByText('12,99 €').length).toBeGreaterThan(0);
-    expect(screen.getByText('Activa')).not.toBeNull();
     expect(screen.getByText('Calendario de pagos')).not.toBeNull();
     expect(screen.getAllByText('Próximo pago').length).toBeGreaterThan(0);
     expect(

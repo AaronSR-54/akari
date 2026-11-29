@@ -13,7 +13,6 @@ import {
   updateRecurrence,
 } from '@akari/domain';
 import {
-  Badge,
   Banner,
   Button,
   Card,
@@ -70,7 +69,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
 
   const { recurrence, account, movements } = detail;
   const today = appTodayKey();
-  const overdue = !recurrence.paused && recurrence.nextDate < today;
   const registered = movements.filter((movement) => movement.type === recurrence.type);
   const registeredTotal = registered.reduce((sum, movement) => sum + movement.amountMinor, 0);
   const paidWord = recurrence.type === 'income' ? 'Cobrado' : 'Pagado';
@@ -186,20 +184,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                 {account ? ` · ${account.name}` : ''}
               </span>
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                tone={recurrence.paused ? 'neutral' : overdue ? 'negative' : 'positive'}
-              >
-                {recurrence.paused ? 'Pausada' : overdue ? 'Vencida' : 'Activa'}
-              </Badge>
-              <span className="text-ui-11 text-text-secondary">
-                {recurrence.paused
-                  ? 'Sin próxima fecha mientras esté pausada'
-                  : overdue
-                    ? `Venció el ${formatLongDate(recurrence.nextDate)}`
-                    : `Próximo pago el ${formatLongDate(recurrence.nextDate)}`}
-              </span>
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">

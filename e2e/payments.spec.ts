@@ -53,7 +53,8 @@ test.describe('pagos periódicos', () => {
     await expect(page).toHaveURL(/\/recurrentes\//);
 
     await page.getByRole('button', { name: 'Pausar' }).click();
-    await expect(page.getByText('Pausada')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reanudar' })).toBeVisible();
+    await expect(page.getByText('Recurrencia pausada').first()).toBeVisible();
     await page.getByRole('link', { name: 'Pagos' }).first().click();
     await expect(
       page
