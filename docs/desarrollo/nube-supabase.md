@@ -81,7 +81,7 @@ No hay cifrado de extremo a extremo: Supabase cifra en tránsito y en reposo seg
 - La pestaña de alta pide solo email y «Continuar»; después pide la contraseña dos veces antes de crear la cuenta y oculta Google. El nombre se recoge en el onboarding. «Continuar sin registrarte» está siempre visible debajo del formulario, en ambas pestañas. La ruta `/entrar` no muestra redirección inferior, aviso de cifrado ni menciones internas a Supabase.
 - `/entrar` es la página de acceso dedicada: reutiliza el mismo formulario de la modal, muestra la marca de Akari y abre en «Iniciar sesión»; si ya hay una sesión activa redirige al resumen. `/onboarding` también redirige al resumen cuando la persona ya tiene sesión, salvo que llegue de crear la cuenta desde `/entrar`.
 - Mientras hay una cuenta conectada, importar una copia, cargar ejemplos y borrar la base local están deshabilitados para no sustituir la nube por accidente. Exportar sigue disponible.
-- La demo de ejemplo es solo local: no se marca como cambio pendiente, no se descarga y se descarta al vincular una cuenta, conservando las entidades propias creadas sin cuenta.
+- La demo de ejemplo es solo local: no se marca como cambio pendiente, no se descarga y se descarta al vincular una cuenta, conservando las entidades propias creadas sin cuenta. Las filas `demo-*` que ya estuvieran en la nube se eliminan de la cuenta en el siguiente ciclo.
 
 ## Cambios de esquema
 
@@ -100,5 +100,5 @@ Cada modificación de la base de datos remota debe entregarse como un archivo nu
 - Sin resolución de conflictos por campo ni historial de versiones.
 - Descarga completa por tabla; si el volumen crece, se añadirá un cursor incremental.
 - Las tumbas remotas no se limpian automáticamente.
-- Las filas `demo-*` que ya estuvieran en la nube se ignoran al descargar; no se borran automáticamente.
+- Las filas `demo-*` que ya estuvieran en la nube se eliminan en el siguiente ciclo de sincronización; no hace falta limpiar la base a mano.
 - El modo demo y la importación de copias no están disponibles con una cuenta conectada.

@@ -53,6 +53,14 @@ class MemoryGateway implements CloudGateway {
     return saved;
   }
 
+  async deleteRows(table: SyncTable, ids: string[]): Promise<number> {
+    let deleted = 0;
+    for (const id of ids) {
+      if (this.table(table).delete(id)) deleted += 1;
+    }
+    return deleted;
+  }
+
   private table(name: SyncTable): Map<string, CloudRow> {
     let rows = this.rows.get(name);
     if (!rows) {
@@ -230,7 +238,7 @@ describe('motor de sincronización', () => {
     expect(await db.syncState.get('accounts:demo-acc-day')).toBeUndefined();
   });
 
-  it('ignora las filas de demo que llegan de la nube', async () => {
+  it('ignora y elimina de la nube las filas de demo', async () => {
     gateway.seed('accounts', {
       id: 'demo-acc-day',
       name: 'Cuenta de ejemplo',
@@ -247,6 +255,7 @@ describe('motor de sincronización', () => {
 
     expect(result.pulled).toBe(0);
     expect(await db.accounts.get('demo-acc-day')).toBeUndefined();
+    expect(gateway.count('accounts')).toBe(0);
   });
 
   it('vincula un espacio con demo sin subir el seed y conserva lo propio', async () => {

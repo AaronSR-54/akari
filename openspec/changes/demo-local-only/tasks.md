@@ -9,8 +9,9 @@
 ## 2. Excluir la demo del motor de sincronización
 
 - [x] 2.1 Ignorar y limpiar marcas de demo en la subida del motor, con una prueba que verifique que no se llama al gateway y que no quedan cambios pendientes.
-- [x] 2.2 Ignorar las filas de demo en la descarga del motor, con una prueba que verifique que no se insertan en local y que el resto de filas sí se descargan.
+- [x] 2.2 Ignorar las filas de demo en la descarga del motor y eliminarlas de la cuenta, con una prueba que verifique que no se insertan en local y que el resto de filas sí se descargan.
 - [x] 2.3 Añadir una prueba de integración que cargue la demo, descarte el seed y sincronice un espacio vacío sin subir cuentas de ejemplo, conservando y subiendo una cuenta propia creada antes.
+- [x] 2.4 Añadir `deleteRows` al gateway, implementarlo en Supabase y en el gateway en memoria, y verificar que la demo remota desaparece en el siguiente ciclo.
 
 ## 3. Descartar la demo al vincular una cuenta
 

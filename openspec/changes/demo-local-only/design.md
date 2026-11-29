@@ -29,13 +29,13 @@ Ver `proposal.md`. El seed usa identificadores deterministas con prefijo `demo-`
 
 4. **Borrar solo entidades con id de demo.** `discardDemoData` elimina las filas `demo-*` de las tablas sincronizables, sus marcas de `syncState` y apaga `demoLoaded`/`demoSeedVersion`. No borra entidades propias. Alternativa descartada: vaciar todo el espacio al crear la cuenta; perdería datos reales creados sin cuenta, que es justo lo que se quiere conservar.
 
-5. **Ignorar la demo también al descargar.** Las cuentas que ya tengan filas `demo-*` en Supabase dejarán de mostrarlas sin necesidad de limpiar la base remota. Alternativa descartada: borrado lógico remoto automático; añade escrituras de red y no aporta nada visible.
+5. **Limpiar la demo también en la nube.** Al descargar, las filas `demo-*` se excluyen del espacio local y se borran de la cuenta con un `delete` acotado por `user_id` e id. Así las cuentas que ya tenían el seed subido se limpian solas en el siguiente ciclo. Alternativa descartada: borrado lógico; dejaría filas invisibles para siempre y las seguiría descargando en cada ciclo.
 
 6. **Excluir las categorías de fábrica de la detección de datos propios.** `hasLocalData` compara contra `defaultCategories`, de modo que un espacio restablecido no se considera «con datos» solo por el catálogo que siembra `resetDatabase`. Las categorías creadas por la persona sí cuentan.
 
 ## Risks / Trade-offs
 
 - [Una entidad propia puede depender de una cuenta o grupo de demo] → Se conserva para no perder datos; si queda huérfana, no se borra ni se reasigna. Es un caso poco probable y prefiero no destruir datos reales.
-- [Filas `demo-*` antiguas en la nube] → Se ignoran al descargar y no se vuelven a insertar; no se limpian remotamente. No afectan a la experiencia ni a los datos reales.
+- [Filas `demo-*` antiguas en la nube] → Se excluyen del espacio local y se eliminan de la cuenta en el siguiente ciclo de sincronización.
 - [El prefijo `demo-` podría coincidir con un id manual] → No ocurre con los ids generados por la app (`prefijo_uuid`); se documenta como reservado para el seed.
 - [El alta desde un dispositivo con demo descarta el sandbox] → Es el comportamiento esperado: la demo es un espacio de prueba y no forma parte de la cuenta.

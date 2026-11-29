@@ -15,5 +15,5 @@ La sincronización SHALL excluir las entidades de ejemplo del seed: MUST NOT sub
 #### Scenario: Cuenta con demo antigua en la nube
 
 - **WHEN** una cuenta contiene filas antiguas con identificadores de la demo
-- **THEN** el cliente no las muestra ni las vuelve a insertar en el espacio local
+- **THEN** el cliente no las muestra, no las vuelve a insertar en el espacio local y las elimina de la cuenta
 - **AND** el resto de los datos de la cuenta siguen sincronizándose con normalidad

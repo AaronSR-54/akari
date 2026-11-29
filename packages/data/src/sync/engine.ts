@@ -112,12 +112,17 @@ export function createSyncEngine({ db, gateway, now = () => new Date().toISOStri
     const rows = await gateway.fetchAll(table);
     let pulled = 0;
     let removed = 0;
+    const demoIds: string[] = [];
 
     for (const row of rows) {
       const id = row.id === null || row.id === undefined ? '' : String(row.id);
       if (!id) continue;
-      // Las filas de demo que quedaran en cuentas antiguas no se vuelven a mostrar.
-      if (isDemoEntityId(id)) continue;
+      // Las filas de demo que quedaran en cuentas antiguas no se muestran y
+      // se eliminan de la nube: la demo es local y no debe viajar.
+      if (isDemoEntityId(id)) {
+        demoIds.push(id);
+        continue;
+      }
 
       const key = syncKey(table, id);
       const state = await db.syncState.get(key);
@@ -148,6 +153,8 @@ export function createSyncEngine({ db, gateway, now = () => new Date().toISOStri
       });
       pulled += 1;
     }
+
+    if (demoIds.length > 0) await gateway.deleteRows(table, demoIds);
 
     return { pulled, removed };
   };
