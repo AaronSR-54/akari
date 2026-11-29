@@ -204,9 +204,11 @@ export function PaymentCalendar({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="-mx-2 flex flex-col divide-y divide-border-subtle">
+          <div className="flex flex-col gap-2">
             {pageEntries.map((entry) => (
-              <PaymentRow key={entry.id} entry={entry} today={today} />
+              <Card key={entry.id} padding="none" className="overflow-hidden">
+                <PaymentRow entry={entry} today={today} />
+              </Card>
             ))}
           </div>
           <div className="flex items-center justify-between gap-3 pt-1">
@@ -289,7 +291,7 @@ function PaymentRow({ entry, today }: { entry: PaymentCalendarEntry; today: stri
   const overdue = entry.status === 'overdue';
   const dateLabel = entry.date === today ? 'Hoy' : formatLongDate(entry.date);
   return (
-    <div data-payment-entry={entry.id} className="flex items-center gap-3 px-2 py-2">
+    <div data-payment-entry={entry.id} className="flex items-center gap-3 px-4 py-3.5">
       <span
         className={cn(
           'grid h-9 w-9 shrink-0 place-items-center rounded-full',

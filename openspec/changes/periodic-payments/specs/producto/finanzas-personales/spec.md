@@ -103,7 +103,7 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 
 - **WHEN** la persona elige la vista de lista
 - **THEN** ve primero los pagos pendientes con su concepto, importe y estado
-- **AND** las filas siguen el mismo patrón que las de movimientos y pagos: icono, concepto, fecha y estado en la línea secundaria, e importe a la derecha
+- **AND** cada pago se muestra como una tarjeta blanca separada, igual que cada movimiento en la lista de movimientos, con icono, concepto, fecha y estado en la línea secundaria, e importe a la derecha
 - **AND** los pagos realizados llevan el importe en verde y los vencidos el tono de aviso
 - **AND** la lista se pagina en bloques y, al avanzar, accede al historial de pagos realizados
 - **AND** el pie indica si la página es de pendientes o de historial y el rango visible
