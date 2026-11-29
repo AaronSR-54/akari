@@ -14,11 +14,7 @@ import {
 import { Button } from './buttons.js';
 import { cn } from './cn.js';
 import { Calendar } from './calendar.js';
-import {
-  formatBusinessDate,
-  formatBusinessRangeLabel,
-  type BusinessDateRange,
-} from './dates.js';
+import { formatBusinessDate, formatBusinessRangeLabel, type BusinessDateRange } from './dates.js';
 import { BottomSheet } from './feedback.js';
 import { useFloatingPanel } from './floating.js';
 import { IconCalendar, IconChevronDown, IconSearch } from './icons.js';
@@ -37,7 +33,15 @@ type FieldShellProps = {
   className?: string;
 };
 
-function FieldShell({ id, label, help, error, required, children, className }: FieldShellProps) {
+export function FieldShell({
+  id,
+  label,
+  help,
+  error,
+  required,
+  children,
+  className,
+}: FieldShellProps) {
   const describedBy = error ? `${id}-error` : help ? `${id}-help` : undefined;
   return (
     <div className={cn('flex flex-col gap-1.5', className)} data-describedby={describedBy}>
@@ -530,8 +534,7 @@ function SelectControl({
   const listboxId = `${id}-listbox`;
   const selectedIndex = options.findIndex((option) => option.value === value);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
-  const selectedLabel =
-    placeholder && value === options[0]?.value ? placeholder : selected?.label;
+  const selectedLabel = placeholder && value === options[0]?.value ? placeholder : selected?.label;
 
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
@@ -585,7 +588,9 @@ function SelectControl({
   const handleTypeahead = (key: string) => {
     const now = Date.now();
     const previous = typeahead.current;
-    const text = (now - previous.at > SELECT_TYPEAHEAD_TIMEOUT ? key : previous.text + key).toLowerCase();
+    const text = (
+      now - previous.at > SELECT_TYPEAHEAD_TIMEOUT ? key : previous.text + key
+    ).toLowerCase();
     typeahead.current = { text, at: now };
     const match = options.findIndex((option) => option.label.toLowerCase().startsWith(text));
     if (match < 0) return;
@@ -683,7 +688,10 @@ function SelectControl({
         )}
       >
         {option.icon ? (
-          <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center"
+          >
             {option.icon}
           </span>
         ) : null}
@@ -730,7 +738,10 @@ function SelectControl({
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected?.icon ? (
-            <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center"
+            >
               {selected.icon}
             </span>
           ) : null}
@@ -1023,7 +1034,9 @@ export function Switch({ checked, onChange, label, help, disabled, id }: SwitchP
         onClick={() => onChange(!checked)}
         className={cn(
           'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2',
-          checked ? 'border-text-primary bg-text-primary' : 'border-border-strong bg-surface-sunken',
+          checked
+            ? 'border-text-primary bg-text-primary'
+            : 'border-border-strong bg-surface-sunken',
           disabled && 'opacity-50',
         )}
       >
@@ -1047,7 +1060,13 @@ export function Checkbox({ label, className, ...props }: CheckboxProps) {
   const generated = useId();
   const fieldId = props.id ?? generated;
   return (
-    <label htmlFor={fieldId} className={cn('flex cursor-pointer items-center gap-3 text-ui-12 text-text-primary', className)}>
+    <label
+      htmlFor={fieldId}
+      className={cn(
+        'flex cursor-pointer items-center gap-3 text-ui-12 text-text-primary',
+        className,
+      )}
+    >
       <input
         id={fieldId}
         type="checkbox"

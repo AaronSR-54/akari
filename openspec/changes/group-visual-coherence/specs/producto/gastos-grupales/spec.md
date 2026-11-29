@@ -53,12 +53,13 @@ La aplicación SHALL listar los gastos de un grupo con importe, fecha, pagador, 
 
 ### Requirement: Detalle de grupo con la deuda como cifra protagonista
 
-El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato principal, seguido del formulario de gasto, la liquidación, los gastos y los miembros, con la cuenta de cobro en la cabecera y la misma jerarquía de tarjetas y filas que el resto de la app.
+El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato principal, alineado arriba a la izquierda como en Resumen y Cuenta, seguido del formulario de gasto, la liquidación, los gastos y los miembros, con la misma jerarquía de tarjetas y filas que el resto de la app.
 
 #### Scenario: Grupo con deuda pendiente
 
 - **WHEN** se abre un grupo con transferencias pendientes
-- **THEN** la cabecera muestra el nombre del grupo y su estado, y debajo el importe pendiente de liquidar como cifra destacada con el número de miembros y la divisa
+- **THEN** la cabecera muestra el nombre del grupo, su estado y el acceso a la lista, sin ruta ni línea de miembros, divisa y cuenta de cobro
+- **AND** debajo, el importe pendiente de liquidar abre el contenido como cifra destacada alineada a la izquierda, con las acciones a la derecha
 - **AND** no se muestra un aviso superior que repita la misma cifra
 
 #### Scenario: Grupo saldado
@@ -78,10 +79,16 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 - **THEN** cada transferencia muestra avatar del deudor, «deudor paga a acreedor», la cuenta de cobro, el importe y la acción «Marcar saldada»
 - **AND** cada miembro muestra avatar, nombre, su rol editable y su cuenta de la app o su ingreso manual, sin una etiqueta que lo identifique como la persona que está mirando la pantalla
 
-#### Scenario: Cuenta de cobro única
+#### Scenario: Cuenta de cobro informativa
 
 - **WHEN** se consulta el detalle de un grupo
-- **THEN** la cuenta de cobro se muestra una sola vez en la cabecera como selector y no se repite en un panel inferior
+- **THEN** cada transferencia muestra la cuenta de cobro configurada y la cabecera no repite la cuenta ni ofrece un selector propio
+
+#### Scenario: Selector de cuenta con saldos
+
+- **WHEN** se abre «Cuenta de origen» en el formulario de gasto o la cuenta de un miembro en «Miembros y roles»
+- **THEN** se despliega la misma lista de cuentas que el cambio de cuenta, con nombre, tipo y saldo, más la opción de dejarla sin cuenta o en manual
+- **AND** el disparador conserva su sitio y su tamaño, y al elegir una cuenta el cambio se guarda
 
 ### Requirement: Registro de gasto grupal en la página
 

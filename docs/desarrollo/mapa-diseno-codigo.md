@@ -105,7 +105,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Reparto según ingresos | `Member.accountId`/`monthlyIncomeMinor`, `monthlyIncomeFromRecurrences`, `splitByIncome`, selector «Según ingresos» y vinculación en el detalle | `group.test.ts`, `services.test.ts`, `group-form.test.tsx`, `group-expense-form.test.tsx`, E2E ingresos |
 | Gasto sin cuenta asociada | opción «Sin cuenta» en formulario | `group.test.ts`, E2E grupo |
 | Liquidación entre participantes | panel de liquidación, `computeSettlement` | `group.test.ts`, `group-detail.test.tsx`, E2E liquidación |
-| Cuenta de cobro y divisas | `SelectPill` en la cabecera, tipo de cambio en formulario | `group.test.ts` (`convertMinor`), `group-detail.test.tsx` |
+| Cuenta de cobro y divisas | cuenta de cobro informativa en cada transferencia, `AccountPicker` con saldos en «Cuenta de origen» y en cada miembro, tipo de cambio en formulario | `group.test.ts` (`convertMinor`), `group-detail.test.tsx`, E2E `groups` |
 | Historial y estado del gasto | estado en la cabecera del panel y del resumen; historial en `/grupos/[id]` | `group-detail.test.tsx`, E2E `groups` |
 
 ### `producto/datos-locales`

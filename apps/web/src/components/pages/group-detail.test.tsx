@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GroupExpense, GroupSummary, Transfer, Account } from '@akari/domain';
@@ -5,6 +6,7 @@ import type { GroupExpense, GroupSummary, Transfer, Account } from '@akari/domai
 const state = vi.hoisted(() => ({
   summary: null as GroupSummary | null,
   accounts: [] as Account[],
+  balances: {} as Record<string, { minor: number } | undefined>,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -18,6 +20,7 @@ vi.mock('../providers', () => ({
 vi.mock('../hooks', () => ({
   useGroupSummary: () => state.summary,
   useAccounts: () => state.accounts,
+  useOverview: () => ({ balancesByAccount: state.balances }),
   useSettings: () => ({ shellMode: 'header' }),
 }));
 
@@ -94,6 +97,7 @@ describe('GroupDetailScreen', () => {
   beforeEach(() => {
     state.summary = pending;
     state.accounts = [];
+    state.balances = {};
   });
 
   it('destaca la deuda, muestra la liquidación y mantiene el formulario de gasto', () => {
@@ -110,7 +114,6 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByText('Pagó Ana · 20 nov 2026 · 2 participantes')).toBeVisible();
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
     expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
-    expect(screen.getByRole('combobox', { name: 'Cuenta de cobro' })).toBeVisible();
     expect(screen.getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();
     expect(screen.queryByText('Cuenta de destino')).toBeNull();
     expect(screen.getByLabelText('Ingreso mensual de Ana')).toHaveValue('2.200,00');
@@ -119,6 +122,29 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByLabelText(/^Concepto/)).toBeVisible();
     expect(screen.getByLabelText(/^Importe/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Guardar y repartir' })).toBeVisible();
+  });
+
+  it('abre el selector de cuenta con el saldo de cada cuenta', async () => {
+    const user = userEvent.setup();
+    state.accounts = [
+      {
+        id: 'acc_1',
+        name: 'Cuenta diaria',
+        type: 'personal',
+        currency: 'EUR',
+        initialBalanceMinor: 463801,
+        includeInTotal: true,
+        createdAt: '2026-11-01T00:00:00.000Z',
+        updatedAt: '2026-11-01T00:00:00.000Z',
+      },
+    ];
+    state.balances = { acc_1: { minor: 463801 } };
+
+    render(<GroupDetailScreen groupId="grp_1" />);
+    await user.click(screen.getByRole('combobox', { name: 'Cuenta de Ana' }));
+
+    expect(screen.getByRole('option', { name: /Cuenta diaria/ })).toBeVisible();
+    expect(screen.getByText(/4\.638,01/)).toBeVisible();
   });
 
   it('marca el grupo como saldado sin ocultar el historial', () => {

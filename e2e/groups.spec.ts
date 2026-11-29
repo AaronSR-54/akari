@@ -41,13 +41,16 @@ test.describe('gastos grupales', () => {
     await dialog.getByRole('button', { name: 'Crear grupo' }).click();
     await expect(page).toHaveURL(/\/grupos\/grp_/);
     await expect(page.getByRole('heading', { name: 'Viaje' })).toBeVisible();
-    await expect(page.getByText(/2 miembros/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Miembros y roles' })).toBeVisible();
   });
 
   test('el reparto porcentual avisa si no suma 100', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');
-    await page.getByRole('group', { name: 'Reparto' }).getByRole('button', { name: 'Porcentaje' }).click();
+    await page
+      .getByRole('group', { name: 'Reparto' })
+      .getByRole('button', { name: 'Porcentaje' })
+      .click();
     const inputs = page.getByLabel(/Porcentaje de /);
     await inputs.nth(0).fill('80');
     await page.getByRole('button', { name: 'Guardar y repartir' }).click();

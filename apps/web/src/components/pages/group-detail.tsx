@@ -5,7 +5,6 @@ import {
   formatMinor,
   parseAmountToMinor,
   settleTransfer,
-  updateGroup,
   updateGroupMemberAccount,
   updateGroupMemberIncome,
   updateGroupRole,
@@ -28,7 +27,8 @@ import {
   useToast,
 } from '@akari/ui';
 import { GroupExpenseForm } from '../../components/forms/group-expense-form';
-import { useAccounts, useGroupSummary } from '../../components/hooks';
+import { AccountPicker } from '../../components/account-picker';
+import { useAccounts, useGroupSummary, useOverview } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { useData } from '../../components/providers';
@@ -108,9 +108,9 @@ function MemberIncomeField({ group, member }: { group: Group; member: Member }) 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const summary = useGroupSummary(groupId);
   const accounts = useAccounts();
+  const overview = useOverview();
   const { repositories } = useData();
   const { toast } = useToast();
-  const [savingAccount, setSavingAccount] = useState(false);
 
   if (summary === undefined || !accounts) {
     return <PageSkeleton />;
@@ -142,22 +142,6 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         description: errorMessage(error, 'Inténtalo de nuevo.'),
         tone: 'error',
       });
-    }
-  };
-
-  const changeSettlementAccount = async (accountId: string) => {
-    setSavingAccount(true);
-    try {
-      await updateGroup(repositories, group.id, { settlementAccountId: accountId || null });
-      toast({ title: 'Cuenta de cobro actualizada', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido guardar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setSavingAccount(false);
     }
   };
 
@@ -195,65 +179,31 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
     <div>
       <PageTitle title={group.name} />
       <Stack gap={5}>
-        <PageHeaderResponsive
-          title={group.name}
-          breadcrumbs={
-            <span>
-              Grupos <span className="px-1">/</span> {group.name}
-            </span>
-          }
-          actions={
-            <>
-              <GroupStatusBadge status={summary.status} />
-              <ActionLink href="/grupos" variant="secondary">
-                Todos los grupos
-              </ActionLink>
-            </>
-          }
-        />
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <p className="text-ui-13-strong text-text-primary">
-            <span className="font-bold">{group.members.length} miembros</span>
-            <span className="font-normal italic">{` · ${group.currency}`}</span>
-          </p>
-          <span aria-hidden="true" className="text-ui-10 text-text-secondary">
-            ·
-          </span>
-          <span className="text-ui-10 text-text-secondary">Cobro en</span>
-          <SelectPill
-            ariaLabel="Cuenta de cobro"
-            value={group.settlementAccountId ?? ''}
-            onChange={(value) => void changeSettlementAccount(value)}
-            options={[
-              { value: '', label: 'Sin cuenta' },
-              ...accounts.map((account) => ({
-                value: account.id,
-                label: `${account.name} · ${account.currency}`,
-              })),
-            ]}
-            className={savingAccount ? 'pointer-events-none opacity-60' : undefined}
-          />
-        </div>
+        <PageHeaderResponsive title={group.name} />
 
-        <div
-          data-hero="pending"
-          className="flex flex-col items-center gap-1 pb-1 text-center lg:items-start lg:text-left"
-        >
-          <Amount
-            minor={pendingTotalMinor}
-            currency={group.currency}
-            className="text-ui-44-bold text-text-primary"
-          />
-          <p className="text-ui-13-strong text-text-primary">
-            <span className="font-bold">Pendiente de liquidar</span>
-            <span className="font-normal italic">
-              {' · '}
-              {group.members.length} miembros · {group.currency}
-            </span>
-          </p>
-          <p className="text-ui-10 text-text-secondary">
-            Revisa quién paga a quién y marca las transferencias cuando se hayan hecho.
-          </p>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div
+            data-hero="pending"
+            className="flex flex-col items-center gap-1 pb-1 text-center lg:items-start lg:text-left"
+          >
+            <Amount
+              minor={pendingTotalMinor}
+              currency={group.currency}
+              className="text-ui-52-bold text-text-primary"
+            />
+            <p className="text-ui-13-strong text-text-primary">
+              <span className="font-bold">Pendiente de liquidar</span>
+            </p>
+            <p className="text-ui-10 text-text-secondary">
+              Revisa quién paga a quién y marca las transferencias cuando se hayan hecho.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-end">
+            <GroupStatusBadge status={summary.status} />
+            <ActionLink href="/grupos" variant="secondary">
+              Todos los grupos
+            </ActionLink>
+          </div>
         </div>
 
         {summary.status === 'settled' ? (
@@ -269,6 +219,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
               <GroupExpenseForm
                 group={group}
                 accounts={accounts}
+                balances={overview?.balancesByAccount ?? {}}
                 memberIncomes={summary.memberIncomes}
                 framed={false}
               />
@@ -439,17 +390,14 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                       className="w-full"
                     />
                     <span className="text-ui-10 text-text-secondary">Cuenta de la app</span>
-                    <SelectPill
+                    <AccountPicker
                       ariaLabel={`Cuenta de ${member.name}`}
                       value={member.accountId ?? ''}
                       onChange={(value) => void changeMemberAccount(member.id, value)}
-                      options={[
-                        { value: '', label: 'Manual' },
-                        ...accounts.map((account) => ({
-                          value: account.id,
-                          label: account.name,
-                        })),
-                      ]}
+                      accounts={accounts}
+                      balances={overview?.balancesByAccount ?? {}}
+                      emptyLabel="Manual"
+                      emptyHint="Ingreso mensual declarado a mano"
                       className="w-full"
                     />
                     {member.accountId ? (

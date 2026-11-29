@@ -9,12 +9,14 @@
 
 ## 2. Composición del detalle de grupo
 
-- [x] 2.1 Rehacer la cabecera: título, estado, acceso a la lista y una línea con miembros, divisa y cuenta de cobro; verificar que el nombre y el estado siguen visibles.
-- [x] 2.2 Sustituir el banner duplicado por la cifra protagonista del pendiente con `Amount` y el estado del grupo; verificar el caso con deuda y el caso saldado.
+- [x] 2.1 Rehacer la cabecera: título, estado y acceso a la lista, sin ruta ni línea de miembros, divisa y cuenta de cobro; verificar que el nombre y el estado siguen visibles.
+- [x] 2.2 Sustituir el banner duplicado por la cifra protagonista del pendiente con `Amount` arriba a la izquierda y las acciones a la derecha; verificar el caso con deuda y el caso saldado.
 - [x] 2.3 Reorganizar la rejilla en gastos y liquidación en la primera fila (misma altura) y miembros a todo el ancho debajo, con el formulario y la liquidación antes que los gastos en móvil; verificar el orden y la altura en 390 px y en escritorio.
 - [x] 2.4 Rediseñar liquidación y miembros: avatares, «X paga a Y», cuenta de cobro, importe y «Marcar saldada»; miembros con avatar, nombre, rol e ingreso mensual, sin «(tú)»; verificar que «Marcar saldada» sigue actualizando el pendiente.
-- [x] 2.5 Mover la cuenta de cobro a la cabecera como `SelectPill`, retirar la tarjeta inferior y quitar el badge de estado repetido en cada gasto; verificar que el cambio de cuenta persiste.
-- [x] 2.6 Añadir una prueba de componente del detalle con hooks simulados que cubra la cifra pendiente, el estado saldado, la ausencia de «(tú)», la cuenta de cobro en la cabecera y la presencia del formulario de gasto; verificar con `npm test`.
+- [x] 2.5 Retirar el selector de cuenta de cobro y el badge de estado repetido en cada gasto; verificar que la cuenta sigue apareciendo en cada transferencia y que el historial se mantiene.
+- [x] 2.6 Añadir una prueba de componente del detalle con hooks simulados que cubra la cifra pendiente, el estado saldado, la ausencia de «(tú)», la ausencia de ruta y de la fila de miembros, y la presencia del formulario de gasto; verificar con `npm test`.
+- [x] 2.7 Crear `AccountPicker` con el desplegable de cuentas de `AccountMenu` y usarlo en «Cuenta de origen» y en la cuenta vinculada de cada miembro, manteniendo el disparador en su sitio; verificar en escritorio y móvil y cubrir la apertura con saldo en la prueba del detalle.
+- [x] 2.8 Igualar la altura de todos los campos de «Datos del gasto» (48 px) y alinear los controles de «Miembros y roles» en una columna de ancho fijo; verificar en 390, 820, 1024 y 1440 px.
 
 ## 3. Registro de gasto grupal en la página
 

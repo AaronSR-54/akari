@@ -29,6 +29,7 @@ import {
   useToast,
 } from '@akari/ui';
 import { useData } from '../providers';
+import { AccountPicker } from '../account-picker';
 import { currencyOptions, splitModeOptions } from '../../lib/options';
 import { errorMessage, formatLongDate } from '../../lib/format';
 import { appTodayKey } from '../../lib/clock';
@@ -37,6 +38,7 @@ import { initialsFromName } from '../../lib/profile';
 export function GroupExpenseForm({
   group,
   accounts,
+  balances = {},
   memberIncomes = {},
   onSaved,
   onCancel,
@@ -47,6 +49,7 @@ export function GroupExpenseForm({
 }: {
   group: Group;
   accounts: Account[];
+  balances?: Record<string, { minor: number } | undefined>;
   memberIncomes?: Record<string, number>;
   onSaved?: () => void;
   onCancel?: () => void;
@@ -231,15 +234,17 @@ export function GroupExpenseForm({
                 onValueChange={setCurrency}
                 options={currencyChoices}
               />
-              <SelectField
+              <AccountPicker
+                ariaLabel="Cuenta de origen"
                 label="Cuenta de origen"
-                value={accountId}
-                onValueChange={setAccountId}
-                options={[
-                  { value: '', label: 'Sin cuenta (solo grupo)' },
-                  ...accounts.map((account) => ({ value: account.id, label: account.name })),
-                ]}
                 help="Sin cuenta no se mueve ningún saldo hasta liquidar."
+                value={accountId}
+                onChange={setAccountId}
+                accounts={accounts}
+                balances={balances}
+                emptyLabel="Sin cuenta (solo grupo)"
+                emptyHint="El gasto queda solo en el grupo hasta liquidar."
+                variant="field"
               />
             </div>
             {currency !== group.currency ? (

@@ -41,12 +41,13 @@ No cambian modelo, casos de uso, reparto, liquidación ni sincronización.
 
 **3. Detalle en dos columnas con orden móvil explícito.**
 
-- Cabecera: `PageHeaderResponsive` con estado del grupo y acceso a la lista, más una línea con miembros, divisa y un `SelectPill` para la cuenta de cobro. El selector sube aquí para no repetir la cuenta en un panel inferior.
-- Cifra protagonista: `Amount` con el pendiente y una línea de contexto, más la indicación de revisar y marcar las transferencias. El `Banner` de advertencia desaparece porque duplicaba la cifra; el de «grupo saldado» se mantiene como confirmación.
+- Cabecera: `PageHeaderResponsive` con estado del grupo y acceso a la lista, sin ruta ni línea de metadatos. La cifra pendiente abre el contenido arriba a la izquierda y las acciones quedan a la derecha, como en Resumen y Cuenta; la cuenta de cobro vive solo como dato informativo en cada transferencia.
+- Cifra protagonista: `Amount` con el pendiente y la etiqueta «Pendiente de liquidar», más la indicación de revisar y marcar las transferencias. El `Banner` de advertencia desaparece porque duplicaba la cifra; el de «grupo saldado» se mantiene como confirmación.
 - Formulario «Registrar gasto» a todo el ancho entre la cifra y la rejilla, con la misma agrupación de campos, el resumen y los cuatro modos de reparto.
 - Rejilla de dos columnas: gastos a la izquierda y liquidación a la derecha, con las dos tarjetas estiradas a la misma altura; los miembros ocupan una fila completa debajo y se reparten en bloques de una, dos o tres columnas según el ancho. En móvil el formulario va antes de la liquidación, la liquidación antes de los gastos y los miembros al final.
 - Liquidación: `Avatar` con iniciales del deudor, línea «X paga a Y», cuenta de cobro, importe y «Marcar saldada». El historial queda debajo como lista secundaria con `Inline`.
-- Miembros: filas con `Avatar`, nombre, `SelectPill` de rol e ingreso mensual editable en una línea secundaria. Se elimina la etiqueta «(tú)», que asumía que el administrador era quien miraba y se retira la tarjeta «Cuenta de cobro» inferior.
+- Miembros: bloques con `Avatar`, nombre, `SelectPill` de rol y, debajo, la cuenta de la app o el ingreso manual en la misma columna de control. Se elimina la etiqueta «(tú)», que asumía que el administrador era quien miraba y se retira la tarjeta «Cuenta de cobro» inferior.
+- Selectores de cuenta: `AccountPicker` reutiliza el desplegable de `AccountMenu` (`AccountCard` reducida con nombre, tipo y saldo) tanto en «Cuenta de origen» como en la cuenta vinculada de cada miembro. El disparador conserva el campo de 48 px o la pastilla de 32 px y el panel se coloca con `useFloatingPanel`, con hoja inferior en móvil. Alternativa descartada: mover el selector de cuenta a la cabecera o al título; se queda donde cada cuenta se usa.
 - Gastos: `Card` con `SectionHeader` y contador. Cada fila muestra concepto, pagador, fecha, participantes, importe y, si procede, el importe original con el tipo aplicado. Sin badge por fila; el alta vive en el formulario superior.
 - Alternativa descartada: tabla de movimientos con `MovementRow`. El gasto grupal necesita pagador y participantes, que `MovementRow` no expone.
 
