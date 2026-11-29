@@ -81,9 +81,9 @@ function MemberIncomeField({ group, member }: { group: Group; member: Member }) 
   };
 
   return (
-    <label className="flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
-      <span>Ingreso mensual</span>
-      <span className="flex items-center gap-1.5">
+    <>
+      <span className="text-ui-10 text-text-secondary">Ingreso mensual</span>
+      <span className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-default pr-2.5 pl-3">
         <input
           aria-label={`Ingreso mensual de ${member.name}`}
           value={value}
@@ -97,11 +97,11 @@ function MemberIncomeField({ group, member }: { group: Group; member: Member }) 
           }}
           inputMode="decimal"
           placeholder="Sin ingreso"
-          className="h-8 w-24 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 text-text-primary placeholder:text-text-placeholder"
+          className="min-w-0 flex-1 bg-transparent text-right text-ui-10-strong text-text-primary placeholder:text-text-placeholder focus:outline-none"
         />
-        <span className="w-10">{group.currency}/mes</span>
+        <span className="shrink-0 text-ui-10 text-text-secondary">{group.currency}/mes</span>
       </span>
-    </label>
+    </>
   );
 }
 
@@ -417,9 +417,9 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 {group.members.map((member) => (
                   <div
                     key={member.id}
-                    className="flex flex-col gap-2 rounded-lg border border-border-subtle p-3"
+                    className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-x-3 gap-y-2 rounded-lg border border-border-subtle p-3"
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="col-span-2 flex items-center gap-2.5">
                       <Avatar
                         initials={initialsFromName(member.name)}
                         size="xs"
@@ -429,42 +429,50 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                       <p className="min-w-0 flex-1 truncate text-ui-12-strong text-text-primary">
                         {member.name}
                       </p>
-                      <SelectPill
-                        ariaLabel={`Rol de ${member.name}`}
-                        value={member.role}
-                        onChange={(value) => changeRole(member.id, value as MemberRole)}
-                        options={memberRoleOptions}
-                      />
                     </div>
-                    <div className="flex flex-col gap-1.5 pl-11">
-                      <label className="flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
-                        <span>Cuenta de la app</span>
-                        <SelectPill
-                          ariaLabel={`Cuenta de ${member.name}`}
-                          value={member.accountId ?? ''}
-                          onChange={(value) => void changeMemberAccount(member.id, value)}
-                          options={[
-                            { value: '', label: 'Manual' },
-                            ...accounts.map((account) => ({
-                              value: account.id,
-                              label: account.name,
-                            })),
-                          ]}
-                        />
-                      </label>
-                      {member.accountId ? (
-                        <p className="flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
-                          <span>Ingreso mensual</span>
-                          <span className="font-tabular text-ui-11-strong text-text-primary">
+                    <span className="text-ui-10 text-text-secondary">Rol</span>
+                    <SelectPill
+                      ariaLabel={`Rol de ${member.name}`}
+                      value={member.role}
+                      onChange={(value) => changeRole(member.id, value as MemberRole)}
+                      options={memberRoleOptions}
+                      className="w-full"
+                    />
+                    <span className="text-ui-10 text-text-secondary">Cuenta de la app</span>
+                    <SelectPill
+                      ariaLabel={`Cuenta de ${member.name}`}
+                      value={member.accountId ?? ''}
+                      onChange={(value) => void changeMemberAccount(member.id, value)}
+                      options={[
+                        { value: '', label: 'Manual' },
+                        ...accounts.map((account) => ({
+                          value: account.id,
+                          label: account.name,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
+                    {member.accountId ? (
+                      <>
+                        <span className="text-ui-10 text-text-secondary">Ingreso mensual</span>
+                        <span
+                          className="flex h-8 min-w-0 items-center justify-end font-tabular text-ui-10-strong text-text-primary"
+                          title={
+                            summary.memberIncomes[member.id]
+                              ? `${formatMinor(summary.memberIncomes[member.id]!, group.currency)}/mes`
+                              : 'Sin ingreso recurrente'
+                          }
+                        >
+                          <span className="truncate">
                             {summary.memberIncomes[member.id]
                               ? `${formatMinor(summary.memberIncomes[member.id]!, group.currency)}/mes`
                               : 'Sin ingreso recurrente'}
                           </span>
-                        </p>
-                      ) : (
-                        <MemberIncomeField group={group} member={member} />
-                      )}
-                    </div>
+                        </span>
+                      </>
+                    ) : (
+                      <MemberIncomeField group={group} member={member} />
+                    )}
                   </div>
                 ))}
               </div>

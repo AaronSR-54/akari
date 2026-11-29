@@ -304,7 +304,7 @@ export function GroupExpenseForm({
                           }))
                         }
                         inputMode="decimal"
-                        className="h-8 w-16 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11"
+                        className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
                       />
                     ) : null}
                     {mode === 'fixed' ? (
@@ -320,7 +320,7 @@ export function GroupExpenseForm({
                           setFixed((current) => ({ ...current, [member.id]: event.target.value }))
                         }
                         inputMode="decimal"
-                        className="h-8 w-20 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11"
+                        className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
                       />
                     ) : null}
                     {mode === 'income' ? (
@@ -330,7 +330,7 @@ export function GroupExpenseForm({
                           : 'Sin ingreso'}
                       </span>
                     ) : null}
-                    <span className="flex h-8 w-24 shrink-0 items-center justify-center rounded-lg bg-surface-canvas font-tabular text-ui-11-strong text-text-primary">
+                    <span className="flex h-8 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-canvas font-tabular text-ui-11-strong text-text-primary sm:w-24">
                       {share ? formatMinor(share.amountMinor, group.currency) : '—'}
                     </span>
                   </div>
