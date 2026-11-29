@@ -13,7 +13,7 @@
 - [x] 2.2 Sustituir el banner duplicado por la cifra protagonista del pendiente con `Amount` arriba a la izquierda y las acciones a la derecha; verificar el caso con deuda y el caso saldado.
 - [x] 2.3 Reorganizar la rejilla en gastos y liquidación en la primera fila, cada uno con sus grupos, y miembros a todo el ancho debajo, con el formulario y la liquidación antes que los gastos en móvil; verificar el orden en 390 px y en escritorio.
 - [x] 2.4 Rediseñar liquidación y miembros: avatares, «X paga a Y», cuenta de cobro, importe y «Marcar saldada»; miembros con avatar, nombre, rol e ingreso mensual, sin «(tú)»; verificar que «Marcar saldada» sigue actualizando el pendiente.
-- [x] 2.9 Aplicar a «Gastos del grupo» y «Liquidación» el patrón de filas de Pagos: grupos por mes o estado con recuento, contenedor redondeado con separadores, icono o avatar en círculo, datos a la izquierda e importe, fecha o acción a la derecha; conservar participantes, importe original, cuenta de cobro e historial.
+- [x] 2.9 Aplicar a «Gastos del grupo» y «Liquidación» el patrón de filas de Pagos: una sola tarjeta de gastos sin separar por fecha, pendientes sin cabecera e historial con recuento, contenedor redondeado con separadores, icono o avatar en círculo, datos a la izquierda e importe, fecha o acción a la derecha; conservar participantes, importe original, cuenta de cobro e historial.
 - [x] 2.5 Retirar el selector de cuenta de cobro y el badge de estado repetido en cada gasto; verificar que la cuenta sigue apareciendo en cada transferencia y que el historial se mantiene.
 - [x] 2.6 Añadir una prueba de componente del detalle con hooks simulados que cubra la cifra pendiente, el estado saldado, la ausencia de «(tú)», la ausencia de ruta y de la fila de miembros, y la presencia del formulario de gasto; verificar con `npm test`.
 - [x] 2.7 Crear `AccountPicker` con el desplegable de cuentas de `AccountMenu` y usarlo en «Cuenta de origen» y en la cuenta vinculada de cada miembro, manteniendo el disparador en su sitio; verificar en escritorio y móvil y cubrir la apertura con saldo en la prueba del detalle.
@@ -25,6 +25,8 @@
 - [x] 3.2 Añadir la tarjeta «Registrar gasto» al detalle, antes de la rejilla, y retirar el modal y los accesos «Añadir gasto»; verificar que al guardar el gasto aparece en la lista, el formulario se vacía y sigue en la página.
 - [x] 3.3 Actualizar `e2e/groups.spec.ts` y `e2e/date-picker.spec.ts` al formulario reagrupado en la página y cubrir el reparto porcentual inválido.
 - [x] 3.4 Añadir una prueba de componente del formulario de gasto que cubra el error de porcentajes y el total convertido con divisa distinta; verificar con `npm test`.
+- [x] 3.5 Extraer el selector deslizante de `CloudAuthForm` a `SlidingTabs` y usarlo en el reparto, actualizando pruebas de componente y E2E a los roles `tablist`/`tab`.
+- [x] 3.6 Añadir `updateGroupExpense` al dominio y un modal de edición del gasto desde cada fila de «Gastos del grupo», con el formulario precargado en una columna; cubrir la actualización y la apertura con pruebas.
 
 ## 4. Reparto según ingresos
 

@@ -54,8 +54,8 @@ test.describe('gastos grupales', () => {
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');
     await page
-      .getByRole('group', { name: 'Reparto' })
-      .getByRole('button', { name: 'Porcentaje' })
+      .getByRole('tablist', { name: 'Reparto' })
+      .getByRole('tab', { name: 'Porcentaje' })
       .click();
     const inputs = page.getByLabel(/Porcentaje de /);
     await inputs.nth(0).fill('80');
@@ -74,8 +74,8 @@ test.describe('gastos grupales', () => {
     await page.getByLabel('Concepto').fill('Compra');
     await page.getByLabel('Importe').fill('54');
     await page
-      .getByRole('group', { name: 'Reparto' })
-      .getByRole('button', { name: 'Según ingresos' })
+      .getByRole('tablist', { name: 'Reparto' })
+      .getByRole('tab', { name: 'Según ingresos' })
       .click();
 
     await expect(page.getByText('19,80 €')).toBeVisible();

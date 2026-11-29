@@ -93,7 +93,7 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 #### Scenario: Filas agrupadas como el resto de la app
 
 - **WHEN** se consultan «Gastos del grupo» y «Liquidación»
-- **THEN** los gastos se agrupan por mes con su recuento, y las transferencias en «Pendiente» e «Historial de transferencias»
+- **THEN** los gastos se listan en una sola tarjeta, sin separar por fecha, las transferencias pendientes van en su tarjeta sin cabecera y el historial conserva su recuento
 - **AND** cada fila muestra un icono o avatar en círculo, el concepto o «X paga a Y», el detalle de participantes o la cuenta, el importe a la derecha y la fecha, el estado o la acción debajo
 
 ### Requirement: Registro de gasto grupal en la página
@@ -104,8 +104,16 @@ El detalle de grupo SHALL incluir un formulario «Registrar gasto» con datos, d
 
 - **WHEN** se rellena el formulario «Registrar gasto» con importe, concepto, fecha y pagador
 - **THEN** el formulario muestra el reparto por participante y el resumen con el total y el destino, y permite repartir por partes iguales, porcentaje, ingresos o cantidad fija
+- **AND** el selector de reparto usa el mismo control deslizante que el acceso a la cuenta, con la opción activa sobre una píldora
 - **AND** al pulsar «Guardar y repartir» el gasto aparece en la lista, el formulario se vacía y sigue en la página
 - **AND** el formulario queda antes de la liquidación y de la lista de gastos
+
+#### Scenario: Abrir y editar un gasto existente
+
+- **WHEN** se pulsa una fila de «Gastos del grupo»
+- **THEN** se abre un modal con el gasto precargado y se pueden cambiar concepto, importe, fecha, pagador, cuenta, participantes y reparto
+- **AND** al guardar se actualiza el gasto, se recalcula la liquidación y se cierra el modal
+- **AND** al cancelar no se modifica nada
 
 #### Scenario: Reparto inválido
 

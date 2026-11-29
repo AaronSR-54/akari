@@ -714,12 +714,11 @@ export async function updateGroup(
   return updated;
 }
 
-export async function addGroupExpense(
+async function validateGroupExpenseInput(
   repositories: Repositories,
+  group: Group,
   input: GroupExpenseInput,
-): Promise<GroupExpense> {
-  const group = await repositories.groups.get(input.groupId);
-  if (!group) throw new NotFoundError('El grupo no existe');
+) {
   if (!group.members.some((member) => member.id === input.payerMemberId)) {
     throw new ValidationError('Quien paga debe pertenecer al grupo', 'payerMemberId');
   }
@@ -742,6 +741,15 @@ export async function addGroupExpense(
       throw new ValidationError('Indica el tipo de cambio aplicado');
     }
   }
+}
+
+export async function addGroupExpense(
+  repositories: Repositories,
+  input: GroupExpenseInput,
+): Promise<GroupExpense> {
+  const group = await repositories.groups.get(input.groupId);
+  if (!group) throw new NotFoundError('El grupo no existe');
+  await validateGroupExpenseInput(repositories, group, input);
 
   const expense: GroupExpense = {
     id: createId('gexp'),
@@ -763,6 +771,38 @@ export async function addGroupExpense(
   if (!expense.concept) throw new ValidationError('El concepto es obligatorio', 'concept');
   await repositories.groupExpenses.put(expense);
   return expense;
+}
+
+export async function updateGroupExpense(
+  repositories: Repositories,
+  expenseId: string,
+  input: GroupExpenseInput,
+): Promise<GroupExpense> {
+  const existing = await repositories.groupExpenses.get(expenseId);
+  if (!existing) throw new NotFoundError('El gasto no existe');
+  if (input.groupId !== existing.groupId) {
+    throw new ValidationError('El grupo no coincide', 'groupId');
+  }
+  const group = await repositories.groups.get(existing.groupId);
+  if (!group) throw new NotFoundError('El grupo no existe');
+  await validateGroupExpenseInput(repositories, group, input);
+
+  const updated: GroupExpense = {
+    ...existing,
+    payerMemberId: input.payerMemberId,
+    amountMinor: input.amountMinor,
+    originalAmountMinor: input.originalAmountMinor,
+    originalCurrency: input.originalCurrency,
+    exchangeRate: input.exchangeRate ?? null,
+    accountId: input.accountId ?? null,
+    splitMode: input.splitMode,
+    shares: input.shares,
+    date: input.date,
+    concept: input.concept.trim(),
+    category: input.category ?? existing.category,
+  };
+  await repositories.groupExpenses.put(updated);
+  return updated;
 }
 
 export async function settleTransfer(

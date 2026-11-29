@@ -47,7 +47,7 @@ describe('GroupExpenseForm', () => {
     await user.type(screen.getByLabelText(/^Concepto/), 'Cena');
     await user.type(screen.getByLabelText(/^Importe/), '30');
     await user.click(
-      within(screen.getByRole('group', { name: 'Reparto' })).getByRole('button', {
+      within(screen.getByRole('tablist', { name: 'Reparto' })).getByRole('tab', {
         name: 'Porcentaje',
       }),
     );
@@ -108,7 +108,7 @@ describe('GroupExpenseForm', () => {
     await user.type(screen.getByLabelText(/^Concepto/), 'Cena');
     await user.type(screen.getByLabelText(/^Importe/), '54');
     await user.click(
-      within(screen.getByRole('group', { name: 'Reparto' })).getByRole('button', {
+      within(screen.getByRole('tablist', { name: 'Reparto' })).getByRole('tab', {
         name: 'Según ingresos',
       }),
     );
@@ -148,7 +148,7 @@ describe('GroupExpenseForm', () => {
     await user.type(screen.getByLabelText(/^Concepto/), 'Cena');
     await user.type(screen.getByLabelText(/^Importe/), '30');
     await user.click(
-      within(screen.getByRole('group', { name: 'Reparto' })).getByRole('button', {
+      within(screen.getByRole('tablist', { name: 'Reparto' })).getByRole('tab', {
         name: 'Según ingresos',
       }),
     );

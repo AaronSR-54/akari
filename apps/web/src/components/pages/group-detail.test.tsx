@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GroupExpense, GroupSummary, Transfer, Account } from '@akari/domain';
 
@@ -113,7 +113,6 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByText('Cena')).toBeVisible();
     expect(screen.getByText('Pagó Ana · 2 participantes')).toBeVisible();
     expect(screen.getByText('20 nov')).toBeVisible();
-    expect(screen.getByText('Noviembre de 2026')).toBeVisible();
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
     expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
     expect(screen.getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();
@@ -147,6 +146,17 @@ describe('GroupDetailScreen', () => {
 
     expect(screen.getByRole('option', { name: /Cuenta diaria/ })).toBeVisible();
     expect(screen.getByText(/4\.638,01/)).toBeVisible();
+  });
+
+  it('abre el detalle editable al pulsar un gasto del grupo', async () => {
+    const user = userEvent.setup();
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Ver detalle de Cena' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar gasto' });
+    expect(within(dialog).getByLabelText(/^Concepto/)).toHaveValue('Cena');
+    expect(within(dialog).getByLabelText(/^Importe/)).toHaveValue('30,00');
   });
 
   it('marca el grupo como saldado sin ocultar el historial', () => {

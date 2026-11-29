@@ -9,7 +9,6 @@ import {
   updateGroupMemberIncome,
   updateGroupRole,
   type Group,
-  type GroupExpense,
   type Member,
   type MemberRole,
   type Transfer,
@@ -29,6 +28,7 @@ import {
   useToast,
 } from '@akari/ui';
 import { GroupExpenseForm } from '../../components/forms/group-expense-form';
+import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { AccountPicker } from '../../components/account-picker';
 import { useAccounts, useGroupSummary, useOverview } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
@@ -37,7 +37,7 @@ import { useData } from '../../components/providers';
 import { ActionLink } from '../../components/action-link';
 import { GroupStatusBadge } from '../../components/group-status-badge';
 import { PageSkeleton } from '../../components/page-skeleton';
-import { errorMessage, formatMonthYear, formatShortDate, parseDateOnly } from '../../lib/format';
+import { errorMessage, formatShortDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
 import { memberRoleOptions } from '../../lib/options';
 
@@ -107,22 +107,6 @@ function MemberIncomeField({ group, member }: { group: Group; member: Member }) 
   );
 }
 
-function monthLabelFor(date: string) {
-  const label = formatMonthYear(parseDateOnly(date));
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function groupExpensesByMonth(expenses: GroupExpense[]) {
-  const groups = new Map<string, { key: string; label: string; items: GroupExpense[] }>();
-  for (const expense of expenses) {
-    const key = expense.date.slice(0, 7);
-    const current = groups.get(key);
-    if (current) current.items.push(expense);
-    else groups.set(key, { key, label: monthLabelFor(expense.date), items: [expense] });
-  }
-  return [...groups.values()].sort((a, b) => b.key.localeCompare(a.key));
-}
-
 function settledTransfersSorted(transfers: Transfer[]) {
   return [...transfers].sort((a, b) =>
     (b.settledAt ?? b.createdAt).localeCompare(a.settledAt ?? a.createdAt),
@@ -135,6 +119,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const overview = useOverview();
   const { repositories } = useData();
   const { toast } = useToast();
+  const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
 
   if (summary === undefined || !accounts) {
     return <PageSkeleton />;
@@ -154,8 +139,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const { group, expenses, pendingTotalMinor, transfers, settlement, settlementAccountName } =
     summary;
   const admin = group.members.find((member) => member.role === 'admin');
-  const expenseGroups = groupExpensesByMonth(expenses);
   const settledTransfers = settledTransfersSorted(transfers);
+  const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
 
   const changeRole = async (memberId: string, role: MemberRole) => {
     if (!admin) return;
@@ -276,60 +261,47 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 />
               </Card>
             ) : (
-              <section aria-label="Pendiente" className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3 px-4">
-                  <h3 className="text-ui-12-strong text-text-primary">Pendiente</h3>
-                  <span className="text-ui-10 text-text-secondary">
-                    {settlement.length}{' '}
-                    {settlement.length === 1 ? 'transferencia' : 'transferencias'}
-                  </span>
-                </div>
-                <Card padding="none" className="overflow-hidden">
-                  <div className="flex flex-col divide-y divide-border-subtle">
-                    {settlement.map((transfer) => (
-                      <div
-                        key={`${transfer.fromMemberId}-${transfer.toMemberId}`}
-                        className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <Avatar
-                            initials={initialsFromName(
-                              summary.memberNames[transfer.fromMemberId] ?? '',
-                            )}
-                            size="md"
-                            tone="soft"
-                            label={summary.memberNames[transfer.fromMemberId]}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-ui-14-strong text-text-primary">
-                              {summary.memberNames[transfer.fromMemberId]}{' '}
-                              <span className="font-normal text-text-secondary">paga a</span>{' '}
-                              {summary.memberNames[transfer.toMemberId]}
-                            </p>
-                            <p className="truncate text-ui-11 text-text-secondary">
-                              {settlementAccountName
-                                ? `Cobro en ${settlementAccountName}`
-                                : 'Sin cuenta de cobro'}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1">
-                          <span className="font-tabular text-ui-14-strong text-text-primary">
-                            {formatMinor(transfer.amountMinor, group.currency)}
-                          </span>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => markSettled(transfer)}
-                          >
-                            Marcar saldada
-                          </Button>
+              <Card padding="none" className="overflow-hidden">
+                <div className="flex flex-col divide-y divide-border-subtle">
+                  {settlement.map((transfer) => (
+                    <div
+                      key={`${transfer.fromMemberId}-${transfer.toMemberId}`}
+                      className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <Avatar
+                          initials={initialsFromName(
+                            summary.memberNames[transfer.fromMemberId] ?? '',
+                          )}
+                          size="md"
+                          tone="soft"
+                          label={summary.memberNames[transfer.fromMemberId]}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-ui-14-strong text-text-primary">
+                            {summary.memberNames[transfer.fromMemberId]}{' '}
+                            <span className="font-normal text-text-secondary">paga a</span>{' '}
+                            {summary.memberNames[transfer.toMemberId]}
+                          </p>
+                          <p className="truncate text-ui-11 text-text-secondary">
+                            {settlementAccountName
+                              ? `Cobro en ${settlementAccountName}`
+                              : 'Sin cuenta de cobro'}
+                          </p>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </Card>
-              </section>
+                      <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1">
+                        <span className="font-tabular text-ui-14-strong text-text-primary">
+                          {formatMinor(transfer.amountMinor, group.currency)}
+                        </span>
+                        <Button variant="secondary" size="sm" onClick={() => markSettled(transfer)}>
+                          Marcar saldada
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
             )}
             {settledTransfers.length > 0 ? (
               <section aria-label="Historial de transferencias" className="flex flex-col gap-1.5">
@@ -396,58 +368,54 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 />
               </Card>
             ) : (
-              expenseGroups.map((month) => (
-                <section key={month.key} aria-label={month.label} className="flex flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-3 px-4">
-                    <h3 className="text-ui-12-strong text-text-primary">{month.label}</h3>
-                    <span className="text-ui-10 text-text-secondary">
-                      {month.items.length} {month.items.length === 1 ? 'gasto' : 'gastos'}
-                    </span>
-                  </div>
-                  <Card padding="none" className="overflow-hidden">
-                    <div className="flex flex-col divide-y divide-border-subtle">
-                      {month.items.map((expense) => (
-                        <div key={expense.id} className="flex items-center gap-3 px-4 py-3.5">
-                          <span
-                            aria-hidden="true"
-                            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-text-secondary"
-                          >
-                            <Icon name="users" size={18} />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-ui-14-strong text-text-primary">
-                              {expense.concept}
-                            </p>
-                            <p className="truncate text-ui-11 text-text-secondary">
-                              Pagó {summary.memberNames[expense.payerMemberId]} ·{' '}
-                              {expense.shares.length}{' '}
-                              {expense.shares.length === 1 ? 'participante' : 'participantes'}
-                            </p>
-                            {expense.originalCurrency ? (
-                              <p className="text-ui-10 text-text-secondary">
-                                Original:{' '}
-                                {formatMinor(
-                                  expense.originalAmountMinor ?? 0,
-                                  expense.originalCurrency,
-                                )}{' '}
-                                · tipo {expense.exchangeRate}
-                              </p>
-                            ) : null}
-                          </div>
-                          <div className="flex shrink-0 flex-col items-end gap-0.5">
-                            <span className="font-tabular text-ui-14-strong text-text-primary">
-                              {formatMinor(expense.amountMinor, expense.currency)}
-                            </span>
-                            <span className="text-ui-10 text-text-secondary">
-                              {formatShortDate(expense.date)}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </Card>
-                </section>
-              ))
+              <Card padding="none" className="overflow-hidden">
+                <div className="flex flex-col divide-y divide-border-subtle">
+                  {expenses.map((expense) => (
+                    <button
+                      key={expense.id}
+                      type="button"
+                      aria-label={`Ver detalle de ${expense.concept}`}
+                      onClick={() => setDetailExpenseId(expense.id)}
+                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-text-secondary"
+                      >
+                        <Icon name="users" size={18} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-ui-14-strong text-text-primary">
+                          {expense.concept}
+                        </p>
+                        <p className="truncate text-ui-11 text-text-secondary">
+                          Pagó {summary.memberNames[expense.payerMemberId]} ·{' '}
+                          {expense.shares.length}{' '}
+                          {expense.shares.length === 1 ? 'participante' : 'participantes'}
+                        </p>
+                        {expense.originalCurrency ? (
+                          <p className="text-ui-10 text-text-secondary">
+                            Original:{' '}
+                            {formatMinor(
+                              expense.originalAmountMinor ?? 0,
+                              expense.originalCurrency,
+                            )}{' '}
+                            · tipo {expense.exchangeRate}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-0.5">
+                        <span className="font-tabular text-ui-14-strong text-text-primary">
+                          {formatMinor(expense.amountMinor, expense.currency)}
+                        </span>
+                        <span className="text-ui-10 text-text-secondary">
+                          {formatShortDate(expense.date)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </Card>
             )}
           </section>
 
@@ -526,6 +494,16 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
           </section>
         </div>
       </Stack>
+
+      <GroupExpenseDialog
+        group={group}
+        accounts={accounts}
+        balances={overview?.balancesByAccount ?? {}}
+        memberIncomes={summary.memberIncomes}
+        expense={detailExpense}
+        open={Boolean(detailExpense)}
+        onClose={() => setDetailExpenseId(null)}
+      />
     </div>
   );
 }

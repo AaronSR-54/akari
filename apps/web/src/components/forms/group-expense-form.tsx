@@ -10,8 +10,10 @@ import {
   splitByIncome,
   splitByPercentage,
   splitEqual,
+  updateGroupExpense,
   type Account,
   type Group,
+  type GroupExpense,
   type SplitMode,
 } from '@akari/domain';
 import {
@@ -22,8 +24,8 @@ import {
   Checkbox,
   DateField,
   SectionHeader,
-  SegmentedControl,
   SelectField,
+  SlidingTabs,
   Stack,
   TextField,
   useToast,
@@ -35,44 +37,89 @@ import { errorMessage, formatLongDate } from '../../lib/format';
 import { appTodayKey } from '../../lib/clock';
 import { initialsFromName } from '../../lib/profile';
 
+const amountFormatter = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: 'always',
+} as unknown as Intl.NumberFormatOptions);
+
+function formatAmountInput(minor: number) {
+  return amountFormatter.format(minor / 100);
+}
+
 export function GroupExpenseForm({
   group,
   accounts,
   balances = {},
   memberIncomes = {},
+  expense,
   onSaved,
   onCancel,
   onSavingChange,
   formId = 'group-expense-form',
   showActions = true,
   framed = true,
+  stacked = false,
 }: {
   group: Group;
   accounts: Account[];
   balances?: Record<string, { minor: number } | undefined>;
   memberIncomes?: Record<string, number>;
+  /** Gasto existente: el formulario arranca con sus datos y guarda una edición. */
+  expense?: GroupExpense;
   onSaved?: () => void;
   onCancel?: () => void;
   onSavingChange?: (saving: boolean) => void;
   formId?: string;
   showActions?: boolean;
   framed?: boolean;
+  /** Una sola columna, para usar el formulario dentro de un modal estrecho. */
+  stacked?: boolean;
 }) {
   const { repositories } = useData();
   const { toast } = useToast();
-  const [concept, setConcept] = useState('');
-  const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState(group.currency);
-  const [rate, setRate] = useState('');
-  const [payerMemberId, setPayerMemberId] = useState(group.members[0]?.id ?? '');
-  const [accountId, setAccountId] = useState('');
-  const [date, setDate] = useState(appTodayKey());
-  const [mode, setMode] = useState<SplitMode>('equal');
-  const [selected, setSelected] = useState<Record<string, boolean>>(
-    Object.fromEntries(group.members.map((member) => [member.id, true])),
+  const initialCurrency = expense?.originalCurrency ?? group.currency;
+  const initialAmountMinor = expense
+    ? expense.originalCurrency
+      ? (expense.originalAmountMinor ?? 0)
+      : expense.amountMinor
+    : 0;
+  const [concept, setConcept] = useState(expense?.concept ?? '');
+  const [amount, setAmount] = useState(expense ? formatAmountInput(initialAmountMinor) : '');
+  const [currency, setCurrency] = useState(initialCurrency);
+  const [rate, setRate] = useState(expense?.exchangeRate ? String(expense.exchangeRate) : '');
+  const [payerMemberId, setPayerMemberId] = useState(
+    expense?.payerMemberId ?? group.members[0]?.id ?? '',
   );
-  const [percentages, setPercentages] = useState<Record<string, string>>({});
-  const [fixed, setFixed] = useState<Record<string, string>>({});
+  const [accountId, setAccountId] = useState(expense?.accountId ?? '');
+  const [date, setDate] = useState(expense?.date ?? appTodayKey());
+  const [mode, setMode] = useState<SplitMode>(expense?.splitMode ?? 'equal');
+  const [selected, setSelected] = useState<Record<string, boolean>>(
+    Object.fromEntries(
+      group.members.map((member) => [
+        member.id,
+        expense ? expense.shares.some((share) => share.memberId === member.id) : true,
+      ]),
+    ),
+  );
+  const [percentages, setPercentages] = useState<Record<string, string>>(
+    Object.fromEntries(
+      (expense?.shares ?? []).map((share) => [
+        share.memberId,
+        expense && expense.amountMinor > 0
+          ? String(((share.amountMinor / expense.amountMinor) * 100).toFixed(2))
+          : '',
+      ]),
+    ),
+  );
+  const [fixed, setFixed] = useState<Record<string, string>>(
+    Object.fromEntries(
+      (expense?.shares ?? []).map((share) => [
+        share.memberId,
+        formatAmountInput(share.amountMinor),
+      ]),
+    ),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -157,7 +204,7 @@ export function GroupExpenseForm({
     setSaving(true);
     onSavingChange?.(true);
     try {
-      await addGroupExpense(repositories, {
+      const payload = {
         groupId: group.id,
         payerMemberId,
         amountMinor: groupTotal,
@@ -169,13 +216,23 @@ export function GroupExpenseForm({
         shares: preview.shares,
         date,
         concept,
+      };
+      if (expense) {
+        await updateGroupExpense(repositories, expense.id, payload);
+      } else {
+        await addGroupExpense(repositories, payload);
+      }
+      toast({
+        title: expense ? 'Gasto actualizado' : 'Gasto grupal guardado',
+        tone: 'success',
       });
-      toast({ title: 'Gasto grupal guardado', tone: 'success' });
-      setConcept('');
-      setAmount('');
-      setRate('');
-      setFixed({});
-      setPercentages({});
+      if (!expense) {
+        setConcept('');
+        setAmount('');
+        setRate('');
+        setFixed({});
+        setPercentages({});
+      }
       onSaved?.();
     } catch (saveError) {
       setError(errorMessage(saveError, 'No se ha podido guardar el gasto'));
@@ -200,7 +257,11 @@ export function GroupExpenseForm({
   const form = (
     <form id={formId} onSubmit={submit} noValidate>
       <Stack gap={5}>
-        <div className="grid items-start gap-5 lg:grid-cols-[1.05fr_1fr]">
+        <div
+          className={
+            stacked ? 'grid items-start gap-5' : 'grid items-start gap-5 lg:grid-cols-[1.05fr_1fr]'
+          }
+        >
           <section aria-labelledby="group-expense-data" className="flex flex-col gap-3">
             <SectionHeader id="group-expense-data" title="Datos del gasto" />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -264,13 +325,12 @@ export function GroupExpenseForm({
               id="group-expense-split"
               title={`Reparto entre ${memberIds.length || group.members.length} personas`}
             />
-            <SegmentedControl
+            <SlidingTabs
               ariaLabel="Reparto"
               options={splitModeOptions}
               value={mode}
               onChange={setMode}
-              size="sm"
-              variant="plain"
+              compact
             />
             {mode === 'income' ? (
               <p className="text-ui-10 text-text-secondary">
