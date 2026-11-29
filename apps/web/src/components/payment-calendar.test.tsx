@@ -140,7 +140,8 @@ describe('PaymentCalendar', () => {
     });
 
     await user.click(screen.getByRole('tab', { name: 'Lista' }));
-    expect(screen.getByText('11,00 €')).toHaveClass('text-status-danger-text');
+    expect(screen.getByText('11,00 €')).not.toBeNull();
+    expect(screen.getByText('Vencido')).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Cambiar fecha' }));
     expect(onChangeBaseDate).toHaveBeenCalledTimes(1);

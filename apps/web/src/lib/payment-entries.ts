@@ -28,6 +28,7 @@ export function recurrencePaymentEntries(
       amountMinor: movement.amountMinor,
       currency: movement.currency,
       status: 'paid',
+      income: movement.type === 'income',
     }));
 
   if (recurrence.paused) return paid;
@@ -45,6 +46,7 @@ export function recurrencePaymentEntries(
       amountMinor: recurrence.amountMinor,
       currency: recurrence.currency,
       status: cursor < today ? 'overdue' : 'pending',
+      income: recurrence.type === 'income',
     });
     cursor = addFrequency(cursor, recurrence.frequency);
   }

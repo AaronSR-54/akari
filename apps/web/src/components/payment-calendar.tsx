@@ -27,6 +27,7 @@ export type PaymentCalendarEntry = {
   amountMinor: number;
   currency: string;
   status: PaymentCalendarStatus;
+  income?: boolean;
 };
 
 const PAGE_SIZE = 6;
@@ -37,13 +38,9 @@ const statusLabel: Record<PaymentCalendarStatus, string> = {
   overdue: 'Vencido',
 };
 
-/** Importe compacto para la rejilla: sin divisa y sin los céntimos nulos. */
+/** Importe para la rejilla: conserva la divisa y omite los céntimos nulos. */
 function compactAmount(amountMinor: number, currency: string) {
-  return formatMinor(amountMinor, currency)
-    .replace(/\s?[€$£¥]/g, '')
-    .replace(/\u00a0/g, '')
-    .replace(/,00$/, '')
-    .trim();
+  return formatMinor(amountMinor, currency).replace(/,00(\u00a0?\s?[€$£¥])$/, '$1');
 }
 
 /** Marcadores por día para el calendario: importe y fondo según el estado. */
@@ -290,11 +287,12 @@ function DaySummary({ date, entries }: { date: string; entries: PaymentCalendarE
 function PaymentRow({ entry, today }: { entry: PaymentCalendarEntry; today: string }) {
   const paid = entry.status === 'paid';
   const overdue = entry.status === 'overdue';
+  const dateLabel = entry.date === today ? 'Hoy' : formatLongDate(entry.date);
   return (
-    <div data-payment-entry={entry.id} className="flex items-center gap-3 py-3">
+    <div data-payment-entry={entry.id} className="flex items-center gap-3 px-2 py-2">
       <span
         className={cn(
-          'grid h-10 w-10 shrink-0 place-items-center rounded-full',
+          'grid h-9 w-9 shrink-0 place-items-center rounded-full',
           overdue
             ? 'bg-status-danger-soft text-status-danger-text'
             : paid
@@ -305,37 +303,35 @@ function PaymentRow({ entry, today }: { entry: PaymentCalendarEntry; today: stri
       >
         <Icon name={overdue ? 'warning' : paid ? 'calendar' : 'clock'} size={18} />
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-ui-14-strong text-text-primary">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-ui-13-strong text-text-primary">
           {entry.concept ?? entry.label}
-        </p>
-        <p className="truncate text-ui-11 text-text-secondary">
-          {entry.date === today
-            ? 'Hoy'
-            : entry.date < today && !paid
-              ? `Venció el ${formatLongDate(entry.date)}`
-              : formatLongDate(entry.date)}
-        </p>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-0.5">
-        <Amount
-          minor={entry.amountMinor}
-          currency={entry.currency}
-          className={cn(
-            'text-ui-14-strong',
-            paid && 'text-status-positive-text',
-            overdue && 'text-status-danger-text',
-          )}
-        />
-        <span
-          className={cn(
-            'text-ui-10',
-            overdue ? 'font-semibold text-status-danger-text' : 'text-text-secondary',
-          )}
-        >
-          {statusLabel[entry.status]}
         </span>
-      </div>
+        <span className="block truncate text-ui-11 text-text-secondary">
+          {dateLabel} ·{' '}
+          <span className="inline-flex items-center gap-1.5 align-middle">
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                overdue
+                  ? 'bg-status-danger'
+                  : paid
+                    ? 'bg-status-positive'
+                    : 'bg-accent-default',
+              )}
+              aria-hidden="true"
+            />
+            {statusLabel[entry.status]}
+          </span>
+        </span>
+      </span>
+      <Amount
+        minor={entry.amountMinor}
+        currency={entry.currency}
+        type={entry.income ? 'income' : undefined}
+        signed={entry.income}
+        className="shrink-0 whitespace-nowrap text-right text-ui-14-strong"
+      />
     </div>
   );
 }

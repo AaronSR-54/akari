@@ -379,6 +379,7 @@ export function Calendar({
                 const isToday = key === todayKey;
                 const badge = dayBadges?.[key];
                 const badgeTone = badge?.tone ?? 'positive';
+                const longBadge = (badge?.label.length ?? 0) > 6;
                 return (
                   <div
                     key={key}
@@ -439,7 +440,8 @@ export function Calendar({
                         {badge ? (
                           <span
                             className={cn(
-                              'mt-0.5 max-w-full truncate px-0.5 text-ui-9 tabular-nums',
+                              'mt-0.5 max-w-full truncate px-0.5 tabular-nums',
+                              longBadge ? 'text-ui-8 tracking-tight' : 'text-ui-9',
                               badgeText[badgeTone],
                             )}
                           >
