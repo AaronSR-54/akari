@@ -1,0 +1,12 @@
+{
+  "changeId": "kan-identity-guard",
+  "branch": "kan-identity-guard",
+  "cards": [
+    {
+      "publicId": "bmsw0e5tx0r8",
+      "title": "fix: atribuir la actividad de Kan a la persona que ejecuta el flujo"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-29T11:15:34.368Z"
+}
