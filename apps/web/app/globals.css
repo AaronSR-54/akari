@@ -391,25 +391,34 @@
 
 @keyframes akari-loader-stem {
   0%,
-  14.2% {
+  15.6% {
     transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
   }
-  15.8% {
-    transform: rotate(14deg);
+  19% {
+    transform: rotate(80deg);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  19.9% {
-    transform: rotate(13deg);
+  20.4% {
+    transform: rotate(77deg);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   23.3% {
-    transform: rotate(-4.5deg);
+    transform: rotate(78deg);
+    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
-  25.9% {
-    transform: rotate(2.5deg);
+  27.1% {
+    transform: rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
-  28.1% {
-    transform: rotate(-0.8deg);
+  29.2% {
+    transform: rotate(3deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
-  30%,
+  31.3% {
+    transform: rotate(-1deg);
+  }
+  32.5%,
   100% {
     transform: rotate(0deg);
   }

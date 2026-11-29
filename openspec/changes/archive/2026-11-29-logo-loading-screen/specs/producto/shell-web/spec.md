@@ -25,7 +25,7 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 #### Scenario: Secuencia del logo
 
 - **WHEN** la pantalla de carga está visible
-- **THEN** el punto parte del logo compacto, salta sobre la `ı`, cae, golpea el tallo, rebota, la palabra «akar» crece desde la `ı` y el punto aterriza como punto final de la marca
+- **THEN** el punto parte del logo compacto, salta sobre la `ı`, cae, golpea el tallo, el golpe tumba la `ı`, el rebote la incorpora, la palabra «akar» crece desde la `ı` y el punto aterriza como punto final de la marca
 - **AND** mientras la carga continúe, la secuencia se repite en bucle: la palabra se recoge, el logo vuelve a la forma compacta y el punto vuelve a saltar
 
 #### Scenario: Arranque
