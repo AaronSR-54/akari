@@ -71,7 +71,7 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 
 - **WHEN** se abre el detalle en móvil
 - **THEN** el formulario de gasto aparece antes de la liquidación, la liquidación antes que la tarjeta de gastos y los miembros al final
-- **AND** en escritorio los gastos y la liquidación comparten la primera fila con la misma altura y los miembros ocupan una fila completa debajo
+- **AND** en escritorio los gastos y la liquidación comparten la primera fila, cada uno con sus grupos, y los miembros ocupan una fila completa debajo
 
 #### Scenario: Transferencias y miembros
 
@@ -93,7 +93,7 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 #### Scenario: Filas agrupadas como el resto de la app
 
 - **WHEN** se consultan «Gastos del grupo» y «Liquidación»
-- **THEN** los gastos se agrupan por mes con su recuento, y las transferencias en «Pendiente» e «Historial de transferencias»
+- **THEN** los gastos se agrupan por mes con su recuento, y las transferencias en «Pendiente» e «Historial de transferencias», todo dentro de la tarjeta del panel
 - **AND** cada fila muestra un icono o avatar en círculo, el concepto o «X paga a Y», el detalle de participantes o la cuenta, el importe a la derecha y la fecha, el estado o la acción debajo
 
 ### Requirement: Registro de gasto grupal en la página

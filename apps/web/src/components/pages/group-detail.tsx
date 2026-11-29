@@ -264,22 +264,24 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 }
               />
               {settlement.length === 0 ? (
-                <StatePage
-                  type="success"
-                  title="Todo saldado"
-                  description="No hay transferencias pendientes en este grupo."
-                  className="border-0 bg-transparent py-6"
-                />
+                <Card padding="lg">
+                  <StatePage
+                    type="success"
+                    title="Todo saldado"
+                    description="No hay transferencias pendientes en este grupo."
+                    className="border-0 bg-transparent py-4"
+                  />
+                </Card>
               ) : (
-                <section aria-label="Pendiente" className="flex flex-col gap-2">
-                  <div className="flex items-baseline justify-between gap-3 px-1">
+                <section aria-label="Pendiente" className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3 px-4">
                     <h3 className="text-ui-12-strong text-text-primary">Pendiente</h3>
                     <span className="text-ui-10 text-text-secondary">
                       {settlement.length}{' '}
                       {settlement.length === 1 ? 'transferencia' : 'transferencias'}
                     </span>
                   </div>
-                  <div className="overflow-hidden rounded-2xl border border-border-subtle">
+                  <Card padding="none" className="overflow-hidden">
                     <div className="flex flex-col divide-y divide-border-subtle">
                       {settlement.map((transfer) => (
                         <div
@@ -323,12 +325,12 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </Card>
                 </section>
               )}
               {settledTransfers.length > 0 ? (
-                <section aria-label="Historial de transferencias" className="flex flex-col gap-2">
-                  <div className="flex items-baseline justify-between gap-3 px-1">
+                <section aria-label="Historial de transferencias" className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3 px-4">
                     <h3 className="text-ui-12-strong text-text-primary">
                       Historial de transferencias
                     </h3>
@@ -337,7 +339,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                       {settledTransfers.length === 1 ? 'transferencia' : 'transferencias'}
                     </span>
                   </div>
-                  <div className="overflow-hidden rounded-2xl border border-border-subtle">
+                  <Card padding="none" className="overflow-hidden">
                     <div className="flex flex-col divide-y divide-border-subtle">
                       {settledTransfers.map((transfer) => (
                         <div key={transfer.id} className="flex items-center gap-3 px-4 py-3.5">
@@ -366,7 +368,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </Card>
                 </section>
               ) : null}
             </Card>
@@ -380,71 +382,71 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 action={<Badge tone="neutral">{expenses.length}</Badge>}
               />
               {expenses.length === 0 ? (
-                <StatePage
-                  type="empty"
-                  title="Todavía no hay gastos"
-                  description="Registra el primero en el formulario de arriba para empezar a repartir."
-                  className="border-0 bg-transparent py-6"
-                />
+                <Card padding="lg">
+                  <StatePage
+                    type="empty"
+                    title="Todavía no hay gastos"
+                    description="Registra el primero en el formulario de arriba para empezar a repartir."
+                    className="border-0 bg-transparent py-4"
+                  />
+                </Card>
               ) : (
-                <div className="flex flex-col gap-4">
-                  {expenseGroups.map((month) => (
-                    <section
-                      key={month.key}
-                      aria-label={month.label}
-                      className="flex flex-col gap-2"
-                    >
-                      <div className="flex items-baseline justify-between gap-3 px-1">
-                        <h3 className="text-ui-12-strong text-text-primary">{month.label}</h3>
-                        <span className="text-ui-10 text-text-secondary">
-                          {month.items.length} {month.items.length === 1 ? 'gasto' : 'gastos'}
-                        </span>
-                      </div>
-                      <div className="overflow-hidden rounded-2xl border border-border-subtle">
-                        <div className="flex flex-col divide-y divide-border-subtle">
-                          {month.items.map((expense) => (
-                            <div key={expense.id} className="flex items-center gap-3 px-4 py-3.5">
-                              <span
-                                aria-hidden="true"
-                                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-text-secondary"
-                              >
-                                <Icon name="users" size={18} />
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-ui-14-strong text-text-primary">
-                                  {expense.concept}
+                expenseGroups.map((month) => (
+                  <section
+                    key={month.key}
+                    aria-label={month.label}
+                    className="flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-baseline justify-between gap-3 px-4">
+                      <h3 className="text-ui-12-strong text-text-primary">{month.label}</h3>
+                      <span className="text-ui-10 text-text-secondary">
+                        {month.items.length} {month.items.length === 1 ? 'gasto' : 'gastos'}
+                      </span>
+                    </div>
+                    <Card padding="none" className="overflow-hidden">
+                      <div className="flex flex-col divide-y divide-border-subtle">
+                        {month.items.map((expense) => (
+                          <div key={expense.id} className="flex items-center gap-3 px-4 py-3.5">
+                            <span
+                              aria-hidden="true"
+                              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-text-secondary"
+                            >
+                              <Icon name="users" size={18} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-ui-14-strong text-text-primary">
+                                {expense.concept}
+                              </p>
+                              <p className="truncate text-ui-11 text-text-secondary">
+                                Pagó {summary.memberNames[expense.payerMemberId]} ·{' '}
+                                {expense.shares.length}{' '}
+                                {expense.shares.length === 1 ? 'participante' : 'participantes'}
+                              </p>
+                              {expense.originalCurrency ? (
+                                <p className="text-ui-10 text-text-secondary">
+                                  Original:{' '}
+                                  {formatMinor(
+                                    expense.originalAmountMinor ?? 0,
+                                    expense.originalCurrency,
+                                  )}{' '}
+                                  · tipo {expense.exchangeRate}
                                 </p>
-                                <p className="truncate text-ui-11 text-text-secondary">
-                                  Pagó {summary.memberNames[expense.payerMemberId]} ·{' '}
-                                  {expense.shares.length}{' '}
-                                  {expense.shares.length === 1 ? 'participante' : 'participantes'}
-                                </p>
-                                {expense.originalCurrency ? (
-                                  <p className="text-ui-10 text-text-secondary">
-                                    Original:{' '}
-                                    {formatMinor(
-                                      expense.originalAmountMinor ?? 0,
-                                      expense.originalCurrency,
-                                    )}{' '}
-                                    · tipo {expense.exchangeRate}
-                                  </p>
-                                ) : null}
-                              </div>
-                              <div className="flex shrink-0 flex-col items-end gap-0.5">
-                                <span className="font-tabular text-ui-14-strong text-text-primary">
-                                  {formatMinor(expense.amountMinor, expense.currency)}
-                                </span>
-                                <span className="text-ui-10 text-text-secondary">
-                                  {formatShortDate(expense.date)}
-                                </span>
-                              </div>
+                              ) : null}
                             </div>
-                          ))}
-                        </div>
+                            <div className="flex shrink-0 flex-col items-end gap-0.5">
+                              <span className="font-tabular text-ui-14-strong text-text-primary">
+                                {formatMinor(expense.amountMinor, expense.currency)}
+                              </span>
+                              <span className="text-ui-10 text-text-secondary">
+                                {formatShortDate(expense.date)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    </section>
-                  ))}
-                </div>
+                    </Card>
+                  </section>
+                ))
               )}
             </Card>
           </section>

@@ -11,7 +11,7 @@
 
 - [x] 2.1 Rehacer la cabecera: título, estado y acceso a la lista, sin ruta ni línea de miembros, divisa y cuenta de cobro; verificar que el nombre y el estado siguen visibles.
 - [x] 2.2 Sustituir el banner duplicado por la cifra protagonista del pendiente con `Amount` arriba a la izquierda y las acciones a la derecha; verificar el caso con deuda y el caso saldado.
-- [x] 2.3 Reorganizar la rejilla en gastos y liquidación en la primera fila (misma altura) y miembros a todo el ancho debajo, con el formulario y la liquidación antes que los gastos en móvil; verificar el orden y la altura en 390 px y en escritorio.
+- [x] 2.3 Reorganizar la rejilla en gastos y liquidación en la primera fila, cada uno dentro de su tarjeta de panel con sus grupos, y miembros a todo el ancho debajo, con el formulario y la liquidación antes que los gastos en móvil; verificar el orden en 390 px y en escritorio.
 - [x] 2.4 Rediseñar liquidación y miembros: avatares, «X paga a Y», cuenta de cobro, importe y «Marcar saldada»; miembros con avatar, nombre, rol e ingreso mensual, sin «(tú)»; verificar que «Marcar saldada» sigue actualizando el pendiente.
 - [x] 2.9 Aplicar a «Gastos del grupo» y «Liquidación» el patrón de filas de Pagos: grupos por mes o estado con recuento, contenedor redondeado con separadores, icono o avatar en círculo, datos a la izquierda e importe, fecha o acción a la derecha; conservar participantes, importe original, cuenta de cobro e historial.
 - [x] 2.5 Retirar el selector de cuenta de cobro y el badge de estado repetido en cada gasto; verificar que la cuenta sigue apareciendo en cada transferencia y que el historial se mantiene.
