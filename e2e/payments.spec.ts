@@ -165,7 +165,7 @@ test.describe('pagos periódicos', () => {
     await expect(dayWithPayments.getByRole('tooltip')).toHaveCSS('opacity', '1');
 
     await panel.getByRole('tab', { name: 'Lista' }).click();
-    await expect(panel.getByText(/Pendientes · /)).toBeVisible();
+    await expect(panel.getByText(/Pagos \d+–\d+ de \d+/)).toBeVisible();
 
     await panel.getByRole('tab', { name: 'Calendario' }).click();
     await expect(panel.getByRole('grid')).toBeVisible();

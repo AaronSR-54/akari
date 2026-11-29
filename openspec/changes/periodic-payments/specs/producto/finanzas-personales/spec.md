@@ -102,11 +102,12 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 #### Scenario: Vista de lista
 
 - **WHEN** la persona elige la vista de lista
-- **THEN** ve primero los pagos pendientes con su concepto, importe y estado
+- **THEN** ve los pagos en orden cronológico, con su concepto, fecha, estado e importe
 - **AND** cada pago se muestra como una tarjeta blanca separada, igual que cada movimiento en la lista de movimientos, con icono, concepto, fecha y estado en la línea secundaria, e importe a la derecha
-- **AND** los pagos realizados llevan el importe en verde y los vencidos el tono de aviso
-- **AND** la lista se pagina en bloques y, al avanzar, accede al historial de pagos realizados
-- **AND** el pie indica si la página es de pendientes o de historial y el rango visible
+- **AND** el estado de cada pago se marca con su color en la línea secundaria: verde si está pagado, aviso si venció y acento si está pendiente
+- **AND** la lista arranca en el bloque que contiene el próximo pago y se pagina en bloques de cinco: «Anterior» retrocede al historial y «Siguiente» avanza hacia el futuro
+- **AND** el pie indica el rango visible y el total de pagos
+- **AND** la lista cabe en la ventana en escritorio sin obligar a hacer scroll a la página
 
 #### Scenario: Pagos pasados y próximos
 

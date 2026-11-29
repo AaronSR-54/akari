@@ -70,6 +70,8 @@
 
 - [x] 10.8 Editar un plan desde una modal única con concepto, cuenta, importe total, cuotas, primera cuota y frecuencia, conservando el progreso, y mover allí «Finalizar plan» y «Eliminar plan»; verificar con pruebas de dominio, componente y E2E.
 
+- [x] 10.9 Paginar la lista en orden cronológico desde el bloque del próximo pago, de cinco en cinco, y ajustar el alto para no forzar scroll en el detalle; verificar con pruebas de componente y medidas a 1024, 1280 y 1440.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida expresamente.

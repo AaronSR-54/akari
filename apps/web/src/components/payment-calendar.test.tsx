@@ -88,20 +88,20 @@ describe('PaymentCalendar', () => {
     ).toContain('bg-status-danger-soft');
   });
 
-  it('alterna a la lista paginada y avanza por las pendientes', async () => {
+  it('alterna a la lista paginada y avanza en orden cronológico', async () => {
     const user = userEvent.setup();
     renderCalendar();
 
     await user.click(screen.getByRole('tab', { name: 'Lista' }));
 
-    expect(screen.getByText(/Pendientes · 1–6 de 10/)).not.toBeNull();
+    expect(screen.getByText(/Pagos 1–5 de 10/)).not.toBeNull();
     expect(screen.getByText('Pago 1')).not.toBeNull();
-    expect(screen.queryByText('Pago 7')).toBeNull();
+    expect(screen.queryByText('Pago 6')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
-    expect(screen.getByText(/Pendientes · 7–10 de 10/)).not.toBeNull();
-    expect(screen.getByText('Pago 7')).not.toBeNull();
+    expect(screen.getByText(/Pagos 6–10 de 10/)).not.toBeNull();
+    expect(screen.getByText('Pago 6')).not.toBeNull();
     expect(screen.queryByText('Pago 1')).toBeNull();
     expect(screen.getByRole('button', { name: 'Siguiente' }).hasAttribute('disabled')).toBe(true);
 
@@ -109,28 +109,30 @@ describe('PaymentCalendar', () => {
     expect(screen.getByText('Pago 1')).not.toBeNull();
   });
 
-  it('muestra primero las pendientes y deja las anteriores para la paginación', async () => {
+  it('arranca en el bloque del próximo pago y deja el historial hacia atrás', async () => {
     const user = userEvent.setup();
     renderCalendar({
       entries: [
-        { ...entry(1), status: 'paid' },
-        { ...entry(2), status: 'pending' },
-        { ...entry(3), status: 'paid' },
+        ...[1, 2, 3, 4, 5].map((index) => ({ ...entry(index), status: 'paid' as const })),
+        { ...entry(6), status: 'pending' as const },
+        { ...entry(7), status: 'paid' as const },
       ],
     });
 
     await user.click(screen.getByRole('tab', { name: 'Lista' }));
 
-    expect(screen.getByText(/Pendientes · 1–1 de 1/)).not.toBeNull();
-    expect(screen.getByText('Pago 2')).not.toBeNull();
+    expect(screen.getByText(/Pagos 6–7 de 7/)).not.toBeNull();
+    expect(screen.getByText('Pago 6')).not.toBeNull();
     expect(screen.queryByText('Pago 1')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
 
-    expect(screen.getByText(/Historial · 1–2 de 2/)).not.toBeNull();
-    expect(screen.getByText('Pago 3')).not.toBeNull();
+    expect(screen.getByText(/Pagos 1–5 de 7/)).not.toBeNull();
     expect(screen.getByText('Pago 1')).not.toBeNull();
-    expect(screen.queryByText('Pago 2')).toBeNull();
+    expect(screen.queryByText('Pago 6')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(screen.getByText('Pago 6')).not.toBeNull();
   });
 
   it('avisa de los pagos vencidos y permite cambiar la fecha base', async () => {

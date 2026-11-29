@@ -30,7 +30,7 @@ export type PaymentCalendarEntry = {
   income?: boolean;
 };
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 5;
 
 const statusLabel: Record<PaymentCalendarStatus, string> = {
   paid: 'Pagado',
@@ -121,30 +121,20 @@ export function PaymentCalendar({
   }, [sorted, today, nextPayment]);
   const [view, setView] = useState<'calendar' | 'list'>('calendar');
   const [selectedDate, setSelectedDate] = useState(initialDate);
-  const [page, setPage] = useState(0);
+  // La lista va en orden cronológico y arranca en el bloque del próximo pago:
+  // «Anterior» retrocede al historial y «Siguiente» avanza hacia el futuro.
+  const initialPage = useMemo(() => {
+    const nextIndex = sorted.findIndex((entry) => entry.status !== 'paid');
+    const target = nextIndex === -1 ? Math.max(0, sorted.length - 1) : nextIndex;
+    return Math.floor(target / PAGE_SIZE);
+  }, [sorted]);
+  const [page, setPage] = useState(initialPage);
 
   const dayEntries = sorted.filter((entry) => entry.date === selectedDate);
-  const pending = useMemo(
-    () => sorted.filter((entry) => entry.status !== 'paid'),
-    [sorted],
-  );
-  const history = useMemo(
-    () =>
-      sorted
-        .filter((entry) => entry.status === 'paid')
-        .sort((a, b) => b.date.localeCompare(a.date)),
-    [sorted],
-  );
-  const pendingPages = Math.ceil(pending.length / PAGE_SIZE);
-  const historyPages = Math.ceil(history.length / PAGE_SIZE);
-  const pageCount = Math.max(1, pendingPages + historyPages);
+  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
-  const onPending = safePage < pendingPages;
-  const phaseEntries = onPending ? pending : history;
-  const phasePage = onPending ? safePage : safePage - pendingPages;
-  const firstIndex = phasePage * PAGE_SIZE;
-  const pageEntries = phaseEntries.slice(firstIndex, firstIndex + PAGE_SIZE);
-  const phaseLabel = onPending ? 'Pendientes' : 'Historial';
+  const firstIndex = safePage * PAGE_SIZE;
+  const pageEntries = sorted.slice(firstIndex, firstIndex + PAGE_SIZE);
 
   const dayBadges = useMemo(() => paymentDayBadges(sorted), [sorted]);
 
@@ -174,7 +164,7 @@ export function PaymentCalendar({
         value={view}
         onChange={(value) => {
           setView(value as 'calendar' | 'list');
-          setPage(0);
+          setPage(initialPage);
         }}
       />
 
@@ -213,8 +203,8 @@ export function PaymentCalendar({
           </div>
           <div className="flex items-center justify-between gap-3 pt-1">
             <span className="text-ui-10 text-text-secondary" data-payment-range>
-              {phaseLabel} · {firstIndex + 1}–
-              {Math.min(firstIndex + PAGE_SIZE, phaseEntries.length)} de {phaseEntries.length}
+              Pagos {firstIndex + 1}–{Math.min(firstIndex + PAGE_SIZE, sorted.length)} de{' '}
+              {sorted.length}
             </span>
             <div className="flex items-center gap-1">
               <Button
@@ -291,7 +281,7 @@ function PaymentRow({ entry, today }: { entry: PaymentCalendarEntry; today: stri
   const overdue = entry.status === 'overdue';
   const dateLabel = entry.date === today ? 'Hoy' : formatLongDate(entry.date);
   return (
-    <div data-payment-entry={entry.id} className="flex items-center gap-3 px-4 py-3.5">
+    <div data-payment-entry={entry.id} className="flex items-center gap-3 px-4 py-3">
       <span
         className={cn(
           'grid h-9 w-9 shrink-0 place-items-center rounded-full',
