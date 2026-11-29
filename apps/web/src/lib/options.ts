@@ -48,5 +48,6 @@ export const memberRoleOptions: Array<{ value: MemberRole; label: string }> = [
 export const splitModeOptions: Array<{ value: SplitMode; label: string }> = [
   { value: 'equal', label: 'Partes iguales' },
   { value: 'percentage', label: 'Porcentaje' },
+  { value: 'income', label: 'Según ingresos' },
   { value: 'fixed', label: 'Cantidad fija' },
 ];

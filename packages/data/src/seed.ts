@@ -425,9 +425,9 @@ export function demoGroups(today = new Date()): Group[] {
       name: 'Piso compartido',
       currency: 'EUR',
       members: [
-        { id: 'demo-mem-ana', name: 'Ana', role: 'admin' },
-        { id: 'demo-mem-luis', name: 'Luis', role: 'editor' },
-        { id: 'demo-mem-marta', name: 'Marta', role: 'editor' },
+        { id: 'demo-mem-ana', name: 'Ana', role: 'admin', monthlyIncomeMinor: 220000 },
+        { id: 'demo-mem-luis', name: 'Luis', role: 'editor', monthlyIncomeMinor: 140000 },
+        { id: 'demo-mem-marta', name: 'Marta', role: 'editor', accountId: 'demo-acc-day' },
       ],
       settlementAccountId: 'demo-acc-joint',
       createdAt,

@@ -141,6 +141,21 @@
   }
 }
 
+@keyframes split-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.split-hint-in {
+  animation: split-hint-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes auth-swap {
   from {
     opacity: 0;
@@ -217,6 +232,12 @@
 
   .auth-swap {
     animation: none;
+  }
+
+  .split-hint-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 
   .auth-height {
