@@ -2,14 +2,15 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Modal, SearchField } from '@akari/ui';
-import { useAccounts, useGroups, useMovements } from '../hooks';
+import { CategoryDot, Modal, SearchField } from '@akari/ui';
+import { useAccounts, useCategoryColors, useGroups, useMovements } from '../hooks';
 
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const accounts = useAccounts();
   const movements = useMovements();
   const groups = useGroups();
+  const categoryColors = useCategoryColors();
   const normalized = query.trim().toLowerCase();
 
   const accountResults = (accounts ?? [])
@@ -68,7 +69,11 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                     onClick={onClose}
                     className="block rounded-lg px-2 py-2 text-ui-12 text-text-primary hover:bg-surface-sunken"
                   >
-                    {movement.concept} · {movement.category}
+                    {movement.concept} ·{' '}
+                    <span className="inline-flex items-center gap-1.5 align-middle">
+                      <CategoryDot color={categoryColors[movement.category]} />
+                      {movement.category}
+                    </span>
                   </Link>
                 </li>
               ))}

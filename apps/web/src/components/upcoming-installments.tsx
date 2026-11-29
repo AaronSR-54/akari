@@ -24,8 +24,8 @@ export function UpcomingInstallments({
   const activePlans = plans.filter((plan) => nextInstallment(plan)).length;
 
   return (
-    <section aria-labelledby="proximas-cuotas" className="w-full">
-      <Card padding="lg" data-panel="installments">
+    <section aria-labelledby="proximas-cuotas" className="h-full w-full">
+      <Card padding="lg" className="flex h-full flex-col" data-panel="installments">
         <SectionHeader
           id="proximas-cuotas"
           title="Próximas cuotas"

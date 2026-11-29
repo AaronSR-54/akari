@@ -1,4 +1,4 @@
-import { toStorageError } from '@akari/domain';
+import { defaultCategories, toStorageError } from '@akari/domain';
 import type { AkariDB } from './db.js';
 import { createRepositories } from './repositories.js';
 import { DEMO_SEED_VERSION, seedDemoData } from './seed.js';
@@ -31,6 +31,8 @@ export async function resetDatabase(db: AkariDB): Promise<void> {
     for (const name of db.tables.map((table) => table.name)) {
       await db.table(name).clear();
     }
+    // El catálogo de categorías es contenido de fábrica, no dato del usuario.
+    await db.categories.bulkPut(defaultCategories);
   });
 }
 

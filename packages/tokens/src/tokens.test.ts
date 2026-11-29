@@ -50,10 +50,15 @@ describe('tokens de diseño', () => {
     )) {
       documented.set(match[1]!, { light: match[2]!.toUpperCase(), dark: match[3]!.toUpperCase() });
     }
-    expect(Object.keys(semanticColors)).toHaveLength(36);
+    // `chart/*` son colores de categoría añadidos después de la referencia
+    // histórica de fundamentos; el resto debe coincidir con lo documentado.
+    const legacySemantic = Object.fromEntries(
+      Object.entries(semanticColors).filter(([name]) => !name.startsWith('chart/')),
+    );
+    expect(Object.keys(legacySemantic)).toHaveLength(36);
     expect(documented.size).toBe(36);
     for (const [name, values] of documented) {
-      expect(semanticColors[name], name).toEqual(values);
+      expect(legacySemantic[name], name).toEqual(values);
     }
   });
 

@@ -58,6 +58,15 @@ module.exports = {
         "3": "rgb(var(--color-data-3-rgb) / <alpha-value>)",
         "4": "rgb(var(--color-data-4-rgb) / <alpha-value>)",
         "5": "rgb(var(--color-data-5-rgb) / <alpha-value>)"
+      },
+      "chart": {
+        "1": "rgb(var(--color-chart-1-rgb) / <alpha-value>)",
+        "2": "rgb(var(--color-chart-2-rgb) / <alpha-value>)",
+        "3": "rgb(var(--color-chart-3-rgb) / <alpha-value>)",
+        "4": "rgb(var(--color-chart-4-rgb) / <alpha-value>)",
+        "5": "rgb(var(--color-chart-5-rgb) / <alpha-value>)",
+        "6": "rgb(var(--color-chart-6-rgb) / <alpha-value>)",
+        "7": "rgb(var(--color-chart-7-rgb) / <alpha-value>)"
       }
     },
     "borderRadius": {

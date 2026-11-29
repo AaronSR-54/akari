@@ -422,7 +422,7 @@ export function DateRangeField({
       className={cn(
         variant === 'field'
           ? cn(controlClass, 'flex h-12 items-center justify-between gap-2 pr-3.5 text-left')
-          : 'flex h-8 items-center gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled',
+          : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled',
         variant === 'pill' && className,
       )}
     >
@@ -497,7 +497,9 @@ type SelectControlProps = {
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
-  variant: 'field' | 'pill';
+  variant: 'field' | 'pill' | 'bare';
+  /** Texto del disparador cuando se selecciona la primera opción (sin filtro). */
+  placeholder?: string;
   className?: string;
 };
 
@@ -514,6 +516,7 @@ function SelectControl({
   invalid,
   describedBy,
   variant,
+  placeholder,
   className,
 }: SelectControlProps) {
   const [open, setOpen] = useState(false);
@@ -527,7 +530,8 @@ function SelectControl({
   const listboxId = `${id}-listbox`;
   const selectedIndex = options.findIndex((option) => option.value === value);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
-  const selectedLabel = selected?.label;
+  const selectedLabel =
+    placeholder && value === options[0]?.value ? placeholder : selected?.label;
 
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
@@ -718,7 +722,9 @@ function SelectControl({
                 'flex h-12 items-center justify-between gap-2 pr-3.5 text-left',
                 invalid && 'border-status-danger',
               )
-            : 'flex h-8 items-center gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled',
+            : variant === 'bare'
+              ? 'flex items-center justify-between gap-1 text-left text-[13px] font-semibold text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
+              : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled',
           className,
         )}
       >
@@ -760,7 +766,14 @@ function SelectControl({
         </div>
       ) : null}
       {open && isMobile ? (
-        <BottomSheet open onClose={() => closePanel(true)} title={ariaLabel ?? listboxLabel}>
+        <BottomSheet
+          open
+          onClose={() => closePanel(true)}
+          title={ariaLabel ?? listboxLabel}
+          className={
+            variant === 'bare' ? 'h-[calc(100dvh-64px)] !max-h-[calc(100dvh-64px)]' : undefined
+          }
+        >
           <div
             id={listboxId}
             role="listbox"
@@ -838,12 +851,14 @@ export function SelectPill({
   value,
   onChange,
   options,
+  placeholder,
   className,
 }: {
   ariaLabel: string;
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
+  placeholder?: string;
   className?: string;
 }) {
   const generated = useId();
@@ -856,6 +871,36 @@ export function SelectPill({
       onValueChange={onChange}
       options={options}
       variant="pill"
+      placeholder={placeholder}
+      className={className}
+    />
+  );
+}
+
+/** Selector de cuenta en línea, sin caja, para usar como etiqueta del saldo. */
+export function SelectLabel({
+  ariaLabel,
+  value,
+  onChange,
+  options,
+  className,
+}: {
+  ariaLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  className?: string;
+}) {
+  const generated = useId();
+  return (
+    <SelectControl
+      id={`label-${generated}`}
+      listboxLabel={ariaLabel}
+      ariaLabel={ariaLabel}
+      value={value}
+      onValueChange={onChange}
+      options={options}
+      variant="bare"
       className={className}
     />
   );
@@ -863,9 +908,11 @@ export function SelectPill({
 
 export type SearchFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> & {
   id?: string;
+  /** Muestra el distintivo del atajo global; desactívalo si este campo no lo abre. */
+  showShortcut?: boolean;
 };
 
-export function SearchField({ className, ...props }: SearchFieldProps) {
+export function SearchField({ className, showShortcut = true, ...props }: SearchFieldProps) {
   const generated = useId();
   const fieldId = props.id ?? generated;
   return (
@@ -882,9 +929,11 @@ export function SearchField({ className, ...props }: SearchFieldProps) {
         )}
         {...props}
       />
-      <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded border border-border-subtle px-1 text-ui-9 text-text-tertiary">
-        ⌘K
-      </span>
+      {showShortcut ? (
+        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded border border-border-subtle px-1 text-ui-9 text-text-tertiary">
+          ⌘K
+        </span>
+      ) : null}
     </div>
   );
 }

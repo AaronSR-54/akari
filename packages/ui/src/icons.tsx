@@ -188,6 +188,16 @@ export function IconChevronDown(props: IconProps) {
   );
 }
 
+export function IconDownload(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M12 3.5v11" />
+      <path d="m8 10.5 4 4 4-4" />
+      <path d="M4.5 16.5v3h15v-3" />
+    </svg>
+  );
+}
+
 export function IconSliders(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -197,6 +207,18 @@ export function IconSliders(props: IconProps) {
       <path d="M4 17h4" />
       <path d="M12 17h8" />
       <circle cx="8" cy="17" r="2" />
+    </svg>
+  );
+}
+
+export function IconTrash(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M4 7h16" />
+      <path d="M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7" />
+      <path d="M6.5 7l.8 12.1A1.5 1.5 0 0 0 8.8 20.5h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7" />
+      <path d="M10 11v5.5" />
+      <path d="M14 11v5.5" />
     </svg>
   );
 }

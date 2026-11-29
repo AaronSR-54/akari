@@ -1,6 +1,9 @@
 import Dexie, { type Table } from 'dexie';
+import { defaultCategories } from '@akari/domain';
 import type {
   Account,
+  Category,
+  CategoryBudget,
   Group,
   GroupExpense,
   InstallmentPlan,
@@ -11,13 +14,15 @@ import type {
 } from '@akari/domain';
 import type { SyncMetaRow, SyncStateRow } from './sync/types.js';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 6;
 
 export class AkariDB extends Dexie {
   accounts!: Table<Account, string>;
   movements!: Table<Movement, string>;
   recurrences!: Table<Recurrence, string>;
   installments!: Table<InstallmentPlan, string>;
+  categoryBudgets!: Table<CategoryBudget, string>;
+  categories!: Table<Category, string>;
   groups!: Table<Group, string>;
   groupExpenses!: Table<GroupExpense, string>;
   transfers!: Table<Transfer, string>;
@@ -97,6 +102,46 @@ export class AkariDB extends Dexie {
       syncState: 'key, table, dirty, updatedAt',
       syncMeta: 'key',
     });
+
+    // v5 añade los límites de gasto por categoría; las tablas previas no cambian.
+    this.version(5).stores({
+      accounts: 'id, type, bankId, includeInTotal, archivedAt',
+      movements: 'id, accountId, date, type, category, recurrenceId, installmentPlanId, [accountId+date]',
+      recurrences: 'id, accountId, nextDate',
+      installments: 'id, accountId',
+      categoryBudgets: 'id, category, currency, period',
+      groups: 'id',
+      groupExpenses: 'id, groupId, date, [groupId+date]',
+      transfers: 'id, groupId, status',
+      settings: 'id',
+      syncState: 'key, table, dirty, updatedAt',
+      syncMeta: 'key',
+    });
+
+    // v6 añade el catálogo de categorías; los datos previos no cambian.
+    this.version(6)
+      .stores({
+        accounts: 'id, type, bankId, includeInTotal, archivedAt',
+        movements: 'id, accountId, date, type, category, recurrenceId, installmentPlanId, [accountId+date]',
+        recurrences: 'id, accountId, nextDate',
+        installments: 'id, accountId',
+        categoryBudgets: 'id, category, currency, period',
+        categories: 'id, name, createdAt',
+        groups: 'id',
+        groupExpenses: 'id, groupId, date, [groupId+date]',
+        transfers: 'id, groupId, status',
+        settings: 'id',
+        syncState: 'key, table, dirty, updatedAt',
+        syncMeta: 'key',
+      })
+      .upgrade(async (transaction) => {
+        // Las instalaciones existentes reciben el catálogo por defecto una sola vez.
+        const table = transaction.table<Category>('categories');
+        if ((await table.count()) > 0) return;
+        for (const category of defaultCategories) {
+          await table.put(category);
+        }
+      });
   }
 }
 

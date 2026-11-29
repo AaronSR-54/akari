@@ -52,11 +52,7 @@ test.describe('detalle de movimiento', () => {
   test('la fila completa abre la modal', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/movimientos');
-    if (page.viewportSize()!.width >= 768) {
-      await page.getByRole('row', { name: /Cena con amigos/ }).getByText('Ocio').click();
-    } else {
-      await page.getByRole('button', { name: /Cena con amigos/ }).getByText('Ocio').click();
-    }
+    await page.getByRole('row', { name: /Cena con amigos/ }).getByText('Ocio').click();
     await expect(page.getByRole('dialog', { name: 'Cena con amigos' })).toBeVisible();
   });
 

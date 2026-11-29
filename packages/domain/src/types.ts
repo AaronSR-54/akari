@@ -66,6 +66,80 @@ export type Recurrence = {
   createdAt: string;
 };
 
+export type BudgetPeriod = 'monthly' | 'weekly' | 'yearly';
+export type CategoryBudgetState = 'ok' | 'risk' | 'over';
+
+/** Colores de categoría disponibles; cada clave apunta a un token del tema. */
+export const categoryColorKeys = [
+  'amber',
+  'clay',
+  'olive',
+  'sky',
+  'plum',
+  'rose',
+  'sand',
+] as const;
+
+export type CategoryColor = (typeof categoryColorKeys)[number];
+
+/** Categoría editable del catálogo: agrupa los movimientos y elige su color. */
+export type Category = {
+  id: string;
+  name: string;
+  color: CategoryColor;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const defaultCategories: Category[] = [
+  { id: 'cat-food', name: 'Alimentación', color: 'amber' },
+  { id: 'cat-home', name: 'Vivienda', color: 'clay' },
+  { id: 'cat-transport', name: 'Transporte', color: 'olive' },
+  { id: 'cat-leisure', name: 'Ocio', color: 'plum' },
+  { id: 'cat-shopping', name: 'Compras', color: 'rose' },
+  { id: 'cat-subscriptions', name: 'Suscripciones', color: 'sky' },
+  { id: 'cat-health', name: 'Salud', color: 'sand' },
+  { id: 'cat-income', name: 'Ingresos', color: 'olive' },
+  { id: 'cat-installments', name: 'Plazos', color: 'sky' },
+  { id: 'cat-other', name: 'Otros', color: 'sand' },
+].map((category, index) => ({
+  ...category,
+  color: category.color as CategoryColor,
+  createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+  updatedAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+}));
+
+export type CategoryBudget = {
+  id: string;
+  category: string;
+  /** Importe máximo del periodo, en unidad menor. */
+  amountMinor: number;
+  currency: string;
+  period: BudgetPeriod;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CategoryBudgetStatus = {
+  budget: CategoryBudget;
+  spentMinor: number;
+  remainingMinor: number;
+  percent: number;
+  state: CategoryBudgetState;
+};
+
+export type CategoryTotal = {
+  category: string;
+  amountMinor: number;
+  percent: number;
+  count: number;
+};
+
+export type CategoryTotals = {
+  totalMinor: number;
+  items: CategoryTotal[];
+};
+
 export type InstallmentStatus = 'on-track' | 'overdue' | 'completed';
 
 export type InstallmentPlan = {

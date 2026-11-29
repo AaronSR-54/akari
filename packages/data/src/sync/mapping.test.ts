@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   Account,
+  CategoryBudget,
   Group,
   GroupExpense,
   InstallmentPlan,
@@ -69,9 +70,18 @@ const plan: InstallmentPlan = {
   createdAt: now,
 };
 
+const budget: CategoryBudget = {
+  id: 'budget_1',
+  category: 'Ocio',
+  amountMinor: 40000,
+  currency: 'EUR',
+  period: 'monthly',
+  createdAt: now,
+  updatedAt: now,
+};
+
 const group: Group = {
-  id: 'grp_1',
-  name: 'Piso',
+  id: 'grp_1',  name: 'Piso',
   currency: 'EUR',
   members: [{ id: 'mem_1', name: 'Ana', role: 'admin' }],
   settlementAccountId: 'acc_1',
@@ -137,6 +147,9 @@ describe('mapeo de sincronización', () => {
       recurrence,
     );
     expect(fromRemoteRow('installments', remote(toRemoteRow('installments', plan)))).toEqual(plan);
+    expect(fromRemoteRow('categoryBudgets', remote(toRemoteRow('categoryBudgets', budget)))).toEqual(
+      budget,
+    );
   });
 
   it('sincroniza el estado de pausa de una recurrencia', () => {
