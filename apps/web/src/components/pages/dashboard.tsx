@@ -320,7 +320,18 @@ function OverviewBody({
             <CategoryBreakdown currency={currency} />
             <CategoryBudgetsPanel currency={currency} />
           </div>
-          <UpcomingInstallments plans={overview.installments} />
+          <UpcomingInstallments
+            plans={overview.installments}
+            limit={4}
+            action={
+              <Link
+                href="/pagos"
+                className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+              >
+                Ver todos
+              </Link>
+            }
+          />
         </section>
       ) : (
         <>

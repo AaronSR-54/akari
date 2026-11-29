@@ -214,13 +214,11 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
             <ProgressInstallments
               paid={progress.paid}
               total={progress.total}
-              label={plan.concept}
+              label="Cuotas pagadas"
               status={status}
               percent={progress.percent}
               remainingLabel={
-                plan.finishedAt
-                  ? 'Finalizado · conserva su historial'
-                  : `Quedan ${progress.total - progress.paid} cuotas · ${formatMinor(progress.remainingAmountMinor, plan.currency)}`
+                plan.finishedAt ? 'Finalizado · conserva su historial' : undefined
               }
             />
 
@@ -230,17 +228,11 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 <p className="font-tabular text-ui-20-bold text-text-primary">
                   {formatMinor(progress.paidAmountMinor, plan.currency)}
                 </p>
-                <p className="text-ui-9 text-text-secondary">
-                  {progress.paid} de {progress.total} cuotas
-                </p>
               </div>
               <div className="flex flex-col gap-0.5 rounded-xl bg-surface-sunken p-3">
                 <p className="text-ui-10 text-text-secondary">Pendiente</p>
                 <p className="font-tabular text-ui-20-bold text-text-primary">
                   {formatMinor(progress.remainingAmountMinor, plan.currency)}
-                </p>
-                <p className="text-ui-9 text-text-secondary">
-                  {progress.total - progress.paid} cuotas
                 </p>
               </div>
             </div>
@@ -276,11 +268,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 value={frequencyLabel(plan.frequency)}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Cuotas pagadas"
-                value={`${progress.paid} de ${progress.total}`}
-              />
-              <InfoRow
                 className="py-2"
                 label="Importe total"
                 value={formatMinor(plan.totalMinor, plan.currency)}
@@ -299,7 +286,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                   {formatMinor(next.amountMinor, plan.currency)}
                 </p>
                 <p className="text-ui-11 text-text-secondary">
-                  Cuota {next.number} de {plan.installments} · {formatLongDate(next.dueDate)}
+                  {formatLongDate(next.dueDate)}
                 </p>
               </div>
             ) : (

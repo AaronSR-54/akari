@@ -14,15 +14,27 @@ export function UpcomingInstallments({
   plans,
   action,
   emptyMessage,
+  limit,
 }: {
   plans: InstallmentPlan[];
   action?: ReactNode;
   emptyMessage?: string;
+  /** Número máximo de planes a listar; el resto queda en `/pagos`. */
+  limit?: number;
 }) {
   const visiblePlans = plans.filter((plan) => !plan.finishedAt);
   if (visiblePlans.length === 0 && !emptyMessage) return null;
 
   const activePlans = visiblePlans.filter((plan) => nextInstallment(plan)).length;
+  const listedPlans = limit
+    ? [...visiblePlans]
+        .sort((a, b) =>
+          (nextInstallment(a)?.dueDate ?? '9999-12-31').localeCompare(
+            nextInstallment(b)?.dueDate ?? '9999-12-31',
+          ),
+        )
+        .slice(0, limit)
+    : visiblePlans;
 
   return (
     <section aria-labelledby="proximas-cuotas" className="h-full w-full">
@@ -33,7 +45,11 @@ export function UpcomingInstallments({
           action={
             <div className="flex flex-wrap items-center justify-end gap-3">
               <span className="text-ui-11 text-text-secondary">
-                {activePlans === 1 ? '1 plan activo' : `${activePlans} planes activos`}
+                {limit && activePlans > listedPlans.length
+                  ? `${listedPlans.length} de ${activePlans} planes activos`
+                  : activePlans === 1
+                    ? '1 plan activo'
+                    : `${activePlans} planes activos`}
               </span>
               {action}
             </div>
@@ -43,7 +59,7 @@ export function UpcomingInstallments({
           <p className="pt-4 text-ui-11 text-text-secondary">{emptyMessage}</p>
         ) : (
           <div className="flex flex-col gap-1 pt-4">
-            {visiblePlans.map((plan) => {
+            {listedPlans.map((plan) => {
               const progress = installmentProgress(plan);
               const status = installmentStatus(plan);
               const next = nextInstallment(plan);

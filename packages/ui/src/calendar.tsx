@@ -50,10 +50,20 @@ function decadeStart(year: number): number {
 
 type CalendarView = 'days' | 'months' | 'years';
 
+export type CalendarDayBadgeDetail = {
+  id: string;
+  label: string;
+  value: string;
+};
+
 export type CalendarDayBadge = {
   label: string;
+  /** Texto exacto para lectores de pantalla; si falta se usa `label`. */
+  ariaLabel?: string;
   /** Fondo del día: verde para pagos hechos, rojo para vencidos y acento para pendientes. */
   tone?: 'positive' | 'danger' | 'accent';
+  /** Resumen que se muestra al pasar el ratón o al enfocar el día. */
+  details?: CalendarDayBadgeDetail[];
 };
 
 const badgeSurface: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
@@ -99,6 +109,7 @@ export function Calendar({
   dense = false,
 }: CalendarProps) {
   const monthLabelId = useId();
+  const tooltipIdPrefix = useId();
   const todayKey = todayBusinessKey();
   const today = parseBusinessDate(todayKey);
   const rangeMode = Boolean(onRangeChange);
@@ -326,7 +337,7 @@ export function Calendar({
           </div>
           {Array.from({ length: 6 }, (_, row) => (
             <div key={row} role="row" className="grid grid-cols-7">
-              {days.slice(row * 7, row * 7 + 7).map((day) => {
+              {days.slice(row * 7, row * 7 + 7).map((day, column) => {
                 const key = toBusinessKey(day);
                 const outside = day.getMonth() !== month.getMonth();
                 const selected = rangeMode
@@ -376,7 +387,10 @@ export function Calendar({
                     data-in-range={inRange ? true : undefined}
                     data-range-start={rangeMode && key === rangeStart ? true : undefined}
                     data-range-end={rangeMode && key === rangeEnd ? true : undefined}
-                    className="flex items-center justify-center"
+                    className={cn(
+                      'group relative flex items-center justify-center',
+                      badge && 'px-0.5',
+                    )}
                   >
                     <button
                       type="button"
@@ -388,7 +402,12 @@ export function Calendar({
                       data-autofocus={isActive ? true : undefined}
                       tabIndex={isActive ? 0 : -1}
                       aria-label={
-                        badge ? `${formatBusinessDate(key)}, ${badge.label}` : formatBusinessDate(key)
+                        badge
+                          ? `${formatBusinessDate(key)}, ${badge.ariaLabel ?? badge.label}`
+                          : formatBusinessDate(key)
+                      }
+                      aria-describedby={
+                        badge?.details?.length ? `${tooltipIdPrefix}-${key}` : undefined
                       }
                       aria-current={isToday ? 'date' : undefined}
                       onClick={() => selectDay(key)}
@@ -420,7 +439,7 @@ export function Calendar({
                         {badge ? (
                           <span
                             className={cn(
-                              'mt-0.5 max-w-full truncate text-ui-9 tabular-nums',
+                              'mt-0.5 max-w-full truncate px-0.5 text-ui-9 tabular-nums',
                               badgeText[badgeTone],
                             )}
                           >
@@ -429,6 +448,38 @@ export function Calendar({
                         ) : null}
                       </span>
                     </button>
+                    {badge?.details?.length ? (
+                      <span
+                        id={`${tooltipIdPrefix}-${key}`}
+                        role="tooltip"
+                        className={cn(
+                          'pointer-events-none absolute z-30 flex min-w-36 max-w-52 flex-col gap-0.5 rounded-lg bg-surface-default px-2.5 py-2 text-left opacity-0 shadow-sm ring-1 ring-border-subtle transition-opacity duration-fast motion-reduce:transition-none group-hover:opacity-100',
+                          row === 0 ? 'top-full mt-1' : 'bottom-full mb-1',
+                          column === 0
+                            ? 'left-0'
+                            : column === 6
+                              ? 'right-0'
+                              : 'left-1/2 -translate-x-1/2',
+                        )}
+                      >
+                        <span className="text-ui-10-strong text-text-primary">
+                          {formatBusinessDate(key)}
+                        </span>
+                        {badge.details.map((detail) => (
+                          <span
+                            key={detail.id}
+                            className="flex items-baseline justify-between gap-3 text-ui-9"
+                          >
+                            <span className="min-w-0 truncate text-text-secondary">
+                              {detail.label}
+                            </span>
+                            <span className="shrink-0 font-tabular text-text-primary">
+                              {detail.value}
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
                   </div>
                 );
               })}

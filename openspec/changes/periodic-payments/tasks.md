@@ -65,6 +65,9 @@
 
 - [x] 10.5 Repetir cada cuota en el mes de su vencimiento, proyectar las recurrencias doce meses completos y mostrar el número de pagos y el total del mes en su cabecera; verificar con pruebas de componente y ampliar los datos de ejemplo.
 
+- [x] 10.6 Limitar «Próximas cuotas» del resumen a los cuatro planes más próximos con acceso a `/pagos`, separar y compactar los marcadores del calendario y añadir un resumen del día al pasar el ratón; verificar con pruebas de componente y E2E.
+- [x] 10.7 Retirar el nombre del plan y la numeración repetida de la tarjeta de progreso del detalle y alinear la vista de lista con las filas del resto de la app.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida expresamente.

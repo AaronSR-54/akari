@@ -81,7 +81,7 @@ La aplicación SHALL distinguir en cada fila si un pago es una recurrencia o un 
 
 ### Requirement: Calendario de pagos
 
-Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, calendario y lista paginada, SHALL mostrar los pagos pasados y próximos con su importe y un fondo de color por estado —verde para los pagados, acento para los pendientes y rojo para los vencidos—, y SHALL permitir cambiar la fecha base del pago desde la propia sección.
+Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, calendario y lista paginada, SHALL mostrar los pagos pasados y próximos con su importe y un fondo de color por estado —verde para los pagados, acento para los pendientes y rojo para los vencidos—, SHALL resumir los pagos del día sin tapar la rejilla y SHALL permitir cambiar la fecha base del pago desde la propia sección.
 
 #### Scenario: Vista de calendario
 
@@ -89,13 +89,22 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 - **THEN** ve el mes con un fondo de color en cada día que tiene pago y el importe dentro del día
 - **AND** los días con pagos ya realizados tienen fondo verde, no solo el importe
 - **AND** los pendientes usan el color de acento y los vencidos el color de aviso
+- **AND** los días con pago quedan separados entre sí y el importe no toca los bordes de la caja
 - **AND** al seleccionar un día se listan los pagos de ese día con su importe y estado
+
+#### Scenario: Resumen del día al pasar el ratón
+
+- **WHEN** la persona pasa el puntero sobre un día con pagos
+- **THEN** aparece un resumen pequeño con la fecha y cada pago de ese día con su concepto e importe
+- **AND** el resumen no tapa el día ni impide pulsarlo, y desaparece al salir
+- **AND** el total del día sigue disponible para lectores de pantalla en la etiqueta del día
 
 #### Scenario: Vista de lista
 
 - **WHEN** la persona elige la vista de lista
 - **THEN** ve primero los pagos pendientes con su concepto, importe y estado
-- **AND** los pagos realizados llevan el importe en verde y un fondo suave, y los vencidos el tono de aviso
+- **AND** las filas siguen el mismo patrón que el resto de listas de la app: icono de estado, concepto, fecha, importe y estado
+- **AND** los pagos realizados llevan el importe en verde y los vencidos el tono de aviso
 - **AND** la lista se pagina en bloques y, al avanzar, accede al historial de pagos realizados
 - **AND** el pie indica si la página es de pendientes o de historial y el rango visible
 
@@ -305,7 +314,9 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 - **WHEN** se abre el detalle de un plan activo
 - **THEN** se ve su estado, la barra de progreso «x de y», el importe pagado y el pendiente
-- **AND** se muestra el importe y la fecha de la próxima cuota
+- **AND** la tarjeta de progreso no repite el nombre del plan, que ya es el título de la página
+- **AND** el número de cuotas aparece en la barra y no se repite en cada bloque
+- **AND** se muestra el importe y la fecha de la próxima cuota sin volver a numerarla
 
 #### Scenario: Calendario de cuotas
 

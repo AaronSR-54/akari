@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { formatMinor } from '@akari/domain';
 import {
-  Badge,
+  Amount,
   Button,
   Calendar,
   Card,
@@ -14,7 +14,7 @@ import {
   type CalendarDayBadge,
 } from '@akari/ui';
 import { appTodayKey } from '../lib/clock';
-import { formatLongDate, formatShortDate, parseDateOnly } from '../lib/format';
+import { formatLongDate } from '../lib/format';
 
 export type PaymentCalendarStatus = 'paid' | 'pending' | 'overdue';
 
@@ -22,6 +22,8 @@ export type PaymentCalendarEntry = {
   id: string;
   date: string;
   label: string;
+  /** Descripción corta para el resumen del día; si falta se usa `label`. */
+  concept?: string;
   amountMinor: number;
   currency: string;
   status: PaymentCalendarStatus;
@@ -35,16 +37,12 @@ const statusLabel: Record<PaymentCalendarStatus, string> = {
   overdue: 'Vencido',
 };
 
-const statusTone = {
-  paid: 'positive',
-  pending: 'neutral',
-  overdue: 'negative',
-} as const;
-
+/** Importe compacto para la rejilla: sin divisa y sin los céntimos nulos. */
 function compactAmount(amountMinor: number, currency: string) {
   return formatMinor(amountMinor, currency)
     .replace(/\s?[€$£¥]/g, '')
     .replace(/\u00a0/g, '')
+    .replace(/,00$/, '')
     .trim();
 }
 
@@ -54,7 +52,11 @@ export function paymentDayBadges(
 ): Record<string, CalendarDayBadge> {
   const totals = new Map<
     string,
-    { currencies: Map<string, number>; tone: CalendarDayBadge['tone'] }
+    {
+      currencies: Map<string, number>;
+      tone: CalendarDayBadge['tone'];
+      items: PaymentCalendarEntry[];
+    }
   >();
   for (const entry of entries) {
     const current = totals.get(entry.date);
@@ -66,7 +68,11 @@ export function paymentDayBadges(
           : 'positive';
     const currencies = new Map(current?.currencies ?? []);
     currencies.set(entry.currency, (currencies.get(entry.currency) ?? 0) + entry.amountMinor);
-    totals.set(entry.date, { currencies, tone });
+    totals.set(entry.date, {
+      currencies,
+      tone,
+      items: [...(current?.items ?? []), entry],
+    });
   }
   const badges: Record<string, CalendarDayBadge> = {};
   for (const [date, total] of totals) {
@@ -74,7 +80,15 @@ export function paymentDayBadges(
       label: [...total.currencies.entries()]
         .map(([currency, minor]) => compactAmount(minor, currency))
         .join(' · '),
+      ariaLabel: [...total.currencies.entries()]
+        .map(([currency, minor]) => formatMinor(minor, currency))
+        .join(' · '),
       tone: total.tone,
+      details: total.items.map((entry) => ({
+        id: entry.id,
+        label: entry.concept ?? entry.label,
+        value: formatMinor(entry.amountMinor, entry.currency),
+      })),
     };
   }
   return badges;
@@ -138,7 +152,7 @@ export function PaymentCalendar({
   const dayBadges = useMemo(() => paymentDayBadges(sorted), [sorted]);
 
   return (
-    <Card padding="md" className="flex flex-col gap-2.5" data-panel="payment-calendar">
+    <Card padding="md" className="flex h-full flex-col gap-2.5" data-panel="payment-calendar">
       <SectionHeader
         title="Calendario de pagos"
         action={
@@ -193,7 +207,7 @@ export function PaymentCalendar({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col divide-y divide-border-subtle">
+          <div className="-mx-2 flex flex-col divide-y divide-border-subtle">
             {pageEntries.map((entry) => (
               <PaymentRow key={entry.id} entry={entry} today={today} />
             ))}
@@ -239,7 +253,7 @@ function LegendDot({ className, label }: { className: string; label: string }) {
 
 function DaySummary({ date, entries }: { date: string; entries: PaymentCalendarEntry[] }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl bg-surface-sunken px-4 py-2">
+    <div data-day-summary className="flex flex-col gap-1 rounded-xl bg-surface-sunken px-4 py-2">
       <div className="flex items-center justify-between gap-3">
         <p className="text-ui-11-strong text-text-primary">{formatLongDate(date)}</p>
         {entries.length > 0 ? (
@@ -253,7 +267,9 @@ function DaySummary({ date, entries }: { date: string; entries: PaymentCalendarE
       ) : (
         entries.map((entry) => (
           <div key={entry.id} className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate text-ui-11 text-text-secondary">{entry.label}</span>
+            <span className="min-w-0 truncate text-ui-11 text-text-secondary">
+              {entry.concept ?? entry.label}
+            </span>
             <span
               className={cn(
                 'shrink-0 font-tabular text-ui-12-strong',
@@ -275,25 +291,25 @@ function PaymentRow({ entry, today }: { entry: PaymentCalendarEntry; today: stri
   const paid = entry.status === 'paid';
   const overdue = entry.status === 'overdue';
   return (
-    <div
-      data-payment-entry={entry.id}
-      className={cn(
-        '-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5',
-        paid && 'bg-status-positive-soft/50',
-        overdue && 'bg-status-danger-soft/50',
-      )}
-    >
-      <div className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-lg bg-surface-default ring-1 ring-border-subtle">
-        <span className="text-ui-12-strong leading-none text-text-primary">
-          {parseDateOnly(entry.date).getDate()}
-        </span>
-        <span className="text-ui-8 uppercase leading-tight text-text-tertiary">
-          {formatShortDate(entry.date).replace(/^\d+\s*/, '')}
-        </span>
-      </div>
+    <div data-payment-entry={entry.id} className="flex items-center gap-3 py-3">
+      <span
+        className={cn(
+          'grid h-10 w-10 shrink-0 place-items-center rounded-full',
+          overdue
+            ? 'bg-status-danger-soft text-status-danger-text'
+            : paid
+              ? 'bg-status-positive-soft text-status-positive-text'
+              : 'bg-surface-sunken text-text-secondary',
+        )}
+        aria-hidden="true"
+      >
+        <Icon name={overdue ? 'warning' : paid ? 'calendar' : 'clock'} size={18} />
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-ui-12-strong text-text-primary">{entry.label}</p>
-        <p className="text-ui-10 text-text-secondary">
+        <p className="truncate text-ui-14-strong text-text-primary">
+          {entry.concept ?? entry.label}
+        </p>
+        <p className="truncate text-ui-11 text-text-secondary">
           {entry.date === today
             ? 'Hoy'
             : entry.date < today && !paid
@@ -302,15 +318,23 @@ function PaymentRow({ entry, today }: { entry: PaymentCalendarEntry; today: stri
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-0.5">
+        <Amount
+          minor={entry.amountMinor}
+          currency={entry.currency}
+          className={cn(
+            'text-ui-14-strong',
+            paid && 'text-status-positive-text',
+            overdue && 'text-status-danger-text',
+          )}
+        />
         <span
           className={cn(
-            'font-tabular text-ui-12-strong',
-            paid ? 'text-status-positive-text' : overdue ? 'text-status-danger-text' : 'text-text-primary',
+            'text-ui-10',
+            overdue ? 'font-semibold text-status-danger-text' : 'text-text-secondary',
           )}
         >
-          {formatMinor(entry.amountMinor, entry.currency)}
+          {statusLabel[entry.status]}
         </span>
-        <Badge tone={statusTone[entry.status]}>{statusLabel[entry.status]}</Badge>
       </div>
     </div>
   );

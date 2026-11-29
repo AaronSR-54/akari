@@ -1,6 +1,6 @@
 'use client';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PaymentCalendarEntry } from './payment-calendar';
@@ -46,9 +46,10 @@ describe('PaymentCalendar', () => {
     expect(screen.getByRole('heading', { name: 'Calendario de pagos' })).not.toBeNull();
     expect(screen.getByRole('grid', { name: 'Diciembre 2026' })).not.toBeNull();
     expect(screen.getAllByText('1 dic 2026').length).toBeGreaterThan(0);
-    expect(screen.getByText('Pago 1')).not.toBeNull();
-    expect(screen.getByText('11,00 €')).not.toBeNull();
-    expect(screen.getByText('1 pago')).not.toBeNull();
+    const summary = document.querySelector('[data-day-summary]') as HTMLElement;
+    expect(within(summary).getByText('Pago 1')).not.toBeNull();
+    expect(within(summary).getByText('11,00 €')).not.toBeNull();
+    expect(within(summary).getByText('1 pago')).not.toBeNull();
   });
 
   it('marca el fondo de los pagos hechos en verde y lista el día elegido', async () => {
@@ -65,9 +66,10 @@ describe('PaymentCalendar', () => {
 
     await user.click(day);
 
-    expect(screen.getByText('1 pago')).not.toBeNull();
-    expect(screen.getByText('Pago 1')).not.toBeNull();
-    expect(screen.getByText('11,00 €')).toHaveClass('text-status-positive-text');
+    const summary = document.querySelector('[data-day-summary]') as HTMLElement;
+    expect(within(summary).getByText('1 pago')).not.toBeNull();
+    expect(within(summary).getByText('Pago 1')).not.toBeNull();
+    expect(within(summary).getByText('11,00 €')).toHaveClass('text-status-positive-text');
   });
 
   it('distingue los pendientes y vencidos con su propio fondo', () => {

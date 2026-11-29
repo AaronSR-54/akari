@@ -138,6 +138,13 @@ test.describe('pagos periódicos', () => {
     await expect(panel.getByText(/Pago programado/).first()).toBeVisible();
     await expect(panel.getByRole('button', { name: /12,99/ }).first()).toBeVisible();
 
+    const dayWithPayments = panel
+      .locator('[data-day]')
+      .filter({ has: panel.getByRole('tooltip') })
+      .first();
+    await dayWithPayments.hover();
+    await expect(dayWithPayments.getByRole('tooltip')).toHaveCSS('opacity', '1');
+
     await panel.getByRole('tab', { name: 'Lista' }).click();
     await expect(panel.getByText(/Pendientes · /)).toBeVisible();
 
