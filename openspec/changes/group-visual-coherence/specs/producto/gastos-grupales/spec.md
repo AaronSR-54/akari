@@ -69,8 +69,8 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 #### Scenario: Orden en móvil y escritorio
 
 - **WHEN** se abre el detalle en móvil
-- **THEN** el formulario de gasto aparece antes de la liquidación y la liquidación antes que la tarjeta de gastos
-- **AND** en escritorio la liquidación, los miembros y la cuenta de cobro comparten columna y los gastos ocupan la otra
+- **THEN** el formulario de gasto aparece antes de la liquidación, la liquidación antes que la tarjeta de gastos y los miembros al final
+- **AND** en escritorio los gastos y la liquidación comparten la primera fila con la misma altura y los miembros ocupan una fila completa debajo
 
 #### Scenario: Transferencias y miembros
 

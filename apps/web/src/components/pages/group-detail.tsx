@@ -276,9 +276,9 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
           </Card>
         </section>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[1.05fr_1fr]">
+        <div className="grid gap-4 lg:grid-cols-2">
           <section aria-labelledby="liquidacion" className="lg:col-start-2 lg:row-start-1">
-            <Card padding="lg" className="flex flex-col gap-3">
+            <Card padding="lg" className="flex h-full flex-col gap-3">
               <SectionHeader
                 id="liquidacion"
                 title="Liquidación"
@@ -355,11 +355,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             </Card>
           </section>
 
-          <section
-            aria-labelledby="gastos-grupo"
-            className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
-          >
-            <Card padding="lg" className="flex flex-col gap-3">
+          <section aria-labelledby="gastos-grupo" className="lg:col-start-1 lg:row-start-1">
+            <Card padding="lg" className="flex h-full flex-col gap-3">
               <SectionHeader
                 id="gastos-grupo"
                 title="Gastos del grupo"
@@ -409,18 +406,18 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             </Card>
           </section>
 
-          <section aria-labelledby="miembros" className="lg:col-start-2 lg:row-start-2">
+          <section aria-labelledby="miembros" className="lg:col-span-2 lg:row-start-2">
             <Card padding="lg" className="flex flex-col gap-3">
               <SectionHeader
                 id="miembros"
                 title="Miembros y roles"
                 action={<Badge tone="neutral">{group.members.length}</Badge>}
               />
-              <div className="flex flex-col">
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {group.members.map((member) => (
                   <div
                     key={member.id}
-                    className="flex flex-col gap-2 border-b border-border-subtle py-2.5 first:pt-0 last:border-0 last:pb-0"
+                    className="flex flex-col gap-2 rounded-lg border border-border-subtle p-3"
                   >
                     <div className="flex items-center gap-2.5">
                       <Avatar
@@ -439,7 +436,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                         options={memberRoleOptions}
                       />
                     </div>
-                    <div className="grid gap-x-4 gap-y-2 pl-11 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5 pl-11">
                       <label className="flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
                         <span>Cuenta de la app</span>
                         <SelectPill

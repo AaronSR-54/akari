@@ -11,7 +11,7 @@
 
 - [x] 2.1 Rehacer la cabecera: título, estado, acceso a la lista y una línea con miembros, divisa y cuenta de cobro; verificar que el nombre y el estado siguen visibles.
 - [x] 2.2 Sustituir el banner duplicado por la cifra protagonista del pendiente con `Amount` y el estado del grupo; verificar el caso con deuda y el caso saldado.
-- [x] 2.3 Reorganizar la rejilla en gastos (izquierda) y liquidación y miembros (derecha), con el formulario y la liquidación antes que los gastos en móvil; verificar el orden en 390 px y en escritorio.
+- [x] 2.3 Reorganizar la rejilla en gastos y liquidación en la primera fila (misma altura) y miembros a todo el ancho debajo, con el formulario y la liquidación antes que los gastos en móvil; verificar el orden y la altura en 390 px y en escritorio.
 - [x] 2.4 Rediseñar liquidación y miembros: avatares, «X paga a Y», cuenta de cobro, importe y «Marcar saldada»; miembros con avatar, nombre, rol e ingreso mensual, sin «(tú)»; verificar que «Marcar saldada» sigue actualizando el pendiente.
 - [x] 2.5 Mover la cuenta de cobro a la cabecera como `SelectPill`, retirar la tarjeta inferior y quitar el badge de estado repetido en cada gasto; verificar que el cambio de cuenta persiste.
 - [x] 2.6 Añadir una prueba de componente del detalle con hooks simulados que cubra la cifra pendiente, el estado saldado, la ausencia de «(tú)», la cuenta de cobro en la cabecera y la presencia del formulario de gasto; verificar con `npm test`.
