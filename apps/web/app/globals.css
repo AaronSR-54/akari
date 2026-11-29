@@ -300,7 +300,7 @@
   border-radius: inherit;
   background-color: var(--color-accent-default);
   opacity: 0;
-  animation: akari-loader-pulse 2.4s ease-in-out 900ms infinite;
+  animation: akari-loader-pulse var(--akari-loader-cycle) ease-in-out 900ms infinite;
 }
 
 @keyframes akari-loader-in {
