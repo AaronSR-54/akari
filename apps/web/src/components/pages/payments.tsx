@@ -1,158 +1,393 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import {
   formatMinor,
   frequencyLabel,
   installmentProgress,
-  installmentStatus,
   nextInstallment,
-  type InstallmentPlan,
   type Recurrence,
 } from '@akari/domain';
 import {
+  Amount,
   Badge,
+  BalanceCard,
   Button,
   Card,
+  CategoryDot,
   Icon,
   IconChevronLeft,
-  ProgressInstallments,
   SegmentedControl,
   Stack,
+  StatePage,
+  cn,
 } from '@akari/ui';
-import { useAccounts, useInstallments, useRecurrences } from '../hooks';
+import {
+  useAccounts,
+  useCategoryColors,
+  useInstallments,
+  useRecurrences,
+} from '../hooks';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageSkeleton } from '../page-skeleton';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { RecurrenceDialog } from '../recurrence-dialog';
-import { formatShortDate } from '../../lib/format';
+import { appTodayKey } from '../../lib/clock';
+import {
+  formatMonthYear,
+  formatShortDate,
+  parseDateOnly,
+} from '../../lib/format';
 
-type PaymentsTab = 'recurrences' | 'installments';
+type PaymentsFilter = 'all' | 'recurrences' | 'installments';
 
-const tabCopy: Record<PaymentsTab, { add: string; description: string }> = {
-  recurrences: {
-    add: 'Añadir recurrente',
-    description:
-      'Suscripciones, facturas, alquiler e ingresos que se repiten. No tienen un final atado a un importe.',
-  },
-  installments: {
-    add: 'Añadir plazo',
-    description:
-      'Compras, hipotecas y préstamos que reparten un importe en cuotas hasta terminarlo.',
-  },
+type PaymentStatus = 'pending' | 'overdue' | 'paused' | 'completed';
+
+type PaymentEntry = {
+  id: string;
+  kind: 'recurrence' | 'installment';
+  concept: string;
+  category: string;
+  accountName: string;
+  amountMinor: number;
+  currency: string;
+  date: string;
+  status: PaymentStatus;
+  meta: string;
+  income: boolean;
 };
+
+function monthlyEquivalent(amountMinor: number, frequency: Recurrence['frequency']) {
+  if (frequency === 'weekly') return Math.round((amountMinor * 52) / 12);
+  if (frequency === 'yearly') return Math.round(amountMinor / 12);
+  return amountMinor;
+}
+
+function groupLabel(date: string) {
+  const label = format(parseDateOnly(date), "MMMM 'de' yyyy", { locale: es });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 export function PaymentsScreen() {
   const accounts = useAccounts();
   const recurrences = useRecurrences();
   const plans = useInstallments();
-  const [tab, setTab] = useState<PaymentsTab>('recurrences');
+  const categoryColors = useCategoryColors();
+  const [filter, setFilter] = useState<PaymentsFilter>('all');
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
   const [creatingPlan, setCreatingPlan] = useState(false);
+
+  const today = appTodayKey();
+
+  const activeAccounts = useMemo(
+    () => (accounts ?? []).filter((account) => !account.archivedAt),
+    [accounts],
+  );
+  const activeIds = useMemo(
+    () => new Set(activeAccounts.map((account) => account.id)),
+    [activeAccounts],
+  );
+  const accountName = (id: string) =>
+    accounts?.find((account) => account.id === id)?.name ?? '—';
+
+  const visibleRecurrences = useMemo(
+    () =>
+      (recurrences ?? [])
+        .filter((recurrence) => activeIds.has(recurrence.accountId))
+        .sort((a, b) => {
+          if (Boolean(a.paused) !== Boolean(b.paused)) return a.paused ? 1 : -1;
+          return a.nextDate.localeCompare(b.nextDate);
+        }),
+    [recurrences, activeIds],
+  );
+  const visiblePlans = useMemo(
+    () =>
+      (plans ?? [])
+        .filter((plan) => activeIds.has(plan.accountId))
+        .sort((a, b) => {
+          const nextA = nextInstallment(a)?.dueDate ?? '9999-12-31';
+          const nextB = nextInstallment(b)?.dueDate ?? '9999-12-31';
+          return nextA.localeCompare(nextB);
+        }),
+    [plans, activeIds],
+  );
+
+  const entries = useMemo<PaymentEntry[]>(() => {
+    const recurrenceEntries: PaymentEntry[] = visibleRecurrences.map((recurrence) => ({
+      id: recurrence.id,
+      kind: 'recurrence',
+      concept: recurrence.concept,
+      category: recurrence.category,
+      accountName: accountName(recurrence.accountId),
+      amountMinor: recurrence.amountMinor,
+      currency: recurrence.currency,
+      date: recurrence.nextDate,
+      status: recurrence.paused
+        ? 'paused'
+        : recurrence.nextDate < today
+          ? 'overdue'
+          : 'pending',
+      meta: `${frequencyLabel(recurrence.frequency)} · ${accountName(recurrence.accountId)}`,
+      income: recurrence.type === 'income',
+    }));
+    const planEntries: PaymentEntry[] = visiblePlans.map((plan) => {
+      const next = nextInstallment(plan);
+      const progress = installmentProgress(plan);
+      return {
+        id: plan.id,
+        kind: 'installment',
+        concept: plan.concept,
+        category: 'A plazos',
+        accountName: accountName(plan.accountId),
+        amountMinor: next?.amountMinor ?? 0,
+        currency: plan.currency,
+        date: next?.dueDate ?? plan.firstDueDate,
+        status: !next ? 'completed' : next.dueDate < today ? 'overdue' : 'pending',
+        meta: next
+          ? `Cuota ${next.number} de ${plan.installments} · ${accountName(plan.accountId)}`
+          : `${progress.total} cuotas registradas · ${accountName(plan.accountId)}`,
+        income: false,
+      };
+    });
+    return [...recurrenceEntries, ...planEntries];
+  }, [visibleRecurrences, visiblePlans, accounts, today]);
+
+  const filtered = useMemo(() => {
+    if (filter === 'recurrences') return entries.filter((entry) => entry.kind === 'recurrence');
+    if (filter === 'installments') return entries.filter((entry) => entry.kind === 'installment');
+    return entries;
+  }, [entries, filter]);
+
+  const totals = useMemo(() => {
+    const monthly = new Map<string, number>();
+    const income = new Map<string, number>();
+    for (const entry of filtered) {
+      if (entry.status === 'paused' || entry.status === 'completed') continue;
+      if (entry.income) {
+        income.set(entry.currency, (income.get(entry.currency) ?? 0) + entry.amountMinor);
+        continue;
+      }
+      const amount =
+        entry.kind === 'recurrence'
+          ? monthlyEquivalent(
+              entry.amountMinor,
+              visibleRecurrences.find((recurrence) => recurrence.id === entry.id)?.frequency ??
+                'monthly',
+            )
+          : entry.amountMinor;
+      monthly.set(entry.currency, (monthly.get(entry.currency) ?? 0) + amount);
+    }
+    return {
+      monthly: [...monthly.entries()].map(([currency, minor]) => ({ currency, minor })),
+      income: [...income.entries()].map(([currency, minor]) => ({ currency, minor })),
+    };
+  }, [filtered, visibleRecurrences]);
+
+  const activeRecurrences = visibleRecurrences.filter((recurrence) => !recurrence.paused);
+  const pausedRecurrences = visibleRecurrences.filter((recurrence) => recurrence.paused);
+  const activePlans = visiblePlans.filter((plan) => nextInstallment(plan));
+
+  const monthGroups = useMemo(() => {
+    const map = new Map<string, PaymentEntry[]>();
+    for (const entry of filtered.filter(
+      (item) => item.status === 'pending' || item.status === 'overdue',
+    )) {
+      const key = entry.date.slice(0, 7);
+      map.set(key, [...(map.get(key) ?? []), entry]);
+    }
+    return [...map.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, items]) => ({
+        key,
+        label: groupLabel(items[0]?.date ?? `${key}-01`),
+        entries: items.sort((a, b) => a.date.localeCompare(b.date)),
+      }));
+  }, [filtered]);
+
+  const pausedEntries = filtered.filter((entry) => entry.status === 'paused');
+  const completedEntries = filtered.filter((entry) => entry.status === 'completed');
+  const empty = filtered.length === 0;
+  const counts = {
+    all: entries.length,
+    recurrences: entries.filter((entry) => entry.kind === 'recurrence').length,
+    installments: entries.filter((entry) => entry.kind === 'installment').length,
+  };
 
   if (!accounts || !recurrences || !plans) {
     return <PageSkeleton />;
   }
 
-  const activeAccounts = accounts.filter((account) => !account.archivedAt);
-  const activeIds = new Set(activeAccounts.map((account) => account.id));
-  const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? '—';
-  const visibleRecurrences = recurrences
-    .filter((recurrence) => activeIds.has(recurrence.accountId))
-    .sort((a, b) => {
-      if (Boolean(a.paused) !== Boolean(b.paused)) return a.paused ? 1 : -1;
-      return a.nextDate.localeCompare(b.nextDate);
-    });
-  const visiblePlans = plans
-    .filter((plan) => activeIds.has(plan.accountId))
-    .sort((a, b) => {
-      const nextA = nextInstallment(a)?.dueDate ?? '9999-12-31';
-      const nextB = nextInstallment(b)?.dueDate ?? '9999-12-31';
-      return nextA.localeCompare(nextB);
-    });
-  const activePlans = visiblePlans.filter((plan) => nextInstallment(plan)).length;
-  const empty = tab === 'recurrences' ? visibleRecurrences.length === 0 : visiblePlans.length === 0;
-
-  const openCreate = () => {
-    if (tab === 'recurrences') setCreatingRecurrence(true);
-    else setCreatingPlan(true);
-  };
-
   return (
     <div>
       <PageTitle title="Pagos" />
-      <Stack gap={4}>
+      <div className="flex flex-col">
         <div className="hidden md:block">
           <PageHeaderResponsive
             title="Pagos"
-            description="Suscripciones, facturas y compras a plazos de todas tus cuentas."
+            description="Tus suscripciones, facturas y compras a plazos en un solo calendario."
           />
         </div>
-
-        <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <SegmentedControl
-              ariaLabel="Tipo de pago"
-              options={[
-                { value: 'recurrences', label: `Recurrentes · ${visibleRecurrences.length}` },
-                { value: 'installments', label: `A plazos · ${activePlans}` },
-              ]}
-              value={tab}
-              onChange={(value) => setTab(value as PaymentsTab)}
-              size="md"
-            />
-            {empty ? null : (
-              <Button
-                size="sm"
-                aria-label={tabCopy[tab].add}
-                icon={<Icon name="add" size={16} />}
-                onClick={openCreate}
-              >
-                <span className="hidden md:inline">{tabCopy[tab].add}</span>
-              </Button>
-            )}
-          </div>
-          <p className="max-w-xl text-ui-11 text-text-secondary">{tabCopy[tab].description}</p>
+        <div className="mt-2 mb-1 flex items-center justify-between gap-3 md:hidden">
+          <h1 className="text-ui-28-bold text-text-primary">Pagos</h1>
         </div>
 
-        <Card padding="lg">
-          {tab === 'recurrences' ? (
-            visibleRecurrences.length === 0 ? (
-              <EmptyState
-                title="Sin pagos recurrentes"
-                description="Añade una suscripción, una factura o un ingreso periódico para verlo aquí."
-                action="Añadir recurrente"
-                onAction={() => setCreatingRecurrence(true)}
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-0">
+            <div data-hero="payments">
+              <BalanceCard
+                bare
+                label="Compromiso mensual"
+                dateLabel={formatMonthYear()}
+                balances={totals.monthly}
+              />
+              <p className="pt-2 text-ui-10 text-text-secondary">
+                {activeRecurrences.length === 1
+                  ? '1 recurrente activa'
+                  : `${activeRecurrences.length} recurrentes activas`}{' '}
+                · {activePlans.length === 1 ? '1 plan en curso' : `${activePlans.length} planes en curso`}
+                {pausedRecurrences.length > 0
+                  ? ` · ${pausedRecurrences.length} en pausa`
+                  : ''}
+              </p>
+              {totals.income.length > 0 ? (
+                <p className="pt-1 text-ui-10 text-text-secondary">
+                  Ingresos recurrentes:{' '}
+                  <span className="font-tabular text-status-positive-text">
+                    {totals.income
+                      .map((value) => formatMinor(value.minor, value.currency))
+                      .join(' · ')}
+                  </span>
+                </p>
+              ) : null}
+            </div>
+
+            <SegmentedControl
+              ariaLabel="Tipo de pago"
+              className="lg:w-full"
+              size="sm"
+              fill
+              options={[
+                { value: 'all', label: `Todo · ${counts.all}` },
+                { value: 'recurrences', label: `Recurrentes · ${counts.recurrences}` },
+                { value: 'installments', label: `A plazos · ${counts.installments}` },
+              ]}
+              value={filter}
+              onChange={(value) => setFilter(value as PaymentsFilter)}
+            />
+
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
+                icon={<Icon name="add" size={16} />}
+                onClick={() => setCreatingRecurrence(true)}
+              >
+                <span className="md:hidden">Recurrente</span>
+                <span className="hidden md:inline">Añadir recurrente</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
+                icon={<Icon name="add" size={16} />}
+                onClick={() => setCreatingPlan(true)}
+              >
+                <span className="md:hidden">A plazos</span>
+                <span className="hidden md:inline">Añadir a plazos</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            {empty ? (
+              <StatePage
+                type="empty"
+                title={
+                  entries.length === 0
+                    ? 'Todavía no hay pagos programados'
+                    : 'No hay pagos de este tipo'
+                }
+                description={
+                  entries.length === 0
+                    ? 'Añade una suscripción, una factura o una compra a plazos para verla aquí y en tu calendario.'
+                    : 'Cambia el filtro o añade un pago nuevo.'
+                }
+                primaryAction={
+                  <Button onClick={() => setCreatingRecurrence(true)}>Añadir un pago</Button>
+                }
               />
             ) : (
-              <div className="flex flex-col divide-y divide-border-subtle">
-                {visibleRecurrences.map((recurrence) => (
-                  <RecurrenceRow
-                    key={recurrence.id}
-                    recurrence={recurrence}
-                    accountName={accountName(recurrence.accountId)}
-                  />
+              <Stack gap={5}>
+                {monthGroups.map((group) => (
+                  <section key={group.key} aria-label={group.label} className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-3 px-4">
+                      <h2 className="text-ui-12-strong text-text-primary">{group.label}</h2>
+                      <span className="text-ui-10 text-text-secondary">
+                        {group.entries.length === 1
+                          ? '1 pago'
+                          : `${group.entries.length} pagos`}
+                      </span>
+                    </div>
+                    <Card padding="none" className="overflow-hidden">
+                      <div className="flex flex-col divide-y divide-border-subtle">
+                        {group.entries.map((entry) => (
+                          <PaymentRow
+                            key={`${entry.kind}-${entry.id}`}
+                            entry={entry}
+                            today={today}
+                            categoryColor={categoryColors?.[entry.category]}
+                          />
+                        ))}
+                      </div>
+                    </Card>
+                  </section>
                 ))}
-              </div>
-            )
-          ) : visiblePlans.length === 0 ? (
-            <EmptyState
-              title="Sin pagos a plazos"
-              description="Añade una compra a plazos, una hipoteca o un préstamo para seguir su progreso aquí."
-              action="Añadir plazo"
-              onAction={() => setCreatingPlan(true)}
-            />
-          ) : (
-            <div className="flex flex-col divide-y divide-border-subtle">
-              {visiblePlans.map((plan) => (
-                <PlanRow key={plan.id} plan={plan} accountName={accountName(plan.accountId)} />
-              ))}
-            </div>
-          )}
-        </Card>
-      </Stack>
+
+                {pausedEntries.length > 0 ? (
+                  <section aria-label="Pausadas" className="flex flex-col gap-1.5">
+                    <h2 className="px-4 text-ui-12-strong text-text-primary">Pausadas</h2>
+                    <Card padding="none" className="overflow-hidden">
+                      <div className="flex flex-col divide-y divide-border-subtle">
+                        {pausedEntries.map((entry) => (
+                          <PaymentRow
+                            key={`${entry.kind}-${entry.id}`}
+                            entry={entry}
+                            today={today}
+                            categoryColor={categoryColors?.[entry.category]}
+                          />
+                        ))}
+                      </div>
+                    </Card>
+                  </section>
+                ) : null}
+
+                {completedEntries.length > 0 ? (
+                  <section aria-label="Completados" className="flex flex-col gap-1.5">
+                    <h2 className="px-4 text-ui-12-strong text-text-primary">Completados</h2>
+                    <Card padding="none" className="overflow-hidden">
+                      <div className="flex flex-col divide-y divide-border-subtle">
+                        {completedEntries.map((entry) => (
+                          <PaymentRow
+                            key={`${entry.kind}-${entry.id}`}
+                            entry={entry}
+                            today={today}
+                            categoryColor={categoryColors?.[entry.category]}
+                          />
+                        ))}
+                      </div>
+                    </Card>
+                  </section>
+                ) : null}
+              </Stack>
+            )}
+          </div>
+        </div>
+      </div>
 
       <InstallmentPlanDialog
         accounts={activeAccounts}
@@ -168,109 +403,86 @@ export function PaymentsScreen() {
   );
 }
 
-function EmptyState({
-  title,
-  description,
-  action,
-  onAction,
+function PaymentRow({
+  entry,
+  today,
+  categoryColor,
 }: {
-  title: string;
-  description: string;
-  action: string;
-  onAction: () => void;
+  entry: PaymentEntry;
+  today: string;
+  categoryColor?: string;
 }) {
-  return (
-    <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-      <p className="text-ui-13-strong text-text-primary">{title}</p>
-      <p className="max-w-sm text-ui-11 text-text-secondary">{description}</p>
-      <Button variant="secondary" onClick={onAction}>
-        {action}
-      </Button>
-    </div>
-  );
-}
-
-function RowChevron() {
-  return (
-    <IconChevronLeft
-      size={16}
-      className="shrink-0 rotate-180 text-text-tertiary"
-    />
-  );
-}
-
-function RecurrenceRow({
-  recurrence,
-  accountName,
-}: {
-  recurrence: Recurrence;
-  accountName: string;
-}) {
+  const href = entry.kind === 'recurrence' ? `/recurrentes/${entry.id}` : `/cuotas/${entry.id}`;
+  const status = entry.status;
   return (
     <Link
-      href={`/recurrentes/${recurrence.id}`}
-      data-recurrence={recurrence.id}
-      aria-label={`Ver detalle de ${recurrence.concept}`}
-      className="-mx-3 flex items-center justify-between gap-4 rounded-lg px-3 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      href={href}
+      data-recurrence={entry.kind === 'recurrence' ? entry.id : undefined}
+      data-installment-plan={entry.kind === 'installment' ? entry.id : undefined}
+      aria-label={`Ver detalle de ${entry.concept}`}
+      className="group flex items-center gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
     >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-ui-13-strong text-text-primary">
-            {recurrence.concept}
-          </span>
-          {recurrence.type === 'income' ? <Badge tone="positive">Ingreso</Badge> : null}
-          {recurrence.paused ? <Badge tone="neutral">Pausada</Badge> : null}
-        </div>
-        <p className="text-ui-10 text-text-secondary">
-          {accountName} · {frequencyLabel(recurrence.frequency)} ·{' '}
-          {recurrence.paused
-            ? 'sin próxima fecha mientras esté pausada'
-            : `próxima ${formatShortDate(recurrence.nextDate)}`}
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <span className="font-tabular text-ui-13-strong text-text-primary">
-          {formatMinor(recurrence.amountMinor, recurrence.currency)}
-        </span>
-        <RowChevron />
-      </div>
-    </Link>
-  );
-}
-
-function PlanRow({ plan, accountName }: { plan: InstallmentPlan; accountName: string }) {
-  const progress = installmentProgress(plan);
-  const status = installmentStatus(plan);
-  const next = nextInstallment(plan);
-  return (
-    <Link
-      href={`/cuotas/${plan.id}`}
-      data-installment-plan={plan.id}
-      aria-label={`Ver detalle de ${plan.concept}`}
-      className="-mx-3 flex items-center justify-between gap-3 rounded-lg px-3 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-    >
-      <div className="min-w-0 flex-1">
-        <ProgressInstallments
-          paid={progress.paid}
-          total={progress.total}
-          label={plan.concept}
-          status={status}
-          percent={progress.percent}
-          remainingLabel={
-            next
-              ? `Quedan ${progress.total - progress.paid} cuotas · ${formatMinor(progress.remainingAmountMinor, plan.currency)}`
-              : 'Completado'
+      <span
+        className={cn(
+          'grid h-10 w-10 shrink-0 place-items-center rounded-full',
+          status === 'overdue'
+            ? 'bg-status-danger-soft text-status-danger-text'
+            : status === 'paused' || status === 'completed'
+              ? 'bg-surface-sunken text-text-tertiary'
+              : 'bg-surface-sunken text-text-secondary',
+        )}
+        aria-hidden="true"
+      >
+        <Icon
+          name={
+            entry.income ? 'arrows' : entry.kind === 'recurrence' ? 'clock' : 'calendar'
           }
-          showStatus
+          size={18}
         />
-        <p className="pt-1 text-ui-10 text-text-secondary">
-          {accountName}
-          {next
-            ? ` · próxima ${formatMinor(next.amountMinor, plan.currency)} · ${formatShortDate(next.dueDate)}`
-            : ' · todas las cuotas registradas'}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="truncate text-ui-14-strong text-text-primary">{entry.concept}</span>
+          {entry.income ? <Badge tone="positive">Ingreso</Badge> : null}
+          {status === 'paused' ? <Badge tone="neutral">Pausada</Badge> : null}
+          {status === 'completed' ? <Badge tone="positive">Completado</Badge> : null}
+        </div>
+        <p className="flex min-w-0 items-center gap-1.5 truncate text-ui-11 text-text-secondary">
+          {categoryColor ? <CategoryDot color={categoryColor} /> : null}
+          <span className="truncate">{entry.meta}</span>
         </p>
       </div>
-      <RowChevron />
+
+      <div className="flex shrink-0 flex-col items-end gap-0.5">
+        <Amount
+          minor={entry.amountMinor}
+          currency={entry.currency}
+          type={entry.income ? 'income' : undefined}
+          signed={entry.income}
+          className="text-ui-14-strong"
+        />
+        <span
+          className={cn(
+            'text-ui-10',
+            status === 'overdue' ? 'font-semibold text-status-danger-text' : 'text-text-secondary',
+          )}
+        >
+          {status === 'completed'
+            ? 'Sin cuotas'
+            : status === 'paused'
+              ? 'En pausa'
+              : `${entry.date === today ? 'Hoy' : formatShortDate(entry.date)}${
+                  status === 'overdue' ? ' · Vencido' : ''
+                }`}
+        </span>
+      </div>
+
+      <IconChevronLeft
+        size={16}
+        className="shrink-0 rotate-180 text-text-tertiary transition-transform duration-fast group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
     </Link>
   );
 }

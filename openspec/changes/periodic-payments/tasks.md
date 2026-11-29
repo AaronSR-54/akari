@@ -26,7 +26,7 @@
 
 ## 5. Web: panel de pagos y navegación
 
-- [x] 5.1 Crear `PaymentsScreen` en `/pagos` con las pestañas «Recurrentes» y «A plazos», filas con cuenta, progreso o próxima fecha, estados vacíos y acciones de alta, edición, pausa, reanudación y borrado; verificar con pruebas de componente para listado, separación y estados vacíos.
+- [x] 5.1 Crear `PaymentsScreen` en `/pagos` con una lista agrupada por mes, resumen del compromiso mensual, filtro «Todo / Recurrentes / A plazos», filas con cuenta y próxima fecha, estados vacíos y acciones de alta; verificar con pruebas de componente para listado, filtro y estados vacíos.
 - [x] 5.2 Añadir el destino «Pagos» a `nav.ts` y `routeTitles`, y actualizar las pruebas de shell para el cuarto destino en escritorio, tablet y móvil.
 - [x] 5.3 Enlazar el detalle de cuenta y el detalle de plan con el panel y añadir el borrado del plan desde `/cuotas/<id>`; verificar con pruebas de componente y que la navegación conserva los datos de la cuenta.
 - [x] 5.4 Cubrir `/pagos` en accesibilidad básica (roles, nombres accesibles y foco) con las pruebas existentes de shell y componentes.
@@ -51,7 +51,7 @@
 ## 9. Calendario de pagos y coherencia de detalles
 
 - [x] 9.1 Extender `Calendar` con marcadores por día que muestren el importe en verde y el aviso de vencido; verificar con pruebas de componente del widget.
-- [x] 9.2 Crear `PaymentCalendar` con vistas de lista paginada y calendario, pagos pasados y próximos, y acción «Cambiar fecha»; verificar con pruebas de componente para ambas vistas, paginación y edición.
+- [x] 9.2 Crear `PaymentCalendar` con vistas de calendario y lista agrupada por mes, fondos por estado para los días con pago, pagos pasados y próximos, y acción «Cambiar fecha»; verificar con pruebas de componente para ambas vistas, fondos y edición.
 - [x] 9.3 Añadir el caso de uso para cambiar la primera cuota de un plan y verificar con pruebas que recalcula el calendario y conserva el progreso.
 - [x] 9.4 Alinear el detalle de recurrencia con el de cuotas e integrar `PaymentCalendar` en ambos; verificar con pruebas de componente de las dos páginas.
 - [x] 9.5 Actualizar E2E y documentación del calendario y la fecha base; ejecutar `npm run lint`, `npm test` y `npm run build`.

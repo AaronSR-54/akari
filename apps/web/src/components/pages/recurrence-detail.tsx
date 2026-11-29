@@ -17,6 +17,7 @@ import {
   Banner,
   Button,
   Card,
+  CategoryDot,
   DateField,
   Icon,
   InfoRow,
@@ -24,14 +25,14 @@ import {
   SectionHeader,
   Stack,
   StatePage,
+  cn,
   useToast,
 } from '@akari/ui';
-import { useRecurrenceDetail } from '../hooks';
+import { useCategoryColors, useRecurrenceDetail } from '../hooks';
 import { useData } from '../providers';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
-import { HeadingMeta } from '../heading-meta';
 import { PageSkeleton } from '../page-skeleton';
 import { PaymentCalendar, type PaymentCalendarEntry } from '../payment-calendar';
 import { RecurrenceDialog } from '../recurrence-dialog';
@@ -43,6 +44,7 @@ const MAX_OCCURRENCES = 400;
 
 export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string }) {
   const detail = useRecurrenceDetail(recurrenceId);
+  const categoryColors = useCategoryColors();
   const { repositories } = useData();
   const router = useRouter();
   const { toast } = useToast();
@@ -68,6 +70,10 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
 
   const { recurrence, account, movements } = detail;
   const today = appTodayKey();
+  const overdue = !recurrence.paused && recurrence.nextDate < today;
+  const registered = movements.filter((movement) => movement.type === recurrence.type);
+  const registeredTotal = registered.reduce((sum, movement) => sum + movement.amountMinor, 0);
+  const paidWord = recurrence.type === 'income' ? 'Cobrado' : 'Pagado';
 
   const entries: PaymentCalendarEntry[] = [
     ...movements.map((movement) => ({
@@ -165,11 +171,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           }
           actions={
             <>
-              {account ? (
-                <ActionLink href={`/cuentas/${account.id}`} variant="secondary">
-                  Ver cuenta
-                </ActionLink>
-              ) : null}
               <Button
                 size="sm"
                 variant="secondary"
@@ -193,49 +194,117 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
             </>
           }
         />
-        <HeadingMeta
-          label="Pago recurrente"
-          detail={`${frequencyLabel(recurrence.frequency)} · ${
-            recurrence.type === 'income' ? 'Ingreso' : 'Gasto'
-          }`}
-        />
 
-        <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-          <Card padding="md" className="flex flex-col gap-4">
-            <SectionHeader
-              title="Detalle"
-              action={
-                <div className="flex items-center gap-2">
-                  {recurrence.type === 'income' ? <Badge tone="positive">Ingreso</Badge> : null}
-                  <Badge tone={recurrence.paused ? 'neutral' : 'positive'}>
-                    {recurrence.paused ? 'Pausada' : 'Activa'}
-                  </Badge>
-                </div>
-              }
-            />
-            <div className="flex flex-col divide-y divide-border-subtle">
-              <InfoRow label="Categoría" value={recurrence.category} />
-              <InfoRow label="Frecuencia" value={frequencyLabel(recurrence.frequency)} />
+        <section
+          aria-label="Importe y próximo pago"
+          className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between md:gap-6"
+        >
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="text-ui-13-strong text-text-primary">
+              <span className="font-bold">
+                {recurrence.type === 'income' ? 'Ingreso recurrente' : 'Pago recurrente'}
+              </span>
+              <span className="font-normal italic">
+                {' · '}
+                {frequencyLabel(recurrence.frequency)}
+                {account ? ` · ${account.name}` : ''}
+              </span>
+            </p>
+            <p
+              className={cn(
+                'font-tabular text-[40px] font-bold leading-none xl:text-[52px]',
+                recurrence.type === 'income'
+                  ? 'text-status-positive-text'
+                  : 'text-text-primary',
+              )}
+            >
+              {formatMinor(recurrence.amountMinor, recurrence.currency)}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <Badge
+                tone={recurrence.paused ? 'neutral' : overdue ? 'negative' : 'positive'}
+              >
+                {recurrence.paused ? 'Pausada' : overdue ? 'Vencida' : 'Activa'}
+              </Badge>
+              <span className="text-ui-11 text-text-secondary">
+                {recurrence.paused
+                  ? 'Sin próxima fecha mientras esté pausada'
+                  : overdue
+                    ? `Venció el ${formatLongDate(recurrence.nextDate)}`
+                    : `Próximo pago el ${formatLongDate(recurrence.nextDate)}`}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+          <PaymentCalendar
+            entries={entries}
+            baseDate={recurrence.nextDate}
+            baseDateLabel="Próxima fecha"
+            onChangeBaseDate={openDateModal}
+            emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
+          />
+
+          <Card padding="md" className="flex h-full flex-col gap-4">
+            <SectionHeader title="Detalle" />
+            <div className="flex flex-col">
+              {account ? (
+                <InfoRow
+                  className="border-b border-border-subtle py-2.5"
+                  label="Cuenta"
+                  value={
+                    <Link
+                      href={`/cuentas/${account.id}`}
+                      className="text-accent-strong underline-offset-4 hover:underline"
+                    >
+                      {account.name}
+                    </Link>
+                  }
+                />
+              ) : null}
               <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Categoría"
+                value={
+                  <span className="inline-flex items-center gap-1.5">
+                    {categoryColors?.[recurrence.category] ? (
+                      <CategoryDot color={categoryColors[recurrence.category]} />
+                    ) : null}
+                    {recurrence.category}
+                  </span>
+                }
+              />
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Tipo"
+                value={recurrence.type === 'income' ? 'Ingreso' : 'Gasto'}
+              />
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Frecuencia"
+                value={frequencyLabel(recurrence.frequency)}
+              />
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
                 label="Fecha de fin"
                 value={recurrence.endDate ? formatLongDate(recurrence.endDate) : 'Sin fin'}
               />
-            </div>
-
-            <div className="flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-              <p className="text-ui-11 text-text-secondary">Próximo pago</p>
-              {recurrence.paused ? (
-                <p className="text-ui-13-strong text-text-primary">En pausa</p>
-              ) : (
-                <>
-                  <p className="font-tabular text-ui-28-bold text-text-primary">
-                    {formatMinor(recurrence.amountMinor, recurrence.currency)}
-                  </p>
-                  <p className="text-ui-11 text-text-secondary">
-                    {formatLongDate(recurrence.nextDate)}
-                  </p>
-                </>
-              )}
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Alta"
+                value={formatLongDate(recurrence.createdAt.slice(0, 10))}
+              />
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label={`${paidWord} hasta ahora`}
+                value={formatMinor(registeredTotal, recurrence.currency)}
+              />
+              <InfoRow
+                className="py-2.5"
+                label="Pagos registrados"
+                value={String(registered.length)}
+              />
             </div>
 
             {recurrence.paused ? (
@@ -244,15 +313,19 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                 avanzará a la siguiente ocurrencia.
               </Banner>
             ) : null}
-          </Card>
 
-          <PaymentCalendar
-            entries={entries}
-            baseDate={recurrence.nextDate}
-            baseDateLabel="Próxima fecha"
-            onChangeBaseDate={openDateModal}
-            emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
-          />
+            <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
+              <p className="text-ui-10 text-text-secondary">
+                {recurrence.paused ? 'En pausa' : 'Próximo pago'}
+              </p>
+              <p className="font-tabular text-ui-24-bold text-text-primary">
+                {formatMinor(recurrence.amountMinor, recurrence.currency)}
+              </p>
+              <p className="text-ui-11 text-text-secondary">
+                {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
+              </p>
+            </div>
+          </Card>
         </div>
       </Stack>
 

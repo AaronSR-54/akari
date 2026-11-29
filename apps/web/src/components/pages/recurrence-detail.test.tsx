@@ -66,6 +66,7 @@ const state: {
 
 vi.mock('../hooks', () => ({
   useRecurrenceDetail: () => state.detail,
+  useCategoryColors: () => ({ Suscripciones: '#f97316' }),
   useSettings: () => undefined,
   useMovement: () => null,
   useAccount: () => null,
@@ -110,10 +111,10 @@ describe('RecurrenceDetailScreen', () => {
     expect(screen.getAllByText('12,99 €').length).toBeGreaterThan(0);
     expect(screen.getByText('Activa')).not.toBeNull();
     expect(screen.getByText('Calendario de pagos')).not.toBeNull();
-    expect(screen.getByText('Próximo pago')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Ver cuenta' }).getAttribute('href')).toBe(
-      '/cuentas/acc-1',
-    );
+    expect(screen.getAllByText('Próximo pago').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('link', { name: 'Cuenta diaria' }).getAttribute('href'),
+    ).toBe('/cuentas/acc-1');
     expect(screen.getAllByRole('link', { name: 'Pagos' })[0]!.getAttribute('href')).toBe('/pagos');
   });
 

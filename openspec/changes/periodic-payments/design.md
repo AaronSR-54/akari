@@ -29,7 +29,7 @@ Ver `proposal.md` para la motivación. El punto de partida condiciona el enfoque
 
 ### 1. Mantener dos entidades y un panel que las separa
 
-Se reutilizan `Recurrence` e `InstallmentPlan` en lugar de introducir un `PeriodicPayment` genérico. Sus comportamientos difieren: una recurrencia no tiene un final ligado al importe y se pausa o finaliza; un plan reparte un total y avanza al registrar cuotas. Un modelo único obligaría a campos opcionales y a ramas en todos los cálculos existentes sin aportar nada. El panel `/pagos` es la capa de presentación que los agrupa en dos pestañas, «Recurrentes» y «A plazos», cada una con su texto y su acción de alta.
+Se reutilizan `Recurrence` e `InstallmentPlan` en lugar de introducir un `PeriodicPayment` genérico. Sus comportamientos difieren: una recurrencia no tiene un final ligado al importe y se pausa o finaliza; un plan reparte un total y avanza al registrar cuotas. Un modelo único obligaría a campos opcionales y a ramas en todos los cálculos existentes sin aportar nada. El panel `/pagos` es la capa de presentación que los reúne en una sola lista agrupada por mes, con un filtro por tipo y un resumen del compromiso mensual; así se lee como el resto de listados de la app en lugar de esconder la mitad de los pagos tras una pestaña.
 
 ### 2. Pausa como campo opcional `paused` en `Recurrence`
 
@@ -77,11 +77,11 @@ La navegación añade un cuarto destino «Pagos» con icono `clock`. La barra m�
 
 ### 6. Calendario de pagos compartido y fecha base
 
-Los detalles de recurrencia y de plan comparten el mismo componente `PaymentCalendar`: una sección «Calendario de pagos» con dos vistas (lista paginada y calendario). Los pagos se construyen en el dominio a partir de las entidades existentes: las cuotas del plan con `installmentAmounts`/`installmentDueDate` y, en una recurrencia, sus movimientos ya registrados más las próximas ocurrencias calculadas con la frecuencia (hasta un horizonte acotado). No se persisten ocurrencias nuevas.
+Los detalles de recurrencia y de plan comparten el mismo componente `PaymentCalendar`: una sección «Calendario de pagos» con dos vistas (calendario y lista agrupada por mes). Los pagos se construyen en el dominio a partir de las entidades existentes: las cuotas del plan con `installmentAmounts`/`installmentDueDate` y, en una recurrencia, sus movimientos ya registrados más las próximas ocurrencias calculadas con la frecuencia (hasta un horizonte acotado). No se persisten ocurrencias nuevas.
 
-La vista de calendario reutiliza el widget `Calendar` con un nuevo prop de marcadores por día (`dayBadges`), que pinta el importe en verde y deja el tono de aviso para las cuotas vencidas. La lista se pagina en cliente, igual que el resto de listados de la app.
+La vista de calendario reutiliza el widget `Calendar` con marcadores por día (`dayBadges`): el día entero cambia de fondo según el estado —verde para los pagados, acento para los pendientes y aviso para los vencidos— y muestra el importe dentro. La lista agrupa por mes, tiñe las filas pagadas y vencidas y amplía en bloques de ocho sin paginar, igual que el resto de listados largos de la app. El calendario es la vista por defecto porque el objetivo del panel es leer cuándo se paga, no solo qué se paga.
 
-«Cambiar fecha» edita la fecha base —`nextDate` en la recurrencia y `firstDueDate` en el plan— y recalcula el calendario. Se elige esa opción frente a excepciones por pago porque no cambia el modelo ni la sincronización y cubre el caso real de mover el día de cobro de una serie. Para el plan se añade un caso de uso específico que valida la fecha y conserva progreso y movimientos. Las dos páginas de detalle comparten la misma composición: cabecera con acciones, `HeadingMeta`, tarjeta de datos/progreso a la izquierda y calendario a la derecha.
+«Cambiar fecha» edita la fecha base —`nextDate` en la recurrencia y `firstDueDate` en el plan— y recalcula el calendario. Se elige esa opción frente a excepciones por pago porque no cambia el modelo ni la sincronización y cubre el caso real de mover el día de cobro de una serie. Para el plan se añade un caso de uso específico que valida la fecha y conserva progreso y movimientos. Las dos páginas de detalle comparten la misma composición: importe grande en la cabecera, calendario a la izquierda y tarjeta de datos/progreso a la derecha.
 
 ### 7. Borrado con historial
 

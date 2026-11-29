@@ -6,6 +6,7 @@ import { useState } from 'react';
 import {
   deleteInstallmentPlan,
   formatMinor,
+  frequencyLabel,
   installmentAmounts,
   installmentDueDate,
   installmentProgress,
@@ -19,11 +20,11 @@ import {
   Button,
   Card,
   DateField,
+  InfoRow,
   Modal,
   ProgressInstallments,
   SectionHeader,
   Stack,
-  StatCard,
   StatePage,
   useToast,
 } from '@akari/ui';
@@ -32,7 +33,6 @@ import { useData } from '../providers';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
-import { HeadingMeta } from '../heading-meta';
 import { PageSkeleton } from '../page-skeleton';
 import { PaymentCalendar, type PaymentCalendarEntry } from '../payment-calendar';
 import { appTodayKey } from '../../lib/clock';
@@ -42,6 +42,12 @@ const statusLabel = {
   'on-track': 'Al día',
   overdue: 'Atrasado',
   completed: 'Completado',
+} as const;
+
+const statusTone = {
+  'on-track': 'neutral',
+  overdue: 'negative',
+  completed: 'positive',
 } as const;
 
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
@@ -63,7 +69,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
         type="empty"
         title="El pago a plazos no existe"
         description="Puede que se haya eliminado o que el enlace ya no sea válido."
-        primaryAction={<ActionLink href="/">Volver al resumen</ActionLink>}
+        primaryAction={<ActionLink href="/pagos">Volver a pagos</ActionLink>}
       />
     );
   }
@@ -74,6 +80,8 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const next = nextInstallment(plan);
   const amounts = installmentAmounts(plan);
   const today = appTodayKey();
+  const lastDueDate = installmentDueDate(plan, amounts.length - 1);
+  const heroAmount = next?.amountMinor ?? amounts[0] ?? plan.totalMinor;
   const entries: PaymentCalendarEntry[] = amounts.map((amount, index) => {
     const dueDate = installmentDueDate(plan, index);
     const paid = index < plan.paidInstallments;
@@ -160,11 +168,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           }
           actions={
             <>
-              {account ? (
-                <ActionLink href={`/cuentas/${account.id}`} variant="secondary">
-                  Ver cuenta
-                </ActionLink>
-              ) : null}
               {next ? (
                 <Button onClick={() => void register()} loading={busy}>
                   Registrar cuota
@@ -176,25 +179,45 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
             </>
           }
         />
-        <HeadingMeta
-          label="Pago a plazos"
-          detail={`${plan.installments} cuotas · ${formatMinor(plan.totalMinor, plan.currency)}`}
-        />
 
-        <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-          <Card padding="md" className="flex flex-col gap-4">
-            <SectionHeader
-              title="Progreso"
-              action={
-                <Badge
-                  tone={
-                    status === 'overdue' ? 'negative' : status === 'completed' ? 'positive' : 'neutral'
-                  }
-                >
-                  {statusLabel[status]}
-                </Badge>
-              }
-            />
+        <section
+          aria-label="Importe y progreso del plan"
+          className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between md:gap-6"
+        >
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="text-ui-13-strong text-text-primary">
+              <span className="font-bold">Pago a plazos</span>
+              <span className="font-normal italic">
+                {' · '}
+                {plan.installments} cuotas
+                {account ? ` · ${account.name}` : ''}
+              </span>
+            </p>
+            <p className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]">
+              {formatMinor(heroAmount, plan.currency)}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <Badge tone={statusTone[status]}>{statusLabel[status]}</Badge>
+              <span className="text-ui-11 text-text-secondary">
+                {next
+                  ? `Cuota ${next.number} de ${plan.installments} · ${formatLongDate(next.dueDate)}`
+                  : 'Todas las cuotas están registradas'}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+          <PaymentCalendar
+            entries={entries}
+            baseDate={plan.firstDueDate}
+            baseDateLabel="Primera cuota"
+            onChangeBaseDate={openDateModal}
+            emptyMessage="Sin cuotas programadas para este plan."
+          />
+
+          <Card padding="md" className="flex h-full flex-col gap-4">
+            <SectionHeader title="Progreso" />
             <ProgressInstallments
               paid={progress.paid}
               total={progress.total}
@@ -203,24 +226,74 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
               percent={progress.percent}
               remainingLabel={`Quedan ${progress.total - progress.paid} cuotas · ${formatMinor(progress.remainingAmountMinor, plan.currency)}`}
             />
-            <div className="grid grid-cols-2 gap-3">
-              <StatCard
-                label="Pagado"
-                value={formatMinor(progress.paidAmountMinor, plan.currency)}
-                foot={`${progress.paid} de ${progress.total} cuotas`}
-                size="md"
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-0.5 rounded-xl bg-surface-sunken p-3">
+                <p className="text-ui-10 text-text-secondary">Pagado</p>
+                <p className="font-tabular text-ui-20-bold text-text-primary">
+                  {formatMinor(progress.paidAmountMinor, plan.currency)}
+                </p>
+                <p className="text-ui-9 text-text-secondary">
+                  {progress.paid} de {progress.total} cuotas
+                </p>
+              </div>
+              <div className="flex flex-col gap-0.5 rounded-xl bg-surface-sunken p-3">
+                <p className="text-ui-10 text-text-secondary">Pendiente</p>
+                <p className="font-tabular text-ui-20-bold text-text-primary">
+                  {formatMinor(progress.remainingAmountMinor, plan.currency)}
+                </p>
+                <p className="text-ui-9 text-text-secondary">
+                  {progress.total - progress.paid} cuotas
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col">
+              {account ? (
+                <InfoRow
+                  className="border-b border-border-subtle py-2.5"
+                  label="Cuenta"
+                  value={
+                    <Link
+                      href={`/cuentas/${account.id}`}
+                      className="text-accent-strong underline-offset-4 hover:underline"
+                    >
+                      {account.name}
+                    </Link>
+                  }
+                />
+              ) : null}
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Primera cuota"
+                value={formatLongDate(plan.firstDueDate)}
               />
-              <StatCard
-                label="Pendiente"
-                value={formatMinor(progress.remainingAmountMinor, plan.currency)}
-                foot={`${progress.total - progress.paid} cuotas`}
-                size="md"
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Última cuota"
+                value={formatLongDate(lastDueDate)}
+              />
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Frecuencia"
+                value={frequencyLabel(plan.frequency)}
+              />
+              <InfoRow
+                className="border-b border-border-subtle py-2.5"
+                label="Cuotas pagadas"
+                value={`${progress.paid} de ${progress.total}`}
+              />
+              <InfoRow
+                className="py-2.5"
+                label="Importe total"
+                value={formatMinor(plan.totalMinor, plan.currency)}
               />
             </div>
+
             {next ? (
-              <div className="flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-                <p className="text-ui-11 text-text-secondary">Próxima cuota</p>
-                <p className="font-tabular text-ui-28-bold text-text-primary">
+              <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
+                <p className="text-ui-10 text-text-secondary">Próxima cuota</p>
+                <p className="font-tabular text-ui-24-bold text-text-primary">
                   {formatMinor(next.amountMinor, plan.currency)}
                 </p>
                 <p className="text-ui-11 text-text-secondary">
@@ -228,19 +301,11 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 </p>
               </div>
             ) : (
-              <p className="rounded-xl bg-status-positive-soft p-4 text-ui-12 text-status-positive-text">
+              <p className="mt-auto rounded-xl bg-status-positive-soft p-4 text-ui-12 text-status-positive-text">
                 Plan completado. No quedan cuotas pendientes.
               </p>
             )}
           </Card>
-
-          <PaymentCalendar
-            entries={entries}
-            baseDate={plan.firstDueDate}
-            baseDateLabel="Primera cuota"
-            onChangeBaseDate={openDateModal}
-            emptyMessage="Sin cuotas programadas para este plan."
-          />
         </div>
       </Stack>
 

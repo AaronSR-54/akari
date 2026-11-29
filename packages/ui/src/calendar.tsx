@@ -52,7 +52,20 @@ type CalendarView = 'days' | 'months' | 'years';
 
 export type CalendarDayBadge = {
   label: string;
-  tone?: 'positive' | 'danger';
+  /** Fondo del día: verde para pagos hechos, rojo para vencidos y acento para pendientes. */
+  tone?: 'positive' | 'danger' | 'accent';
+};
+
+const badgeSurface: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
+  positive: 'bg-status-positive-soft',
+  danger: 'bg-status-danger-soft',
+  accent: 'bg-accent-soft',
+};
+
+const badgeText: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
+  positive: 'text-status-positive-text',
+  danger: 'text-status-danger-text',
+  accent: 'text-accent-strong',
 };
 
 export type CalendarProps = {
@@ -345,6 +358,7 @@ export function Calendar({
                 const isActive = key === activeKey;
                 const isToday = key === todayKey;
                 const badge = dayBadges?.[key];
+                const badgeTone = badge?.tone ?? 'positive';
                 return (
                   <div
                     key={key}
@@ -379,12 +393,16 @@ export function Calendar({
                               roundRight && 'rounded-r-lg',
                             )
                           : 'rounded-lg',
-                        outside && !selected && !dayInRange && 'text-text-tertiary',
+                        outside && !selected && !dayInRange && !badge && 'text-text-tertiary',
                         inRange && 'bg-accent-soft text-accent-strong',
-                        !selected && !dayInRange && 'hover:bg-surface-sunken',
-                        !outside && !selected && !dayInRange && 'text-text-primary',
-                        selected && 'bg-accent-default text-accent-ink hover:brightness-95',
-                        isToday && !selected && !dayInRange && 'ring-1 ring-border-strong',
+                        !selected && !dayInRange && !badge && 'hover:bg-surface-sunken',
+                        !badge && !outside && !selected && !dayInRange && 'text-text-primary',
+                        badge && cn(badgeSurface[badgeTone], badgeText[badgeTone]),
+                        !selected && !dayInRange && (badge ? 'hover:brightness-95' : ''),
+                        selected && !badge && 'bg-accent-default text-accent-ink hover:brightness-95',
+                        selected && badge && 'ring-2 ring-accent-default',
+                        isToday && !selected && !dayInRange && !badge && 'ring-1 ring-border-strong',
+                        isToday && badge && !selected && 'ring-1 ring-border-strong',
                       )}
                     >
                       <span className="flex h-full flex-col items-center justify-center leading-none">
@@ -393,11 +411,7 @@ export function Calendar({
                           <span
                             className={cn(
                               'mt-0.5 max-w-full truncate text-ui-9 tabular-nums',
-                              selected
-                                ? 'text-accent-ink'
-                                : badge.tone === 'danger'
-                                  ? 'text-status-danger-text'
-                                  : 'text-status-positive-text',
+                              badgeText[badgeTone],
                             )}
                           >
                             {badge.label}

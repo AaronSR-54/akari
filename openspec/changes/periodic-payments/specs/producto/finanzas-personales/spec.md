@@ -4,13 +4,14 @@
 
 ### Requirement: Panel global de pagos periódicos
 
-La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Cada elemento MUST ser navegable a su página de detalle y MUST NOT mostrar botones de edición o borrado en la fila.
+La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Los pagos SHALL ordenarse por su próxima fecha y agruparse por mes, con un resumen del compromiso mensual y un filtro por tipo. Cada elemento MUST ser navegable a su página de detalle y MUST NOT mostrar botones de edición o borrado en la fila.
 
 #### Scenario: Pagos de todas las cuentas
 
 - **WHEN** la persona abre `/pagos` con varias cuentas
-- **THEN** ve sus recurrencias y sus planes de cuotas en una sola pantalla, cada elemento con la cuenta a la que pertenece
+- **THEN** ve sus recurrencias y sus planes de cuotas en una sola lista agrupada por mes, cada elemento con la cuenta a la que pertenece
 - **AND** puede abrir el detalle de cualquier pago y la cuenta a la que pertenece
+- **AND** el resumen muestra el compromiso mensual de los pagos visibles y los ingresos recurrentes por separado
 
 #### Scenario: Filas navegables
 
@@ -22,7 +23,7 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 #### Scenario: Sin pagos registrados
 
 - **WHEN** la persona abre `/pagos` y no hay recurrencias ni planes
-- **THEN** cada sección muestra un estado vacío explicativo con la acción de crear el pago correspondiente
+- **THEN** el panel muestra un estado vacío explicativo con la acción de crear un pago
 
 #### Scenario: Alta sin salir de la ruta
 
@@ -32,42 +33,44 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 
 ### Requirement: Separación entre recurrentes y pagos a plazos
 
-La aplicación SHALL presentar los pagos periódicos en dos grupos diferenciados —Recurrentes y A plazos— con textos que expliquen qué incluye cada uno, y MUST NOT mezclar una recurrencia con un plan de cuotas ni sumar sus importes como si fueran el mismo tipo de pago.
+La aplicación SHALL distinguir en cada fila si un pago es una recurrencia o un plan de cuotas y SHALL ofrecer un filtro —Todo, Recurrentes y A plazos— para acotar la lista, y MUST NOT mezclar ni sumar los importes de una recurrencia con los de un plan como si fueran el mismo tipo de pago.
 
-#### Scenario: Recurrentes
+#### Scenario: Filtro de recurrentes
 
-- **WHEN** la persona consulta el grupo de recurrentes
+- **WHEN** la persona filtra por recurrentes
 - **THEN** aparecen suscripciones, facturas, alquiler e ingresos periódicos con su importe, su frecuencia y su próxima fecha
-- **AND** el texto del grupo explica que son pagos que se repiten y que no tienen un final atado al importe
+- **AND** los planes de cuotas desaparecen de la lista y del resumen
 
-#### Scenario: A plazos
+#### Scenario: Filtro de pagos a plazos
 
-- **WHEN** la persona consulta el grupo de pagos a plazos
-- **THEN** aparecen compras, hipotecas y préstamos con su progreso, su importe pendiente y su próxima cuota
-- **AND** el texto del grupo explica que son pagos que reparten un importe en cuotas hasta terminarlo
+- **WHEN** la persona filtra por pagos a plazos
+- **THEN** aparecen compras, hipotecas y préstamos con su progreso y su próxima cuota
+- **AND** las recurrencias desaparecen de la lista y del resumen
 
-#### Scenario: Un pago no aparece en los dos grupos
+#### Scenario: Un pago no se duplica ni se suma como el otro tipo
 
-- **WHEN** un pago es una recurrencia o un plan de cuotas
-- **THEN** aparece solo en el grupo que le corresponde
-- **AND** sus importes no se agregan con los del otro grupo
+- **WHEN** la persona consulta la lista completa
+- **THEN** cada pago aparece una sola vez, con el tipo indicado en su fila
+- **AND** el compromiso mensual solo suma gastos y trata los ingresos recurrentes por separado
 
 ### Requirement: Calendario de pagos
 
-Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, lista paginada y calendario, SHALL mostrar los pagos pasados y próximos marcando en verde cada pago con su importe, y SHALL permitir cambiar la fecha base del pago desde la propia sección.
-
-#### Scenario: Lista paginada
-
-- **WHEN** la persona elige la vista de lista
-- **THEN** ve los pagos ordenados por fecha con su concepto, importe y estado
-- **AND** la lista se pagina en bloques y muestra el rango visible y los controles anterior y siguiente
+Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, calendario y lista agrupada por mes, SHALL mostrar los pagos pasados y próximos con su importe y un fondo de color por estado —verde para los pagados, acento para los pendientes y rojo para los vencidos—, y SHALL permitir cambiar la fecha base del pago desde la propia sección.
 
 #### Scenario: Vista de calendario
 
-- **WHEN** la persona elige la vista de calendario
-- **THEN** puede navegar por meses y cada día con pago muestra su importe en verde
-- **AND** al seleccionar un día se listan los pagos de ese día
-- **AND** los pagos vencidos se distinguen del resto sin ocultar su importe
+- **WHEN** la persona abre el calendario de pagos
+- **THEN** ve el mes con un fondo de color en cada día que tiene pago y el importe dentro del día
+- **AND** los días con pagos ya realizados tienen fondo verde, no solo el importe
+- **AND** los pendientes usan el color de acento y los vencidos el color de aviso
+- **AND** al seleccionar un día se listan los pagos de ese día con su importe y estado
+
+#### Scenario: Vista de lista
+
+- **WHEN** la persona elige la vista de lista
+- **THEN** ve los pagos agrupados por mes con su concepto, importe y estado
+- **AND** los pagos realizados llevan el importe en verde y un fondo suave, y los vencidos el tono de aviso
+- **AND** si hay más pagos de los visibles, puede ampliar la lista sin perder el orden
 
 #### Scenario: Pagos pasados y próximos
 
@@ -235,7 +238,7 @@ La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con c
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de lista paginada y calendario, la acción de registrar la siguiente y la de cambiar la fecha base. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista agrupada por mes, la acción de registrar la siguiente y la de cambiar la fecha base. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -252,8 +255,9 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 #### Scenario: Calendario de pagos
 
 - **WHEN** el plan tiene cuotas programadas
-- **THEN** el detalle permite alternar entre una lista paginada y el calendario
-- **AND** en el calendario cada cuota se marca en verde con su importe y las vencidas se distinguen
+- **THEN** el detalle permite alternar entre el calendario y una lista agrupada por mes
+- **AND** las cuotas pagadas se marcan con fondo verde en el calendario y las vencidas con el tono de aviso
+- **AND** cada día con cuota muestra su importe dentro del día
 
 #### Scenario: Cambiar la fecha base
 

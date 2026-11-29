@@ -42,31 +42,67 @@ function renderCalendar(overrides: Partial<Parameters<typeof PaymentCalendar>[0]
 }
 
 describe('PaymentCalendar', () => {
-  it('lista los pagos paginados con su importe en verde', async () => {
-    const user = userEvent.setup();
+  it('abre en el calendario y resume el día con el próximo pago', () => {
     renderCalendar();
 
-    expect(screen.getByText('1–6 de 10')).not.toBeNull();
-    expect(screen.getByText('11,00 €')).toHaveClass('text-status-positive-text');
-    expect(screen.queryByText('Pago 9')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-
-    expect(screen.getByText('7–10 de 10')).not.toBeNull();
-    expect(screen.getByText('Pago 7')).not.toBeNull();
-  });
-
-  it('marca los días del calendario con el importe y lista el día elegido', async () => {
-    const user = userEvent.setup();
-    renderCalendar();
-
-    await user.click(screen.getByRole('button', { name: 'Calendario' }));
-    const day = screen.getByRole('button', { name: /01 dic 2026, 11,00/ });
-    expect(day).toHaveTextContent('11,00');
-
-    await user.click(day);
+    expect(screen.getByRole('heading', { name: 'Calendario de pagos' })).not.toBeNull();
+    expect(screen.getByRole('grid', { name: 'Diciembre 2026' })).not.toBeNull();
+    expect(screen.getAllByText('1 dic 2026').length).toBeGreaterThan(0);
     expect(screen.getByText('Pago 1')).not.toBeNull();
     expect(screen.getByText('11,00 €')).not.toBeNull();
+    expect(screen.getByText('1 pago')).not.toBeNull();
+    expect(screen.getByText(/Primera cuota:/)).not.toBeNull();
+  });
+
+  it('marca el fondo de los pagos hechos en verde y lista el día elegido', async () => {
+    const user = userEvent.setup();
+    renderCalendar({
+      entries: [
+        { ...entry(1), status: 'paid' },
+        ...entries.slice(1),
+      ],
+    });
+
+    const day = screen.getByRole('button', { name: /01 dic 2026, 11,00/ });
+    expect(day.className).toContain('bg-status-positive-soft');
+
+    await user.click(day);
+
+    expect(screen.getByText('1 pago')).not.toBeNull();
+    expect(screen.getByText('Pago 1')).not.toBeNull();
+    expect(screen.getByText('11,00 €')).toHaveClass('text-status-positive-text');
+  });
+
+  it('distingue los pendientes y vencidos con su propio fondo', () => {
+    renderCalendar({
+      entries: [
+        { ...entry(1), status: 'pending' },
+        { ...entry(2), status: 'overdue' },
+      ],
+    });
+
+    expect(
+      screen.getByRole('button', { name: /01 dic 2026, 11,00/ }).className,
+    ).toContain('bg-accent-soft');
+    expect(
+      screen.getByRole('button', { name: /02 dic 2026, 12,00/ }).className,
+    ).toContain('bg-status-danger-soft');
+  });
+
+  it('alterna a la lista agrupada por mes y permite ver más pagos', async () => {
+    const user = userEvent.setup();
+    renderCalendar();
+
+    await user.click(screen.getByRole('button', { name: 'Lista' }));
+
+    expect(screen.getByRole('heading', { name: 'Diciembre de 2026' })).not.toBeNull();
+    expect(screen.getByText('Pago 1')).not.toBeNull();
+    expect(screen.queryByText('Pago 10')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Ver más pagos' }));
+
+    expect(screen.getByText('Pago 10')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver más pagos' })).toBeNull();
   });
 
   it('avisa de los pagos vencidos y permite cambiar la fecha base', async () => {
@@ -75,7 +111,9 @@ describe('PaymentCalendar', () => {
       entries: [{ ...entry(1), status: 'overdue' }],
     });
 
+    await user.click(screen.getByRole('button', { name: 'Lista' }));
     expect(screen.getByText('11,00 €')).toHaveClass('text-status-danger-text');
+
     await user.click(screen.getByRole('button', { name: 'Cambiar fecha' }));
     expect(onChangeBaseDate).toHaveBeenCalledTimes(1);
   });

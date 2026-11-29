@@ -14,21 +14,21 @@ async function pickNextMonthDay(page: Page, field: string, day: number) {
 }
 
 test.describe('pagos periódicos', () => {
-  test('separa recurrentes y pagos a plazos', async ({ page }) => {
+  test('reúne recurrentes y pagos a plazos y filtra por tipo', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/pagos');
 
     await expect(page.getByRole('heading', { name: 'Pagos', exact: true }).first()).toBeVisible();
     await expect(page.getByText('Suscripción vídeo').first()).toBeVisible();
-    await expect(page.getByText('Portátil').first()).toHaveCount(0);
+    await expect(page.getByText('Portátil').first()).toBeVisible();
 
     const recurrence = page.getByRole('link', { name: 'Ver detalle de Suscripción vídeo' });
     await expect(recurrence).toHaveAttribute('href', /\/recurrentes\//);
 
-    await page.getByRole('button', { name: /A plazos/ }).click();
+    await page.getByRole('button', { name: /^A plazos ·/ }).click();
 
     await expect(page.getByText('Portátil').first()).toBeVisible();
-    await expect(page.getByText('Suscripción vídeo').first()).toHaveCount(0);
+    await expect(page.getByText('Suscripción vídeo')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Ver detalle de Portátil' })).toHaveAttribute(
       'href',
       /\/cuotas\//,
@@ -66,9 +66,8 @@ test.describe('pagos periódicos', () => {
   test('crea un plan largo desde la cuota y la fecha de fin', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/pagos');
-    await page.getByRole('button', { name: /A plazos/ }).click();
 
-    await page.getByRole('button', { name: 'Añadir plazo' }).first().click();
+    await page.getByRole('button', { name: 'Añadir a plazos' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Nuevo plan de plazos' });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Concepto').fill('Hipoteca');
@@ -83,8 +82,7 @@ test.describe('pagos periódicos', () => {
 
     const row = page.getByRole('link', { name: 'Ver detalle de Hipoteca' });
     await expect(row).toBeVisible();
-    await expect(row).toContainText('1 de 2');
-    await expect(row).toContainText(/Quedan 1 cuotas/);
+    await expect(row).toContainText('Cuota 2 de 2');
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
   });
@@ -97,11 +95,15 @@ test.describe('pagos periódicos', () => {
 
     const panel = page.locator('[data-panel="payment-calendar"]');
     await expect(panel.getByRole('heading', { name: 'Calendario de pagos' })).toBeVisible();
+    await expect(panel.getByRole('grid')).toBeVisible();
     await expect(panel.getByText(/Pago programado/).first()).toBeVisible();
+    await expect(panel.getByRole('button', { name: /12,99/ }).first()).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Lista' }).click();
+    await expect(panel.getByRole('heading', { name: /Diciembre de 2026/ })).toBeVisible();
 
     await panel.getByRole('button', { name: 'Calendario' }).click();
     await expect(panel.getByRole('grid')).toBeVisible();
-    await expect(panel.getByRole('button', { name: /12,99/ }).first()).toBeVisible();
 
     await panel.getByRole('button', { name: 'Cambiar fecha' }).click();
     const dialog = page.getByRole('dialog', { name: 'Cambiar fecha base' });

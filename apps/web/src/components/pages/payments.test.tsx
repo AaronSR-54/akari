@@ -15,6 +15,7 @@ vi.mock('../hooks', () => ({
   useAccounts: () => state.accounts,
   useRecurrences: () => state.recurrences,
   useInstallments: () => state.plans,
+  useCategoryColors: () => ({ Suscripciones: '#f97316' }),
   useSettings: () => undefined,
 }));
 vi.mock('../providers', () => ({
@@ -90,35 +91,55 @@ function load(overrides: Partial<typeof state> = {}) {
 }
 
 describe('PaymentsScreen', () => {
-  it('separa recurrentes y pagos a plazos y enlaza cada fila con su detalle', async () => {
-    const user = userEvent.setup();
+  it('reúne recurrentes y plazos por fecha y enlaza cada fila con su detalle', () => {
     load();
     render(<PaymentsScreen />);
 
     expect(screen.getByText('Vídeo')).not.toBeNull();
     expect(screen.getByText('Gimnasio')).not.toBeNull();
+    expect(screen.getByText('Portátil')).not.toBeNull();
     expect(screen.getByText('Pausada')).not.toBeNull();
-    expect(screen.queryByText('Portátil')).toBeNull();
+    expect(screen.getByText('Diciembre de 2026')).not.toBeNull();
+    expect(screen.getByText('Febrero de 2027')).not.toBeNull();
     expect(
       screen.getByRole('link', { name: 'Ver detalle de Vídeo' }).getAttribute('href'),
     ).toBe('/recurrentes/rec-1');
-    expect(screen.queryByRole('button', { name: /Pausar|Editar|Finalizar/ })).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: /A plazos/ }));
-
-    expect(screen.getByText('Portátil')).not.toBeNull();
-    expect(screen.queryByText('Vídeo')).toBeNull();
     expect(
       screen.getByRole('link', { name: 'Ver detalle de Portátil' }).getAttribute('href'),
     ).toBe('/cuotas/plan-1');
-    expect(screen.queryByRole('button', { name: /Eliminar/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Pausar|Editar|Finalizar|Eliminar/ })).toBeNull();
+  });
+
+  it('filtra por recurrentes y por pagos a plazos', async () => {
+    const user = userEvent.setup();
+    load();
+    render(<PaymentsScreen />);
+
+    await user.click(screen.getByRole('button', { name: /^Recurrentes ·/ }));
+    expect(screen.getByText('Vídeo')).not.toBeNull();
+    expect(screen.queryByText('Portátil')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /^A plazos ·/ }));
+    expect(screen.getByText('Portátil')).not.toBeNull();
+    expect(screen.queryByText('Vídeo')).toBeNull();
+  });
+
+  it('resume el compromiso mensual sin contar pausadas', () => {
+    load();
+    render(<PaymentsScreen />);
+
+    expect(screen.getByText('Compromiso mensual')).not.toBeNull();
+    expect(screen.getByText('112,99 €')).not.toBeNull();
+    expect(screen.getByText(/1 recurrente activa/)).not.toBeNull();
+    expect(screen.getByText(/1 plan en curso/)).not.toBeNull();
+    expect(screen.getByText(/1 en pausa/)).not.toBeNull();
   });
 
   it('muestra estados vacíos con su acción', () => {
     load({ recurrences: [], plans: [] });
     render(<PaymentsScreen />);
 
-    expect(screen.getByText('Sin pagos recurrentes')).not.toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Añadir recurrente' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('Todavía no hay pagos programados')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Añadir un pago' })).not.toBeNull();
   });
 });

@@ -58,6 +58,7 @@ vi.mock('../hooks', () => ({
   useRecurrences: () => [recurrence],
   useMovement: () => null,
   useAccount: () => null,
+  useCategoryColors: () => ({}),
   useGroupExpense: () => null,
   useSettings: () => undefined,
 }));
