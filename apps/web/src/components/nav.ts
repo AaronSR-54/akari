@@ -6,8 +6,8 @@ export type NavItem = { href: string; label: string; icon: IconName; section?: s
 export const navItems: NavItem[] = [
   { href: '/', label: 'Resumen', icon: 'home' },
   { href: '/movimientos', label: 'Movimientos', icon: 'arrows' },
-  { href: '/grupos', label: 'Grupos', icon: 'users' },
   { href: '/cuentas', label: 'Cuentas', icon: 'wallet', section: '/cuentas' },
+  { href: '/grupos', label: 'Grupos', icon: 'users' },
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {

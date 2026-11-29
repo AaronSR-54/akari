@@ -223,6 +223,7 @@ export function DesktopHeader({
   title,
   meta,
   titleAction,
+  titleIcon,
   pinned = false,
   onOpenSearch,
   onToggleNotifications,
@@ -233,6 +234,7 @@ export function DesktopHeader({
   title: string;
   meta: string;
   titleAction?: ReactNode;
+  titleIcon?: ReactNode;
   pinned?: boolean;
   onOpenSearch: () => void;
   onToggleNotifications: () => void;
@@ -248,7 +250,8 @@ export function DesktopHeader({
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          {titleIcon ? <span className="inline-flex shrink-0">{titleIcon}</span> : null}
           <h1 className="truncate text-ui-28-bold text-text-primary">{title}</h1>
           {titleAction ? <span className="inline-flex shrink-0">{titleAction}</span> : null}
         </div>

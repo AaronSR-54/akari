@@ -39,6 +39,24 @@ test.describe('panel de cuenta', () => {
     await expect(page.getByRole('listbox', { name: 'Cuentas' })).toHaveCount(0);
   });
 
+  test('muestra el banco junto al nombre y no en cada movimiento', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await openFirstAccount(page);
+
+    const heading = () =>
+      page.getByRole('heading', { name: 'Cuenta diaria', exact: true }).filter({ visible: true }).first();
+    await expect(heading().locator('..').locator('[data-bank="bbva"]')).toBeVisible();
+
+    const row = page.getByRole('button', { name: /Cena con amigos/ }).first();
+    await expect(row).toBeVisible();
+    await expect(row.locator('[data-bank]')).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(heading().locator('..').locator('[data-bank="bbva"]')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Cena con amigos/ }).first().locator('[data-bank]')).toHaveCount(0);
+  });
+
   test('cambia de cuenta desde el modal en móvil', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedDemo(page);

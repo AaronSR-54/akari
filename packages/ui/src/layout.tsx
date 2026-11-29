@@ -100,6 +100,7 @@ export function PageHeader({
   actions,
   breadcrumbs,
   titleAction,
+  titleIcon,
   hideTitleAtLg = false,
 }: {
   title: string;
@@ -109,6 +110,8 @@ export function PageHeader({
   breadcrumbs?: ReactNode;
   /** Elemento junto al título, como el selector de cuenta. Se oculta con el título en `lg`. */
   titleAction?: ReactNode;
+  /** Distintivo a la izquierda del título, como el banco de la cuenta. Se oculta con el título en `lg`. */
+  titleIcon?: ReactNode;
   hideTitleAtLg?: boolean;
 }) {
   return (
@@ -116,7 +119,12 @@ export function PageHeader({
       <div className="flex min-w-0 flex-col gap-2.5">
         {breadcrumbs ? <div className="text-ui-10 text-text-secondary">{breadcrumbs}</div> : null}
         <div className="flex flex-col gap-0.5">
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
+            {titleIcon ? (
+              <span className={cn('inline-flex shrink-0', hideTitleAtLg && 'lg:hidden')}>
+                {titleIcon}
+              </span>
+            ) : null}
             <h1 className={cn('truncate text-ui-28-bold text-text-primary', hideTitleAtLg && 'lg:hidden')}>
               {title}
             </h1>

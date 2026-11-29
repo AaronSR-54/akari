@@ -7,9 +7,9 @@ import { usePageTitle } from './page-title';
 
 type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtLg'>;
 
-export function PageHeaderResponsive({ titleAction, ...props }: Props) {
+export function PageHeaderResponsive({ titleAction, titleIcon, ...props }: Props) {
   const settings = useSettings();
-  const { setTitle, setMeta, setTitleAction } = usePageTitle();
+  const { setTitle, setMeta, setTitleAction, setTitleIcon } = usePageTitle();
   const hideTitleAtLg = settings?.shellMode !== 'header';
   const meta = props.meta ?? props.description ?? '';
   useEffect(() => {
@@ -19,6 +19,17 @@ export function PageHeaderResponsive({ titleAction, ...props }: Props) {
   useEffect(() => {
     setTitleAction(titleAction ?? null);
   }, [titleAction, setTitleAction]);
-  useEffect(() => () => setTitleAction(null), [setTitleAction]);
-  return <PageHeader {...props} titleAction={titleAction} hideTitleAtLg={hideTitleAtLg} />;
+  useEffect(() => {
+    setTitleIcon(titleIcon ?? null);
+  }, [titleIcon, setTitleIcon]);
+  useEffect(
+    () => () => {
+      setTitleAction(null);
+      setTitleIcon(null);
+    },
+    [setTitleAction, setTitleIcon],
+  );
+  return (
+    <PageHeader {...props} titleAction={titleAction} titleIcon={titleIcon} hideTitleAtLg={hideTitleAtLg} />
+  );
 }

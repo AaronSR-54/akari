@@ -129,6 +129,7 @@ describe('data display', () => {
       />,
     );
     expect(container.querySelector('svg')).not.toBeInTheDocument();
+    expect(container.querySelector('.h-9')).toBeNull();
     expect(screen.getByText('Nómina')).toBeInTheDocument();
   });
 

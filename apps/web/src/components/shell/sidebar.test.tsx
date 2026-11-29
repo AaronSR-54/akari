@@ -71,12 +71,12 @@ describe('destinos de la navegación principal', () => {
     expect(Array.from(nav.querySelectorAll('a'), (link) => link.textContent)).toEqual([
       'Resumen',
       'Movimientos',
-      'Grupos',
       'Cuentas',
+      'Grupos',
     ]);
     expect(
       Array.from(nav.querySelectorAll('a'), (link) => link.getAttribute('href')),
-    ).toEqual(['/', '/movimientos', '/grupos', '/cuentas/acc-1']);
+    ).toEqual(['/', '/movimientos', '/cuentas/acc-1', '/grupos']);
   });
 
   it('sin cuentas, Cuentas lleva al resumen', () => {
@@ -289,8 +289,8 @@ describe('barra inferior flotante en móvil', () => {
     expect(enlaces.map((enlace) => enlace.getAttribute('href'))).toEqual([
       '/',
       '/movimientos',
-      '/grupos',
       '/cuentas/acc-1',
+      '/grupos',
     ]);
     const anadir = within(nav).getByRole('button', { name: 'Añadir movimiento' });
     fireEvent.click(anadir);
@@ -333,7 +333,7 @@ describe('barra inferior flotante en móvil', () => {
     }
   });
 
-  it('marca Cuentas como cuarto destino con la píldora a la derecha del botón central', () => {
+  it('marca Cuentas en la columna derecha con la píldora sobre su hueco', () => {
     ruta.actual = '/cuentas/acc-1';
     render(<MobileNav accountsHref="/cuentas/acc-1" />);
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
@@ -345,7 +345,7 @@ describe('barra inferior flotante en móvil', () => {
     expect(within(grupos[grupos.length - 1] as HTMLElement).getAllByRole('link')).toHaveLength(2);
     expect(within(grupos[grupos.length - 1] as HTMLElement).getByRole('link', { name: 'Cuentas' })).not.toBeNull();
     const indicador = nav.querySelector('[data-active-indicator]');
-    expect(indicador?.getAttribute('style')).toContain('left: calc(66.6667% + 1.33333rem)');
+    expect(indicador?.getAttribute('style')).toContain('left: calc(50% + 2.25rem)');
     expect(indicador?.getAttribute('style')).toContain('opacity: 1');
   });
 

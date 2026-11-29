@@ -10,12 +10,12 @@ const cuentas = navItems.find((item) => item.label === 'Cuentas')!;
 const resumen = navItems.find((item) => item.label === 'Resumen')!;
 
 describe('destinos de la navegación principal', () => {
-  it('incluye Cuentas como cuarto destino con su sección', () => {
+  it('incluye Cuentas antes de Grupos con su sección', () => {
     expect(navItems.map((item) => item.label)).toEqual([
       'Resumen',
       'Movimientos',
-      'Grupos',
       'Cuentas',
+      'Grupos',
     ]);
     expect(cuentas).toMatchObject({ href: '/cuentas', icon: 'wallet', section: '/cuentas' });
   });
