@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createAccount, deleteAccount } from '@akari/domain';
+import { createAccount, deleteAccount, type Account } from '@akari/domain';
 import { AkariDB } from '../db.js';
+import { discardDemoData, loadDemoDatabase } from '../lifecycle.js';
 import { createRepositories } from '../repositories.js';
 import { createSyncEngine, type SyncEngine } from './engine.js';
 import {
@@ -89,6 +90,20 @@ async function newAccount(name = 'Diaria') {
     currency: 'EUR',
     initialBalanceMinor: 100000,
   });
+}
+
+function demoAccount(id = 'demo-acc-day'): Account {
+  const now = clock();
+  return {
+    id,
+    name: 'Cuenta de ejemplo',
+    type: 'personal',
+    currency: 'EUR',
+    initialBalanceMinor: 0,
+    includeInTotal: true,
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 describe('motor de sincronización', () => {
@@ -194,6 +209,62 @@ describe('motor de sincronización', () => {
     expect(await countPendingChanges(db)).toBe(2);
     expect(await db.syncState.get(`accounts:${first.id}`)).toBeTruthy();
     expect(await db.syncState.get(`accounts:${second.id}`)).toBeTruthy();
+  });
+
+  it('ignora y limpia las marcas de demo al subir', async () => {
+    await db.accounts.put(demoAccount());
+    await db.syncState.put({
+      key: 'accounts:demo-acc-day',
+      table: 'accounts',
+      entityId: 'demo-acc-day',
+      updatedAt: clock(),
+      deletedAt: null,
+      dirty: 1,
+    });
+
+    const result = await engine.sync();
+
+    expect(result.pushed).toBe(0);
+    expect(result.pending).toBe(0);
+    expect(gateway.count('accounts')).toBe(0);
+    expect(await db.syncState.get('accounts:demo-acc-day')).toBeUndefined();
+  });
+
+  it('ignora las filas de demo que llegan de la nube', async () => {
+    gateway.seed('accounts', {
+      id: 'demo-acc-day',
+      name: 'Cuenta de ejemplo',
+      type: 'personal',
+      currency: 'EUR',
+      initial_balance_minor: 0,
+      include_in_total: true,
+      created_at: clock(),
+      updated_at: clock(),
+      deleted_at: null,
+    });
+
+    const result = await engine.sync();
+
+    expect(result.pulled).toBe(0);
+    expect(await db.accounts.get('demo-acc-day')).toBeUndefined();
+  });
+
+  it('vincula un espacio con demo sin subir el seed y conserva lo propio', async () => {
+    await loadDemoDatabase(db, new Date('2026-11-15T12:00:00.000Z'));
+    const own = await newAccount('Propia');
+
+    await discardDemoData(db);
+    await bootstrapLocalState(db);
+    await engine.sync();
+
+    expect(await db.accounts.get('demo-acc-day')).toBeUndefined();
+    expect(gateway.get('accounts', 'demo-acc-day')).toBeUndefined();
+    expect(gateway.get('accounts', own.id)?.name).toBe('Propia');
+    expect(gateway.count('accounts')).toBe(1);
+    expect(gateway.count('movements')).toBe(0);
+    expect(gateway.count('groups')).toBe(0);
+    expect(gateway.count('groupExpenses')).toBe(0);
+    expect(gateway.count('transfers')).toBe(0);
   });
 
   it('guarda el propietario del espacio local', async () => {

@@ -1,0 +1,29 @@
+# Tasks
+
+## 1. Identificar la demo en la capa de datos
+
+- [x] 1.1 Crear `packages/data/src/demo.ts` con el prefijo reservado y `isDemoEntityId`, exportarlo desde `packages/data/src/index.ts` y verificar el typecheck del paquete.
+- [x] 1.2 Hacer que `hasLocalData` ignore las entidades de demo y las categorías de fábrica, con una prueba en `packages/data/src/sync/state.test.ts` que cubra demo sola, catálogo de fábrica y datos propios.
+- [x] 1.3 Hacer que `bootstrapLocalState` no marque entidades de demo como pendientes, con una prueba que compruebe que solo se marcan las entidades propias.
+
+## 2. Excluir la demo del motor de sincronización
+
+- [x] 2.1 Ignorar y limpiar marcas de demo en la subida del motor, con una prueba que verifique que no se llama al gateway y que no quedan cambios pendientes.
+- [x] 2.2 Ignorar las filas de demo en la descarga del motor, con una prueba que verifique que no se insertan en local y que el resto de filas sí se descargan.
+- [x] 2.3 Añadir una prueba de integración que cargue la demo, descarte el seed y sincronice un espacio vacío sin subir cuentas de ejemplo, conservando y subiendo una cuenta propia creada antes.
+
+## 3. Descartar la demo al vincular una cuenta
+
+- [x] 3.1 Implementar `discardDemoData` en `packages/data/src/lifecycle.ts` para borrar las entidades de demo, sus marcas de sincronización y apagar `demoLoaded`/`demoSeedVersion`, con una prueba que confirme que los datos propios sobreviven.
+- [x] 3.2 Llamar a `discardDemoData` desde `CloudProvider` al conectar una cuenta antes de subir o descargar, y verificar con typecheck y lint que el flujo de alta e inicio de sesión compila.
+- [x] 3.3 Actualizar `docs/desarrollo/nube-supabase.md` para dejar escrito que la demo es local y se descarta al vincular una cuenta, y verificar que el documento mantiene el enlace desde Ajustes.
+
+## 4. Verificación del change
+
+- [x] 4.1 Ejecutar `npm test` y confirmar que las pruebas nuevas y existentes pasan.
+- [x] 4.2 Ejecutar `npm run typecheck`, `npm run lint` y `npm run build` y dejar el resultado anotado para la revisión.
+
+## Workflow follow-up
+
+- Revisar el frontal con `npm run preview:worktree`.
+- Archivar el change y abrir la PR cuando la persona lo pida.

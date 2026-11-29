@@ -17,6 +17,7 @@ import {
   countPendingChanges,
   createSupabaseGateway,
   createSyncEngine,
+  discardDemoData,
   getLastSyncedAt,
   getSyncOwner,
   hasLocalData,
@@ -237,6 +238,12 @@ export function CloudProvider({
       }
 
       const adopting = owner === null;
+      const settingsBefore = await repositories.settings.get();
+      // La demo es un espacio de prueba local: al vincular una cuenta se
+      // descarta para que no se suba ni se quede como datos de la cuenta.
+      if (settingsBefore.demoLoaded) {
+        await discardDemoData(db);
+      }
       if (adopting && mode === 'download') {
         await clearSyncedData(db);
       }

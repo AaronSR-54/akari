@@ -1,4 +1,5 @@
 import type { AkariDB } from '../db.js';
+import { isDemoEntityId } from '../demo.js';
 import { fromRemoteRow, toRemoteRow, type SyncEntity } from './mapping.js';
 import {
   countPendingChanges,
@@ -60,6 +61,12 @@ export function createSyncEngine({ db, gateway, now = () => new Date().toISOStri
       if (batch.length === 0) break;
 
       for (const state of batch) {
+        // Restos de una demo antigua: se descartan en local y no se empujan.
+        if (isDemoEntityId(state.entityId)) {
+          await db.syncState.delete(state.key);
+          continue;
+        }
+
         if (state.deletedAt) {
           const removed = await gateway.softDelete(table, state.entityId);
           if (removed) {
@@ -109,6 +116,8 @@ export function createSyncEngine({ db, gateway, now = () => new Date().toISOStri
     for (const row of rows) {
       const id = row.id === null || row.id === undefined ? '' : String(row.id);
       if (!id) continue;
+      // Las filas de demo que quedaran en cuentas antiguas no se vuelven a mostrar.
+      if (isDemoEntityId(id)) continue;
 
       const key = syncKey(table, id);
       const state = await db.syncState.get(key);
