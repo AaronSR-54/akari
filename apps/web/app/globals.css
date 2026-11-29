@@ -176,9 +176,12 @@
 }
 
 /* Pantalla de carga de marca: el punto del logo compacto salta sobre la `ı`,
-   cae, golpea, rebota y hace crecer la palabra hasta el logo expandido. */
+   cae, golpea, rebota y hace crecer la palabra hasta el logo expandido. El
+   ciclo se repite mientras la carga siga: la palabra se recoge y la marca
+   vuelve a la forma compacta antes del siguiente salto. */
 .akari-loading {
   --akari-loader-size: clamp(48px, 8vw, 72px);
+  --akari-loader-cycle: 2400ms;
   --akari-loader-dot-size: 0.2em;
   --akari-loader-dot-gap: 0.05em;
   --akari-loader-dot-from-x: -0.29em;
@@ -215,23 +218,14 @@
   animation: akari-loader-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.akari-loading--page .akari-loading__mark {
-  animation-delay: 120ms;
-}
-
+.akari-loading--page .akari-loading__mark,
 .akari-loading--page .akari-loading__stage,
 .akari-loading--page .akari-loading__stem,
-.akari-loading--page .akari-loading__dot {
-  animation-delay: 120ms;
-}
-
+.akari-loading--page .akari-loading__dot,
 .akari-loading--page .akari-loading__word,
-.akari-loading--page .akari-loading__word > span {
-  animation-delay: 500ms;
-}
-
+.akari-loading--page .akari-loading__word > span,
 .akari-loading--page .akari-loading__ring {
-  animation-delay: 490ms;
+  animation-delay: 120ms;
 }
 
 .akari-loading__stage {
@@ -243,7 +237,7 @@
   line-height: 1;
   letter-spacing: normal;
   transform: translateX(calc(-50% + 0.265em));
-  animation: akari-loader-recenter 800ms linear forwards;
+  animation: akari-loader-recenter var(--akari-loader-cycle) linear infinite both;
   will-change: transform;
 }
 
@@ -252,21 +246,24 @@
   white-space: nowrap;
   letter-spacing: -0.03em;
   clip-path: inset(-0.35em 0 -0.35em 100%);
-  animation: akari-loader-word 370ms cubic-bezier(0.22, 1, 0.36, 1) 380ms forwards;
+  animation: akari-loader-word var(--akari-loader-cycle) cubic-bezier(0.22, 1, 0.36, 1) infinite
+    both;
 }
 
 .akari-loading__word > span {
   display: inline-block;
   opacity: 0.5;
   transform: translateY(0.06em);
-  animation: akari-loader-word-in 370ms cubic-bezier(0.22, 1, 0.36, 1) 380ms forwards;
+  animation: akari-loader-word-in var(--akari-loader-cycle) cubic-bezier(0.22, 1, 0.36, 1) infinite
+    both;
 }
 
 .akari-loading__stem {
   position: relative;
   display: inline-block;
-  transform-origin: 50% 100%;
-  animation: akari-loader-stem 220ms cubic-bezier(0.34, 1.56, 0.64, 1) 330ms;
+  transform-origin: 50% 86%;
+  animation: akari-loader-stem var(--akari-loader-cycle) cubic-bezier(0.34, 1.4, 0.64, 1) infinite
+    both;
 }
 
 .akari-loading__ring {
@@ -280,7 +277,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -50%) scale(0.2);
-  animation: akari-loader-ring 360ms cubic-bezier(0.16, 1, 0.3, 1) 370ms;
+  animation: akari-loader-ring var(--akari-loader-cycle) cubic-bezier(0.16, 1, 0.3, 1) infinite both;
 }
 
 .akari-loading__dot {
@@ -292,7 +289,7 @@
   border-radius: 999px;
   background-color: var(--color-accent-default);
   transform-origin: 50% 100%;
-  animation: akari-loader-dot 780ms linear both;
+  animation: akari-loader-dot var(--akari-loader-cycle) linear infinite both;
   will-change: transform;
 }
 
@@ -322,66 +319,117 @@
     transform: translateX(calc(-50% + 0.265em));
     animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
-  19% {
+  6.3% {
     transform: translateX(calc(-50% + 0.265em));
     animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
-  38% {
+  12.7% {
     transform: translateX(calc(-50% + 0.385em));
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  48% {
+  16% {
     transform: translateX(calc(-50% + 0.385em));
     animation-timing-function: cubic-bezier(0.34, 1.28, 0.64, 1);
   }
-  100% {
+  33.3% {
     transform: translateX(0);
+  }
+  70.8% {
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  80.2% {
+    transform: translateX(calc(-50% + 0.265em));
+  }
+  100% {
+    transform: translateX(calc(-50% + 0.265em));
   }
 }
 
 @keyframes akari-loader-word {
-  from {
+  0%,
+  15.8% {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  31.3% {
+    clip-path: inset(-0.35em 0 -0.35em 0);
+  }
+  70.8% {
+    clip-path: inset(-0.35em 0 -0.35em 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  78% {
     clip-path: inset(-0.35em 0 -0.35em 100%);
   }
-  to {
-    clip-path: inset(-0.35em 0 -0.35em 0);
+  100% {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
   }
 }
 
 @keyframes akari-loader-word-in {
-  from {
+  0%,
+  15.8% {
     opacity: 0.5;
     transform: translateY(0.06em);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  to {
+  31.3% {
     opacity: 1;
     transform: translateY(0);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  82%,
+  100% {
+    opacity: 0.5;
+    transform: translateY(0.06em);
   }
 }
 
 @keyframes akari-loader-stem {
   0%,
+  14.2% {
+    transform: rotate(0deg);
+  }
+  15.8% {
+    transform: rotate(14deg);
+  }
+  19.9% {
+    transform: rotate(13deg);
+  }
+  23.3% {
+    transform: rotate(-4.5deg);
+  }
+  25.9% {
+    transform: rotate(2.5deg);
+  }
+  28.1% {
+    transform: rotate(-0.8deg);
+  }
+  30%,
   100% {
-    transform: translateY(0) scaleY(1);
-  }
-  34% {
-    transform: translateY(0.035em) scaleY(0.955);
-  }
-  70% {
-    transform: translateY(0) scaleY(1.012);
+    transform: rotate(0deg);
   }
 }
 
 @keyframes akari-loader-ring {
-  0% {
+  0%,
+  15.4% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.2);
   }
-  4% {
+  16% {
     opacity: 0.6;
   }
-  30% {
+  19.9% {
     opacity: 0.22;
+  }
+  30.4% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
   }
   100% {
     opacity: 0;
@@ -394,33 +442,34 @@
     transform: translate(0, 0) scale(1);
     animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
-  19% {
+  6.2% {
     transform: translate(0, 0) scale(0.88);
     animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
   }
-  30% {
+  9.8% {
     transform: translate(calc(var(--akari-loader-dot-from-x) * 0.6), -0.55em) scale(0.92, 1.08);
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  38% {
+  12.3% {
     transform: translate(var(--akari-loader-dot-from-x), var(--akari-loader-dot-from-y)) scale(1);
     animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
   }
-  48% {
+  15.6% {
     transform: translate(var(--akari-loader-dot-from-x), -0.52em) scale(1.3, 0.68);
     animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  60% {
+  19.5% {
     transform: translate(calc(var(--akari-loader-dot-from-x) + 0.02em), -0.72em) scale(0.94, 1.06);
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  80% {
+  26% {
     transform: translate(-0.06em, -0.18em) scale(1);
     animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  94% {
+  30.5% {
     transform: translate(0.012em, 0.012em) scale(1.08, 0.92);
   }
+  32.5%,
   100% {
     transform: translate(0, 0) scale(1);
   }

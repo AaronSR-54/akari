@@ -18,6 +18,39 @@ test.describe('pantalla de carga', () => {
     await expect(page.locator('[data-hero="balance"]')).toBeVisible();
   });
 
+  test('repite la secuencia mientras la carga sigue', async ({ page }) => {
+    await seedDemo(page);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    const splash = page.locator('.akari-loading--fullscreen');
+    await expect(splash).toBeVisible();
+
+    const loop = await splash.evaluate((node) => {
+      const dot = node.querySelector('.akari-loading__dot');
+      const word = node.querySelector('.akari-loading__word');
+      const dotAnimation = dot?.getAnimations()[0];
+      const timing = dotAnimation?.effect?.getTiming();
+      const animations = node.getAnimations({ subtree: true });
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = 2200;
+      }
+      if (!dot || !word) return null;
+      return {
+        iterations: timing?.iterations,
+        duration: timing?.duration,
+        wordClip: getComputedStyle(word).clipPath,
+        dotTransform: getComputedStyle(dot).transform,
+      };
+    });
+
+    expect(loop?.iterations).toBe(Number.POSITIVE_INFINITY);
+    expect(loop?.duration).toBe(2400);
+    expect(loop?.wordClip).toContain('100%');
+    expect(loop?.dotTransform).toBe('matrix(1, 0, 0, 1, 0, 0)');
+  });
+
   test('respeta el movimiento reducido', async ({ page }) => {
     await seedDemo(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });

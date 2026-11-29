@@ -18,7 +18,7 @@ La animación es un momento de marca, no un indicador funcional: debe ser corta,
 
 **Non-Goals:**
 
-- Convertir la carga en un escaparate largo: no hay animación de varios segundos ni bucles llamativos.
+- Convertir la carga en un escaparate largo: el bucle dura 2,4 s y no añade golpes ni efectos nuevos; la marca se recoge y repite la misma secuencia.
 - Animar el layout de las páginas ni cambiar la estructura de datos.
 - Reescribir `Logo` o el componente `Skeleton` de `@akari/ui`.
 - Añadir un esqueleto distinto por pantalla; esa tarjeta queda para un change posterior.
@@ -41,13 +41,15 @@ La secuencia se divide en cuatro beats, todos con `transform`, `opacity` y `clip
 1. **Compacto (0–150 ms).** Entra la marca compacta: la `ı` con el punto a su derecha en la línea base, como el logo `initial`. El escenario se centra con `translateX(calc(-50% + 0.265em))` porque la palabra todavía está recortada.
 2. **Despegue (150–300 ms).** El punto se comprime, salta y sube hasta colocarse sobre la `ı` sin punto, como el punto de una `i` completa; el escenario se desplaza unos 0,12 em para centrar la `i` en ese estado.
 3. **Caída e impacto (300–380 ms).** El punto cae con easing de gravedad (`cubic-bezier(0.55, 0, 1, 0.6)`), se aplasta contra la parte superior del tallo (`scale(1.3, 0.68)`), el tallo responde con una compresión mínima y un anillo fino de acento sale del punto de impacto y se desvanece.
-4. **Rebote, crecimiento y aterrizaje (380–800 ms).** El punto rebota, la palabra «akar» se revela desde la `ı` hacia la izquierda con `clip-path: inset(... 100%) → inset(... 0)`, el escenario se recentra y el punto describe un arco corto hasta su posición final a la derecha de la `ı`, con un pequeño overshoot. La marca queda idéntica al logo expandido. Después, un pulso muy tenue y lento mantiene viva la espera si la carga se alarga.
+4. **Rebote, crecimiento y aterrizaje (380–800 ms).** El punto rebota, la palabra «akar» se revela desde la `ı` hacia la izquierda con `clip-path: inset(... 100%) → inset(... 0)`, el escenario se recentra y el punto describe un arco corto hasta su posición final a la derecha de la `ı`, con un pequeño overshoot. La marca queda idéntica al logo expandido.
 
-El punto final no se posiciona en absoluto: es un hijo en flujo del escenario, así que su posición coincide exactamente con la del logo expandido. La animación solo lo desplaza temporalmente con `translate`. Al terminar, `transform` vuelve a `0` y la marca queda idéntica al logo estático.
+5. **Bucle (800–2400 ms).** El logo expandido se sostiene unos 900 ms. Si la carga sigue, la palabra se recoge con el `clip-path` inverso, el escenario vuelve a centrar la forma compacta y el punto vuelve a saltar al empezar el ciclo siguiente. El pulso tenue sobre el punto acompaña la espera y mantiene la marca viva sin añadir golpes nuevos.
+
+El punto final no se posiciona en absoluto: es un hijo en flujo del escenario, así que su posición coincide exactamente con la del logo expandido. La animación solo lo desplaza temporalmente con `translate`. Al terminar cada ciclo, `transform` vuelve a `0` y la marca coincide con el logo estático.
 
 - **Alternativa descartada:** animar `left`/`top` del punto. Provoca layout en cada frame y desalinea la marca al cambiar el tamaño de fuente.
 - **Alternativa descartada:** hacer crecer la palabra animando `width`. Obliga a conocer el ancho del texto o a medirlo con JS y provoca saltos de centrado. `clip-path` recorta sin cambiar el layout.
-- **Alternativa descartada:** repetir la secuencia completa en bucle. Un golpe cada dos segundos cansa y convierte la espera en un espectáculo. Después del primer golpe solo queda un pulso de opacidad muy bajo.
+- **Decisión revisada:** la primera versión descartaba repetir la secuencia para no convertir la espera en un espectáculo. La revisión pide el bucle explícitamente, así que el ciclo se estira a 2,4 s: unos 900 ms de logo expandido y ~480 ms de respiro en compacto entre golpes. La recogida de la palabra usa el `clip-path` inverso, de modo que el reinicio no es un corte.
 
 ### 3. Pantalla completa en el arranque, integrada en el contenido
 
