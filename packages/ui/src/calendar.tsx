@@ -78,6 +78,8 @@ export type CalendarProps = {
   showToday?: boolean;
   /** Marcadores compactos por día, por ejemplo el importe de un pago. */
   dayBadges?: Record<string, CalendarDayBadge>;
+  /** Reduce la altura de las celdas para paneles que deben caber sin scroll. */
+  dense?: boolean;
 };
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
@@ -94,6 +96,7 @@ export function Calendar({
   onRangeChange,
   showToday = true,
   dayBadges,
+  dense = false,
 }: CalendarProps) {
   const monthLabelId = useId();
   const todayKey = todayBusinessKey();
@@ -300,7 +303,10 @@ export function Calendar({
         />
       </div>
 
-      <div data-testid="calendar-body" className="flex min-h-80 flex-1 flex-col justify-center">
+      <div
+        data-testid="calendar-body"
+        className={cn('flex flex-1 flex-col justify-center', dense ? 'min-h-0' : 'min-h-80')}
+      >
       {view === 'days' ? (
         <div role="grid" aria-labelledby={gridLabel} className="flex flex-col gap-1">
           <div role="row" className="grid grid-cols-7">
@@ -309,7 +315,10 @@ export function Calendar({
                 key={weekday.long}
                 role="columnheader"
                 aria-label={weekday.long}
-                className="flex h-8 items-center justify-center text-ui-10 text-text-tertiary"
+                className={cn(
+                  'flex items-center justify-center text-ui-10 text-text-tertiary',
+                  dense ? 'h-6' : 'h-8',
+                )}
               >
                 {weekday.short}
               </div>
@@ -384,7 +393,8 @@ export function Calendar({
                       aria-current={isToday ? 'date' : undefined}
                       onClick={() => selectDay(key)}
                       className={cn(
-                        'flex h-11 w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        dense ? 'h-9' : 'h-11',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(

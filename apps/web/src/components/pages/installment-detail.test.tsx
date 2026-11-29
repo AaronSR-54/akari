@@ -71,11 +71,15 @@ const state: { detail: { plan: InstallmentPlan; account: Account } | null } = {
 };
 
 describe('InstallmentDetailScreen', () => {
-  it('enlaza con el panel de pagos', () => {
+  it('muestra el importe de la cuota y el progreso del plan', () => {
     render(<InstallmentDetailScreen planId="plan-1" />);
 
-    const link = screen.getAllByRole('link', { name: 'Pagos' })[0]!;
-    expect(link.getAttribute('href')).toBe('/pagos');
+    expect(screen.getByRole('heading', { name: 'Portátil' })).not.toBeNull();
+    expect(screen.getAllByText('100,00 €').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('3 de 12').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Cuenta diaria' }).getAttribute('href')).toBe(
+      '/cuentas/acc-1',
+    );
   });
 
   it('cambia la primera cuota desde el calendario', async () => {

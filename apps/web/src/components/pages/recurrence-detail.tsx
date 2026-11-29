@@ -157,59 +157,15 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   return (
     <div>
       <PageTitle title={recurrence.concept} />
-      <Stack gap={5.5}>
-        <PageHeaderResponsive
-          title={recurrence.concept}
-          breadcrumbs={
-            <span>
-              <Link href="/pagos" className="underline-offset-4 hover:underline">
-                Pagos
-              </Link>{' '}
-              <span className="px-1">/</span> Recurrentes <span className="px-1">/</span>{' '}
-              {recurrence.concept}
-            </span>
-          }
-          actions={
-            <>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Icon name="pencil" size={16} />}
-                onClick={() => setEditing(true)}
-              >
-                Editar
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Icon name={recurrence.paused ? 'play' : 'pause'} size={16} />}
-                onClick={() => void togglePause()}
-                loading={busy}
-              >
-                {recurrence.paused ? 'Reanudar' : 'Pausar'}
-              </Button>
-              <Button size="sm" variant="tertiary" onClick={() => setConfirmDelete(true)}>
-                Finalizar
-              </Button>
-            </>
-          }
-        />
-
+      <Stack gap={3}>
+        <div className="lg:hidden">
+          <PageHeaderResponsive title={recurrence.concept} />
+        </div>
         <section
           aria-label="Importe y próximo pago"
-          className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between md:gap-6"
+          className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6"
         >
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="text-ui-13-strong text-text-primary">
-              <span className="font-bold">
-                {recurrence.type === 'income' ? 'Ingreso recurrente' : 'Pago recurrente'}
-              </span>
-              <span className="font-normal italic">
-                {' · '}
-                {frequencyLabel(recurrence.frequency)}
-                {account ? ` · ${account.name}` : ''}
-              </span>
-            </p>
             <p
               className={cn(
                 'font-tabular text-[40px] font-bold leading-none xl:text-[52px]',
@@ -220,7 +176,17 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
             >
               {formatMinor(recurrence.amountMinor, recurrence.currency)}
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <p className="text-ui-13-strong text-text-primary">
+              <span className="font-bold">
+                {recurrence.type === 'income' ? 'Ingreso recurrente' : 'Pago recurrente'}
+              </span>
+              <span className="font-normal italic">
+                {' · '}
+                {frequencyLabel(recurrence.frequency)}
+                {account ? ` · ${account.name}` : ''}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
               <Badge
                 tone={recurrence.paused ? 'neutral' : overdue ? 'negative' : 'positive'}
               >
@@ -235,6 +201,29 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               </span>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Icon name="pencil" size={16} />}
+              onClick={() => setEditing(true)}
+            >
+              Editar
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Icon name={recurrence.paused ? 'play' : 'pause'} size={16} />}
+              onClick={() => void togglePause()}
+              loading={busy}
+            >
+              {recurrence.paused ? 'Reanudar' : 'Pausar'}
+            </Button>
+            <Button size="sm" variant="tertiary" onClick={() => setConfirmDelete(true)}>
+              Finalizar
+            </Button>
+          </div>
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr] lg:items-start">
@@ -246,12 +235,12 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
             emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
           />
 
-          <Card padding="md" className="flex h-full flex-col gap-4">
+          <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader title="Detalle" />
             <div className="flex flex-col">
               {account ? (
                 <InfoRow
-                  className="border-b border-border-subtle py-2.5"
+                  className="border-b border-border-subtle py-2"
                   label="Cuenta"
                   value={
                     <Link
@@ -264,7 +253,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                 />
               ) : null}
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Categoría"
                 value={
                   <span className="inline-flex items-center gap-1.5">
@@ -276,32 +265,32 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                 }
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Tipo"
                 value={recurrence.type === 'income' ? 'Ingreso' : 'Gasto'}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Frecuencia"
                 value={frequencyLabel(recurrence.frequency)}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Fecha de fin"
                 value={recurrence.endDate ? formatLongDate(recurrence.endDate) : 'Sin fin'}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Alta"
                 value={formatLongDate(recurrence.createdAt.slice(0, 10))}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label={`${paidWord} hasta ahora`}
                 value={formatMinor(registeredTotal, recurrence.currency)}
               />
               <InfoRow
-                className="py-2.5"
+                className="py-2"
                 label="Pagos registrados"
                 value={String(registered.length)}
               />

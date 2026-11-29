@@ -154,37 +154,18 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   return (
     <div>
       <PageTitle title={plan.concept} />
-      <Stack gap={5.5}>
-        <PageHeaderResponsive
-          title={plan.concept}
-          breadcrumbs={
-            <span>
-              <Link href="/pagos" className="underline-offset-4 hover:underline">
-                Pagos
-              </Link>{' '}
-              <span className="px-1">/</span> Cuotas <span className="px-1">/</span>{' '}
-              {plan.concept}
-            </span>
-          }
-          actions={
-            <>
-              {next ? (
-                <Button onClick={() => void register()} loading={busy}>
-                  Registrar cuota
-                </Button>
-              ) : null}
-              <Button variant="tertiary" onClick={() => setConfirmDelete(true)}>
-                Eliminar plan
-              </Button>
-            </>
-          }
-        />
-
+      <Stack gap={3}>
+        <div className="lg:hidden">
+          <PageHeaderResponsive title={plan.concept} />
+        </div>
         <section
           aria-label="Importe y progreso del plan"
-          className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between md:gap-6"
+          className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6"
         >
           <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]">
+              {formatMinor(heroAmount, plan.currency)}
+            </p>
             <p className="text-ui-13-strong text-text-primary">
               <span className="font-bold">Pago a plazos</span>
               <span className="font-normal italic">
@@ -193,10 +174,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 {account ? ` · ${account.name}` : ''}
               </span>
             </p>
-            <p className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]">
-              {formatMinor(heroAmount, plan.currency)}
-            </p>
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge tone={statusTone[status]}>{statusLabel[status]}</Badge>
               <span className="text-ui-11 text-text-secondary">
                 {next
@@ -204,6 +182,17 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                   : 'Todas las cuotas están registradas'}
               </span>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            {next ? (
+              <Button onClick={() => void register()} loading={busy}>
+                Registrar cuota
+              </Button>
+            ) : null}
+            <Button variant="tertiary" onClick={() => setConfirmDelete(true)}>
+              Eliminar plan
+            </Button>
           </div>
         </section>
 
@@ -216,7 +205,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
             emptyMessage="Sin cuotas programadas para este plan."
           />
 
-          <Card padding="md" className="flex h-full flex-col gap-4">
+          <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader title="Progreso" />
             <ProgressInstallments
               paid={progress.paid}
@@ -251,7 +240,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
             <div className="flex flex-col">
               {account ? (
                 <InfoRow
-                  className="border-b border-border-subtle py-2.5"
+                  className="border-b border-border-subtle py-2"
                   label="Cuenta"
                   value={
                     <Link
@@ -264,27 +253,27 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 />
               ) : null}
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Primera cuota"
                 value={formatLongDate(plan.firstDueDate)}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Última cuota"
                 value={formatLongDate(lastDueDate)}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Frecuencia"
                 value={frequencyLabel(plan.frequency)}
               />
               <InfoRow
-                className="border-b border-border-subtle py-2.5"
+                className="border-b border-border-subtle py-2"
                 label="Cuotas pagadas"
                 value={`${progress.paid} de ${progress.total}`}
               />
               <InfoRow
-                className="py-2.5"
+                className="py-2"
                 label="Importe total"
                 value={formatMinor(plan.totalMinor, plan.currency)}
               />

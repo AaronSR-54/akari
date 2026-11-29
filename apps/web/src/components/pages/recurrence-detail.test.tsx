@@ -115,7 +115,7 @@ describe('RecurrenceDetailScreen', () => {
     expect(
       screen.getByRole('link', { name: 'Cuenta diaria' }).getAttribute('href'),
     ).toBe('/cuentas/acc-1');
-    expect(screen.getAllByRole('link', { name: 'Pagos' })[0]!.getAttribute('href')).toBe('/pagos');
+    expect(screen.getByRole('heading', { name: 'Vídeo' })).not.toBeNull();
   });
 
   it('pausa la recurrencia desde el detalle', async () => {

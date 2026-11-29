@@ -133,7 +133,7 @@ export function PaymentCalendar({
   }, [sorted]);
 
   return (
-    <Card padding="md" className="flex flex-col gap-4" data-panel="payment-calendar">
+    <Card padding="md" className="flex flex-col gap-2.5" data-panel="payment-calendar">
       <SectionHeader
         title="Calendario de pagos"
         action={
@@ -173,6 +173,7 @@ export function PaymentCalendar({
             onSelect={setSelectedDate}
             dayBadges={dayBadges}
             showToday={false}
+            dense
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ui-10 text-text-secondary">
             <LegendDot className="bg-status-positive" label="Pagado" />
@@ -228,7 +229,7 @@ function LegendDot({ className, label }: { className: string; label: string }) {
 
 function DaySummary({ date, entries }: { date: string; entries: PaymentCalendarEntry[] }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl bg-surface-sunken px-4 py-3">
+    <div className="flex flex-col gap-1 rounded-xl bg-surface-sunken px-4 py-2">
       <div className="flex items-center justify-between gap-3">
         <p className="text-ui-11-strong text-text-primary">{formatLongDate(date)}</p>
         {entries.length > 0 ? (
