@@ -54,7 +54,7 @@ El punto final no se posiciona en absoluto: es un hijo en flujo del escenario, a
 
 ### 3. Pantalla completa en el arranque, integrada en el contenido
 
-El arranque monta el shell y la pantalla de carga a la vez: el splash es una capa `fixed inset-0` por encima del shell, con fondo `surface-canvas` y un halo radial cálido. El shell queda `inert` y `aria-hidden` mientras el splash está presente, para que el foco y los lectores no entren en una navegación todavía sin configurar. Las páginas se montan debajo y empiezan sus consultas durante la animación; cuando el splash se funde, el contenido ya está listo.
+El arranque monta el shell y la pantalla de carga a la vez: el splash es una capa `fixed inset-0` por encima del shell, con el mismo fondo `surface-canvas` que la aplicación y sin decoración añadida, para que el paso del splash al contenido no cambie el color. El shell queda `inert` y `aria-hidden` mientras el splash está presente, para que el foco y los lectores no entren en una navegación todavía sin configurar. Las páginas se montan debajo y empiezan sus consultas durante la animación; cuando el splash se funde, el contenido ya está listo.
 
 La duración mínima es de 1350 ms desde el montaje. No es una espera arbitraria: cubre la caída, el impacto, el rebote y el crecimiento de la palabra (termina a los 1343 ms) y evita que un arranque muy rápido corte la historia a la mitad. Es más larga que la versión inicial de 800 ms porque la caída y el rebote se han convertido en el núcleo de la pieza. Si IndexedDB tarda más, el splash sigue hasta que `ready` y `settings` estén disponibles; nunca se va antes de que la app pueda pintar su contenido. La salida es un fundido de 160 ms.
 
@@ -80,7 +80,7 @@ Con `prefers-reduced-motion: reduce` se desactivan todas las animaciones y el re
 
 Las animaciones viven en `apps/web/app/globals.css` junto a las keyframes existentes (`auth-swap`, `compact-balance-in`). Se usan variables locales (`--akari-loader-size`) y unidades `em` para que la marca escale sin cálculos en JS. No se añade ninguna dependencia ni se toca el preset de Tailwind.
 
-La variante de contenido usa un tamaño menor (`clamp(48px, 8vw, 72px)`) y la de arranque uno mayor (`clamp(64px, 10vw, 104px)`). El halo solo se pinta en la variante de pantalla completa, para no ensuciar tarjetas y listados.
+La variante de contenido usa un tamaño menor (`clamp(48px, 8vw, 72px)`) y la de arranque uno mayor (`clamp(64px, 10vw, 104px)`). Ambas comparten el fondo de la aplicación: el splash pinta `surface-canvas` y la variante de contenido es transparente, así que ninguna introduce un color propio.
 
 ## Risks / Trade-offs
 
