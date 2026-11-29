@@ -462,7 +462,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                       href="/pagos"
                       className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
                     >
-                      Ver todos
+                      Ver planes
                     </Link>
                     <Button variant="secondary" size="sm" onClick={() => setCreatingPlan(true)}>
                       Añadir plazo
@@ -487,7 +487,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                         href="/pagos"
                         className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
                       >
-                        Ver todos
+                        Ver recurrentes
                       </Link>
                       <Button
                         variant="secondary"

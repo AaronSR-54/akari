@@ -91,7 +91,7 @@ describe('AccountDetailScreen', () => {
     render(<AccountDetailScreen accountId="acc-1" />);
 
     const links = screen
-      .getAllByRole('link', { name: 'Ver todos' })
+      .getAllByRole('link', { name: /Ver (planes|recurrentes)/ })
       .filter((link) => link.getAttribute('href') === '/pagos');
     expect(links).toHaveLength(2);
     expect(screen.getByText('Vídeo')).not.toBeNull();

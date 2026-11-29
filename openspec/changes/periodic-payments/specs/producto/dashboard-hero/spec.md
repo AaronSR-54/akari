@@ -18,7 +18,7 @@ El dashboard SHALL mostrar bajo el panel de Cuentas una tarjeta «Próximas cuot
 
 - **WHEN** hay más de cuatro planes activos
 - **THEN** la tarjeta lista los cuatro con la próxima cuota más cercana
-- **AND** el encabezado ofrece «Ver todos», que abre `/pagos`
+- **AND** el encabezado ofrece «Ver todos los pagos», que abre `/pagos`
 - **AND** el resto de planes sigue completo en `/pagos` y en su detalle
 
 #### Scenario: Progreso del plan

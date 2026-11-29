@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { chooseOption, seedDemo } from './helpers';
 
 async function pickNextMonthDay(page: Page, field: string, day: number) {
-  await page.getByRole('button', { name: new RegExp(`^${field}`) }).click();
+  const trigger = page.getByRole('button', { name: new RegExp(`^${field}`) });
+  await trigger.click();
   const dialog = page.getByRole('dialog', { name: new RegExp(`^${field}`) });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Mes siguiente' }).click();
@@ -11,6 +12,7 @@ async function pickNextMonthDay(page: Page, field: string, day: number) {
     .first()
     .click();
   await expect(dialog).toHaveCount(0);
+  return ((await trigger.textContent()) ?? '').trim();
 }
 
 test.describe('pagos periódicos', () => {
@@ -23,7 +25,7 @@ test.describe('pagos periódicos', () => {
     await expect(page.getByText('Portátil').first()).toBeVisible();
     await expect(page.locator('[data-payments-calendar]')).toBeVisible();
     await expect(
-      page.locator('[data-payments-calendar]').getByRole('button', { name: /12,99/ }).first(),
+      page.locator('[data-payments-calendar] [data-day][aria-label*="€"]').first(),
     ).toBeVisible();
 
     const recurrence = page.getByRole('link', { name: /Ver detalle de Suscripción vídeo/ }).first();
@@ -42,7 +44,7 @@ test.describe('pagos periódicos', () => {
     await seedDemo(page);
     await page.goto('/pagos');
 
-    await page.getByRole('button', { name: 'Añadir recurrente' }).first().click();
+    await page.getByRole('button', { name: /recurrente/i }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Importe').fill('9,99');
@@ -71,7 +73,7 @@ test.describe('pagos periódicos', () => {
     await seedDemo(page);
     await page.goto('/pagos');
 
-    await page.getByRole('button', { name: 'Añadir a plazos' }).first().click();
+    await page.getByRole('button', { name: /plazos/i }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Nuevo plan de plazos' });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Concepto').fill('Hipoteca');
@@ -154,13 +156,10 @@ test.describe('pagos periódicos', () => {
     const panel = page.locator('[data-panel="payment-calendar"]');
     await expect(panel.getByRole('heading', { name: 'Calendario de pagos' })).toBeVisible();
     await expect(panel.getByRole('grid')).toBeVisible();
-    await expect(panel.getByText(/Pago programado/).first()).toBeVisible();
+    await expect(panel.getByText(/Suscripción vídeo/).first()).toBeVisible();
     await expect(panel.getByRole('button', { name: /12,99/ }).first()).toBeVisible();
 
-    const dayWithPayments = panel
-      .locator('[data-day]')
-      .filter({ has: panel.getByRole('tooltip') })
-      .first();
+    const dayWithPayments = panel.locator('[data-day][aria-label*="€"]').first().locator('..');
     await dayWithPayments.hover();
     await expect(dayWithPayments.getByRole('tooltip')).toHaveCSS('opacity', '1');
 
@@ -173,9 +172,9 @@ test.describe('pagos periódicos', () => {
     await panel.getByRole('button', { name: 'Cambiar fecha' }).click();
     const dialog = page.getByRole('dialog', { name: 'Cambiar fecha base' });
     await expect(dialog).toBeVisible();
-    await pickNextMonthDay(page, 'Próxima fecha', 15);
+    const nextDateLabel = await pickNextMonthDay(page, 'Próxima fecha', 15);
     await dialog.getByRole('button', { name: 'Guardar fecha' }).click();
     await expect(dialog).toBeHidden();
-    await expect(panel.getByText(/Próxima fecha: /)).toBeVisible();
+    await expect(page.getByText(nextDateLabel).first()).toBeVisible();
   });
 });

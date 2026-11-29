@@ -600,7 +600,7 @@ test.describe('shell web', () => {
     const heights = await nav
       .locator('a, button')
       .evaluateAll((elements) => elements.map((el) => Math.round(el.getBoundingClientRect().height)));
-    expect(heights).toHaveLength(4);
+    expect(heights).toHaveLength(5);
     for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
 
     const active = nav.locator('a[aria-current="page"]');
@@ -683,18 +683,18 @@ test.describe('shell web', () => {
       });
 
     const inicio = await leer();
-    expect(inicio).toHaveLength(4);
+    expect(inicio).toHaveLength(5);
     expect(inicio.filter((p) => p.opacidad === '1')).toHaveLength(1);
     expect(inicio.find((p) => p.activo)?.opacidad).toBe('1');
 
     await nav.getByRole('link', { name: 'Movimientos' }).click();
     await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute('aria-current', 'page');
     await expect.poll(async () => (await leer()).find((p) => p.activo)?.opacidad).toBe('1');
-    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(2);
+    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(3);
     const despues = await leer();
     // El botón central y la columna derecha no se mueven; en la izquierda, el activo
     // crece y desplaza a su hermano dentro de la columna.
-    for (const indice of [2, 3]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
+    for (const indice of [2, 3, 4]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
     expect(despues[1].iconoX).not.toBe(inicio[1].iconoX);
     expect(despues.find((p) => p.activo)?.opacidad).toBe('1');
 

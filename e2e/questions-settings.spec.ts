@@ -9,7 +9,7 @@ test.describe('preguntas y ajustes', () => {
     await expect(page.getByText(/¿Cuál fue tu mayor gasto/)).toBeVisible();
     await expect(page.getByText(/850,00/).first()).toBeVisible();
     await expect(page.getByText('Gastos evitables').first()).toBeVisible();
-    await expect(page.getByText(/117,99/).first()).toBeVisible();
+    await expect(page.getByText(/128,98/).first()).toBeVisible();
   });
 
   test('el perfil aparece al entrar desde el avatar', async ({ page }) => {

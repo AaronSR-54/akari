@@ -328,7 +328,7 @@ function OverviewBody({
                 href="/pagos"
                 className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
               >
-                Ver todos
+                Ver todos los pagos
               </Link>
             }
           />
