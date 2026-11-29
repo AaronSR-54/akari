@@ -17,3 +17,4 @@ test-results/
 # Supabase CLI (artefactos locales)
 supabase/.temp/
 supabase/.branches/
+next-env.d.ts
