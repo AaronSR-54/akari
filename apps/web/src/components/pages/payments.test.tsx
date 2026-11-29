@@ -116,11 +116,11 @@ describe('PaymentsScreen', () => {
     load();
     render(<PaymentsScreen />);
 
-    await user.click(screen.getByRole('button', { name: /^Recurrentes ·/ }));
+    await user.click(screen.getByRole('tab', { name: 'Recurrentes' }));
     expect(screen.getByText('Vídeo')).not.toBeNull();
     expect(screen.queryByText('Portátil')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /^A plazos ·/ }));
+    await user.click(screen.getByRole('tab', { name: 'A plazos' }));
     expect(screen.getByText('Portátil')).not.toBeNull();
     expect(screen.queryByText('Vídeo')).toBeNull();
   });
@@ -142,7 +142,8 @@ describe('PaymentsScreen', () => {
     render(<PaymentsScreen />);
 
     expect(screen.getByText('Compromiso mensual')).not.toBeNull();
-    expect(screen.getByText('112,99 €')).not.toBeNull();
+    const hero = document.querySelector('[data-hero="payments"]');
+    expect(hero?.textContent?.replace(/\u00a0/g, ' ')).toContain('112,99 €');
     expect(screen.queryByText(/recurrentes activas/)).toBeNull();
     expect(screen.queryByText(/Ingresos recurrentes/)).toBeNull();
   });

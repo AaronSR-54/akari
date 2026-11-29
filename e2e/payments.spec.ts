@@ -29,7 +29,7 @@ test.describe('pagos periódicos', () => {
     const recurrence = page.getByRole('link', { name: 'Ver detalle de Suscripción vídeo' });
     await expect(recurrence).toHaveAttribute('href', /\/recurrentes\//);
 
-    await page.getByRole('button', { name: /^A plazos ·/ }).click();
+    await page.getByRole('tab', { name: 'A plazos' }).click();
 
     await expect(page.getByText('Portátil').first()).toBeVisible();
     await expect(page.getByText('Suscripción vídeo')).toHaveCount(0);

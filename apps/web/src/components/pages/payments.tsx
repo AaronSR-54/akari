@@ -21,8 +21,8 @@ import {
   Icon,
   IconChevronLeft,
   SectionHeader,
-  SegmentedControl,
   Stack,
+  TabSwitch,
   StatePage,
   cn,
 } from '@akari/ui';
@@ -235,12 +235,6 @@ export function PaymentsScreen() {
   const completedEntries = filtered.filter((entry) => entry.status === 'completed');
   const finishedEntries = filtered.filter((entry) => entry.status === 'finished');
   const empty = filtered.length === 0;
-  const counts = {
-    all: entries.length,
-    recurrences: entries.filter((entry) => entry.kind === 'recurrence').length,
-    installments: entries.filter((entry) => entry.kind === 'installment').length,
-  };
-
   if (!accounts || !recurrences || !plans) {
     return <PageSkeleton />;
   }
@@ -282,15 +276,12 @@ export function PaymentsScreen() {
               )}
             </div>
 
-            <SegmentedControl
+            <TabSwitch
               ariaLabel="Tipo de pago"
-              className="lg:w-full"
-              size="sm"
-              fill
               options={[
-                { value: 'all', label: `Todo · ${counts.all}` },
-                { value: 'recurrences', label: `Recurrentes · ${counts.recurrences}` },
-                { value: 'installments', label: `A plazos · ${counts.installments}` },
+                { value: 'all', label: 'Todo' },
+                { value: 'recurrences', label: 'Recurrentes' },
+                { value: 'installments', label: 'A plazos' },
               ]}
               value={filter}
               onChange={(value) => setFilter(value as PaymentsFilter)}

@@ -36,7 +36,7 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 
 - **WHEN** la persona cambia entre «Todo», «Recurrentes» y «A plazos»
 - **THEN** la lista y el calendario se actualizan
-- **AND** el importe del compromiso mensual se desliza hacia arriba o hacia abajo según si el nuevo valor es mayor o menor
+- **AND** cada cifra del compromiso mensual rueda por separado hacia arriba o hacia abajo según si su nuevo valor es mayor o menor
 
 #### Scenario: Alta sin salir de la ruta
 
