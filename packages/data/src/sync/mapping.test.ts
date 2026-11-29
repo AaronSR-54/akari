@@ -152,6 +152,23 @@ describe('mapeo de sincronización', () => {
     );
   });
 
+  it('sincroniza la finalización de un plan de plazos', () => {
+    const finished = { ...plan, finishedAt: '2026-11-29' };
+    expect(fromRemoteRow('installments', remote(toRemoteRow('installments', finished)))).toEqual(
+      finished,
+    );
+  });
+
+  it('sincroniza el estado de pausa de una recurrencia', () => {
+    const paused = { ...recurrence, paused: true };
+    const row = remote(toRemoteRow('recurrences', paused));
+    expect(row.paused).toBe(true);
+    expect(fromRemoteRow('recurrences', row)).toEqual(paused);
+    expect(fromRemoteRow('recurrences', remote(toRemoteRow('recurrences', recurrence)))).toEqual(
+      recurrence,
+    );
+  });
+
   it('conserva grupos, gastos y transferencias con sus repartos', () => {
     expect(fromRemoteRow('groups', remote(toRemoteRow('groups', group)))).toEqual(group);
     expect(

@@ -493,19 +493,23 @@ export function MobileNav({ accountsHref = '/' }: { accountsHref?: string }) {
   const activeIndex = items.findIndex((item) => isNavItemActive(pathname, item));
   const oculto = addActive || activeIndex < 0;
 
-  // Tres columnas: los dos destinos de la izquierda, el botón central y los dos de la
-  // derecha. Cada columna reparte 1:2, así que el activo se expande y el inactivo se
-  // encoge sin tocar el botón central. La geometría es CSS puro: 88 px = padding (16)
-  // + botón central (56) + sus márgenes (16), y el ancho útil se divide entre columnas.
+  // Tres columnas: dos destinos a la izquierda, el botón central y el resto a la
+  // derecha. En cada grupo el activo reparte 2 frente a 1 de los inactivos, así que
+  // la píldora mide dos tercios del grupo de dos y la mitad del grupo de tres. La
+  // geometría es CSS puro: 88 px = padding (16) + botón central (56) + márgenes (16).
   const columna = '(100% - 5.5rem)';
+  const derecha = `calc(0.5rem + ${columna} / 2 + 4.5rem)`;
   const izquierda =
     activeIndex === 0
       ? '0.5rem'
       : activeIndex === 1
         ? `calc(0.5rem + ${columna} / 6)`
         : activeIndex === 2
-          ? `calc(0.5rem + ${columna} / 2 + 4.5rem)`
-          : `calc(0.5rem + ${columna} / 2 + 4.5rem + ${columna} / 6)`;
+          ? derecha
+          : activeIndex === 3
+            ? `calc(${derecha} + ${columna} / 8)`
+            : `calc(${derecha} + ${columna} / 4)`;
+  const ancho = activeIndex <= 1 ? `calc(${columna} / 3)` : `calc(${columna} / 4)`;
 
   const renderTab = (item: NavItem) => {
     const active = isNavItemActive(pathname, item);
@@ -551,7 +555,7 @@ export function MobileNav({ accountsHref = '/' }: { accountsHref?: string }) {
           className="pointer-events-none absolute bottom-1.5 top-1.5 rounded-full bg-surface-sunken transition-[left,width,opacity] duration-base ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none"
           style={{
             left: activeIndex < 0 ? '0.5rem' : izquierda,
-            width: `calc(${columna} / 3)`,
+            width: activeIndex < 0 ? `calc(${columna} / 3)` : ancho,
             opacity: oculto ? 0 : 1,
           }}
         />

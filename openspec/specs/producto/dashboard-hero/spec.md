@@ -263,7 +263,7 @@ El dashboard MUST NOT mostrar el gráfico semanal de movimientos ni duplicar el 
 
 ### Requirement: Tarjeta de próximas cuotas en el resumen
 
-El dashboard SHALL mostrar bajo el panel de Cuentas una tarjeta «Próximas cuotas» con los planes de plazos activos en una lista vertical de filas enlazadas a su detalle, ordenadas por cuotas vencidas y fecha de próximo vencimiento, con progreso, cuotas e importe pendientes e importe y fecha de la próxima cuota. La tarjeta MUST NOT renderizarse sin planes activos.
+El dashboard SHALL mostrar bajo el panel de Cuentas una tarjeta «Próximas cuotas» con los cuatro planes de plazos activos más próximos, en filas enlazadas a su detalle, ordenadas por cuotas vencidas y fecha de próximo vencimiento, con progreso, cuotas e importe pendientes e importe y fecha de la próxima cuota, y un enlace a `/pagos` para ver el resto. La tarjeta MUST NOT renderizarse sin planes activos.
 
 #### Scenario: Planes activos bajo Cuentas
 
@@ -272,6 +272,13 @@ El dashboard SHALL mostrar bajo el panel de Cuentas una tarjeta «Próximas cuot
 - **AND** cada plan ocupa una fila de la misma tarjeta, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
 - **AND** cada fila muestra su concepto, el progreso «x de y», las cuotas pendientes, el importe pendiente y el importe y la fecha de la próxima cuota
 - **AND** la tarjeta ocupa el mismo ancho que el panel de Cuentas
+
+#### Scenario: Límite de cuatro planes
+
+- **WHEN** hay más de cuatro planes activos
+- **THEN** la tarjeta lista los cuatro con la próxima cuota más cercana
+- **AND** el encabezado ofrece «Ver todos los pagos», que abre `/pagos`
+- **AND** el resto de planes sigue completo en `/pagos` y en su detalle
 
 #### Scenario: Progreso del plan
 

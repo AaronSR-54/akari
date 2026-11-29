@@ -73,10 +73,11 @@ describe('destinos de la navegación principal', () => {
       'Movimientos',
       'Cuentas',
       'Grupos',
+      'Pagos',
     ]);
     expect(
       Array.from(nav.querySelectorAll('a'), (link) => link.getAttribute('href')),
-    ).toEqual(['/', '/movimientos', '/cuentas/acc-1', '/grupos']);
+    ).toEqual(['/', '/movimientos', '/cuentas/acc-1', '/grupos', '/pagos']);
   });
 
   it('sin cuentas, Cuentas lleva al resumen', () => {
@@ -291,6 +292,7 @@ describe('barra inferior flotante en móvil', () => {
       '/movimientos',
       '/cuentas/acc-1',
       '/grupos',
+      '/pagos',
     ]);
     const anadir = within(nav).getByRole('button', { name: 'Añadir movimiento' });
     fireEvent.click(anadir);
@@ -323,6 +325,7 @@ describe('barra inferior flotante en móvil', () => {
 
     expect(within(nav).getByRole('link', { name: 'Movimientos' })).not.toBeNull();
     expect(within(nav).getByRole('link', { name: 'Grupos' })).not.toBeNull();
+    expect(within(nav).getByRole('link', { name: 'Pagos' })).not.toBeNull();
     for (const enlace of within(nav).getAllByRole('link')) {
       const etiqueta = enlace.querySelectorAll('span')[1];
       if (!etiqueta) continue; // la acción central solo tiene icono
@@ -342,7 +345,7 @@ describe('barra inferior flotante en móvil', () => {
     expect(cuentas.getAttribute('href')).toBe('/cuentas/acc-1');
     expect(cuentas).toHaveAttribute('aria-current', 'page');
     const grupos = nav.querySelectorAll('li');
-    expect(within(grupos[grupos.length - 1] as HTMLElement).getAllByRole('link')).toHaveLength(2);
+    expect(within(grupos[grupos.length - 1] as HTMLElement).getAllByRole('link')).toHaveLength(3);
     expect(within(grupos[grupos.length - 1] as HTMLElement).getByRole('link', { name: 'Cuentas' })).not.toBeNull();
     const indicador = nav.querySelector('[data-active-indicator]');
     expect(indicador?.getAttribute('style')).toContain('left: calc(50% + 2.25rem)');

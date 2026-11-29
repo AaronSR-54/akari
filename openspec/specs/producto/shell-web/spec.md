@@ -8,12 +8,18 @@ Define la estructura de navegación y el comportamiento responsive de la aplicac
 
 ### Requirement: Navegación principal de escritorio
 
-La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Cuentas y Grupos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
+La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
 
 #### Scenario: Destino activo
 
 - **WHEN** la persona navega a cualquier sección principal
 - **THEN** el shell marca esa sección como activa de forma textual y visual, no solo por color
+
+#### Scenario: Destino de pagos
+
+- **WHEN** la persona abre `/pagos` desde cualquier variante de la navegación principal
+- **THEN** «Pagos» aparece como destino con el estado activo
+- **AND** la navegación conserva el resto de destinos y el acceso al avatar
 
 #### Scenario: Sidebar compacta y expandida
 
@@ -365,7 +371,7 @@ El control de identidad del shell SHALL mostrar un cambio visual al pasar el pun
 
 ### Requirement: Barra inferior flotante en móvil
 
-En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos, Cuentas y Grupos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
+En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
 
 #### Scenario: Superficie flotante
 
@@ -380,7 +386,7 @@ En el breakpoint móvil la navegación principal SHALL mostrarse como una superf
 #### Scenario: Destinos y acción central
 
 - **WHEN** la persona usa la navegación inferior flotante
-- **THEN** siguen disponibles los destinos Resumen, Movimientos, Cuentas y Grupos, y la acción «Añadir movimiento» abre la creación de movimiento
+- **THEN** siguen disponibles los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y la acción «Añadir movimiento» abre la creación de movimiento
 
 #### Scenario: Capacidad para más destinos
 

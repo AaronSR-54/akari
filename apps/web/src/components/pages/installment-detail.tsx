@@ -1,48 +1,62 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
+  deleteInstallmentPlan,
+  finishInstallmentPlan,
   formatMinor,
+  frequencyLabel,
   installmentAmounts,
   installmentDueDate,
   installmentProgress,
   installmentStatus,
   nextInstallment,
-  registerInstallment,
+  reopenInstallmentPlan,
+  updateInstallmentPlanFirstDueDate,
 } from '@akari/domain';
 import {
-  Badge,
+  Banner,
   Button,
   Card,
+  DateField,
+  Icon,
+  InfoRow,
+  Modal,
   ProgressInstallments,
   SectionHeader,
   Stack,
-  StatCard,
   StatePage,
+  TextField,
   useToast,
 } from '@akari/ui';
-import { useInstallmentDetail } from '../hooks';
+import { useAccounts, useInstallmentDetail } from '../hooks';
 import { useData } from '../providers';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
-import { HeadingMeta } from '../heading-meta';
 import { PageSkeleton } from '../page-skeleton';
+import { InstallmentPlanDialog } from '../installment-plan-dialog';
+import { PaymentCalendar } from '../payment-calendar';
+import { planPaymentEntries } from '../../lib/payment-entries';
 import { appTodayKey } from '../../lib/clock';
 import { errorMessage, formatLongDate } from '../../lib/format';
 
-const statusLabel = {
-  'on-track': 'Al día',
-  overdue: 'Atrasado',
-  completed: 'Completado',
-} as const;
-
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const detail = useInstallmentDetail(planId);
+  const accounts = useAccounts();
   const { repositories } = useData();
+  const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
+  const [finalizeOpen, setFinalizeOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
+  const [firstDueDate, setFirstDueDate] = useState('');
+  const [dateError, setDateError] = useState<string | undefined>();
 
   if (detail === undefined) return <PageSkeleton />;
 
@@ -52,7 +66,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
         type="empty"
         title="El pago a plazos no existe"
         description="Puede que se haya eliminado o que el enlace ya no sea válido."
-        primaryAction={<ActionLink href="/">Volver al resumen</ActionLink>}
+        primaryAction={<ActionLink href="/pagos">Volver a pagos</ActionLink>}
       />
     );
   }
@@ -63,15 +77,43 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const next = nextInstallment(plan);
   const amounts = installmentAmounts(plan);
   const today = appTodayKey();
+  const lastDueDate = installmentDueDate(plan, amounts.length - 1);
+  const heroAmount = next?.amountMinor ?? amounts[0] ?? plan.totalMinor;
+  const entries = planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt });
 
-  const register = async () => {
+  const openDateModal = () => {
+    setFirstDueDate(plan.firstDueDate);
+    setDateError(undefined);
+    setDateOpen(true);
+  };
+
+  const saveDate = async () => {
+    if (!firstDueDate) {
+      setDateError('La fecha es obligatoria');
+      return;
+    }
+    setBusy(true);
+    setDateError(undefined);
+    try {
+      await updateInstallmentPlanFirstDueDate(repositories, plan.id, firstDueDate);
+      toast({ title: 'Fecha actualizada', tone: 'success' });
+      setDateOpen(false);
+    } catch (error) {
+      setDateError(errorMessage(error, 'No se ha podido cambiar la fecha'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const finish = async () => {
     setBusy(true);
     try {
-      await registerInstallment(repositories, plan.id);
-      toast({ title: 'Cuota registrada', tone: 'success' });
+      await finishInstallmentPlan(repositories, plan.id, appTodayKey());
+      toast({ title: 'Plan finalizado', tone: 'success' });
+      setFinalizeOpen(false);
     } catch (error) {
       toast({
-        title: 'No se ha podido registrar',
+        title: 'No se ha podido finalizar',
         description: errorMessage(error, 'Inténtalo de nuevo.'),
         tone: 'error',
       });
@@ -80,135 +122,288 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
     }
   };
 
+  const reopen = async () => {
+    setBusy(true);
+    try {
+      await reopenInstallmentPlan(repositories, plan.id);
+      toast({ title: 'Plan reactivado', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido reactivar',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openDelete = () => {
+    setDeleteText('');
+    setConfirmDelete(true);
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteInstallmentPlan(repositories, plan.id);
+      toast({ title: 'Plan eliminado', tone: 'success' });
+      router.push('/pagos');
+    } catch (error) {
+      toast({
+        title: 'No se ha podido eliminar',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+      setBusy(false);
+    }
+  };
+
   return (
     <div>
       <PageTitle title={plan.concept} />
-      <Stack gap={5.5}>
-        <PageHeaderResponsive
-          title={plan.concept}
-          breadcrumbs={
-            <span>
-              Resumen <span className="px-1">/</span> Cuotas <span className="px-1">/</span>{' '}
-              {plan.concept}
-            </span>
-          }
-          actions={
-            <>
-              {account ? (
-                <ActionLink href={`/cuentas/${account.id}`} variant="secondary">
-                  Ver cuenta
-                </ActionLink>
-              ) : null}
-              {next ? (
-                <Button onClick={() => void register()} loading={busy}>
-                  Registrar cuota
-                </Button>
-              ) : null}
-            </>
-          }
-        />
-        <HeadingMeta
-          label="Pago a plazos"
-          detail={`${plan.installments} cuotas · ${formatMinor(plan.totalMinor, plan.currency)}`}
-        />
+      <Stack gap={3}>
+        <div className="lg:hidden">
+          <PageHeaderResponsive title={plan.concept} />
+        </div>
+        <section
+          aria-label="Importe y progreso del plan"
+          className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6"
+        >
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]">
+              {formatMinor(heroAmount, plan.currency)}
+            </p>
+            <p className="text-ui-13-strong text-text-primary">
+              <span className="font-bold">Pago a plazos</span>
+              <span className="font-normal italic">
+                {' · '}
+                {plan.installments} cuotas
+                {account ? ` · ${account.name}` : ''}
+              </span>
+            </p>
+          </div>
 
-        <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-          <Card padding="md" className="flex flex-col gap-4">
-            <SectionHeader
-              title="Progreso"
-              action={
-                <Badge
-                  tone={
-                    status === 'overdue' ? 'negative' : status === 'completed' ? 'positive' : 'neutral'
-                  }
-                >
-                  {statusLabel[status]}
-                </Badge>
-              }
-            />
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Icon name="pencil" size={16} />}
+              onClick={() => setEditing(true)}
+            >
+              Editar
+            </Button>
+            {plan.finishedAt ? (
+              <Button size="sm" variant="secondary" onClick={() => void reopen()} loading={busy}>
+                Reactivar
+              </Button>
+            ) : null}
+          </div>
+        </section>
+
+        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+          <PaymentCalendar
+            entries={entries}
+            onChangeBaseDate={openDateModal}
+            emptyMessage="Sin cuotas programadas para este plan."
+          />
+
+          <Card padding="md" className="flex h-full flex-col gap-2.5">
+            <SectionHeader title="Progreso" />
+            {plan.finishedAt ? (
+              <Banner tone="info" title="Plan finalizado">
+                Ya no cuenta en próximos pagos ni avisos. Sus cuotas y movimientos se conservan
+                para consultarlos; puedes reactivarlo cuando quieras.
+              </Banner>
+            ) : null}
             <ProgressInstallments
               paid={progress.paid}
               total={progress.total}
-              label={plan.concept}
+              label="Cuotas pagadas"
               status={status}
               percent={progress.percent}
-              remainingLabel={`Quedan ${progress.total - progress.paid} cuotas · ${formatMinor(progress.remainingAmountMinor, plan.currency)}`}
+              remainingLabel={
+                plan.finishedAt ? 'Finalizado · conserva su historial' : undefined
+              }
             />
-            <div className="grid grid-cols-2 gap-3">
-              <StatCard
-                label="Pagado"
-                value={formatMinor(progress.paidAmountMinor, plan.currency)}
-                foot={`${progress.paid} de ${progress.total} cuotas`}
-                size="md"
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-0.5 rounded-xl bg-surface-sunken p-3">
+                <p className="text-ui-10 text-text-secondary">Pagado</p>
+                <p className="font-tabular text-ui-20-bold text-text-primary">
+                  {formatMinor(progress.paidAmountMinor, plan.currency)}
+                </p>
+              </div>
+              <div className="flex flex-col gap-0.5 rounded-xl bg-surface-sunken p-3">
+                <p className="text-ui-10 text-text-secondary">Pendiente</p>
+                <p className="font-tabular text-ui-20-bold text-text-primary">
+                  {formatMinor(progress.remainingAmountMinor, plan.currency)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col">
+              {account ? (
+                <InfoRow
+                  className="border-b border-border-subtle py-2"
+                  label="Cuenta"
+                  value={
+                    <Link
+                      href={`/cuentas/${account.id}`}
+                      className="text-accent-strong underline-offset-4 hover:underline"
+                    >
+                      {account.name}
+                    </Link>
+                  }
+                />
+              ) : null}
+              <InfoRow
+                className="border-b border-border-subtle py-2"
+                label="Primera cuota"
+                value={formatLongDate(plan.firstDueDate)}
               />
-              <StatCard
-                label="Pendiente"
-                value={formatMinor(progress.remainingAmountMinor, plan.currency)}
-                foot={`${progress.total - progress.paid} cuotas`}
-                size="md"
+              <InfoRow
+                className="border-b border-border-subtle py-2"
+                label="Última cuota"
+                value={formatLongDate(lastDueDate)}
+              />
+              <InfoRow
+                className="border-b border-border-subtle py-2"
+                label="Frecuencia"
+                value={frequencyLabel(plan.frequency)}
+              />
+              <InfoRow
+                className="py-2"
+                label="Importe total"
+                value={formatMinor(plan.totalMinor, plan.currency)}
               />
             </div>
-            {next ? (
-              <div className="flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-                <p className="text-ui-11 text-text-secondary">Próxima cuota</p>
-                <p className="font-tabular text-ui-28-bold text-text-primary">
+
+            {plan.finishedAt ? (
+              <p className="mt-auto rounded-xl bg-surface-sunken p-4 text-ui-12 text-text-secondary">
+                Plan finalizado el {formatLongDate(plan.finishedAt)}. Los datos se conservan para
+                consultarlos.
+              </p>
+            ) : next ? (
+              <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
+                <p className="text-ui-10 text-text-secondary">Próxima cuota</p>
+                <p className="font-tabular text-ui-24-bold text-text-primary">
                   {formatMinor(next.amountMinor, plan.currency)}
                 </p>
                 <p className="text-ui-11 text-text-secondary">
-                  Cuota {next.number} de {plan.installments} · {formatLongDate(next.dueDate)}
+                  {formatLongDate(next.dueDate)}
                 </p>
               </div>
             ) : (
-              <p className="rounded-xl bg-status-positive-soft p-4 text-ui-12 text-status-positive-text">
+              <p className="mt-auto rounded-xl bg-status-positive-soft p-4 text-ui-12 text-status-positive-text">
                 Plan completado. No quedan cuotas pendientes.
               </p>
             )}
-            {account ? (
-              <p className="text-ui-11 text-text-secondary">
-                Cuenta:{' '}
-                <Link
-                  href={`/cuentas/${account.id}`}
-                  className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-                >
-                  {account.name}
-                </Link>
-              </p>
-            ) : null}
-          </Card>
-
-          <Card padding="md" className="flex flex-col gap-3">
-            <SectionHeader title="Calendario de cuotas" />
-            <div className="flex flex-col gap-2">
-              {amounts.map((amount, index) => {
-                const dueDate = installmentDueDate(plan, index);
-                const paid = index < plan.paidInstallments;
-                const overdue = !paid && dueDate < today;
-                return (
-                  <div
-                    key={`${plan.id}-${index}`}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-surface-sunken px-3 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-ui-12-strong text-text-primary">Cuota {index + 1}</p>
-                      <p className="truncate text-ui-10 text-text-secondary">
-                        {formatLongDate(dueDate)}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-tabular text-ui-12-strong text-text-primary">
-                        {formatMinor(amount, plan.currency)}
-                      </span>
-                      <Badge tone={paid ? 'positive' : overdue ? 'negative' : 'neutral'}>
-                        {paid ? 'Pagada' : overdue ? 'Vencida' : 'Pendiente'}
-                      </Badge>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
           </Card>
         </div>
       </Stack>
+
+      <InstallmentPlanDialog
+        accounts={(accounts ?? []).filter((candidate) => !candidate.archivedAt)}
+        plan={plan}
+        open={editing}
+        onClose={() => setEditing(false)}
+        onFinish={() => {
+          setEditing(false);
+          setFinalizeOpen(true);
+        }}
+        onDelete={() => {
+          setEditing(false);
+          openDelete();
+        }}
+      />
+
+      <Modal
+        open={dateOpen}
+        onClose={() => setDateOpen(false)}
+        title="Cambiar fecha base"
+        footer={
+          <>
+            <Button variant="tertiary" onClick={() => setDateOpen(false)} disabled={busy}>
+              Cancelar
+            </Button>
+            <Button onClick={() => void saveDate()} loading={busy}>
+              Guardar fecha
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-ui-12 text-text-secondary">
+            El calendario se recalcula desde la nueva primera cuota. El progreso y los pagos ya
+            realizados se conservan.
+          </p>
+          <DateField
+            label="Primera cuota"
+            value={firstDueDate}
+            onValueChange={setFirstDueDate}
+            error={dateError}
+            required
+          />
+        </div>
+      </Modal>
+
+      <Modal
+        open={finalizeOpen}
+        onClose={() => setFinalizeOpen(false)}
+        title="Marcar plan como finalizado"
+        footer={
+          <>
+            <Button variant="tertiary" onClick={() => setFinalizeOpen(false)} disabled={busy}>
+              Cancelar
+            </Button>
+            <Button onClick={() => void finish()} loading={busy}>
+              Marcar como finalizado
+            </Button>
+          </>
+        }
+      >
+        El plan dejará de aparecer en próximos pagos y avisos, pero sus cuotas, su progreso y los
+        movimientos ya registrados se conservan para consultarlos.
+      </Modal>
+
+      <Modal
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="Eliminar plan"
+        footer={
+          <>
+            <Button
+              variant="tertiary"
+              onClick={() => setConfirmDelete(false)}
+              disabled={busy}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => void remove()}
+              loading={busy}
+              disabled={deleteText.trim().toLowerCase() !== 'eliminar'}
+            >
+              Eliminar plan
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-ui-12 text-text-secondary">
+            El plan se eliminará de este dispositivo. Los movimientos de las cuotas ya pagadas se
+            conservan en la cuenta.
+          </p>
+          <TextField
+            label="Escribe «eliminar» para confirmar"
+            value={deleteText}
+            onChange={(event) => setDeleteText(event.target.value)}
+            placeholder="eliminar"
+            autoComplete="off"
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

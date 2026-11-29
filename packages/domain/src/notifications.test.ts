@@ -232,6 +232,14 @@ describe('buildNotifications', () => {
     expect(payments[0]?.id).toContain('plan-laptop');
   });
 
+  it('excluye pagos de recurrencias pausadas', () => {
+    const payments = build({
+      recurrences: [{ ...recurrence, paused: true }],
+    }).filter((item) => item.kind === 'payment');
+    expect(payments).toHaveLength(1);
+    expect(payments[0]?.id).toContain('plan-laptop');
+  });
+
   it('atribuye la actividad conjunta a su autor y excluye la propia', () => {
     const jointActivity = build().filter((item) => item.kind === 'joint-activity');
     expect(jointActivity.map((item) => item.title)).toEqual([

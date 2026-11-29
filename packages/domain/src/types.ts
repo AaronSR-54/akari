@@ -65,6 +65,8 @@ export type Recurrence = {
   frequency: Frequency;
   nextDate: string;
   endDate?: string | null;
+  /** Una recurrencia pausada no entra en próximos pagos, proyecciones ni avisos. */
+  paused?: boolean;
   createdAt: string;
 };
 
@@ -155,6 +157,8 @@ export type InstallmentPlan = {
   paidInstallments: number;
   firstDueDate: string;
   frequency: Frequency;
+  /** Fecha en la que se finalizó el plan sin completar todas las cuotas. */
+  finishedAt?: string;
   createdAt: string;
 };
 

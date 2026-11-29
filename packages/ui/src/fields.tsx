@@ -252,7 +252,7 @@ export function DateField({
           className="z-50 overflow-y-auto overscroll-contain rounded-lg border border-border-subtle bg-surface-raised p-3 elevation-2"
         >
           <Calendar
-            value={value}
+            value={value || undefined}
             onSelect={selectDate}
             onCancel={() => close()}
             labelledBy={`${fieldId}-label`}
@@ -262,7 +262,7 @@ export function DateField({
       {open && isMobile ? (
         <BottomSheet open onClose={() => close()} title={label}>
           <Calendar
-            value={value}
+            value={value || undefined}
             onSelect={selectDate}
             onCancel={() => close()}
             labelledBy={`${fieldId}-label`}

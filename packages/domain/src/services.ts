@@ -4,6 +4,7 @@ import {
   isAfter,
   isBefore,
   parseISO,
+  startOfDay,
   startOfMonth,
   startOfWeek,
   startOfYear,
@@ -21,7 +22,13 @@ import {
 } from './accounts.js';
 import { isBankId, normalizeBankId } from './banks.js';
 import { NotFoundError, ValidationError } from './errors.js';
-import { addFrequency, installmentStatus, nextInstallment } from './recurrence.js';
+import {
+  addFrequency,
+  installmentStatus,
+  nextInstallment,
+  nextOccurrenceAfter,
+  resolveInstallmentPlanInput,
+} from './recurrence.js';
 import {
   computeSettlement,
   convertMinor,
@@ -339,10 +346,13 @@ export async function deleteMovement(
 export type InstallmentPlanInput = {
   accountId: string;
   concept: string;
-  totalMinor: number;
-  installments: number;
+  totalMinor?: number | null;
+  installments?: number | null;
+  endDate?: string | null;
+  installmentAmountMinor?: number | null;
   firstDueDate: string;
   frequency: Frequency;
+  paidInstallments?: number | null;
 };
 
 export async function createInstallmentPlan(
@@ -354,23 +364,29 @@ export async function createInstallmentPlan(
   if (!input.concept.trim()) {
     throw new ValidationError('El concepto es obligatorio', 'concept');
   }
-  if (!Number.isInteger(input.totalMinor) || input.totalMinor <= 0) {
-    throw new ValidationError('El importe total debe ser mayor que cero', 'totalMinor');
-  }
-  if (!Number.isInteger(input.installments) || input.installments < 2) {
-    throw new ValidationError('El plan debe tener al menos dos cuotas', 'installments');
-  }
   validateDate(input.firstDueDate);
   validateFrequency(input.frequency);
+  const resolved = resolveInstallmentPlanInput(input);
+  const paidInstallments = input.paidInstallments ?? 0;
+  if (
+    !Number.isInteger(paidInstallments) ||
+    paidInstallments < 0 ||
+    paidInstallments >= resolved.installments
+  ) {
+    throw new ValidationError(
+      'Las cuotas ya pagadas deben ser menores que el total de cuotas',
+      'paidInstallments',
+    );
+  }
 
   const plan: InstallmentPlan = {
     id: createId('plan'),
     accountId: account.id,
     concept: input.concept.trim(),
-    totalMinor: input.totalMinor,
+    totalMinor: resolved.totalMinor,
     currency: account.currency,
-    installments: input.installments,
-    paidInstallments: 0,
+    installments: resolved.installments,
+    paidInstallments,
     firstDueDate: input.firstDueDate,
     frequency: input.frequency,
     createdAt: nowIso(),
@@ -390,12 +406,17 @@ export type RecurrenceInput = {
   endDate?: string | null;
 };
 
-export async function createRecurrence(
-  repositories: Repositories,
-  input: RecurrenceInput,
-): Promise<Recurrence> {
-  const account = await repositories.accounts.get(input.accountId);
-  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+export type RecurrenceEditInput = Omit<RecurrenceInput, 'accountId'>;
+
+function normalizeRecurrenceInput(input: RecurrenceEditInput): {
+  type: MovementType;
+  amountMinor: number;
+  concept: string;
+  category: string;
+  frequency: Frequency;
+  nextDate: string;
+  endDate: string | null;
+} {
   if (input.type !== 'expense' && input.type !== 'income') {
     throw new ValidationError('El tipo de movimiento no es válido', 'type');
   }
@@ -420,22 +441,179 @@ export async function createRecurrence(
       );
     }
   }
-
-  const recurrence: Recurrence = {
-    id: createId('rec'),
-    accountId: account.id,
+  return {
     type: input.type,
     amountMinor: input.amountMinor,
-    currency: account.currency,
     concept: input.concept.trim(),
     category: input.category,
     frequency: input.frequency,
     nextDate: input.nextDate,
     endDate,
+  };
+}
+
+export async function createRecurrence(
+  repositories: Repositories,
+  input: RecurrenceInput,
+): Promise<Recurrence> {
+  const account = await repositories.accounts.get(input.accountId);
+  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+  const normalized = normalizeRecurrenceInput(input);
+
+  const recurrence: Recurrence = {
+    id: createId('rec'),
+    accountId: account.id,
+    ...normalized,
+    currency: account.currency,
     createdAt: nowIso(),
   };
   await repositories.recurrences.put(recurrence);
   return recurrence;
+}
+
+export async function updateRecurrence(
+  repositories: Repositories,
+  recurrenceId: string,
+  input: RecurrenceEditInput,
+): Promise<Recurrence> {
+  const existing = await repositories.recurrences.get(recurrenceId);
+  if (!existing) throw new NotFoundError('La recurrencia no existe');
+  const account = await repositories.accounts.get(existing.accountId);
+  if (!account) {
+    throw new ValidationError('La cuenta de la recurrencia no existe', 'accountId');
+  }
+  const normalized = normalizeRecurrenceInput(input);
+  const updated: Recurrence = {
+    ...existing,
+    ...normalized,
+    currency: account.currency,
+  };
+  await repositories.recurrences.put(updated);
+  return updated;
+}
+
+export async function setRecurrencePaused(
+  repositories: Repositories,
+  recurrenceId: string,
+  paused: boolean,
+  today = new Date(),
+): Promise<Recurrence> {
+  const recurrence = await repositories.recurrences.get(recurrenceId);
+  if (!recurrence) throw new NotFoundError('La recurrencia no existe');
+  const todayKey = format(today, 'yyyy-MM-dd');
+  let nextDate = recurrence.nextDate;
+  if (!paused && nextDate < todayKey) {
+    nextDate = nextOccurrenceAfter(nextDate, recurrence.frequency, startOfDay(today));
+  }
+  const updated: Recurrence = { ...recurrence, paused, nextDate };
+  await repositories.recurrences.put(updated);
+  return updated;
+}
+
+export async function deleteRecurrence(
+  repositories: Repositories,
+  recurrenceId: string,
+): Promise<void> {
+  const recurrence = await repositories.recurrences.get(recurrenceId);
+  if (!recurrence) throw new NotFoundError('La recurrencia no existe');
+  await repositories.recurrences.delete(recurrenceId);
+}
+
+export type InstallmentPlanEditInput = {
+  accountId: string;
+  concept: string;
+  totalMinor: number;
+  installments: number;
+  firstDueDate: string;
+  frequency: Frequency;
+};
+
+export async function updateInstallmentPlan(
+  repositories: Repositories,
+  planId: string,
+  input: InstallmentPlanEditInput,
+): Promise<InstallmentPlan> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  const account = await repositories.accounts.get(input.accountId);
+  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+  const concept = input.concept.trim();
+  if (!concept) throw new ValidationError('El concepto es obligatorio', 'concept');
+  if (!Number.isInteger(input.totalMinor) || input.totalMinor <= 0) {
+    throw new ValidationError('El importe total debe ser mayor que cero', 'totalMinor');
+  }
+  if (!Number.isInteger(input.installments) || input.installments < 2) {
+    throw new ValidationError('El plan debe tener al menos dos cuotas', 'installments');
+  }
+  if (input.installments < plan.paidInstallments) {
+    throw new ValidationError(
+      'Las cuotas no pueden ser menos que las ya pagadas',
+      'installments',
+    );
+  }
+  validateDate(input.firstDueDate);
+  validateFrequency(input.frequency);
+  const updated: InstallmentPlan = {
+    ...plan,
+    accountId: account.id,
+    concept,
+    totalMinor: input.totalMinor,
+    currency: account.currency,
+    installments: input.installments,
+    firstDueDate: input.firstDueDate,
+    frequency: input.frequency,
+  };
+  await repositories.installments.put(updated);
+  return updated;
+}
+
+export async function updateInstallmentPlanFirstDueDate(
+  repositories: Repositories,
+  planId: string,
+  firstDueDate: string,
+): Promise<InstallmentPlan> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  validateDate(firstDueDate);
+  const updated: InstallmentPlan = { ...plan, firstDueDate };
+  await repositories.installments.put(updated);
+  return updated;
+}
+
+export async function finishInstallmentPlan(
+  repositories: Repositories,
+  planId: string,
+  finishedAt = format(new Date(), 'yyyy-MM-dd'),
+): Promise<InstallmentPlan> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  validateDate(finishedAt);
+  if (plan.finishedAt) return plan;
+  const updated: InstallmentPlan = { ...plan, finishedAt };
+  await repositories.installments.put(updated);
+  return updated;
+}
+
+export async function reopenInstallmentPlan(
+  repositories: Repositories,
+  planId: string,
+): Promise<InstallmentPlan> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  if (!plan.finishedAt) return plan;
+  const updated: InstallmentPlan = { ...plan };
+  delete updated.finishedAt;
+  await repositories.installments.put(updated);
+  return updated;
+}
+
+export async function deleteInstallmentPlan(
+  repositories: Repositories,
+  planId: string,
+): Promise<void> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  await repositories.installments.delete(planId);
 }
 
 export async function registerInstallment(
@@ -445,6 +623,7 @@ export async function registerInstallment(
   const work = async (): Promise<Movement> => {
     const plan = await repositories.installments.get(planId);
     if (!plan) throw new NotFoundError('El plan de plazos no existe');
+    if (plan.finishedAt) throw new ValidationError('El plan de plazos está finalizado');
     const next = nextInstallment(plan);
     if (!next) throw new ValidationError('El plan de plazos ya está completado');
     const movement: Movement = {
@@ -972,7 +1151,12 @@ function activeInstallments(
 ): InstallmentPlan[] {
   const accountIds = new Set(accounts.map((account) => account.id));
   return plans
-    .filter((plan) => accountIds.has(plan.accountId) && plan.paidInstallments < plan.installments)
+    .filter(
+      (plan) =>
+        accountIds.has(plan.accountId) &&
+        !plan.finishedAt &&
+        plan.paidInstallments < plan.installments,
+    )
     .sort((a, b) => {
       const aOverdue = installmentStatus(a, today) === 'overdue';
       const bOverdue = installmentStatus(b, today) === 'overdue';
