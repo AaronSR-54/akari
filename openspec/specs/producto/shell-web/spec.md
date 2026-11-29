@@ -8,12 +8,18 @@ Define la estructura de navegación y el comportamiento responsive de la aplicac
 
 ### Requirement: Navegación principal de escritorio
 
-La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos y Grupos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
+La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
 
 #### Scenario: Destino activo
 
 - **WHEN** la persona navega a cualquier sección principal
 - **THEN** el shell marca esa sección como activa de forma textual y visual, no solo por color
+
+#### Scenario: Destino de pagos
+
+- **WHEN** la persona abre `/pagos` desde cualquier variante de la navegación principal
+- **THEN** «Pagos» aparece como destino con el estado activo
+- **AND** la navegación conserva el resto de destinos y el acceso al avatar
 
 #### Scenario: Sidebar compacta y expandida
 
