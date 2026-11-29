@@ -254,11 +254,15 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
       <Stack gap={5.5} className="lg:gap-3">
         <PageHeaderResponsive
           title={account.name}
-          titleAction={
+          titleNode={
             <AccountMenu
               accounts={activeAccounts}
               balances={overview?.balancesByAccount ?? {}}
               currentId={account.id}
+              heading={{
+                title: account.name,
+                icon: <BankIcon bankId={account.bankId} size={28} />,
+              }}
               onCreateAccount={() => setCreatingAccount(true)}
             />
           }
@@ -440,8 +444,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                         amountMinor={movement.amountMinor}
                         currency={movement.currency}
                         type={movement.type}
-                        icon={<BankIcon bankId={account.bankId} />}
-                        iconTone="plain"
+                        icon={null}
                         onClick={() => setDetailId(movement.id)}
                       />
                     ))}

@@ -275,7 +275,7 @@ test.describe('dashboard hero', () => {
     await expect(questions).toBeVisible();
     await expect(questions).toHaveAttribute('href', '/preguntas');
 
-    await page.locator('a[href="/cuentas/demo-acc-day"]').first().click();
+    await page.locator('a[data-account="demo-acc-day"]').first().click();
     await expect(page).toHaveURL(/\/cuentas\/demo-acc-day/);
   });
 

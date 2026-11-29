@@ -8,7 +8,7 @@ Define la estructura de navegación y el comportamiento responsive de la aplicac
 
 ### Requirement: Navegación principal de escritorio
 
-La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos y Grupos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
+La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Cuentas y Grupos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
 
 #### Scenario: Destino activo
 
@@ -44,6 +44,35 @@ La aplicación web SHALL ofrecer una navegación principal persistente en escrit
 
 - **WHEN** se muestra cualquiera de las variantes de la navegación principal
 - **THEN** no aparece «Ajustes» como destino de esa navegación
+
+### Requirement: Acceso directo a cuentas desde la navegación principal
+
+La navegación principal SHALL incluir el destino «Cuentas» y, al activarlo, SHALL abrir el detalle de la primera cuenta activa en el mismo orden que usa el resumen (la más antigua por fecha de creación), sin crear ni mostrar una pantalla de listado nueva. Cuando no haya cuentas activas SHALL llevar al resumen, donde se ofrece el alta de la primera cuenta. El destino SHALL quedar marcado como activo en cualquier ruta de la sección de cuentas.
+
+#### Scenario: Primera cuenta activa
+
+- **WHEN** la persona activa «Cuentas» y existe al menos una cuenta activa
+- **THEN** la aplicación abre el detalle de la cuenta activa más antigua por fecha de creación
+
+#### Scenario: Cuentas archivadas
+
+- **WHEN** la cuenta más antigua está archivada y hay otra cuenta activa
+- **THEN** «Cuentas» abre el detalle de la cuenta activa más antigua, sin detenerse en la archivada
+
+#### Scenario: Sin cuentas activas
+
+- **WHEN** la persona activa «Cuentas» y no hay ninguna cuenta activa
+- **THEN** la aplicación muestra el resumen con su estado vacío y la acción de añadir la primera cuenta
+
+#### Scenario: Sección de cuentas activa
+
+- **WHEN** la persona está en el detalle o en la edición de cualquier cuenta
+- **THEN** «Cuentas» aparece como destino activo de la navegación, con el mismo tratamiento visual y accesible que el resto de destinos
+
+#### Scenario: Enlace estable en todas las variantes
+
+- **WHEN** se compara el destino «Cuentas» en la sidebar, el header superior, la cabecera de tablet y la barra móvil
+- **THEN** las cuatro variantes enlazan a la misma cuenta y muestran la misma etiqueta e icono
 
 ### Requirement: Header superior alternativo
 
@@ -336,7 +365,7 @@ El control de identidad del shell SHALL mostrar un cambio visual al pasar el pun
 
 ### Requirement: Barra inferior flotante en móvil
 
-En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos y Grupos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
+En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos, Cuentas y Grupos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
 
 #### Scenario: Superficie flotante
 
@@ -351,7 +380,7 @@ En el breakpoint móvil la navegación principal SHALL mostrarse como una superf
 #### Scenario: Destinos y acción central
 
 - **WHEN** la persona usa la navegación inferior flotante
-- **THEN** siguen disponibles los destinos Resumen, Movimientos y Grupos y la acción «Añadir movimiento» abre la creación de movimiento
+- **THEN** siguen disponibles los destinos Resumen, Movimientos, Cuentas y Grupos, y la acción «Añadir movimiento» abre la creación de movimiento
 
 #### Scenario: Capacidad para más destinos
 

@@ -38,7 +38,7 @@ export function AccountCard({
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           <BankIcon bankId={account.bankId} size={20} />
-          <p className="min-w-0 truncate text-ui-13-strong text-text-primary">{account.name}</p>
+          <p className="min-w-0 break-words text-ui-13-strong text-text-primary">{account.name}</p>
         </span>
         {reduced ? (
           <span className="shrink-0 text-ui-10 text-text-secondary">

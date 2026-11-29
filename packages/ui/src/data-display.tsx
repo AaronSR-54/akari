@@ -199,19 +199,21 @@ export function MovementRow({
 }) {
   const content = (
     <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'inline-flex shrink-0 items-center justify-center rounded-full',
-          compact ? 'h-7 w-7' : 'h-9 w-9',
-          iconTone === 'type' &&
-            (type === 'income'
-              ? 'bg-status-positive-soft text-status-positive-text'
-              : 'bg-surface-sunken text-text-secondary'),
-        )}
-      >
-        {icon === undefined ? <IconArrows size={compact ? 16 : 20} /> : icon}
-      </span>
+      {icon === null ? null : (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'inline-flex shrink-0 items-center justify-center rounded-full',
+            compact ? 'h-7 w-7' : 'h-9 w-9',
+            iconTone === 'type' &&
+              (type === 'income'
+                ? 'bg-status-positive-soft text-status-positive-text'
+                : 'bg-surface-sunken text-text-secondary'),
+          )}
+        >
+          {icon === undefined ? <IconArrows size={compact ? 16 : 20} /> : icon}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-ui-13-strong text-text-primary">{concept}</span>
         {meta !== undefined ? (

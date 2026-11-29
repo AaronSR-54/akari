@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar, Icon, IconBell, IconButton, IconSearch, Logo, cn, type IconSize } from '@akari/ui';
 import { defaultProfile, initialsFromName } from '../../lib/profile';
-import { isActivePath, navItems, type NavItem } from '../nav';
+import { isActivePath, isNavItemActive, navItems, resolveNavHref, type NavItem } from '../nav';
 import { useMovementComposer } from '../movement-composer';
 
 export function NotificationsMenu({
@@ -64,20 +64,26 @@ function NavLogo({ format }: { format: 'expanded' | 'initial' }) {
   );
 }
 
+function navItemsWithHref(accountsHref: string): NavItem[] {
+  return navItems.map((item) => ({ ...item, href: resolveNavHref(item, accountsHref) }));
+}
+
 function NavList({
   expanded = true,
+  accountsHref,
   onNavigate,
 }: {
   expanded?: boolean;
+  accountsHref: string;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   return (
     <ul className="flex flex-col gap-3">
-      {navItems.map((item) => {
-        const active = isActivePath(pathname, item.href);
+      {navItemsWithHref(accountsHref).map((item) => {
+        const active = isNavItemActive(pathname, item);
         return (
-          <li key={item.href}>
+          <li key={item.label}>
             <Link
               href={item.href}
               aria-current={active ? 'page' : undefined}
@@ -106,10 +112,12 @@ export function Sidebar({
   pinned,
   onPinnedChange,
   displayName = defaultProfile.displayName,
+  accountsHref = '/',
 }: {
   pinned: boolean;
   onPinnedChange: (value: boolean) => void;
   displayName?: string;
+  accountsHref?: string;
 }) {
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
@@ -185,7 +193,11 @@ export function Sidebar({
               </button>
             ) : null}
           </div>
-          <NavList expanded={expanded} onNavigate={() => setHovered(false)} />
+          <NavList
+            expanded={expanded}
+            accountsHref={accountsHref}
+            onNavigate={() => setHovered(false)}
+          />
         </div>
         <Link
           href="/ajustes"
@@ -211,6 +223,7 @@ export function DesktopHeader({
   title,
   meta,
   titleAction,
+  titleNode,
   pinned = false,
   onOpenSearch,
   onToggleNotifications,
@@ -221,6 +234,8 @@ export function DesktopHeader({
   title: string;
   meta: string;
   titleAction?: ReactNode;
+  /** Sustituye el título por un nodo propio, como el selector de cuenta como título. */
+  titleNode?: ReactNode;
   pinned?: boolean;
   onOpenSearch: () => void;
   onToggleNotifications: () => void;
@@ -236,9 +251,15 @@ export function DesktopHeader({
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <h1 className="truncate text-ui-28-bold text-text-primary">{title}</h1>
-          {titleAction ? <span className="inline-flex shrink-0">{titleAction}</span> : null}
+        <div className="flex min-w-0 items-center gap-2">
+          {titleNode ? (
+            titleNode
+          ) : (
+            <>
+              <h1 className="truncate text-ui-28-bold text-text-primary">{title}</h1>
+              {titleAction ? <span className="inline-flex shrink-0">{titleAction}</span> : null}
+            </>
+          )}
         </div>
         {meta ? <p className="truncate text-ui-11 text-text-secondary">{meta}</p> : null}
       </div>
@@ -268,6 +289,7 @@ export function DesktopHeader({
 export function HeaderNav({
   onOpenSearch,
   displayName = defaultProfile.displayName,
+  accountsHref = '/',
   onToggleNotifications,
   notificationCount,
   notificationsOpen,
@@ -275,6 +297,7 @@ export function HeaderNav({
 }: {
   onOpenSearch: () => void;
   displayName?: string;
+  accountsHref?: string;
   onToggleNotifications: () => void;
   notificationCount: number;
   notificationsOpen: boolean;
@@ -292,11 +315,11 @@ export function HeaderNav({
           <NavLogo format="expanded" />
         </Link>
         <nav aria-label="Navegación principal" className="flex items-center gap-1">
-          {navItems.map((item) => {
-            const active = isActivePath(pathname, item.href);
+          {navItemsWithHref(accountsHref).map((item) => {
+            const active = isNavItemActive(pathname, item);
             return (
               <Link
-                key={item.href}
+                key={item.label}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
@@ -335,7 +358,13 @@ export function HeaderNav({
   );
 }
 
-export function TabletHeader({ displayName = defaultProfile.displayName }: { displayName?: string }) {
+export function TabletHeader({
+  displayName = defaultProfile.displayName,
+  accountsHref = '/',
+}: {
+  displayName?: string;
+  accountsHref?: string;
+}) {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-30 hidden border-b border-border-subtle bg-surface-default md:block lg:hidden">
@@ -349,11 +378,11 @@ export function TabletHeader({ displayName = defaultProfile.displayName }: { dis
             <NavLogo format="expanded" />
           </Link>
           <nav aria-label="Navegación principal" className="flex items-center gap-1">
-            {navItems.map((item) => {
-              const active = isActivePath(pathname, item.href);
+            {navItemsWithHref(accountsHref).map((item) => {
+              const active = isNavItemActive(pathname, item);
               return (
                 <Link
-                  key={item.href}
+                  key={item.label}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
@@ -456,11 +485,12 @@ export function MobileTopBar({
   );
 }
 
-export function MobileNav() {
+export function MobileNav({ accountsHref = '/' }: { accountsHref?: string }) {
   const pathname = usePathname();
   const openMovement = useMovementComposer();
+  const items = navItemsWithHref(accountsHref);
   const addActive = isActivePath(pathname, '/movimientos/nuevo');
-  const activeIndex = navItems.findIndex((item) => isActivePath(pathname, item.href));
+  const activeIndex = items.findIndex((item) => isNavItemActive(pathname, item));
   const oculto = addActive || activeIndex < 0;
 
   // Tres columnas: los dos destinos de la izquierda, el botón central y los dos de la
@@ -478,10 +508,10 @@ export function MobileNav() {
           : `calc(0.5rem + ${columna} / 2 + 4.5rem + ${columna} / 6)`;
 
   const renderTab = (item: NavItem) => {
-    const active = isActivePath(pathname, item.href);
+    const active = isNavItemActive(pathname, item);
     return (
       <Link
-        key={item.href}
+        key={item.label}
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={cn(
@@ -526,7 +556,7 @@ export function MobileNav() {
           }}
         />
         <li className="flex min-w-0 flex-1 items-center">
-          {navItems.slice(0, 2).map(renderTab)}
+          {items.slice(0, 2).map(renderTab)}
         </li>
         <li className="mx-2 flex w-14 shrink-0 justify-center">
           <button
@@ -539,7 +569,7 @@ export function MobileNav() {
           </button>
         </li>
         <li className="flex min-w-0 flex-1 items-center">
-          {navItems.slice(2).map(renderTab)}
+          {items.slice(2).map(renderTab)}
         </li>
       </ul>
     </nav>
