@@ -6,40 +6,40 @@ type PageTitleContextValue = {
   title: string;
   meta: string;
   titleAction: ReactNode;
-  titleIcon: ReactNode;
+  titleNode: ReactNode;
   setTitle: (title: string) => void;
   setMeta: (meta: string) => void;
   setTitleAction: (action: ReactNode) => void;
-  setTitleIcon: (icon: ReactNode) => void;
+  setTitleNode: (node: ReactNode) => void;
 };
 
 const PageTitleContext = createContext<PageTitleContextValue>({
   title: '',
   meta: '',
   titleAction: null,
-  titleIcon: null,
+  titleNode: null,
   setTitle: () => {},
   setMeta: () => {},
   setTitleAction: () => {},
-  setTitleIcon: () => {},
+  setTitleNode: () => {},
 });
 
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [title, setTitle] = useState('');
   const [meta, setMeta] = useState('');
   const [titleAction, setTitleAction] = useState<ReactNode>(null);
-  const [titleIcon, setTitleIcon] = useState<ReactNode>(null);
+  const [titleNode, setTitleNode] = useState<ReactNode>(null);
   return (
     <PageTitleContext.Provider
       value={{
         title,
         meta,
         titleAction,
-        titleIcon,
+        titleNode,
         setTitle,
         setMeta,
         setTitleAction,
-        setTitleIcon,
+        setTitleNode,
       }}
     >
       {children}

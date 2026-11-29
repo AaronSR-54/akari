@@ -100,7 +100,7 @@ export function PageHeader({
   actions,
   breadcrumbs,
   titleAction,
-  titleIcon,
+  titleNode,
   hideTitleAtLg = false,
 }: {
   title: string;
@@ -110,8 +110,8 @@ export function PageHeader({
   breadcrumbs?: ReactNode;
   /** Elemento junto al título, como el selector de cuenta. Se oculta con el título en `lg`. */
   titleAction?: ReactNode;
-  /** Distintivo a la izquierda del título, como el banco de la cuenta. Se oculta con el título en `lg`. */
-  titleIcon?: ReactNode;
+  /** Sustituye el título y su acción por un nodo propio, como el selector de cuenta como título. */
+  titleNode?: ReactNode;
   hideTitleAtLg?: boolean;
 }) {
   return (
@@ -119,21 +119,24 @@ export function PageHeader({
       <div className="flex min-w-0 flex-col gap-2.5">
         {breadcrumbs ? <div className="text-ui-10 text-text-secondary">{breadcrumbs}</div> : null}
         <div className="flex flex-col gap-0.5">
-          <div className="flex min-w-0 items-center gap-2">
-            {titleIcon ? (
-              <span className={cn('inline-flex shrink-0', hideTitleAtLg && 'lg:hidden')}>
-                {titleIcon}
-              </span>
-            ) : null}
-            <h1 className={cn('truncate text-ui-28-bold text-text-primary', hideTitleAtLg && 'lg:hidden')}>
-              {title}
-            </h1>
-            {titleAction ? (
-              <span className={cn('inline-flex shrink-0', hideTitleAtLg && 'lg:hidden')}>
-                {titleAction}
-              </span>
-            ) : null}
-          </div>
+          {titleNode ? (
+            <div className={cn('flex min-w-0 items-center gap-2', hideTitleAtLg && 'lg:hidden')}>
+              {titleNode}
+            </div>
+          ) : (
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h1
+                className={cn('truncate text-ui-28-bold text-text-primary', hideTitleAtLg && 'lg:hidden')}
+              >
+                {title}
+              </h1>
+              {titleAction ? (
+                <span className={cn('inline-flex shrink-0', hideTitleAtLg && 'lg:hidden')}>
+                  {titleAction}
+                </span>
+              ) : null}
+            </div>
+          )}
           {meta || description ? (
             <p
               className={cn(

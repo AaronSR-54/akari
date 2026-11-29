@@ -6,6 +6,13 @@ async function openFirstAccount(page: Page) {
   await expect(page).toHaveURL(/\/cuentas\//);
 }
 
+function accountTrigger(page: Page) {
+  return page
+    .getByRole('button', { name: 'Cuenta diaria', exact: true })
+    .filter({ visible: true })
+    .first();
+}
+
 test.describe('panel de cuenta', () => {
   test('cambia de cuenta desde el selector en escritorio', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -19,11 +26,7 @@ test.describe('panel de cuenta', () => {
     await expect(page.getByText(/^Actualizada/)).toHaveCount(0);
     await expect(page.getByText('Saldo actual', { exact: true })).toBeVisible();
 
-    await page
-      .getByRole('button', { name: 'Cambiar de cuenta' })
-      .filter({ visible: true })
-      .first()
-      .click();
+    await accountTrigger(page).click();
     const listbox = page.getByRole('listbox', { name: 'Cuentas' });
     await expect(listbox).toBeVisible();
     await expect(listbox.locator('[data-account]')).toHaveCount(3);
@@ -37,6 +40,47 @@ test.describe('panel de cuenta', () => {
     await listbox.getByRole('option', { name: /Cuenta conjunta/ }).click();
     await expect(page.getByRole('heading', { name: 'Cuenta conjunta', exact: true }).first()).toBeVisible();
     await expect(page.getByRole('listbox', { name: 'Cuentas' })).toHaveCount(0);
+  });
+
+  test('abre el selector al pulsar sobre toda la cuenta y responde al hover', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await openFirstAccount(page);
+
+    const trigger = () =>
+      page.getByRole('button', { name: 'Cuenta diaria', exact: true }).filter({ visible: true }).first();
+    const fondo = () => trigger().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const fondoInicial = await fondo();
+    await trigger().hover();
+    await expect.poll(fondo).not.toBe(fondoInicial);
+    await trigger().click();
+    await expect(page.getByRole('listbox', { name: 'Cuentas' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox', { name: 'Cuentas' })).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await trigger().click();
+    await expect(page.getByRole('dialog', { name: 'Cambiar de cuenta' })).toBeVisible();
+  });
+
+  test('muestra el nombre completo aunque sea largo', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedDemo(page);
+    const nombre = 'Cuenta diaria de gastos compartidos y suscripciones';
+    await page.goto('/cuentas/demo-acc-day/editar');
+    await page.getByLabel('Nombre de la cuenta').fill(nombre);
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await page.waitForURL(/\/cuentas\/demo-acc-day$/);
+
+    const trigger = page
+      .getByRole('button', { name: nombre, exact: true })
+      .filter({ visible: true })
+      .first();
+    await expect(trigger).toBeVisible();
+    const etiqueta = trigger.getByText(nombre, { exact: true });
+    expect(
+      await etiqueta.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
   });
 
   test('muestra el banco junto al nombre y no en cada movimiento', async ({ page }) => {
@@ -62,11 +106,7 @@ test.describe('panel de cuenta', () => {
     await seedDemo(page);
     await openFirstAccount(page);
 
-    await page
-      .getByRole('button', { name: 'Cambiar de cuenta' })
-      .filter({ visible: true })
-      .first()
-      .click();
+    await accountTrigger(page).click();
     const dialog = page.getByRole('dialog', { name: 'Cambiar de cuenta' });
     await expect(dialog).toBeVisible();
     const sheet = await dialog.boundingBox();

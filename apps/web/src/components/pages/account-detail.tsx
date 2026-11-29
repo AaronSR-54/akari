@@ -254,12 +254,15 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
       <Stack gap={5.5} className="lg:gap-3">
         <PageHeaderResponsive
           title={account.name}
-          titleIcon={<BankIcon bankId={account.bankId} size={28} />}
-          titleAction={
+          titleNode={
             <AccountMenu
               accounts={activeAccounts}
               balances={overview?.balancesByAccount ?? {}}
               currentId={account.id}
+              heading={{
+                title: account.name,
+                icon: <BankIcon bankId={account.bankId} size={28} />,
+              }}
               onCreateAccount={() => setCreatingAccount(true)}
             />
           }
