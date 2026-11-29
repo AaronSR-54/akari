@@ -72,3 +72,60 @@ export function SegmentedControl<T extends string>({
     </div>
   );
 }
+
+export function TabSwitch<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}: {
+  options: Array<SegmentedOption<T>>;
+  value: T;
+  onChange: (value: T) => void;
+  ariaLabel: string;
+  className?: string;
+}) {
+  const count = Math.max(options.length, 1);
+  const activeIndex = Math.max(0, options.findIndex((option) => option.value === value));
+  const gap = 4;
+  const padding = 8;
+  const pillWidth = `calc(${100 / count}% - ${(padding + gap * (count - 1)) / count}px)`;
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cn('relative grid gap-1 rounded-xl bg-surface-sunken p-1', className)}
+      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          width: pillWidth,
+          transform: `translateX(calc(${activeIndex} * (100% + ${gap}px)))`,
+          transition: 'transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+        }}
+        className="pointer-events-none absolute inset-y-1 left-1 rounded-lg bg-surface-default shadow-sm motion-reduce:transition-none"
+      />
+      {options.map((option, index) => {
+        const active = index === activeIndex;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'relative z-10 rounded-lg px-3 py-2 text-ui-11-strong transition-colors',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+              active ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary',
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

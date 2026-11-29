@@ -100,10 +100,10 @@ test.describe('pagos periódicos', () => {
     await expect(panel.getByText(/Pago programado/).first()).toBeVisible();
     await expect(panel.getByRole('button', { name: /12,99/ }).first()).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Lista' }).click();
-    await expect(panel.getByRole('heading', { name: /Diciembre de 2026/ })).toBeVisible();
+    await panel.getByRole('tab', { name: 'Lista' }).click();
+    await expect(panel.getByText(/Pendientes · /)).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Calendario' }).click();
+    await panel.getByRole('tab', { name: 'Calendario' }).click();
     await expect(panel.getByRole('grid')).toBeVisible();
 
     await panel.getByRole('button', { name: 'Cambiar fecha' }).click();

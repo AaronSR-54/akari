@@ -55,7 +55,7 @@ La aplicación SHALL distinguir en cada fila si un pago es una recurrencia o un 
 
 ### Requirement: Calendario de pagos
 
-Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, calendario y lista agrupada por mes, SHALL mostrar los pagos pasados y próximos con su importe y un fondo de color por estado —verde para los pagados, acento para los pendientes y rojo para los vencidos—, y SHALL permitir cambiar la fecha base del pago desde la propia sección.
+Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, calendario y lista paginada, SHALL mostrar los pagos pasados y próximos con su importe y un fondo de color por estado —verde para los pagados, acento para los pendientes y rojo para los vencidos—, y SHALL permitir cambiar la fecha base del pago desde la propia sección.
 
 #### Scenario: Vista de calendario
 
@@ -68,9 +68,10 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 #### Scenario: Vista de lista
 
 - **WHEN** la persona elige la vista de lista
-- **THEN** ve los pagos agrupados por mes con su concepto, importe y estado
+- **THEN** ve primero los pagos pendientes con su concepto, importe y estado
 - **AND** los pagos realizados llevan el importe en verde y un fondo suave, y los vencidos el tono de aviso
-- **AND** si hay más pagos de los visibles, puede ampliar la lista sin perder el orden
+- **AND** la lista se pagina en bloques y, al avanzar, accede al historial de pagos realizados
+- **AND** el pie indica si la página es de pendientes o de historial y el rango visible
 
 #### Scenario: Pagos pasados y próximos
 
@@ -238,7 +239,7 @@ La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con c
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista agrupada por mes, la acción de registrar la siguiente y la de cambiar la fecha base. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de registrar la siguiente y la de cambiar la fecha base. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -255,7 +256,7 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 #### Scenario: Calendario de pagos
 
 - **WHEN** el plan tiene cuotas programadas
-- **THEN** el detalle permite alternar entre el calendario y una lista agrupada por mes
+- **THEN** el detalle permite alternar entre el calendario y una lista paginada que empieza por las pendientes
 - **AND** las cuotas pagadas se marcan con fondo verde en el calendario y las vencidas con el tono de aviso
 - **AND** cada día con cuota muestra su importe dentro del día
 

@@ -51,7 +51,7 @@
 ## 9. Calendario de pagos y coherencia de detalles
 
 - [x] 9.1 Extender `Calendar` con marcadores por día que muestren el importe en verde y el aviso de vencido; verificar con pruebas de componente del widget.
-- [x] 9.2 Crear `PaymentCalendar` con vistas de calendario y lista agrupada por mes, fondos por estado para los días con pago, pagos pasados y próximos, y acción «Cambiar fecha»; verificar con pruebas de componente para ambas vistas, fondos y edición.
+- [x] 9.2 Crear `PaymentCalendar` con vistas de calendario y lista paginada que empieza por las pendientes, fondos por estado para los días con pago, pagos pasados y próximos, y acción «Cambiar fecha»; verificar con pruebas de componente para ambas vistas, fondos y edición.
 - [x] 9.3 Añadir el caso de uso para cambiar la primera cuota de un plan y verificar con pruebas que recalcula el calendario y conserva el progreso.
 - [x] 9.4 Alinear el detalle de recurrencia con el de cuotas e integrar `PaymentCalendar` en ambos; verificar con pruebas de componente de las dos páginas.
 - [x] 9.5 Actualizar E2E y documentación del calendario y la fecha base; ejecutar `npm run lint`, `npm test` y `npm run build`.

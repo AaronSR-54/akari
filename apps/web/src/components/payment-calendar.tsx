@@ -1,8 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { formatMinor } from '@akari/domain';
 import {
   Badge,
@@ -11,7 +9,7 @@ import {
   Card,
   Icon,
   SectionHeader,
-  SegmentedControl,
+  TabSwitch,
   cn,
   type CalendarDayBadge,
 } from '@akari/ui';
@@ -29,7 +27,7 @@ export type PaymentCalendarEntry = {
   status: PaymentCalendarStatus;
 };
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 6;
 
 const statusLabel: Record<PaymentCalendarStatus, string> = {
   paid: 'Pagado',
@@ -48,15 +46,6 @@ function compactAmount(amountMinor: number, currency: string) {
     .replace(/\s?[€$£¥]/g, '')
     .replace(/\u00a0/g, '')
     .trim();
-}
-
-function monthKey(date: string) {
-  return date.slice(0, 7);
-}
-
-function monthLabel(key: string) {
-  const label = format(parseDateOnly(`${key}-01`), "MMMM 'de' yyyy", { locale: es });
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export function PaymentCalendar({
@@ -93,18 +82,30 @@ export function PaymentCalendar({
   }, [sorted, today, nextPayment]);
   const [view, setView] = useState<'calendar' | 'list'>('calendar');
   const [selectedDate, setSelectedDate] = useState(initialDate);
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(0);
 
   const dayEntries = sorted.filter((entry) => entry.date === selectedDate);
-  const shown = sorted.slice(0, visible);
-  const groups = useMemo(() => {
-    const map = new Map<string, PaymentCalendarEntry[]>();
-    for (const entry of shown) {
-      const key = monthKey(entry.date);
-      map.set(key, [...(map.get(key) ?? []), entry]);
-    }
-    return [...map.entries()];
-  }, [shown]);
+  const pending = useMemo(
+    () => sorted.filter((entry) => entry.status !== 'paid'),
+    [sorted],
+  );
+  const history = useMemo(
+    () =>
+      sorted
+        .filter((entry) => entry.status === 'paid')
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    [sorted],
+  );
+  const pendingPages = Math.ceil(pending.length / PAGE_SIZE);
+  const historyPages = Math.ceil(history.length / PAGE_SIZE);
+  const pageCount = Math.max(1, pendingPages + historyPages);
+  const safePage = Math.min(page, pageCount - 1);
+  const onPending = safePage < pendingPages;
+  const phaseEntries = onPending ? pending : history;
+  const phasePage = onPending ? safePage : safePage - pendingPages;
+  const firstIndex = phasePage * PAGE_SIZE;
+  const pageEntries = phaseEntries.slice(firstIndex, firstIndex + PAGE_SIZE);
+  const phaseLabel = onPending ? 'Pendientes' : 'Historial';
 
   const dayBadges = useMemo(() => {
     const totals = new Map<string, { minor: number; currency: string; tone: CalendarDayBadge['tone'] }>();
@@ -149,15 +150,18 @@ export function PaymentCalendar({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SegmentedControl
+        <TabSwitch
           ariaLabel="Vista del calendario de pagos"
+          className="min-w-[200px] flex-1"
           options={[
             { value: 'calendar', label: 'Calendario' },
             { value: 'list', label: 'Lista' },
           ]}
           value={view}
-          onChange={(value) => setView(value as 'calendar' | 'list')}
-          size="sm"
+          onChange={(value) => {
+            setView(value as 'calendar' | 'list');
+            setPage(0);
+          }}
         />
         <span className="text-ui-10 text-text-secondary">
           {baseDateLabel}: <span className="text-text-primary">{formatLongDate(baseDate)}</span>
@@ -189,29 +193,36 @@ export function PaymentCalendar({
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
-          {groups.map(([key, monthEntries]) => (
-            <section key={key} className="flex flex-col gap-1.5" aria-label={monthLabel(key)}>
-              <h2 className="px-1 text-ui-10-strong uppercase tracking-wide text-text-tertiary">
-                {monthLabel(key)}
-              </h2>
-              <div className="flex flex-col divide-y divide-border-subtle">
-                {monthEntries.map((entry) => (
-                  <PaymentRow key={entry.id} entry={entry} today={today} />
-                ))}
-              </div>
-            </section>
-          ))}
-          {visible < sorted.length ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full"
-              onClick={() => setVisible((current) => current + PAGE_SIZE)}
-            >
-              Ver más pagos
-            </Button>
-          ) : null}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col divide-y divide-border-subtle">
+            {pageEntries.map((entry) => (
+              <PaymentRow key={entry.id} entry={entry} today={today} />
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <span className="text-ui-10 text-text-secondary" data-payment-range>
+              {phaseLabel} · {firstIndex + 1}–
+              {Math.min(firstIndex + PAGE_SIZE, phaseEntries.length)} de {phaseEntries.length}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="tertiary"
+                disabled={safePage === 0}
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+              >
+                Anterior
+              </Button>
+              <Button
+                size="sm"
+                variant="tertiary"
+                disabled={safePage >= pageCount - 1}
+                onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+              >
+                Siguiente
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </Card>
