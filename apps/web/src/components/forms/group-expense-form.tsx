@@ -278,70 +278,72 @@ export function GroupExpenseForm({
                 declarado no paga.
               </p>
             ) : null}
-            <fieldset className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
+            <fieldset className="rounded-lg border border-border-subtle">
               <legend className="sr-only">Participantes y partes</legend>
-              {group.members.map((member) => {
-                const share = preview.shares.find((entry) => entry.memberId === member.id);
-                return (
-                  <div key={member.id} className="flex min-h-12 items-center gap-2.5 px-3 py-1.5">
-                    <Avatar initials={initialsFromName(member.name)} size="xs" tone="soft" />
-                    <Checkbox
-                      label={member.name}
-                      checked={Boolean(selected[member.id])}
-                      onChange={(event) =>
-                        setSelected((current) => ({
-                          ...current,
-                          [member.id]: event.target.checked,
-                        }))
-                      }
-                      className="min-w-0 flex-1"
-                    />
-                    {mode === 'percentage' ? (
-                      <input
-                        aria-label={`Porcentaje de ${member.name}`}
-                        value={
-                          percentages[member.id] ??
-                          String((100 / Math.max(1, memberIds.length)).toFixed(2))
-                        }
+              <div className="flex flex-col divide-y divide-border-subtle">
+                {group.members.map((member) => {
+                  const share = preview.shares.find((entry) => entry.memberId === member.id);
+                  return (
+                    <div key={member.id} className="flex min-h-12 items-center gap-2.5 px-3 py-1.5">
+                      <Avatar initials={initialsFromName(member.name)} size="xs" tone="soft" />
+                      <Checkbox
+                        label={member.name}
+                        checked={Boolean(selected[member.id])}
                         onChange={(event) =>
-                          setPercentages((current) => ({
+                          setSelected((current) => ({
                             ...current,
-                            [member.id]: event.target.value,
+                            [member.id]: event.target.checked,
                           }))
                         }
-                        inputMode="decimal"
-                        className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
+                        className="min-w-0 flex-1"
                       />
-                    ) : null}
-                    {mode === 'fixed' ? (
-                      <input
-                        aria-label={`Parte de ${member.name}`}
-                        value={
-                          fixed[member.id] ??
-                          (groupTotal > 0
-                            ? (groupTotal / 100 / Math.max(1, memberIds.length)).toFixed(2)
-                            : '0')
-                        }
-                        onChange={(event) =>
-                          setFixed((current) => ({ ...current, [member.id]: event.target.value }))
-                        }
-                        inputMode="decimal"
-                        className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
-                      />
-                    ) : null}
-                    {mode === 'income' ? (
-                      <span className="hidden shrink-0 text-ui-10 text-text-secondary sm:inline">
-                        {memberIncomes[member.id]
-                          ? `${formatMinor(memberIncomes[member.id]!, group.currency)}/mes`
-                          : 'Sin ingreso'}
+                      {mode === 'percentage' ? (
+                        <input
+                          aria-label={`Porcentaje de ${member.name}`}
+                          value={
+                            percentages[member.id] ??
+                            String((100 / Math.max(1, memberIds.length)).toFixed(2))
+                          }
+                          onChange={(event) =>
+                            setPercentages((current) => ({
+                              ...current,
+                              [member.id]: event.target.value,
+                            }))
+                          }
+                          inputMode="decimal"
+                          className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
+                        />
+                      ) : null}
+                      {mode === 'fixed' ? (
+                        <input
+                          aria-label={`Parte de ${member.name}`}
+                          value={
+                            fixed[member.id] ??
+                            (groupTotal > 0
+                              ? (groupTotal / 100 / Math.max(1, memberIds.length)).toFixed(2)
+                              : '0')
+                          }
+                          onChange={(event) =>
+                            setFixed((current) => ({ ...current, [member.id]: event.target.value }))
+                          }
+                          inputMode="decimal"
+                          className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
+                        />
+                      ) : null}
+                      {mode === 'income' ? (
+                        <span className="hidden shrink-0 text-ui-10 text-text-secondary sm:inline">
+                          {memberIncomes[member.id]
+                            ? `${formatMinor(memberIncomes[member.id]!, group.currency)}/mes`
+                            : 'Sin ingreso'}
+                        </span>
+                      ) : null}
+                      <span className="flex h-8 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-canvas font-tabular text-ui-11-strong text-text-primary sm:w-24">
+                        {share ? formatMinor(share.amountMinor, group.currency) : '—'}
                       </span>
-                    ) : null}
-                    <span className="flex h-8 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-canvas font-tabular text-ui-11-strong text-text-primary sm:w-24">
-                      {share ? formatMinor(share.amountMinor, group.currency) : '—'}
-                    </span>
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })}
+              </div>
             </fieldset>
             {preview.error ? (
               <p role="alert" className="text-ui-11 text-status-danger-text">
