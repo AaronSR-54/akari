@@ -14,12 +14,13 @@ import {
 import {
   Amount,
   Badge,
-  BalanceCard,
   Button,
+  Calendar,
   Card,
   CategoryDot,
   Icon,
   IconChevronLeft,
+  SectionHeader,
   SegmentedControl,
   Stack,
   StatePage,
@@ -29,8 +30,12 @@ import {
   useAccounts,
   useCategoryColors,
   useInstallments,
+  useMovements,
   useRecurrences,
 } from '../hooks';
+import { paymentDayBadges, type PaymentCalendarEntry } from '../payment-calendar';
+import { TickerNumber } from '../ticker-number';
+import { planPaymentEntries, recurrencePaymentEntries } from '../../lib/payment-entries';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageSkeleton } from '../page-skeleton';
@@ -45,7 +50,7 @@ import {
 
 type PaymentsFilter = 'all' | 'recurrences' | 'installments';
 
-type PaymentStatus = 'pending' | 'overdue' | 'paused' | 'completed';
+type PaymentStatus = 'pending' | 'overdue' | 'paused' | 'completed' | 'finished';
 
 type PaymentEntry = {
   id: string;
@@ -76,6 +81,7 @@ export function PaymentsScreen() {
   const accounts = useAccounts();
   const recurrences = useRecurrences();
   const plans = useInstallments();
+  const movements = useMovements();
   const categoryColors = useCategoryColors();
   const [filter, setFilter] = useState<PaymentsFilter>('all');
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
@@ -146,10 +152,18 @@ export function PaymentsScreen() {
         amountMinor: next?.amountMinor ?? 0,
         currency: plan.currency,
         date: next?.dueDate ?? plan.firstDueDate,
-        status: !next ? 'completed' : next.dueDate < today ? 'overdue' : 'pending',
-        meta: next
-          ? `Cuota ${next.number} de ${plan.installments} · ${accountName(plan.accountId)}`
-          : `${progress.total} cuotas registradas · ${accountName(plan.accountId)}`,
+        status: plan.finishedAt
+          ? 'finished'
+          : !next
+            ? 'completed'
+            : next.dueDate < today
+              ? 'overdue'
+              : 'pending',
+        meta: plan.finishedAt
+          ? `${progress.paid} de ${progress.total} cuotas · ${accountName(plan.accountId)}`
+          : next
+            ? `Cuota ${next.number} de ${plan.installments} · ${accountName(plan.accountId)}`
+            : `${progress.total} cuotas registradas · ${accountName(plan.accountId)}`,
         income: false,
       };
     });
@@ -162,15 +176,29 @@ export function PaymentsScreen() {
     return entries;
   }, [entries, filter]);
 
+  const calendarEntries = useMemo<PaymentCalendarEntry[]>(() => {
+    const list: PaymentCalendarEntry[] = [];
+    if (filter !== 'installments') {
+      for (const recurrence of visibleRecurrences) {
+        list.push(...recurrencePaymentEntries(recurrence, movements ?? [], today));
+      }
+    }
+    if (filter !== 'recurrences') {
+      for (const plan of visiblePlans) {
+        list.push(
+          ...planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt }),
+        );
+      }
+    }
+    return list;
+  }, [filter, visibleRecurrences, visiblePlans, movements, today]);
+  const calendarBadges = useMemo(() => paymentDayBadges(calendarEntries), [calendarEntries]);
+
   const totals = useMemo(() => {
     const monthly = new Map<string, number>();
-    const income = new Map<string, number>();
     for (const entry of filtered) {
-      if (entry.status === 'paused' || entry.status === 'completed') continue;
-      if (entry.income) {
-        income.set(entry.currency, (income.get(entry.currency) ?? 0) + entry.amountMinor);
-        continue;
-      }
+      if (entry.status === 'paused' || entry.status === 'completed' || entry.status === 'finished') continue;
+      if (entry.income) continue;
       const amount =
         entry.kind === 'recurrence'
           ? monthlyEquivalent(
@@ -183,13 +211,8 @@ export function PaymentsScreen() {
     }
     return {
       monthly: [...monthly.entries()].map(([currency, minor]) => ({ currency, minor })),
-      income: [...income.entries()].map(([currency, minor]) => ({ currency, minor })),
     };
   }, [filtered, visibleRecurrences]);
-
-  const activeRecurrences = visibleRecurrences.filter((recurrence) => !recurrence.paused);
-  const pausedRecurrences = visibleRecurrences.filter((recurrence) => recurrence.paused);
-  const activePlans = visiblePlans.filter((plan) => nextInstallment(plan));
 
   const monthGroups = useMemo(() => {
     const map = new Map<string, PaymentEntry[]>();
@@ -210,6 +233,7 @@ export function PaymentsScreen() {
 
   const pausedEntries = filtered.filter((entry) => entry.status === 'paused');
   const completedEntries = filtered.filter((entry) => entry.status === 'completed');
+  const finishedEntries = filtered.filter((entry) => entry.status === 'finished');
   const empty = filtered.length === 0;
   const counts = {
     all: entries.length,
@@ -236,33 +260,26 @@ export function PaymentsScreen() {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-0">
-            <div data-hero="payments">
-              <BalanceCard
-                bare
-                label="Compromiso mensual"
-                dateLabel={formatMonthYear()}
-                balances={totals.monthly}
-              />
-              <p className="pt-2 text-ui-10 text-text-secondary">
-                {activeRecurrences.length === 1
-                  ? '1 recurrente activa'
-                  : `${activeRecurrences.length} recurrentes activas`}{' '}
-                · {activePlans.length === 1 ? '1 plan en curso' : `${activePlans.length} planes en curso`}
-                {pausedRecurrences.length > 0
-                  ? ` · ${pausedRecurrences.length} en pausa`
-                  : ''}
+          <div className="flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-0 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+            <div data-hero="payments" className="flex flex-col gap-1">
+              <p className="text-[13px] font-bold leading-normal text-text-primary">
+                Compromiso mensual
+                <span className="font-normal italic"> · {formatMonthYear()}</span>
               </p>
-              {totals.income.length > 0 ? (
-                <p className="pt-1 text-ui-10 text-text-secondary">
-                  Ingresos recurrentes:{' '}
-                  <span className="font-tabular text-status-positive-text">
-                    {totals.income
-                      .map((value) => formatMinor(value.minor, value.currency))
-                      .join(' · ')}
-                  </span>
-                </p>
-              ) : null}
+              {totals.monthly.length === 0 ? (
+                <p className="text-[40px] font-bold text-text-tertiary xl:text-[52px]">—</p>
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-x-4">
+                  {totals.monthly.map((value) => (
+                    <TickerNumber
+                      key={value.currency}
+                      value={value.minor}
+                      format={(minor) => formatMinor(minor, value.currency)}
+                      className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]"
+                    />
+                  ))}
+                </div>
+              )}
             </div>
 
             <SegmentedControl
@@ -301,6 +318,25 @@ export function PaymentsScreen() {
                 <span className="hidden md:inline">Añadir a plazos</span>
               </Button>
             </div>
+
+            <Card padding="md" className="flex flex-col gap-2.5" data-payments-calendar>
+              <SectionHeader title="Calendario" />
+              <Calendar dayBadges={calendarBadges} dense showToday={false} />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />
+                  Pagado
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-accent-default" aria-hidden="true" />
+                  Pendiente
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-status-danger" aria-hidden="true" />
+                  Vencido
+                </span>
+              </div>
+            </Card>
           </div>
 
           <div className="min-w-0">
@@ -383,6 +419,24 @@ export function PaymentsScreen() {
                     </Card>
                   </section>
                 ) : null}
+
+                {finishedEntries.length > 0 ? (
+                  <section aria-label="Finalizados" className="flex flex-col gap-1.5">
+                    <h2 className="px-4 text-ui-12-strong text-text-primary">Finalizados</h2>
+                    <Card padding="none" className="overflow-hidden">
+                      <div className="flex flex-col divide-y divide-border-subtle">
+                        {finishedEntries.map((entry) => (
+                          <PaymentRow
+                            key={`${entry.kind}-${entry.id}`}
+                            entry={entry}
+                            today={today}
+                            categoryColor={categoryColors?.[entry.category]}
+                          />
+                        ))}
+                      </div>
+                    </Card>
+                  </section>
+                ) : null}
               </Stack>
             )}
           </div>
@@ -427,7 +481,7 @@ function PaymentRow({
           'grid h-10 w-10 shrink-0 place-items-center rounded-full',
           status === 'overdue'
             ? 'bg-status-danger-soft text-status-danger-text'
-            : status === 'paused' || status === 'completed'
+            : status === 'paused' || status === 'completed' || status === 'finished'
               ? 'bg-surface-sunken text-text-tertiary'
               : 'bg-surface-sunken text-text-secondary',
         )}
@@ -447,6 +501,7 @@ function PaymentRow({
           {entry.income ? <Badge tone="positive">Ingreso</Badge> : null}
           {status === 'paused' ? <Badge tone="neutral">Pausada</Badge> : null}
           {status === 'completed' ? <Badge tone="positive">Completado</Badge> : null}
+          {status === 'finished' ? <Badge tone="neutral">Finalizado</Badge> : null}
         </div>
         <p className="flex min-w-0 items-center gap-1.5 truncate text-ui-11 text-text-secondary">
           {categoryColor ? <CategoryDot color={categoryColor} /> : null}
@@ -470,11 +525,13 @@ function PaymentRow({
         >
           {status === 'completed'
             ? 'Sin cuotas'
-            : status === 'paused'
-              ? 'En pausa'
-              : `${entry.date === today ? 'Hoy' : formatShortDate(entry.date)}${
-                  status === 'overdue' ? ' · Vencido' : ''
-                }`}
+            : status === 'finished'
+              ? 'Fuera de seguimiento'
+              : status === 'paused'
+                ? 'En pausa'
+                : `${entry.date === today ? 'Hoy' : formatShortDate(entry.date)}${
+                    status === 'overdue' ? ' · Vencido' : ''
+                  }`}
         </span>
       </div>
 

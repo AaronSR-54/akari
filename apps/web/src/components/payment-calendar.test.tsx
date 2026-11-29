@@ -31,8 +31,6 @@ function renderCalendar(overrides: Partial<Parameters<typeof PaymentCalendar>[0]
   render(
     <PaymentCalendar
       entries={entries}
-      baseDate="2026-12-01"
-      baseDateLabel="Primera cuota"
       onChangeBaseDate={onChangeBaseDate}
       emptyMessage="Sin pagos."
       {...overrides}
@@ -51,7 +49,6 @@ describe('PaymentCalendar', () => {
     expect(screen.getByText('Pago 1')).not.toBeNull();
     expect(screen.getByText('11,00 €')).not.toBeNull();
     expect(screen.getByText('1 pago')).not.toBeNull();
-    expect(screen.getByText(/Primera cuota:/)).not.toBeNull();
   });
 
   it('marca el fondo de los pagos hechos en verde y lista el día elegido', async () => {

@@ -524,7 +524,7 @@ export function ProgressInstallments({
   paid: number;
   total: number;
   label?: string;
-  status: 'on-track' | 'overdue' | 'completed';
+  status: 'on-track' | 'overdue' | 'completed' | 'finished';
   percent: number;
   remainingLabel?: string;
   showStatus?: boolean;
@@ -534,12 +534,24 @@ export function ProgressInstallments({
       ? 'bg-status-danger'
       : status === 'completed'
         ? 'bg-status-positive'
-        : 'bg-accent-default';
+        : status === 'finished'
+          ? 'bg-border-strong'
+          : 'bg-accent-default';
   const statusLabel =
-    status === 'overdue' ? 'Atrasado' : status === 'completed' ? 'Completado' : 'Al día';
+    status === 'overdue'
+      ? 'Atrasado'
+      : status === 'completed'
+        ? 'Completado'
+        : status === 'finished'
+          ? 'Finalizado'
+          : 'Al día';
   const foot =
     remainingLabel ??
-    (status === 'completed' ? 'Completado' : `Quedan ${Math.max(0, total - paid)} cuotas`);
+    (status === 'completed'
+      ? 'Completado'
+      : status === 'finished'
+        ? 'Finalizado'
+        : `Quedan ${Math.max(0, total - paid)} cuotas`);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
@@ -561,7 +573,15 @@ export function ProgressInstallments({
       <div className="flex items-center justify-between gap-2">
         <p className="text-ui-11 text-text-secondary">{foot}</p>
         {showStatus ? (
-          <Badge tone={status === 'overdue' ? 'negative' : status === 'completed' ? 'positive' : 'neutral'}>
+          <Badge
+            tone={
+              status === 'overdue'
+                ? 'negative'
+                : status === 'completed'
+                  ? 'positive'
+                  : 'neutral'
+            }
+          >
             {statusLabel}
           </Badge>
         ) : null}

@@ -21,6 +21,10 @@ test.describe('pagos periódicos', () => {
     await expect(page.getByRole('heading', { name: 'Pagos', exact: true }).first()).toBeVisible();
     await expect(page.getByText('Suscripción vídeo').first()).toBeVisible();
     await expect(page.getByText('Portátil').first()).toBeVisible();
+    await expect(page.locator('[data-payments-calendar]')).toBeVisible();
+    await expect(
+      page.locator('[data-payments-calendar]').getByRole('button', { name: /12,99/ }).first(),
+    ).toBeVisible();
 
     const recurrence = page.getByRole('link', { name: 'Ver detalle de Suscripción vídeo' });
     await expect(recurrence).toHaveAttribute('href', /\/recurrentes\//);
@@ -86,6 +90,41 @@ test.describe('pagos periódicos', () => {
     await expect(row).toContainText('Cuota 2 de 2');
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
+  });
+
+  test('finaliza un plan sin borrar su historial y lo reactiva', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/cuotas/demo-plan-laptop');
+
+    await page.getByRole('button', { name: 'Marcar como finalizado' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Marcar plan como finalizado' });
+    await dialog.getByRole('button', { name: 'Marcar como finalizado' }).click();
+    await expect(page.getByText('Plan finalizado').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reactivar' })).toBeVisible();
+
+    await page.goto('/pagos');
+    const row = page.getByRole('link', { name: 'Ver detalle de Portátil' });
+    await expect(row).toBeVisible();
+    await expect(row.getByText('Finalizado')).toBeVisible();
+    await row.click();
+
+    await page.getByRole('button', { name: 'Reactivar' }).click();
+    await expect(page.getByText('Próxima cuota')).toBeVisible();
+  });
+
+  test('elimina un plan solo tras escribir eliminar', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/cuotas/demo-plan-laptop');
+
+    await page.getByRole('button', { name: 'Eliminar plan' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Eliminar plan' });
+    const confirm = dialog.getByRole('button', { name: 'Eliminar plan' });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByLabel('Escribe «eliminar» para confirmar').fill('eliminar');
+    await confirm.click();
+
+    await expect(page).toHaveURL(/\/pagos$/);
+    await expect(page.getByRole('link', { name: 'Ver detalle de Portátil' })).toHaveCount(0);
   });
 
   test('el calendario de pagos alterna lista y calendario y cambia la fecha base', async ({

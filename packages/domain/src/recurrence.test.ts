@@ -4,6 +4,7 @@ import {
   installmentAmounts,
   installmentProgress,
   installmentStatus,
+  installmentsOverdue,
   nextInstallment,
   recurrenceAppliesOn,
   resolveInstallmentPlanInput,
@@ -65,6 +66,13 @@ describe('recurrence and installments', () => {
     expect(installmentStatus(plan(), new Date('2026-11-10'))).toBe('on-track');
     expect(installmentStatus(plan({ paidInstallments: 3 }))).toBe('completed');
     expect(nextInstallment(plan({ paidInstallments: 3 }))).toBeNull();
+  });
+
+  it('excluye los planes finalizados de los próximos pagos', () => {
+    const finished = plan({ finishedAt: '2026-11-29' });
+    expect(nextInstallment(finished)).toBeNull();
+    expect(installmentStatus(finished, new Date('2026-11-29'))).toBe('finished');
+    expect(installmentsOverdue(finished, new Date('2026-12-29'))).toBe(0);
   });
 
   it('excluye las recurrencias pausadas de las ocurrencias', () => {

@@ -153,6 +153,8 @@ export type InstallmentPlan = {
   paidInstallments: number;
   firstDueDate: string;
   frequency: Frequency;
+  /** Fecha en la que se finalizó el plan sin completar todas las cuotas. */
+  finishedAt?: string;
   createdAt: string;
 };
 

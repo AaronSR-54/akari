@@ -19,9 +19,10 @@ export function UpcomingInstallments({
   action?: ReactNode;
   emptyMessage?: string;
 }) {
-  if (plans.length === 0 && !emptyMessage) return null;
+  const visiblePlans = plans.filter((plan) => !plan.finishedAt);
+  if (visiblePlans.length === 0 && !emptyMessage) return null;
 
-  const activePlans = plans.filter((plan) => nextInstallment(plan)).length;
+  const activePlans = visiblePlans.filter((plan) => nextInstallment(plan)).length;
 
   return (
     <section aria-labelledby="proximas-cuotas" className="h-full w-full">
@@ -38,11 +39,11 @@ export function UpcomingInstallments({
             </div>
           }
         />
-        {plans.length === 0 ? (
+        {visiblePlans.length === 0 ? (
           <p className="pt-4 text-ui-11 text-text-secondary">{emptyMessage}</p>
         ) : (
           <div className="flex flex-col gap-1 pt-4">
-            {plans.map((plan) => {
+            {visiblePlans.map((plan) => {
               const progress = installmentProgress(plan);
               const status = installmentStatus(plan);
               const next = nextInstallment(plan);

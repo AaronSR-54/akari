@@ -77,6 +77,7 @@ describe('InstallmentDetailScreen', () => {
     expect(screen.getByRole('heading', { name: 'Portátil' })).not.toBeNull();
     expect(screen.getAllByText('100,00 €').length).toBeGreaterThan(0);
     expect(screen.getAllByText('3 de 12').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Registrar cuota' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Cuenta diaria' }).getAttribute('href')).toBe(
       '/cuentas/acc-1',
     );
@@ -96,13 +97,45 @@ describe('InstallmentDetailScreen', () => {
     );
   });
 
-  it('elimina el plan tras confirmar y vuelve a pagos', async () => {
+  it('marca el plan como finalizado y conserva sus datos', async () => {
     const user = userEvent.setup();
+    render(<InstallmentDetailScreen planId="plan-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Marcar como finalizado' }));
+    const dialog = screen.getByRole('dialog', { name: 'Marcar plan como finalizado' });
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como finalizado' }));
+
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'plan-1', finishedAt: '2026-11-29' }),
+    );
+  });
+
+  it('reactiva un plan finalizado', async () => {
+    const user = userEvent.setup();
+    put.mockClear();
+    state.detail = { plan: { ...plan, finishedAt: '2026-11-20' }, account };
+    render(<InstallmentDetailScreen planId="plan-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Reactivar' }));
+
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0]?.[0]).not.toHaveProperty('finishedAt');
+  });
+
+  it('exige escribir eliminar antes de borrar el plan', async () => {
+    const user = userEvent.setup();
+    state.detail = { plan, account };
+    remove.mockClear();
+    push.mockClear();
     render(<InstallmentDetailScreen planId="plan-1" />);
 
     await user.click(screen.getByRole('button', { name: 'Eliminar plan' }));
     const dialog = screen.getByRole('dialog', { name: 'Eliminar plan' });
-    await user.click(within(dialog).getByRole('button', { name: 'Eliminar plan' }));
+    const confirm = within(dialog).getByRole('button', { name: 'Eliminar plan' });
+    expect(confirm.hasAttribute('disabled')).toBe(true);
+
+    await user.type(within(dialog).getByLabelText('Escribe «eliminar» para confirmar'), 'eliminar');
+    await user.click(confirm);
 
     expect(remove).toHaveBeenCalledWith('plan-1');
     expect(push).toHaveBeenCalledWith('/pagos');

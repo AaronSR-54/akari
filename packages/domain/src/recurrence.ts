@@ -195,7 +195,7 @@ export function resolveInstallmentPlanInput(
 export function nextInstallment(
   plan: InstallmentPlan,
 ): { dueDate: string; amountMinor: number; number: number } | null {
-  if (plan.paidInstallments >= plan.installments) return null;
+  if (plan.finishedAt || plan.paidInstallments >= plan.installments) return null;
   const amounts = installmentAmounts(plan);
   const amountMinor = amounts[plan.paidInstallments] ?? 0;
   return {
@@ -208,8 +208,9 @@ export function nextInstallment(
 export function installmentStatus(
   plan: InstallmentPlan,
   today = new Date(),
-): 'on-track' | 'overdue' | 'completed' {
+): 'on-track' | 'overdue' | 'completed' | 'finished' {
   if (plan.paidInstallments >= plan.installments) return 'completed';
+  if (plan.finishedAt) return 'finished';
   const next = nextInstallment(plan);
   if (!next) return 'completed';
   return parseISO(next.dueDate) < startOfDay(today) ? 'overdue' : 'on-track';
@@ -231,7 +232,7 @@ export function installmentProgress(plan: InstallmentPlan) {
 }
 
 export function installmentsOverdue(plan: InstallmentPlan, today = new Date()): number {
-  if (plan.paidInstallments >= plan.installments) return 0;
+  if (plan.finishedAt || plan.paidInstallments >= plan.installments) return 0;
   let count = 0;
   for (let index = 0; index < plan.installments; index += 1) {
     if (parseISO(installmentDueDate(plan, index)) < startOfDay(today)) count += 1;

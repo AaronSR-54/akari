@@ -56,6 +56,13 @@
 - [x] 9.4 Alinear el detalle de recurrencia con el de cuotas e integrar `PaymentCalendar` en ambos; verificar con pruebas de componente de las dos páginas.
 - [x] 9.5 Actualizar E2E y documentación del calendario y la fecha base; ejecutar `npm run lint`, `npm test` y `npm run build`.
 
+## 10. Finalización de planes y panel con calendario
+
+- [x] 10.1 Añadir `finishedAt` al plan, los casos de uso de finalizar y reactivar, la exclusión de próximos pagos y avisos, la sincronización y la migración SQL; verificar con pruebas de dominio, datos y componentes.
+- [x] 10.2 Retirar «Registrar cuota» del detalle, añadir la finalización y reactivación sin perder datos y exigir escribir «eliminar» para el borrado definitivo; verificar con pruebas de componente.
+- [x] 10.3 Mostrar el calendario agregado bajo las altas de `/pagos`, con los mismos fondos por estado que el detalle, y animar el compromiso mensual con un ticker al cambiar de filtro; verificar con pruebas de componente y revisión visual.
+- [x] 10.4 Actualizar specs, diseño y documentación; ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida expresamente.

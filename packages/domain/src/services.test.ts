@@ -15,6 +15,7 @@ import {
   deleteCategoryBudget,
   deleteInstallmentPlan,
   deleteRecurrence,
+  finishInstallmentPlan,
   getGroupSummary,
   getOverview,
   getQuickAnswers,
@@ -24,6 +25,7 @@ import {
   payRecurrence,
   recordMovement,
   registerInstallment,
+  reopenInstallmentPlan,
   settleTransfer,
   setRecurrencePaused,
   updateAccount,
@@ -977,6 +979,46 @@ describe('altas de plazos y recurrencias', () => {
     expect(updated.paidInstallments).toBe(1);
     expect(nextInstallment(updated)?.dueDate).toBe('2027-01-15');
     expect(await repositories.installments.get(plan.id)).toEqual(updated);
+  });
+
+  it('finaliza un plan sin borrar sus datos y lo reactiva', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Portátil',
+      totalMinor: 30000,
+      installments: 3,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+
+    const finished = await finishInstallmentPlan(repositories, plan.id, '2026-11-29');
+
+    expect(finished.finishedAt).toBe('2026-11-29');
+    expect(nextInstallment(finished)).toBeNull();
+    expect((await repositories.installments.get(plan.id))?.finishedAt).toBe('2026-11-29');
+
+    const reopened = await reopenInstallmentPlan(repositories, plan.id);
+
+    expect(reopened.finishedAt).toBeUndefined();
+    expect(nextInstallment(reopened)?.number).toBe(1);
+  });
+
+  it('no registra cuotas de un plan finalizado', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Portátil',
+      totalMinor: 30000,
+      installments: 3,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+    await finishInstallmentPlan(repositories, plan.id, '2026-11-29');
+
+    await expect(registerInstallment(repositories, plan.id)).rejects.toThrow(/finalizado/);
   });
 
   it('rechaza una primera cuota inválida', async () => {

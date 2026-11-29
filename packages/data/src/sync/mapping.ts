@@ -104,6 +104,7 @@ export function toRemoteRow(
         paid_installments: plan.paidInstallments,
         first_due_date: plan.firstDueDate,
         frequency: plan.frequency,
+        finished_at: plan.finishedAt ?? null,
         created_at: plan.createdAt,
       };
     }
@@ -246,6 +247,7 @@ export function fromRemoteRow(table: SyncTable, row: CloudRow): SyncEntity {
         paidInstallments: num(row.paid_installments),
         firstDueDate: str(row.first_due_date),
         frequency: str(row.frequency) as InstallmentPlan['frequency'],
+        ...(row.finished_at ? { finishedAt: str(row.finished_at) } : {}),
         createdAt: str(row.created_at),
       }
     case 'categoryBudgets':

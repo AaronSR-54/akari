@@ -11,7 +11,7 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 - **WHEN** la persona abre `/pagos` con varias cuentas
 - **THEN** ve sus recurrencias y sus planes de cuotas en una sola lista agrupada por mes, cada elemento con la cuenta a la que pertenece
 - **AND** puede abrir el detalle de cualquier pago y la cuenta a la que pertenece
-- **AND** el resumen muestra el compromiso mensual de los pagos visibles y los ingresos recurrentes por separado
+- **AND** el resumen muestra el compromiso mensual de los pagos visibles; los ingresos recurrentes no se suman
 
 #### Scenario: Filas navegables
 
@@ -24,6 +24,19 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 
 - **WHEN** la persona abre `/pagos` y no hay recurrencias ni planes
 - **THEN** el panel muestra un estado vacío explicativo con la acción de crear un pago
+
+#### Scenario: Calendario en el panel
+
+- **WHEN** la persona abre `/pagos`
+- **THEN** debajo de las acciones de alta ve un calendario con los pagos recurrentes y a plazos, pasados y futuros
+- **AND** cada día con pago muestra su importe y el mismo fondo por estado que el detalle: verde para los pagados, acento para los pendientes y aviso para los vencidos
+- **AND** al filtrar por recurrentes o por plazos, el calendario se acota al tipo elegido
+
+#### Scenario: Cambio de filtro
+
+- **WHEN** la persona cambia entre «Todo», «Recurrentes» y «A plazos»
+- **THEN** la lista y el calendario se actualizan
+- **AND** el importe del compromiso mensual se desliza hacia arriba o hacia abajo según si el nuevo valor es mayor o menor
 
 #### Scenario: Alta sin salir de la ruta
 
@@ -220,15 +233,49 @@ La aplicación SHALL permitir indicar cuántas cuotas de un plan ya estaban paga
 - **WHEN** la persona indica un número de cuotas ya pagadas igual o mayor que el total de cuotas
 - **THEN** se muestra el error correspondiente y no se crea el plan
 
+### Requirement: Finalización de un pago a plazos
+
+La aplicación SHALL permitir marcar un plan de cuotas como finalizado sin borrarlo. Un plan finalizado MUST dejar de aparecer en próximos pagos, proyecciones y avisos, pero SHALL conservar sus cuotas, su progreso y los movimientos ya registrados para poder consultarlos en el futuro. La aplicación SHALL permitir reactivarlo.
+
+#### Scenario: Marcar como finalizado
+
+- **WHEN** la persona marca un plan como finalizado desde su detalle
+- **THEN** el plan deja de contar en próximos pagos y avisos
+- **AND** sigue apareciendo en `/pagos` dentro de «Finalizados» y conserva su detalle y sus cuotas
+- **AND** el detalle muestra el estado Finalizado y la fecha en que se finalizó
+
+#### Scenario: Reactivar un plan finalizado
+
+- **WHEN** la persona reactiva un plan finalizado
+- **THEN** vuelve a contar en próximos pagos y avisos con su próxima cuota pendiente
+- **AND** conserva el progreso y los movimientos que ya tenía
+
+#### Scenario: Registro desde el detalle
+
+- **WHEN** la persona consulta el detalle de un plan
+- **THEN** no se ofrece registrar cuotas manualmente desde ahí
+- **AND** el registro se gestiona desde los avisos de pago cuando llega la fecha
+
+#### Scenario: Plan finalizado no registra cuotas
+
+- **WHEN** un plan está finalizado
+- **THEN** no se ofrece ni se ejecuta el registro automático de sus cuotas
+- **AND** sus datos siguen disponibles solo para consulta
+
 ### Requirement: Eliminación de un pago a plazos
 
-La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con confirmación, y SHALL conservar los movimientos ya registrados en la cuenta.
+La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con una confirmación que exija escribir «eliminar», y SHALL conservar los movimientos ya registrados en la cuenta.
 
 #### Scenario: Eliminar desde el detalle
 
-- **WHEN** la persona elimina un plan desde su detalle y confirma
+- **WHEN** la persona pulsa «Eliminar plan» y escribe «eliminar» para confirmar
 - **THEN** se vuelve al panel de pagos sin el plan
 - **AND** los movimientos de las cuotas ya pagadas siguen en la cuenta y en su saldo
+
+#### Scenario: Confirmación incompleta
+
+- **WHEN** la persona no ha escrito «eliminar» en la confirmación
+- **THEN** la acción de eliminar permanece deshabilitada y el plan no se borra
 
 #### Scenario: Cancelar la eliminación
 
@@ -239,7 +286,7 @@ La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con c
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de registrar la siguiente y la de cambiar la fecha base. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base, la de finalizar o reactivar y la de eliminar con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -268,9 +315,16 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 #### Scenario: Registro desde el detalle
 
-- **WHEN** la persona registra la cuota desde el detalle
-- **THEN** se crea el movimiento, el plan avanza y el detalle actualiza el progreso y el calendario sin recargar
-- **AND** al registrar la última cuota el plan pasa a completado y desaparece la acción de registrar
+- **WHEN** la persona consulta el detalle de un plan
+- **THEN** no se ofrece registrar cuotas manualmente desde ahí
+- **AND** el registro se gestiona desde los avisos de pago cuando llega la fecha
+
+#### Scenario: Plan finalizado
+
+- **WHEN** el plan está marcado como finalizado
+- **THEN** el detalle muestra un aviso de plan finalizado y el estado Finalizado
+- **AND** no ofrece registrar cuotas ni muestra una próxima cuota
+- **AND** conserva el progreso, las cuotas pagadas y su historial en el calendario para consultarlos
 
 #### Scenario: Enlace a la cuenta
 

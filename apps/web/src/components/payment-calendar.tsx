@@ -48,16 +48,44 @@ function compactAmount(amountMinor: number, currency: string) {
     .trim();
 }
 
+/** Marcadores por día para el calendario: importe y fondo según el estado. */
+export function paymentDayBadges(
+  entries: PaymentCalendarEntry[],
+): Record<string, CalendarDayBadge> {
+  const totals = new Map<
+    string,
+    { currencies: Map<string, number>; tone: CalendarDayBadge['tone'] }
+  >();
+  for (const entry of entries) {
+    const current = totals.get(entry.date);
+    const tone =
+      current?.tone === 'danger' || entry.status === 'overdue'
+        ? 'danger'
+        : current?.tone === 'accent' || entry.status === 'pending'
+          ? 'accent'
+          : 'positive';
+    const currencies = new Map(current?.currencies ?? []);
+    currencies.set(entry.currency, (currencies.get(entry.currency) ?? 0) + entry.amountMinor);
+    totals.set(entry.date, { currencies, tone });
+  }
+  const badges: Record<string, CalendarDayBadge> = {};
+  for (const [date, total] of totals) {
+    badges[date] = {
+      label: [...total.currencies.entries()]
+        .map(([currency, minor]) => compactAmount(minor, currency))
+        .join(' · '),
+      tone: total.tone,
+    };
+  }
+  return badges;
+}
+
 export function PaymentCalendar({
   entries,
-  baseDate,
-  baseDateLabel,
   onChangeBaseDate,
   emptyMessage,
 }: {
   entries: PaymentCalendarEntry[];
-  baseDate: string;
-  baseDateLabel: string;
   onChangeBaseDate: () => void;
   emptyMessage: string;
 }) {
@@ -107,31 +135,7 @@ export function PaymentCalendar({
   const pageEntries = phaseEntries.slice(firstIndex, firstIndex + PAGE_SIZE);
   const phaseLabel = onPending ? 'Pendientes' : 'Historial';
 
-  const dayBadges = useMemo(() => {
-    const totals = new Map<string, { minor: number; currency: string; tone: CalendarDayBadge['tone'] }>();
-    for (const entry of sorted) {
-      const current = totals.get(entry.date);
-      const tone =
-        current?.tone === 'danger' || entry.status === 'overdue'
-          ? 'danger'
-          : current?.tone === 'accent' || entry.status === 'pending'
-            ? 'accent'
-            : 'positive';
-      totals.set(entry.date, {
-        minor: (current?.minor ?? 0) + entry.amountMinor,
-        currency: entry.currency,
-        tone,
-      });
-    }
-    const badges: Record<string, CalendarDayBadge> = {};
-    for (const [date, total] of totals) {
-      badges[date] = {
-        label: compactAmount(total.minor, total.currency),
-        tone: total.tone,
-      };
-    }
-    return badges;
-  }, [sorted]);
+  const dayBadges = useMemo(() => paymentDayBadges(sorted), [sorted]);
 
   return (
     <Card padding="md" className="flex flex-col gap-2.5" data-panel="payment-calendar">
@@ -149,24 +153,19 @@ export function PaymentCalendar({
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabSwitch
-          ariaLabel="Vista del calendario de pagos"
-          className="min-w-[200px] flex-1"
-          options={[
-            { value: 'calendar', label: 'Calendario' },
-            { value: 'list', label: 'Lista' },
-          ]}
-          value={view}
-          onChange={(value) => {
-            setView(value as 'calendar' | 'list');
-            setPage(0);
-          }}
-        />
-        <span className="text-ui-10 text-text-secondary">
-          {baseDateLabel}: <span className="text-text-primary">{formatLongDate(baseDate)}</span>
-        </span>
-      </div>
+      <TabSwitch
+        ariaLabel="Vista del calendario de pagos"
+        className="w-full"
+        options={[
+          { value: 'calendar', label: 'Calendario' },
+          { value: 'list', label: 'Lista' },
+        ]}
+        value={view}
+        onChange={(value) => {
+          setView(value as 'calendar' | 'list');
+          setPage(0);
+        }}
+      />
 
       {sorted.length === 0 ? (
         <p className="py-8 text-center text-ui-11 text-text-secondary">{emptyMessage}</p>

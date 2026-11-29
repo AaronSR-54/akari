@@ -1,6 +1,6 @@
 'use client';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Account, InstallmentPlan, Recurrence } from '@akari/domain';
@@ -15,6 +15,7 @@ vi.mock('../hooks', () => ({
   useAccounts: () => state.accounts,
   useRecurrences: () => state.recurrences,
   useInstallments: () => state.plans,
+  useMovements: () => [],
   useCategoryColors: () => ({ Suscripciones: '#f97316' }),
   useSettings: () => undefined,
 }));
@@ -124,15 +125,39 @@ describe('PaymentsScreen', () => {
     expect(screen.queryByText('Vídeo')).toBeNull();
   });
 
+  it('muestra el calendario con los pagos marcados por estado', () => {
+    load();
+    render(<PaymentsScreen />);
+
+    const panel = document.querySelector('[data-payments-calendar]');
+    expect(panel).not.toBeNull();
+    const day = within(panel as HTMLElement).getByRole('button', {
+      name: /15 nov 2026, 100,00/,
+    });
+    expect(day.className).toContain('bg-status-positive-soft');
+  });
+
   it('resume el compromiso mensual sin contar pausadas', () => {
     load();
     render(<PaymentsScreen />);
 
     expect(screen.getByText('Compromiso mensual')).not.toBeNull();
     expect(screen.getByText('112,99 €')).not.toBeNull();
-    expect(screen.getByText(/1 recurrente activa/)).not.toBeNull();
-    expect(screen.getByText(/1 plan en curso/)).not.toBeNull();
-    expect(screen.getByText(/1 en pausa/)).not.toBeNull();
+    expect(screen.queryByText(/recurrentes activas/)).toBeNull();
+    expect(screen.queryByText(/Ingresos recurrentes/)).toBeNull();
+  });
+
+  it('mantiene los planes finalizados en un grupo aparte sin contarlos', () => {
+    load({
+      recurrences: [],
+      plans: [{ ...plan, concept: 'Coche', finishedAt: '2026-11-20' }],
+    });
+    render(<PaymentsScreen />);
+
+    expect(screen.getByRole('heading', { name: 'Finalizados' })).not.toBeNull();
+    expect(screen.getByText('Coche')).not.toBeNull();
+    expect(screen.getByText('Finalizado')).not.toBeNull();
+    expect(screen.getByText('—')).not.toBeNull();
   });
 
   it('muestra estados vacíos con su acción', () => {

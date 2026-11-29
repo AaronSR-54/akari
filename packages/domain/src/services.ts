@@ -526,6 +526,33 @@ export async function updateInstallmentPlanFirstDueDate(
   return updated;
 }
 
+export async function finishInstallmentPlan(
+  repositories: Repositories,
+  planId: string,
+  finishedAt = format(new Date(), 'yyyy-MM-dd'),
+): Promise<InstallmentPlan> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  validateDate(finishedAt);
+  if (plan.finishedAt) return plan;
+  const updated: InstallmentPlan = { ...plan, finishedAt };
+  await repositories.installments.put(updated);
+  return updated;
+}
+
+export async function reopenInstallmentPlan(
+  repositories: Repositories,
+  planId: string,
+): Promise<InstallmentPlan> {
+  const plan = await repositories.installments.get(planId);
+  if (!plan) throw new NotFoundError('El plan de plazos no existe');
+  if (!plan.finishedAt) return plan;
+  const updated: InstallmentPlan = { ...plan };
+  delete updated.finishedAt;
+  await repositories.installments.put(updated);
+  return updated;
+}
+
 export async function deleteInstallmentPlan(
   repositories: Repositories,
   planId: string,
@@ -542,6 +569,7 @@ export async function registerInstallment(
   const work = async (): Promise<Movement> => {
     const plan = await repositories.installments.get(planId);
     if (!plan) throw new NotFoundError('El plan de plazos no existe');
+    if (plan.finishedAt) throw new ValidationError('El plan de plazos está finalizado');
     const next = nextInstallment(plan);
     if (!next) throw new ValidationError('El plan de plazos ya está completado');
     const movement: Movement = {
@@ -898,7 +926,12 @@ function activeInstallments(
 ): InstallmentPlan[] {
   const accountIds = new Set(accounts.map((account) => account.id));
   return plans
-    .filter((plan) => accountIds.has(plan.accountId) && plan.paidInstallments < plan.installments)
+    .filter(
+      (plan) =>
+        accountIds.has(plan.accountId) &&
+        !plan.finishedAt &&
+        plan.paidInstallments < plan.installments,
+    )
     .sort((a, b) => {
       const aOverdue = installmentStatus(a, today) === 'overdue';
       const bOverdue = installmentStatus(b, today) === 'overdue';

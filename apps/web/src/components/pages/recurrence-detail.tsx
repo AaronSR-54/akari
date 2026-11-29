@@ -3,9 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { addMonths, format, parseISO } from 'date-fns';
 import {
-  addFrequency,
   deleteRecurrence,
   formatMinor,
   frequencyLabel,
@@ -33,13 +31,11 @@ import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageSkeleton } from '../page-skeleton';
-import { PaymentCalendar, type PaymentCalendarEntry } from '../payment-calendar';
+import { PaymentCalendar } from '../payment-calendar';
+import { recurrencePaymentEntries } from '../../lib/payment-entries';
 import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
 import { errorMessage, formatLongDate } from '../../lib/format';
-
-const FUTURE_MONTHS = 24;
-const MAX_OCCURRENCES = 400;
 
 export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string }) {
   const detail = useRecurrenceDetail(recurrenceId);
@@ -73,17 +69,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const registeredTotal = registered.reduce((sum, movement) => sum + movement.amountMinor, 0);
   const paidWord = recurrence.type === 'income' ? 'Cobrado' : 'Pagado';
 
-  const entries: PaymentCalendarEntry[] = [
-    ...movements.map((movement) => ({
-      id: `movement-${movement.id}`,
-      date: movement.date,
-      label: movement.concept,
-      amountMinor: movement.amountMinor,
-      currency: movement.currency,
-      status: 'paid' as const,
-    })),
-    ...(recurrence.paused ? [] : buildFutureEntries(recurrence, today)),
-  ];
+  const entries = recurrencePaymentEntries(recurrence, movements, today);
 
   const openDateModal = () => {
     setNextDate(recurrence.nextDate);
@@ -210,11 +196,9 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           </div>
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
           <PaymentCalendar
             entries={entries}
-            baseDate={recurrence.nextDate}
-            baseDateLabel="Próxima fecha"
             onChangeBaseDate={openDateModal}
             emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
           />
@@ -364,32 +348,4 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
       </Modal>
     </div>
   );
-}
-
-function buildFutureEntries(
-  recurrence: {
-    nextDate: string;
-    frequency: Parameters<typeof addFrequency>[1];
-    amountMinor: number;
-    currency: string;
-    endDate?: string | null;
-  },
-  today: string,
-): PaymentCalendarEntry[] {
-  const horizon = format(addMonths(parseISO(today), FUTURE_MONTHS), 'yyyy-MM-dd');
-  const entries: PaymentCalendarEntry[] = [];
-  let cursor = recurrence.nextDate;
-  for (let index = 0; index < MAX_OCCURRENCES && cursor <= horizon; index += 1) {
-    if (recurrence.endDate && cursor > recurrence.endDate) break;
-    entries.push({
-      id: `occurrence-${cursor}`,
-      date: cursor,
-      label: 'Pago programado',
-      amountMinor: recurrence.amountMinor,
-      currency: recurrence.currency,
-      status: cursor < today ? 'overdue' : 'pending',
-    });
-    cursor = addFrequency(cursor, recurrence.frequency);
-  }
-  return entries;
 }
