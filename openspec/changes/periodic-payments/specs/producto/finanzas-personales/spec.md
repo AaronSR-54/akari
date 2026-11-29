@@ -1,0 +1,279 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Panel global de pagos periódicos
+
+La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Cada elemento MUST ser navegable a su página de detalle y MUST NOT mostrar botones de edición o borrado en la fila.
+
+#### Scenario: Pagos de todas las cuentas
+
+- **WHEN** la persona abre `/pagos` con varias cuentas
+- **THEN** ve sus recurrencias y sus planes de cuotas en una sola pantalla, cada elemento con la cuenta a la que pertenece
+- **AND** puede abrir el detalle de cualquier pago y la cuenta a la que pertenece
+
+#### Scenario: Filas navegables
+
+- **WHEN** la persona pulsa una recurrencia en `/pagos`
+- **THEN** se abre `/recurrentes/<id>` con el detalle de esa recurrencia
+- **AND** al pulsar un plan de cuotas se abre `/cuotas/<id>`
+- **AND** ninguna fila muestra botones de editar, pausar o eliminar
+
+#### Scenario: Sin pagos registrados
+
+- **WHEN** la persona abre `/pagos` y no hay recurrencias ni planes
+- **THEN** cada sección muestra un estado vacío explicativo con la acción de crear el pago correspondiente
+
+#### Scenario: Alta sin salir de la ruta
+
+- **WHEN** la persona crea una recurrencia o un plan desde `/pagos`
+- **THEN** el alta se abre en una modal con selección de cuenta cuando haya más de una cuenta activa
+- **AND** al guardar se vuelve a `/pagos` con el pago nuevo visible y sin cambiar de URL
+
+### Requirement: Separación entre recurrentes y pagos a plazos
+
+La aplicación SHALL presentar los pagos periódicos en dos grupos diferenciados —Recurrentes y A plazos— con textos que expliquen qué incluye cada uno, y MUST NOT mezclar una recurrencia con un plan de cuotas ni sumar sus importes como si fueran el mismo tipo de pago.
+
+#### Scenario: Recurrentes
+
+- **WHEN** la persona consulta el grupo de recurrentes
+- **THEN** aparecen suscripciones, facturas, alquiler e ingresos periódicos con su importe, su frecuencia y su próxima fecha
+- **AND** el texto del grupo explica que son pagos que se repiten y que no tienen un final atado al importe
+
+#### Scenario: A plazos
+
+- **WHEN** la persona consulta el grupo de pagos a plazos
+- **THEN** aparecen compras, hipotecas y préstamos con su progreso, su importe pendiente y su próxima cuota
+- **AND** el texto del grupo explica que son pagos que reparten un importe en cuotas hasta terminarlo
+
+#### Scenario: Un pago no aparece en los dos grupos
+
+- **WHEN** un pago es una recurrencia o un plan de cuotas
+- **THEN** aparece solo en el grupo que le corresponde
+- **AND** sus importes no se agregan con los del otro grupo
+
+### Requirement: Calendario de pagos
+
+Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, lista paginada y calendario, SHALL mostrar los pagos pasados y próximos marcando en verde cada pago con su importe, y SHALL permitir cambiar la fecha base del pago desde la propia sección.
+
+#### Scenario: Lista paginada
+
+- **WHEN** la persona elige la vista de lista
+- **THEN** ve los pagos ordenados por fecha con su concepto, importe y estado
+- **AND** la lista se pagina en bloques y muestra el rango visible y los controles anterior y siguiente
+
+#### Scenario: Vista de calendario
+
+- **WHEN** la persona elige la vista de calendario
+- **THEN** puede navegar por meses y cada día con pago muestra su importe en verde
+- **AND** al seleccionar un día se listan los pagos de ese día
+- **AND** los pagos vencidos se distinguen del resto sin ocultar su importe
+
+#### Scenario: Pagos pasados y próximos
+
+- **WHEN** el pago periódico tiene pagos ya realizados y pagos futuros
+- **THEN** ambos aparecen en las dos vistas
+- **AND** los realizados se marcan como pagados en verde y los futuros conservan su fecha e importe
+
+#### Scenario: Cambiar la fecha base
+
+- **WHEN** la persona pulsa «Cambiar fecha» en el calendario de pagos
+- **THEN** se abre un campo con la fecha base actual —la próxima fecha de la recurrencia o la primera cuota del plan—
+- **AND** al guardar se recalcula todo el calendario con la nueva fecha
+- **AND** los pagos ya realizados conservan su fecha e importe
+
+#### Scenario: Sin pagos
+
+- **WHEN** todavía no hay pagos realizados ni próximos
+- **THEN** la sección muestra un estado informativo con la fecha base y la acción de cambiarla
+- **AND** no se inventan importes ni fechas
+
+### Requirement: Detalle de una recurrencia
+
+La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de editar, pausar o reanudar y finalizar, además del calendario de pagos.
+
+#### Scenario: Ver el detalle
+
+- **WHEN** la persona abre una recurrencia existente
+- **THEN** ve sus datos, su estado (activa o pausada), su próximo pago y un enlace a su cuenta
+- **AND** las acciones de editar, pausar o reanudar y finalizar están disponibles en la página
+- **AND** el calendario de pagos muestra los pagos realizados y los próximos
+
+#### Scenario: Editar desde el detalle
+
+- **WHEN** la persona pulsa «Editar» en el detalle y guarda
+- **THEN** la modal se cierra y el detalle muestra los valores nuevos
+- **AND** `/pagos`, el resumen y los próximos pagos usan el importe y la fecha actualizados
+
+#### Scenario: Recurrencia inexistente
+
+- **WHEN** se abre un detalle con un identificador que no existe
+- **THEN** se muestra un estado informativo con la acción de volver a `/pagos`
+- **AND** no se inventan importes ni fechas
+
+### Requirement: Edición de recurrencias
+
+La aplicación SHALL permitir editar el concepto, el importe, la categoría, la frecuencia, la próxima fecha y la fecha de fin de una recurrencia, y SHALL reflejar los cambios en el panel, en el resumen y en los avisos sin recargar la aplicación.
+
+#### Scenario: Edición desde el detalle
+
+- **WHEN** la persona edita una recurrencia desde `/recurrentes/<id>` y guarda
+- **THEN** la modal se cierra y la fila de `/pagos` muestra los valores nuevos
+- **AND** el resumen y los próximos pagos usan el importe y la fecha actualizados
+
+#### Scenario: Edición inválida
+
+- **WHEN** la persona guarda una recurrencia sin concepto, con importe no positivo o con una fecha de fin anterior a la próxima fecha
+- **THEN** se muestra el error en el campo correspondiente y no se guarda ningún cambio
+
+### Requirement: Pausa y reanudación de recurrencias
+
+La aplicación SHALL permitir pausar y reanudar una recurrencia desde su detalle. Una recurrencia pausada MUST NOT aparecer en próximos pagos, proyecciones ni avisos, y SHALL quedar marcada como pausada en el panel. Al reanudarla, si su próxima fecha ya pasó, la aplicación SHALL avanzar la próxima fecha a la siguiente ocurrencia futura sin registrar movimientos intermedios.
+
+#### Scenario: Pausar
+
+- **WHEN** la persona pausa una recurrencia desde `/recurrentes/<id>`
+- **THEN** el detalle queda marcado como pausado y la acción cambia a reanudar
+- **AND** la fila de `/pagos` muestra el estado pausado
+- **AND** la recurrencia deja de aparecer en próximos pagos, proyecciones y avisos
+- **AND** no se registra ningún movimiento
+
+#### Scenario: Reanudar con la fecha pasada
+
+- **WHEN** la persona reanuda una recurrencia cuya próxima fecha ya pasó
+- **THEN** la próxima fecha pasa a la siguiente ocurrencia posterior a hoy
+- **AND** no se crean movimientos por las ocurrencias omitidas
+
+#### Scenario: Reanudar con la fecha futura
+
+- **WHEN** la persona reanuda una recurrencia cuya próxima fecha es futura
+- **THEN** la fecha se conserva y la recurrencia vuelve a los próximos pagos y a los avisos
+
+### Requirement: Fin de una recurrencia
+
+La aplicación SHALL permitir finalizar una recurrencia desde su detalle, retirándola del panel y de los próximos pagos, y SHALL conservar los movimientos ya registrados en la cuenta.
+
+#### Scenario: Finalizar
+
+- **WHEN** la persona finaliza una recurrencia desde su detalle y confirma
+- **THEN** vuelve a `/pagos` sin la recurrencia y esta desaparece de los próximos pagos
+- **AND** los movimientos ya registrados siguen en la cuenta con su concepto e importe
+
+#### Scenario: Cancelar la finalización
+
+- **WHEN** la persona abre la confirmación de finalizar y cancela
+- **THEN** la recurrencia se mantiene sin cambios
+
+### Requirement: Planes de cuotas con datos parciales
+
+La aplicación SHALL permitir crear un plan de cuotas indicando distintas combinaciones de datos conocidos —importe total, número de cuotas o fecha de fin, e importe de cada cuota— y SHALL derivar el dato que falte para completar el plan, mostrando antes de guardar un resumen con el número de cuotas, el importe aproximado de cada una y la fecha de la última.
+
+#### Scenario: Importe total y fecha de fin
+
+- **WHEN** la persona indica el importe total, la primera cuota, la frecuencia y la fecha de fin
+- **THEN** la aplicación calcula el número de cuotas entre la primera fecha y la de fin según la frecuencia
+- **AND** reparte el importe total entre esas cuotas
+
+#### Scenario: Importe de cada cuota y fecha de fin
+
+- **WHEN** la persona indica el importe de cada cuota y la fecha de fin
+- **THEN** la aplicación calcula el número de cuotas y el importe total aproximado
+- **AND** el resumen muestra el total derivado antes de guardar
+
+#### Scenario: Importe total e importe de cada cuota
+
+- **WHEN** la persona indica el importe total y el importe de cada cuota
+- **THEN** la aplicación calcula el número de cuotas necesario para cubrir el total
+- **AND** el reparto de importes absorbe la diferencia de redondeo de modo que la suma coincide con el total
+
+#### Scenario: Datos insuficientes
+
+- **WHEN** la persona intenta guardar un plan sin al menos dos de los tres datos —importe total, número de cuotas o fecha de fin, e importe de cada cuota—
+- **THEN** se muestra un error que indica qué dato falta y no se crea el plan
+
+#### Scenario: Fechas incoherentes
+
+- **WHEN** la fecha de fin es anterior a la primera cuota o el plan resulta con menos de dos cuotas
+- **THEN** se muestra el error correspondiente y no se crea el plan
+
+### Requirement: Plan de cuotas en curso
+
+La aplicación SHALL permitir indicar cuántas cuotas de un plan ya estaban pagadas al crearlo, para que el progreso, el importe pendiente y la próxima cuota reflejen el estado real de un pago largo como una hipoteca o un préstamo.
+
+#### Scenario: Plan con cuotas ya pagadas
+
+- **WHEN** la persona crea un plan de 240 cuotas mensuales e indica que ya ha pagado 60
+- **THEN** el panel y el detalle muestran el progreso «60 de 240» y el importe pendiente de las 180 cuotas restantes
+- **AND** la próxima cuota es la 61 y no se marcan como vencidas las 60 ya pagadas
+
+#### Scenario: Plan recién empezado
+
+- **WHEN** la persona crea un plan sin indicar cuotas ya pagadas
+- **THEN** el plan empieza en 0 cuotas pagadas y la próxima cuota es la primera
+
+#### Scenario: Cuotas pagadas fuera de rango
+
+- **WHEN** la persona indica un número de cuotas ya pagadas igual o mayor que el total de cuotas
+- **THEN** se muestra el error correspondiente y no se crea el plan
+
+### Requirement: Eliminación de un pago a plazos
+
+La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con confirmación, y SHALL conservar los movimientos ya registrados en la cuenta.
+
+#### Scenario: Eliminar desde el detalle
+
+- **WHEN** la persona elimina un plan desde su detalle y confirma
+- **THEN** se vuelve al panel de pagos sin el plan
+- **AND** los movimientos de las cuotas ya pagadas siguen en la cuenta y en su saldo
+
+#### Scenario: Cancelar la eliminación
+
+- **WHEN** la persona cancela la confirmación de eliminar
+- **THEN** el plan conserva su progreso y su próxima cuota
+
+## MODIFIED Requirements
+
+### Requirement: Detalle de un pago a plazos
+
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de lista paginada y calendario, la acción de registrar la siguiente y la de cambiar la fecha base. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+
+#### Scenario: Progreso y próxima cuota
+
+- **WHEN** se abre el detalle de un plan activo
+- **THEN** se ve su estado, la barra de progreso «x de y», el importe pagado y el pendiente
+- **AND** se muestra el importe y la fecha de la próxima cuota
+
+#### Scenario: Calendario de cuotas
+
+- **WHEN** el plan tiene cuotas programadas
+- **THEN** el detalle lista cada cuota con su número, fecha e importe
+- **AND** cada cuota se marca como Pagada, Vencida o Pendiente según su estado
+
+#### Scenario: Calendario de pagos
+
+- **WHEN** el plan tiene cuotas programadas
+- **THEN** el detalle permite alternar entre una lista paginada y el calendario
+- **AND** en el calendario cada cuota se marca en verde con su importe y las vencidas se distinguen
+
+#### Scenario: Cambiar la fecha base
+
+- **WHEN** la persona cambia la primera cuota desde el calendario de pagos
+- **THEN** se recalcula el calendario completo con la nueva fecha
+- **AND** el progreso, las cuotas pagadas y su importe se mantienen
+
+#### Scenario: Registro desde el detalle
+
+- **WHEN** la persona registra la cuota desde el detalle
+- **THEN** se crea el movimiento, el plan avanza y el detalle actualiza el progreso y el calendario sin recargar
+- **AND** al registrar la última cuota el plan pasa a completado y desaparece la acción de registrar
+
+#### Scenario: Enlace a la cuenta
+
+- **WHEN** el plan pertenece a una cuenta existente
+- **THEN** el detalle muestra un enlace a `/cuentas/<id>` con el nombre de la cuenta
+
+#### Scenario: Plan inexistente
+
+- **WHEN** se abre un detalle con un identificador que no existe
+- **THEN** se muestra un estado informativo con la acción de volver al resumen
+- **AND** no se inventan importes ni cuotas

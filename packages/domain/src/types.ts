@@ -61,6 +61,8 @@ export type Recurrence = {
   frequency: Frequency;
   nextDate: string;
   endDate?: string | null;
+  /** Una recurrencia pausada no entra en próximos pagos, proyecciones ni avisos. */
+  paused?: boolean;
   createdAt: string;
 };
 

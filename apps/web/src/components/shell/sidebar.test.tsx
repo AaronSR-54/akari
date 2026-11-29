@@ -71,6 +71,7 @@ describe('destinos de la navegación principal', () => {
       'Resumen',
       'Movimientos',
       'Grupos',
+      'Pagos',
     ]);
   });
 });
@@ -229,6 +230,7 @@ describe('barra inferior flotante en móvil', () => {
       '/',
       '/movimientos',
       '/grupos',
+      '/pagos',
     ]);
     const anadir = within(nav).getByRole('button', { name: 'Añadir movimiento' });
     fireEvent.click(anadir);
@@ -261,6 +263,7 @@ describe('barra inferior flotante en móvil', () => {
 
     expect(within(nav).getByRole('link', { name: 'Movimientos' })).not.toBeNull();
     expect(within(nav).getByRole('link', { name: 'Grupos' })).not.toBeNull();
+    expect(within(nav).getByRole('link', { name: 'Pagos' })).not.toBeNull();
     for (const enlace of within(nav).getAllByRole('link')) {
       const etiqueta = enlace.querySelectorAll('span')[1];
       if (!etiqueta) continue; // la acción central solo tiene icono

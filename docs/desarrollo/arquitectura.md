@@ -65,14 +65,14 @@ Los importes se guardan como enteros en la unidad menor de su divisa (`minor`). 
 
 - `Account`: cuenta personal, conjunta o de depósito; saldo inicial, TAE e inclusión en el total. Su `bankId` es opcional y apunta al catálogo `bankCatalog` de `packages/domain/src/banks.ts`; los iconos se sirven desde `apps/web/public/banks/`.
 - `Movement`: gasto o ingreso; puede enlazar una recurrencia, un plan de plazos o un gasto grupal, y guarda el miembro autor cuando la cuenta es conjunta.
-- `Recurrence`: suscripción o ingreso periódico; próxima fecha y fin opcional.
-- `InstallmentPlan`: plan de cuotas con progreso y estado.
+- `Recurrence`: suscripción o ingreso periódico; próxima fecha, fin opcional y `paused` para suspenderla sin borrar su historial.
+- `InstallmentPlan`: plan de cuotas con progreso y estado; el alta puede derivar cuotas, total o fecha de fin desde los datos que la persona recuerde y admite cuotas ya pagadas.
 - `Group`, `GroupExpense`, `Transfer`: grupos, repartos y liquidaciones.
 - `Settings`: tema, shell, onboarding y datos de ejemplo.
 
 El esquema Dexie está versionado en `packages/data/src/db.ts`; la versión 2 añade índices compuestos y normaliza ajustes, la versión 3 incorpora `bankId` en el índice de cuentas y el autor del movimiento, y la versión 4 añade `syncState` y `syncMeta` para la nube. Las migraciones conservan los datos.
 
-Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` y `deleted_at`, protegidas con RLS. Cada cambio del esquema remoto vive en `supabase/migrations/` como un archivo SQL aplicable por separado.
+Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` y `deleted_at`, protegidas con RLS. Cada cambio del esquema remoto vive en `supabase/migrations/` como un archivo SQL aplicable por separado; `20261128100500_recurrence_paused.sql` añade `paused` a las recurrencias.
 
 ## Rutas
 
@@ -84,6 +84,8 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 | `/cuentas/[id]` | `W02` · panel de cuentas con selector | E · Detalle y cambio de cuenta |
 | `/cuentas/[id]/editar` | `M06` edición | A · Edición y borrado |
 | `/cuotas/[id]` | Detalle de pago a plazos | E · Progreso y registro |
+| `/pagos` | Panel global de pagos periódicos | E · Recurrentes y plazos |
+| `/recurrentes/[id]` | Detalle de una recurrencia | E · Datos, edición, pausa y fin |
 | `/movimientos` | `W03` + modal de alta y edición | B/E · Movimientos |
 | `/grupos` | índice de grupos | C/F · Grupos |
 | `/grupos/[id]` | `W04` + `M12` | C · Gasto y liquidación |
@@ -91,6 +93,10 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 | `/ajustes` | `W06` | F · Datos |
 
 El alta de movimientos vive en un compositor global montado en el shell: el resumen, la barra móvil, el detalle de cuenta, las preguntas rápidas y el listado abren el mismo modal sobre la pantalla actual, con la cuenta preseleccionada cuando el acceso lo permite. Al guardar no se cambia de URL. El detalle de un movimiento reutiliza el formulario en modo lectura y ofrece «Editar» para activarlo; la edición conserva el borrado con deshacer. El alta de cuenta (`M06`) no tiene ruta propia: se abre en un modal desde el resumen, el selector de cuentas y los avisos de «sin cuentas». El detalle de `/cuotas/[id]` y el bloque de plazos del detalle de cuenta comparten los cálculos de `installmentProgress`, `installmentStatus` y `nextInstallment`; el detalle de cuenta enlaza cada plan a `/cuotas/[id]`, donde se registra la cuota con `registerInstallment`.
+
+`/pagos` reúne los dos tipos de pago periódico de todas las cuentas activas en dos pestañas: «Recurrentes» (suscripciones, facturas, alquiler e ingresos) y «A plazos» (compras, hipotecas y préstamos). Cada fila es un enlace completo a su detalle —`/recurrentes/<id>` o `/cuotas/<id>`— y no muestra acciones propias. En el detalle de la recurrencia se editan los datos, se pausa o reanuda y se finaliza; el borrado del plan vive en `/cuotas/<id>`. Las altas se abren en modal con selector de cuenta y llaman a `createRecurrence` o `createInstallmentPlan`; el plan resuelve en `resolveInstallmentPlanInput` las combinaciones de importe total, número de cuotas o fecha de fin, e importe de cada cuota, y acepta cuotas ya pagadas. El panel y el detalle de cuenta comparten los cálculos de progreso y los formularios.
+
+Los dos detalles comparten la misma composición —cabecera con acciones, `HeadingMeta`, tarjeta de datos o progreso y `PaymentCalendar`— y el mismo calendario de pagos: lista paginada o vista de calendario con el importe de cada pago marcado en verde y el tono de aviso para los vencidos. «Cambiar fecha» edita la fecha base (`nextDate` de la recurrencia o `firstDueDate` del plan) y recalcula el calendario sin tocar los movimientos ya registrados.
 
 El detalle de cuenta ocupa la pantalla bajo la cabecera, sin padding superior ni scroll propio en la columna derecha, y usa el scroll de la raíz de la aplicación (`main`): el saldo y la columna izquierda (gráfica, balance y detalles) quedan siempre fijos con `position: sticky` y solo avanza la columna derecha (movimientos, próximas cuotas y recurrentes), que empieza debajo del saldo y sube hasta el borde superior pasando difuminada por detrás de la cabecera fija (translúcida con `backdrop-blur`); su borde inferior se funde con una máscara de degradado de 20 px como la del panel de avisos. Al final del scroll, el último panel de la derecha queda a la altura del último de la izquierda. La gráfica se ajusta al alto disponible sin superar su máximo y reserva margen arriba para que el punto de hover del valor máximo no se recorte. El nombre de la cuenta de la cabecera lleva un chevron que abre `AccountMenu`, que reutiliza `AccountCard` del resumen en una versión reducida (con el tipo en la esquina superior), en un panel de una columna en escritorio y en una hoja inferior en móvil; no hay breadcrumb ni barra de tipo, divisa o actualización.
 
@@ -101,7 +107,7 @@ El resumen comparte ese arranque a sangre bajo la cabecera en escritorio. Su blo
 ## Shell y responsive
 
 - `≥ 1024 px`: sidebar compacta (76 px) que se expande con hover, foco o click; o header superior si el modo es `header`.
-- `768–1023 px`: barra superior de tablet.
+- La navegación principal tiene cuatro destinos —Resumen, Movimientos, Grupos y Pagos—; en móvil, la barra inferior reparte dos a cada lado del botón central de alta.- `768–1023 px`: barra superior de tablet.
 - `< 768 px`: barra superior móvil y navegación inferior; una columna.
 - El panel expandido de la sidebar flota sobre el contenido y no desplaza el layout.
 - La navegación principal permanece fija al hacer scroll. En la variante sidebar, la sidebar se pega a 16 px y la barra de acciones (buscador y avisos) es fija, translúcida y con desenfoque de fondo: el contenido se desplaza difuminado por detrás y la columna derecha del detalle de cuenta sube hasta el borde superior. En la variante `header`, `HeaderNav` es la única barra superior y también ocupa el borde superior desde el reposo.

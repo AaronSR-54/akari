@@ -8,11 +8,14 @@ import { InstallmentPlanForm } from './forms/installment-plan-form';
 const FORM_ID = 'installment-plan-dialog-form';
 
 export function InstallmentPlanDialog({
+  accounts,
   account,
   open,
   onClose,
 }: {
-  account: Account;
+  accounts: Account[];
+  /** Cuenta fija al crear desde una cuenta. */
+  account?: Account;
   open: boolean;
   onClose: () => void;
 }) {
@@ -37,6 +40,7 @@ export function InstallmentPlanDialog({
     >
       {open ? (
         <InstallmentPlanForm
+          accounts={accounts}
           account={account}
           formId={FORM_ID}
           showActions={false}

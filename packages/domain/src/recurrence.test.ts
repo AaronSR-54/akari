@@ -5,8 +5,26 @@ import {
   installmentProgress,
   installmentStatus,
   nextInstallment,
+  recurrenceAppliesOn,
+  resolveInstallmentPlanInput,
+  upcomingRecurrences,
 } from './recurrence.js';
-import type { InstallmentPlan } from './types.js';
+import type { InstallmentPlan, Recurrence } from './types.js';
+import { ValidationError } from './errors.js';
+
+const recurrence = (overrides: Partial<Recurrence> = {}): Recurrence => ({
+  id: 'r1',
+  accountId: 'a1',
+  type: 'expense',
+  amountMinor: 1500,
+  currency: 'EUR',
+  concept: 'Suscripción',
+  category: 'Suscripciones',
+  frequency: 'monthly',
+  nextDate: '2026-11-20',
+  createdAt: '2026-11-01T00:00:00.000Z',
+  ...overrides,
+});
 
 const plan = (overrides: Partial<InstallmentPlan> = {}): InstallmentPlan => ({
   id: 'p1',
@@ -47,5 +65,97 @@ describe('recurrence and installments', () => {
     expect(installmentStatus(plan(), new Date('2026-11-10'))).toBe('on-track');
     expect(installmentStatus(plan({ paidInstallments: 3 }))).toBe('completed');
     expect(nextInstallment(plan({ paidInstallments: 3 }))).toBeNull();
+  });
+
+  it('excluye las recurrencias pausadas de las ocurrencias', () => {
+    const today = new Date('2026-11-15T12:00:00.000Z');
+    const until = new Date('2026-11-30T12:00:00.000Z');
+    expect(upcomingRecurrences([recurrence()], today, until)).toHaveLength(1);
+    expect(upcomingRecurrences([recurrence({ paused: true })], today, until)).toHaveLength(0);
+    expect(recurrenceAppliesOn(recurrence(), new Date('2026-11-25'))).toBe(true);
+    expect(recurrenceAppliesOn(recurrence({ paused: true }), new Date('2026-11-25'))).toBe(false);
+  });
+
+  it('deriva el plan desde importe total y número de cuotas', () => {
+    const resolved = resolveInstallmentPlanInput({
+      firstDueDate: '2026-11-20',
+      frequency: 'monthly',
+      totalMinor: 10000,
+      installments: 3,
+    });
+    expect(resolved.installments).toBe(3);
+    expect(resolved.totalMinor).toBe(10000);
+    expect(resolved.installmentAmountMinor).toBe(3333);
+    expect(resolved.endDate).toBe('2027-01-20');
+  });
+
+  it('deriva el plan desde importe total y fecha de fin', () => {
+    const resolved = resolveInstallmentPlanInput({
+      firstDueDate: '2026-11-20',
+      frequency: 'monthly',
+      totalMinor: 30000,
+      endDate: '2027-01-20',
+    });
+    expect(resolved.installments).toBe(3);
+    expect(resolved.totalMinor).toBe(30000);
+    expect(resolved.endDate).toBe('2027-01-20');
+  });
+
+  it('deriva el plan desde cuota y fecha de fin', () => {
+    const resolved = resolveInstallmentPlanInput({
+      firstDueDate: '2026-11-20',
+      frequency: 'monthly',
+      installmentAmountMinor: 10000,
+      endDate: '2027-01-20',
+    });
+    expect(resolved.installments).toBe(3);
+    expect(resolved.totalMinor).toBe(30000);
+  });
+
+  it('deriva el plan desde importe total e importe de cada cuota', () => {
+    const resolved = resolveInstallmentPlanInput({
+      firstDueDate: '2026-11-20',
+      frequency: 'monthly',
+      totalMinor: 25000,
+      installmentAmountMinor: 10000,
+    });
+    expect(resolved.installments).toBe(3);
+    expect(resolved.totalMinor).toBe(25000);
+    expect(resolved.endDate).toBe('2027-01-20');
+  });
+
+  it('cuenta cuotas semanales y valida los datos del plan', () => {
+    expect(
+      resolveInstallmentPlanInput({
+        firstDueDate: '2026-11-20',
+        frequency: 'weekly',
+        totalMinor: 10000,
+        endDate: '2026-12-04',
+      }).installments,
+    ).toBe(3);
+
+    expect(() =>
+      resolveInstallmentPlanInput({
+        firstDueDate: '2026-11-20',
+        frequency: 'monthly',
+        installmentAmountMinor: 10000,
+      }),
+    ).toThrow(ValidationError);
+    expect(() =>
+      resolveInstallmentPlanInput({
+        firstDueDate: '2026-11-20',
+        frequency: 'monthly',
+        totalMinor: 10000,
+        endDate: '2026-11-01',
+      }),
+    ).toThrow(ValidationError);
+    expect(() =>
+      resolveInstallmentPlanInput({
+        firstDueDate: '2026-11-20',
+        frequency: 'monthly',
+        totalMinor: 10000,
+        installments: 1,
+      }),
+    ).toThrow(ValidationError);
   });
 });

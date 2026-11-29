@@ -76,6 +76,44 @@ export function IconAdd(props: IconProps) {
   );
 }
 
+export function IconPencil(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+      <path d="m14.5 6.5 3 3" />
+    </svg>
+  );
+}
+
+export function IconPause(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M9 5.5v13" />
+      <path d="M15 5.5v13" />
+    </svg>
+  );
+}
+
+export function IconPlay(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="m8 5.5 10 6.5-10 6.5v-13Z" />
+    </svg>
+  );
+}
+
+export function IconTrash(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M4.5 7h15" />
+      <path d="M9.5 7V4.5h5V7" />
+      <path d="m6.5 7 .8 12h9.4l.8-12" />
+      <path d="M10.5 11v5" />
+      <path d="M13.5 11v5" />
+    </svg>
+  );
+}
+
 export function IconInsights(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -169,6 +207,10 @@ export const icons = {
   arrows: IconArrows,
   users: IconUsers,
   add: IconAdd,
+  pencil: IconPencil,
+  pause: IconPause,
+  play: IconPlay,
+  trash: IconTrash,
   insights: IconInsights,
   search: IconSearch,
   bell: IconBell,

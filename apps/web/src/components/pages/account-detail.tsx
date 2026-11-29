@@ -455,9 +455,17 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
               <UpcomingInstallments
                 plans={plans}
                 action={
-                  <Button variant="secondary" size="sm" onClick={() => setCreatingPlan(true)}>
-                    Añadir plazo
-                  </Button>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href="/pagos"
+                      className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+                    >
+                      Ver todos
+                    </Link>
+                    <Button variant="secondary" size="sm" onClick={() => setCreatingPlan(true)}>
+                      Añadir plazo
+                    </Button>
+                  </div>
                 }
                 emptyMessage="Sin planes activos. Añade uno para repartir un importe en cuotas."
               />
@@ -473,6 +481,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                       {recurrences && recurrences.length > 0 ? (
                         <Badge tone="neutral">{recurrences.length}</Badge>
                       ) : null}
+                      <Link
+                        href="/pagos"
+                        className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+                      >
+                        Ver todos
+                      </Link>
                       <Button
                         variant="secondary"
                         size="sm"
@@ -515,12 +529,14 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
       <AccountDialog open={creatingAccount} onClose={() => setCreatingAccount(false)} />
 
       <InstallmentPlanDialog
+        accounts={[account]}
         account={account}
         open={creatingPlan}
         onClose={() => setCreatingPlan(false)}
       />
 
       <RecurrenceDialog
+        accounts={[account]}
         account={account}
         open={creatingRecurrence}
         onClose={() => setCreatingRecurrence(false)}

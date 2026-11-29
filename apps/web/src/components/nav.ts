@@ -6,6 +6,7 @@ export const navItems: NavItem[] = [
   { href: '/', label: 'Resumen', icon: 'home' },
   { href: '/movimientos', label: 'Movimientos', icon: 'arrows' },
   { href: '/grupos', label: 'Grupos', icon: 'users' },
+  { href: '/pagos', label: 'Pagos', icon: 'clock' },
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {
@@ -17,6 +18,7 @@ export const routeTitles: Record<string, string> = {
   '/': 'Resumen',
   '/movimientos': 'Movimientos',
   '/grupos': 'Grupos',
+  '/pagos': 'Pagos',
   '/ajustes': 'Ajustes',
   '/preguntas': 'Preguntas rápidas',
 };

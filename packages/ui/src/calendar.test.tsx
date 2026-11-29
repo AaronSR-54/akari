@@ -34,6 +34,21 @@ function StatefulRangeCalendar({ initial }: { initial: BusinessDateRange }) {
 }
 
 describe('calendar', () => {
+  it('marca cada día con su importe y lo anuncia', () => {
+    renderCalendar({ value: '2026-11-10', dayBadges: { [NOVEMBER_25]: { label: '12,99' } } });
+    const day = screen.getByRole('button', { name: '25 nov 2026, 12,99' });
+    expect(day).toHaveTextContent('12,99');
+    expect(screen.getByText('12,99')).toHaveClass('text-status-positive-text');
+  });
+
+  it('distingue los días vencidos con el tono de aviso', () => {
+    renderCalendar({
+      value: '2026-11-10',
+      dayBadges: { [NOVEMBER_25]: { label: '320,00', tone: 'danger' } },
+    });
+    expect(screen.getByText('320,00')).toHaveClass('text-status-danger-text');
+  });
+
   it('dibuja 42 días desde el lunes y permite elegir los meses contiguos', async () => {
     const user = userEvent.setup();
     const { onSelect } = renderCalendar();

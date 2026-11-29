@@ -275,6 +275,53 @@ describe('accounts', () => {
     expect(comparison.changePct).toBe(20);
   });
 
+  it('no proyecta recurrencias pausadas', () => {
+    const recurrence: Recurrence = {
+      id: 'r1',
+      accountId: 'a1',
+      type: 'expense',
+      amountMinor: 1500,
+      currency: 'EUR',
+      concept: 'Suscripción',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-11-28',
+      paused: true,
+      createdAt: '2026-11-01T00:00:00.000Z',
+    };
+    const projected = projectMonthEnd(
+      account(),
+      [],
+      [recurrence],
+      [],
+      new Date('2026-11-15T12:00:00.000Z'),
+    );
+    expect(projected.minor).toBe(100000);
+  });
+
+  it('no lista próximos pagos de recurrencias pausadas', () => {
+    const recurrence: Recurrence = {
+      id: 'r1',
+      accountId: 'a1',
+      type: 'expense',
+      amountMinor: 1500,
+      currency: 'EUR',
+      concept: 'Suscripción',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-11-28',
+      paused: true,
+      createdAt: '2026-11-01T00:00:00.000Z',
+    };
+    const upcoming = upcomingPayments(
+      [recurrence],
+      [],
+      [account()],
+      new Date('2026-11-15T12:00:00.000Z'),
+    );
+    expect(upcoming).toEqual([]);
+  });
+
   it('lista próximos pagos de recurrencias y cuotas', () => {
     const recurrence: Recurrence = {
       id: 'r1',

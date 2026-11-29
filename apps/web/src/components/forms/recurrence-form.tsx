@@ -3,10 +3,14 @@
 import { useState } from 'react';
 import {
   createRecurrence,
+  decimalString,
+  money,
   parseAmountToMinor,
+  updateRecurrence,
   type Account,
   type Frequency,
   type MovementType,
+  type Recurrence,
 } from '@akari/domain';
 import {
   AmountField,
@@ -25,7 +29,9 @@ import { appTodayKey } from '../../lib/clock';
 import { errorMessage } from '../../lib/format';
 
 export function RecurrenceForm({
+  accounts,
   account,
+  recurrence,
   formId = 'recurrence-form',
   showActions = true,
   framed = true,
@@ -33,7 +39,11 @@ export function RecurrenceForm({
   onCancel,
   onSavingChange,
 }: {
-  account: Account;
+  accounts: Account[];
+  /** Cuenta fija: se usa al crear desde una cuenta o al editar. */
+  account?: Account;
+  /** Recurrencia existente: activa el modo edición. */
+  recurrence?: Recurrence;
   formId?: string;
   showActions?: boolean;
   framed?: boolean;
@@ -43,20 +53,37 @@ export function RecurrenceForm({
 }) {
   const { repositories } = useData();
   const { toast } = useToast();
-  const [type, setType] = useState<MovementType>('expense');
-  const [amount, setAmount] = useState('');
-  const [concept, setConcept] = useState('');
-  const [category, setCategory] = useState('Suscripciones');
-  const [frequency, setFrequency] = useState<Frequency>('monthly');
-  const [nextDate, setNextDate] = useState(appTodayKey());
-  const [endDate, setEndDate] = useState('');
+  const editing = Boolean(recurrence);
+  const fixedAccount = recurrence
+    ? accounts.find((candidate) => candidate.id === recurrence.accountId) ?? account
+    : account;
+  const [accountId, setAccountId] = useState(
+    recurrence?.accountId ?? account?.id ?? accounts[0]?.id ?? '',
+  );
+  const [type, setType] = useState<MovementType>(recurrence?.type ?? 'expense');
+  const [amount, setAmount] = useState(
+    recurrence
+      ? decimalString(money(recurrence.amountMinor, recurrence.currency)).replace('.', ',')
+      : '',
+  );
+  const [concept, setConcept] = useState(recurrence?.concept ?? '');
+  const [category, setCategory] = useState(recurrence?.category ?? 'Suscripciones');
+  const [frequency, setFrequency] = useState<Frequency>(recurrence?.frequency ?? 'monthly');
+  const [nextDate, setNextDate] = useState(recurrence?.nextDate ?? appTodayKey());
+  const [endDate, setEndDate] = useState(recurrence?.endDate ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  const selectedAccount = fixedAccount ?? accounts.find((candidate) => candidate.id === accountId);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
-    const amountMinor = parseAmountToMinor(amount, account.currency);
+    if (!selectedAccount) nextErrors.accountId = 'Selecciona una cuenta';
+    const amountMinor = parseAmountToMinor(
+      amount,
+      selectedAccount?.currency ?? 'EUR',
+    );
     if (amountMinor === null || amountMinor <= 0) {
       nextErrors.amount = 'El importe debe ser mayor que cero';
     }
@@ -71,22 +98,38 @@ export function RecurrenceForm({
     setSaving(true);
     onSavingChange?.(true);
     try {
-      await createRecurrence(repositories, {
-        accountId: account.id,
-        type,
-        amountMinor: amountMinor!,
-        concept,
-        category,
-        frequency,
-        nextDate,
-        endDate: endDate || null,
-      });
-      toast({ title: 'Recurrencia creada', tone: 'success' });
+      if (recurrence) {
+        await updateRecurrence(repositories, recurrence.id, {
+          type,
+          amountMinor: amountMinor!,
+          concept,
+          category,
+          frequency,
+          nextDate,
+          endDate: endDate || null,
+        });
+        toast({ title: 'Recurrencia actualizada', tone: 'success' });
+      } else {
+        await createRecurrence(repositories, {
+          accountId: selectedAccount!.id,
+          type,
+          amountMinor: amountMinor!,
+          concept,
+          category,
+          frequency,
+          nextDate,
+          endDate: endDate || null,
+        });
+        toast({ title: 'Recurrencia creada', tone: 'success' });
+      }
       onSaved?.();
     } catch (error) {
       toast({
         title: 'Revisa los datos',
-        description: errorMessage(error, 'No se ha podido crear la recurrencia'),
+        description: errorMessage(
+          error,
+          editing ? 'No se ha podido actualizar la recurrencia' : 'No se ha podido crear la recurrencia',
+        ),
         tone: 'error',
       });
     } finally {
@@ -109,10 +152,23 @@ export function RecurrenceForm({
           size="lg"
           fill
         />
+        {fixedAccount ? null : (
+          <SelectField
+            label="Cuenta"
+            value={accountId}
+            onValueChange={setAccountId}
+            options={accounts.map((candidate) => ({
+              value: candidate.id,
+              label: `${candidate.name} · ${candidate.currency}`,
+            }))}
+            error={errors.accountId}
+            required
+          />
+        )}
         <AmountField
           label="Importe"
           value={amount}
-          currency={account.currency}
+          currency={selectedAccount?.currency ?? 'EUR'}
           onChange={(event) => setAmount(event.target.value)}
           placeholder="0,00"
           error={errors.amount}
@@ -163,7 +219,7 @@ export function RecurrenceForm({
               Cancelar
             </Button>
             <Button type="submit" loading={saving}>
-              Crear recurrencia
+              {editing ? 'Guardar cambios' : 'Crear recurrencia'}
             </Button>
           </div>
         ) : null}

@@ -84,6 +84,7 @@ export function toRemoteRow(
         frequency: recurrence.frequency,
         next_date: recurrence.nextDate,
         end_date: recurrence.endDate ?? null,
+        paused: recurrence.paused ?? false,
         created_at: recurrence.createdAt,
       };
     }
@@ -207,6 +208,7 @@ export function fromRemoteRow(table: SyncTable, row: CloudRow): SyncEntity {
         frequency: str(row.frequency) as Recurrence['frequency'],
         nextDate: str(row.next_date),
         endDate: nullableStr(row.end_date),
+        ...(row.paused === true ? { paused: true } : {}),
         createdAt: str(row.created_at),
       }
     case 'installments':

@@ -50,6 +50,11 @@ function decadeStart(year: number): number {
 
 type CalendarView = 'days' | 'months' | 'years';
 
+export type CalendarDayBadge = {
+  label: string;
+  tone?: 'positive' | 'danger';
+};
+
 export type CalendarProps = {
   value?: string;
   onSelect?: (value: string) => void;
@@ -58,6 +63,8 @@ export type CalendarProps = {
   range?: BusinessDateRange;
   onRangeChange?: (range: BusinessDateRange) => void;
   showToday?: boolean;
+  /** Marcadores compactos por día, por ejemplo el importe de un pago. */
+  dayBadges?: Record<string, CalendarDayBadge>;
 };
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
@@ -73,6 +80,7 @@ export function Calendar({
   range,
   onRangeChange,
   showToday = true,
+  dayBadges,
 }: CalendarProps) {
   const monthLabelId = useId();
   const todayKey = todayBusinessKey();
@@ -336,6 +344,7 @@ export function Calendar({
                 );
                 const isActive = key === activeKey;
                 const isToday = key === todayKey;
+                const badge = dayBadges?.[key];
                 return (
                   <div
                     key={key}
@@ -355,7 +364,9 @@ export function Calendar({
                       data-day={key}
                       data-autofocus={isActive ? true : undefined}
                       tabIndex={isActive ? 0 : -1}
-                      aria-label={formatBusinessDate(key)}
+                      aria-label={
+                        badge ? `${formatBusinessDate(key)}, ${badge.label}` : formatBusinessDate(key)
+                      }
                       aria-current={isToday ? 'date' : undefined}
                       onClick={() => selectDay(key)}
                       className={cn(
@@ -376,7 +387,23 @@ export function Calendar({
                         isToday && !selected && !dayInRange && 'ring-1 ring-border-strong',
                       )}
                     >
-                      {day.getDate()}
+                      <span className="flex h-full flex-col items-center justify-center leading-none">
+                        <span>{day.getDate()}</span>
+                        {badge ? (
+                          <span
+                            className={cn(
+                              'mt-0.5 max-w-full truncate text-ui-9 tabular-nums',
+                              selected
+                                ? 'text-accent-ink'
+                                : badge.tone === 'danger'
+                                  ? 'text-status-danger-text'
+                                  : 'text-status-positive-text',
+                            )}
+                          >
+                            {badge.label}
+                          </span>
+                        ) : null}
+                      </span>
                     </button>
                   </div>
                 );

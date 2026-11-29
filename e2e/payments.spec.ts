@@ -1,0 +1,114 @@
+import { expect, test, type Page } from '@playwright/test';
+import { chooseOption, seedDemo } from './helpers';
+
+async function pickNextMonthDay(page: Page, field: string, day: number) {
+  await page.getByRole('button', { name: new RegExp(`^${field}`) }).click();
+  const dialog = page.getByRole('dialog', { name: new RegExp(`^${field}`) });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Mes siguiente' }).click();
+  await dialog
+    .getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) })
+    .first()
+    .click();
+  await expect(dialog).toHaveCount(0);
+}
+
+test.describe('pagos periódicos', () => {
+  test('separa recurrentes y pagos a plazos', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await expect(page.getByRole('heading', { name: 'Pagos', exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Suscripción vídeo').first()).toBeVisible();
+    await expect(page.getByText('Portátil').first()).toHaveCount(0);
+
+    const recurrence = page.getByRole('link', { name: 'Ver detalle de Suscripción vídeo' });
+    await expect(recurrence).toHaveAttribute('href', /\/recurrentes\//);
+
+    await page.getByRole('button', { name: /A plazos/ }).click();
+
+    await expect(page.getByText('Portátil').first()).toBeVisible();
+    await expect(page.getByText('Suscripción vídeo').first()).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Ver detalle de Portátil' })).toHaveAttribute(
+      'href',
+      /\/cuotas\//,
+    );
+  });
+
+  test('crea una recurrencia, abre su detalle y la pausa', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: 'Añadir recurrente' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Importe').fill('9,99');
+    await dialog.getByLabel('Concepto').fill('Revista cultural');
+    await dialog.getByRole('button', { name: 'Crear recurrencia' }).click();
+    await expect(dialog).toBeHidden();
+
+    const row = page.getByRole('link', { name: 'Ver detalle de Revista cultural' });
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page).toHaveURL(/\/recurrentes\//);
+
+    await page.getByRole('button', { name: 'Pausar' }).click();
+    await expect(page.getByText('Pausada')).toBeVisible();
+    await page.getByRole('link', { name: 'Pagos' }).first().click();
+    await expect(
+      page
+        .locator('[data-recurrence]')
+        .filter({ hasText: 'Revista cultural' })
+        .getByText('Pausada'),
+    ).toBeVisible();
+  });
+
+  test('crea un plan largo desde la cuota y la fecha de fin', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+    await page.getByRole('button', { name: /A plazos/ }).click();
+
+    await page.getByRole('button', { name: 'Añadir plazo' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo plan de plazos' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Concepto').fill('Hipoteca');
+    await chooseOption(page, '¿Qué datos recuerdas?', 'Importe de cada cuota y fecha de fin');
+    await dialog.getByLabel('Importe de cada cuota').fill('800,00');
+    await pickNextMonthDay(page, 'Fecha de la última cuota', 29);
+    await dialog.getByLabel('Cuotas ya pagadas').fill('1');
+
+    await expect(dialog.locator('[data-installment-summary]')).toContainText('2 cuotas de');
+    await dialog.getByRole('button', { name: 'Crear plan' }).click();
+    await expect(dialog).toBeHidden();
+
+    const row = page.getByRole('link', { name: 'Ver detalle de Hipoteca' });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('1 de 2');
+    await expect(row).toContainText(/Quedan 1 cuotas/);
+    await row.click();
+    await expect(page).toHaveURL(/\/cuotas\//);
+  });
+
+  test('el calendario de pagos alterna lista y calendario y cambia la fecha base', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+    await page.goto('/recurrentes/demo-rec-netflix');
+
+    const panel = page.locator('[data-panel="payment-calendar"]');
+    await expect(panel.getByRole('heading', { name: 'Calendario de pagos' })).toBeVisible();
+    await expect(panel.getByText(/Pago programado/).first()).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Calendario' }).click();
+    await expect(panel.getByRole('grid')).toBeVisible();
+    await expect(panel.getByRole('button', { name: /12,99/ }).first()).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Cambiar fecha' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Cambiar fecha base' });
+    await expect(dialog).toBeVisible();
+    await pickNextMonthDay(page, 'Próxima fecha', 15);
+    await dialog.getByRole('button', { name: 'Guardar fecha' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(panel.getByText(/Próxima fecha: /)).toBeVisible();
+  });
+});
