@@ -164,7 +164,7 @@ export function MonthBalance({
           if (activeIndex === null) setActiveIndex(Math.max(elapsed, 0));
         }}
         onBlur={() => setActiveIndex(null)}
-        className="relative min-h-32 w-full flex-1 cursor-default rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="relative min-h-24 w-full flex-1 cursor-default rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <div className="absolute inset-y-0 left-2 right-2">
           <svg

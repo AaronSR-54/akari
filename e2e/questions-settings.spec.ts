@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseOption, seedDemo } from './helpers';
+import { chooseOption, expectGreetingForViewport, seedDemo } from './helpers';
 
 test.describe('preguntas y ajustes', () => {
   test('las preguntas rápidas responden con datos de ejemplo', async ({ page }) => {
@@ -50,12 +50,7 @@ test.describe('preguntas y ajustes', () => {
     ).toBeVisible();
 
     await page.goto('/');
-    const greeting = page.getByRole('heading', { name: /, Ana Ruiz$/ });
-    if ((page.viewportSize()?.width ?? 0) >= 768) {
-      await expect(greeting).toBeVisible();
-    } else {
-      await expect(greeting).toHaveCount(0);
-    }
+    await expectGreetingForViewport(page);
   });
 
   test('cambia tema y shell y persiste el tema', async ({ page }) => {

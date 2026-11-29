@@ -9,6 +9,7 @@ import {
   addGroupExpense,
   budgetPeriodStart,
   budgetSummary,
+  buildGroupExpenseFromForm,
   categoryBudgetStatus,
   categoryTotals,
   deleteCategory,
@@ -31,6 +32,9 @@ import {
   updateAccount,
   updateCategoryBudget,
   updateCategoryColor,
+  updateGroupExpense,
+  updateGroupMemberAccount,
+  updateGroupMemberIncome,
   updateGroupRole,
   updateInstallmentPlan,
   updateInstallmentPlanFirstDueDate,
@@ -213,7 +217,9 @@ describe('services', () => {
     });
     expect((await updateAccount(repositories, account.id, { bankId: 'cash' })).bankId).toBe('cash');
     expect((await updateAccount(repositories, account.id, { bankId: null })).bankId).toBeNull();
-    expect((await updateAccount(repositories, account.id, { name: 'Renombrada' })).bankId).toBeNull();
+    expect(
+      (await updateAccount(repositories, account.id, { name: 'Renombrada' })).bankId,
+    ).toBeNull();
   });
 
   it('registra movimientos y crea la recurrencia cuando se repite', async () => {
@@ -717,6 +723,180 @@ describe('services', () => {
     expect(after?.transfers).toHaveLength(1);
   });
 
+  it('actualiza un gasto grupal y recalcula la liquidación', async () => {
+    const repositories = memoryRepositories();
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [{ name: 'Ana' }, { name: 'Luis' }],
+    });
+    const [ana, luis] = group.members;
+    const expense = await addGroupExpense(repositories, {
+      groupId: group.id,
+      payerMemberId: ana!.id,
+      amountMinor: 1000,
+      splitMode: 'equal',
+      shares: [
+        { memberId: ana!.id, amountMinor: 500 },
+        { memberId: luis!.id, amountMinor: 500 },
+      ],
+      date: '2026-11-10',
+      concept: 'Cena',
+    });
+
+    const updated = await updateGroupExpense(repositories, expense.id, {
+      groupId: group.id,
+      payerMemberId: ana!.id,
+      amountMinor: 1200,
+      splitMode: 'equal',
+      shares: [
+        { memberId: ana!.id, amountMinor: 600 },
+        { memberId: luis!.id, amountMinor: 600 },
+      ],
+      date: '2026-11-11',
+      concept: ' Cena editada ',
+    });
+
+    expect(updated.id).toBe(expense.id);
+    expect(updated.concept).toBe('Cena editada');
+    expect(updated.amountMinor).toBe(1200);
+    const summary = await getGroupSummary(repositories, group.id);
+    expect(summary?.expenses[0]?.concept).toBe('Cena editada');
+    expect(summary?.pendingTotalMinor).toBe(600);
+
+    await expect(
+      updateGroupExpense(repositories, 'missing', {
+        groupId: group.id,
+        payerMemberId: ana!.id,
+        amountMinor: 1200,
+        splitMode: 'equal',
+        shares: [],
+        date: '2026-11-11',
+        concept: 'Cena',
+      }),
+    ).rejects.toThrow(NotFoundError);
+
+    await expect(
+      updateGroupExpense(repositories, expense.id, {
+        groupId: group.id,
+        payerMemberId: ana!.id,
+        amountMinor: 1200,
+        splitMode: 'equal',
+        shares: [
+          { memberId: ana!.id, amountMinor: 500 },
+          { memberId: luis!.id, amountMinor: 500 },
+        ],
+        date: '2026-11-11',
+        concept: 'Cena',
+      }),
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('guarda y actualiza el ingreso mensual de los miembros', async () => {
+    const repositories = memoryRepositories();
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [
+        { name: 'Ana', monthlyIncomeMinor: 220000 },
+        { name: 'Luis', monthlyIncomeMinor: 0 },
+      ],
+    });
+    const [ana, luis] = group.members;
+    expect(ana?.monthlyIncomeMinor).toBe(220000);
+    expect(luis?.monthlyIncomeMinor).toBeUndefined();
+
+    const updated = await updateGroupMemberIncome(repositories, group.id, ana!.id, 180000);
+    expect(updated.members.find((member) => member.id === ana!.id)?.monthlyIncomeMinor).toBe(
+      180000,
+    );
+
+    const cleared = await updateGroupMemberIncome(repositories, group.id, ana!.id, null);
+    expect(
+      cleared.members.find((member) => member.id === ana!.id)?.monthlyIncomeMinor,
+    ).toBeUndefined();
+
+    await expect(updateGroupMemberIncome(repositories, group.id, ana!.id, -1)).rejects.toThrow(
+      ValidationError,
+    );
+  });
+
+  it('construye un reparto según ingresos', async () => {
+    const repositories = memoryRepositories();
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [
+        { name: 'Ana', monthlyIncomeMinor: 220000 },
+        { name: 'Luis', monthlyIncomeMinor: 140000 },
+      ],
+    });
+    const [ana, luis] = group.members;
+    const built = buildGroupExpenseFromForm({
+      group,
+      payerMemberId: ana!.id,
+      amountMinor: 5400,
+      currency: 'EUR',
+      splitMode: 'income',
+      memberIds: [ana!.id, luis!.id],
+      incomes: { [ana!.id]: ana!.monthlyIncomeMinor!, [luis!.id]: luis!.monthlyIncomeMinor! },
+      date: '2026-11-10',
+      concept: 'Cena',
+    });
+    expect(built.shares).toEqual([
+      { memberId: ana!.id, amountMinor: 3300 },
+      { memberId: luis!.id, amountMinor: 2100 },
+    ]);
+  });
+
+  it('calcula el ingreso automático desde la cuenta vinculada', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta diaria',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    await repositories.recurrences.put({
+      id: 'rec-1',
+      accountId: account.id,
+      type: 'income',
+      amountMinor: 240000,
+      currency: 'EUR',
+      concept: 'Nómina',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-12-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [
+        { name: 'Marta', accountId: account.id },
+        { name: 'Ana', monthlyIncomeMinor: 220000 },
+      ],
+    });
+    const [marta, ana] = group.members;
+    const summary = await getGroupSummary(repositories, group.id);
+    expect(summary?.memberIncomes[marta!.id]).toBe(240000);
+    expect(summary?.memberIncomes[ana!.id]).toBe(220000);
+    expect(summary?.memberAccountNames[marta!.id]).toBe('Cuenta diaria');
+
+    await expect(updateGroupMemberIncome(repositories, group.id, marta!.id, 1000)).rejects.toThrow(
+      /cuenta/,
+    );
+    await expect(
+      updateGroupMemberAccount(repositories, group.id, ana!.id, account.id),
+    ).rejects.toThrow(/vinculada/);
+
+    const unlinked = await updateGroupMemberAccount(repositories, group.id, marta!.id, null);
+    expect(unlinked.members.find((member) => member.id === marta!.id)?.accountId).toBeUndefined();
+    expect(
+      unlinked.members.find((member) => member.id === marta!.id)?.monthlyIncomeMinor,
+    ).toBeUndefined();
+  });
+
   it('solo permite cambiar roles a administración', async () => {
     const repositories = memoryRepositories();
     const group = await createGroup(repositories, {
@@ -725,9 +905,9 @@ describe('services', () => {
       members: [{ name: 'Ana' }, { name: 'Luis' }],
     });
     const [ana, luis] = group.members;
-    await expect(updateGroupRole(repositories, group.id, luis!.id, 'admin', luis!.id)).rejects.toThrow(
-      /administradora/,
-    );
+    await expect(
+      updateGroupRole(repositories, group.id, luis!.id, 'admin', luis!.id),
+    ).rejects.toThrow(/administradora/);
     const updated = await updateGroupRole(repositories, group.id, luis!.id, 'admin', ana!.id);
     expect(updated.members.find((member) => member.id === luis!.id)?.role).toBe('admin');
   });
@@ -797,9 +977,9 @@ describe('nombre del perfil', () => {
     await expect(
       updateProfilePreferences(repositories, { primaryCurrency: 'euros' }),
     ).rejects.toThrow(ValidationError);
-    await expect(
-      updateProfilePreferences(repositories, { primaryIncomeDay: 32 }),
-    ).rejects.toThrow(/entre 1 y 31/);
+    await expect(updateProfilePreferences(repositories, { primaryIncomeDay: 32 })).rejects.toThrow(
+      /entre 1 y 31/,
+    );
     const settings = await repositories.settings.get();
     expect(settings.primaryCurrency).toBeUndefined();
     expect(settings.primaryIncomeDay).toBeUndefined();
@@ -1296,9 +1476,7 @@ describe('límites de gasto por categoría', () => {
     const repositories = memoryRepositories();
     const source = await createCategory(repositories, { name: 'Comida', color: 'amber' });
     const target = await createCategory(repositories, { name: 'Casa', color: 'clay' });
-    await repositories.movements.put(
-      expense({ category: 'Comida', amountMinor: 1200 }),
-    );
+    await repositories.movements.put(expense({ category: 'Comida', amountMinor: 1200 }));
     await createCategoryBudget(repositories, {
       category: 'Comida',
       amountMinor: 5000,

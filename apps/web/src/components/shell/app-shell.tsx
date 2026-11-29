@@ -4,9 +4,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
-import { useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
+import { useAccounts, useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
-import { routeTitles } from '../nav';
+import { resolveAccountsHref, routeTitles } from '../nav';
 import { defaultProfile } from '../../lib/profile';
 import {
   DesktopHeader,
@@ -36,6 +36,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const { ready, error } = useData();
   const retry = useDataRetry();
   const settings = useSettings();
+  const accounts = useAccounts();
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
   const { pay, busyId } = useNotificationPayments();
@@ -43,7 +44,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const flushContent =
     pathname === '/' || /^\/cuentas\/[^/]+$/.test(pathname ?? '') || pathname === '/pagos';
-  const { title, meta, titleAction } = usePageTitle();
+  const { title, meta, titleAction, titleNode } = usePageTitle();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(false);
@@ -83,6 +84,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const showApp = ready && settings?.onboardingCompleted;
   const headerTitle = title || routeTitles[pathname ?? ''] || '';
   const displayName = settings?.displayName ?? defaultProfile.displayName;
+  const accountsHref = resolveAccountsHref(accounts);
   const notificationCount =
     notifications?.filter((notification) => !notification.seen).length ?? 0;
   const toggleNotifications = () => {
@@ -105,21 +107,26 @@ function AppShellInner({ children }: { children: ReactNode }) {
   ) : null;
 
   return (
-    <div className="h-screen overflow-clip bg-surface-canvas lg:p-4 lg:pr-0">
+    <div data-shell-frame className="h-screen bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-accent-default focus:px-4 focus:py-2 focus:text-ui-12-strong focus:text-accent-ink"
       >
         Saltar al contenido
       </a>
-      <div className="flex h-full gap-4 lg:h-[calc(100vh-2rem)] lg:min-h-0">
+      <div className="flex h-full gap-4 lg:min-h-0">
         {sidebarMode ? (
           <>
             <div
               className={cn('hidden shrink-0 lg:block', sidebarPinned ? 'w-60' : 'w-[76px]')}
               aria-hidden="true"
             />
-            <Sidebar pinned={sidebarPinned} onPinnedChange={setSidebarPinned} displayName={displayName} />
+            <Sidebar
+              pinned={sidebarPinned}
+              onPinnedChange={setSidebarPinned}
+              displayName={displayName}
+              accountsHref={accountsHref}
+            />
           </>
         ) : null}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -127,13 +134,14 @@ function AppShellInner({ children }: { children: ReactNode }) {
             <HeaderNav
               onOpenSearch={() => setSearchOpen(true)}
               displayName={displayName}
+              accountsHref={accountsHref}
               onToggleNotifications={toggleNotifications}
               notificationCount={notificationCount}
               notificationsOpen={notificationsOpen}
               notificationsPanel={isMobile ? null : notificationsPanel}
             />
           )}
-          <TabletHeader displayName={displayName} />
+          <TabletHeader displayName={displayName} accountsHref={accountsHref} />
           <MobileTopBar
             onOpenSearch={() => setSearchOpen(true)}
             displayName={displayName}
@@ -148,6 +156,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
               title={headerTitle}
               meta={meta}
               titleAction={titleAction}
+              titleNode={titleNode}
               pinned={sidebarPinned}
               onOpenSearch={() => setSearchOpen(true)}
               onToggleNotifications={toggleNotifications}
@@ -169,7 +178,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 : flushContent
                   ? 'lg:pt-0'
                   : null,
-              flushContent && 'lg:pb-0',
+              pathname === '/'
+                ? 'lg:pb-8'
+                : flushContent
+                  ? 'lg:pb-0'
+                  : null,
             )}
           >
             {error ? (
@@ -187,7 +200,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-      <MobileNav />
+      <MobileNav accountsHref={accountsHref} />
       {ready ? <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} /> : null}
     </div>
   );

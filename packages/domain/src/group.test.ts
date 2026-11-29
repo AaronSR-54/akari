@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   computeSettlement,
   convertMinor,
+  memberIncomeMinor,
   minimizeTransfers,
+  monthlyIncomeFromRecurrences,
   splitByFixed,
+  splitByIncome,
   splitByPercentage,
   splitEqual,
 } from './group.js';
-import type { Group, GroupExpense, Transfer } from './types.js';
+import type { Group, GroupExpense, Recurrence, Transfer } from './types.js';
 
 const group: Group = {
   id: 'g1',
@@ -61,6 +64,106 @@ describe('group splitting', () => {
     expect(shares.reduce((sum, share) => sum + share.amountMinor, 0)).toBe(1000);
   });
 
+  it('reparte según el ingreso y asigna el resto', () => {
+    const shares = splitByIncome(5400, [
+      { memberId: 'a', incomeMinor: 220000 },
+      { memberId: 'b', incomeMinor: 140000 },
+      { memberId: 'c', incomeMinor: 180000 },
+    ]);
+    expect(shares.map((share) => share.amountMinor)).toEqual([2200, 1400, 1800]);
+
+    const odd = splitByIncome(1000, [
+      { memberId: 'a', incomeMinor: 1 },
+      { memberId: 'b', incomeMinor: 2 },
+    ]);
+    expect(odd.reduce((sum, share) => sum + share.amountMinor, 0)).toBe(1000);
+    expect(odd.map((share) => share.amountMinor)).toEqual([333, 667]);
+  });
+
+  it('exige ingresos para repartir y deja en cero a quien no declara', () => {
+    expect(() =>
+      splitByIncome(1000, [
+        { memberId: 'a', incomeMinor: 0 },
+        { memberId: 'b', incomeMinor: 0 },
+      ]),
+    ).toThrow(/ingreso/);
+    expect(() => splitByIncome(1000, [])).toThrow(/participante/);
+    expect(
+      splitByIncome(1000, [
+        { memberId: 'a', incomeMinor: 100000 },
+        { memberId: 'b', incomeMinor: 0 },
+      ]),
+    ).toEqual([
+      { memberId: 'a', amountMinor: 1000 },
+      { memberId: 'b', amountMinor: 0 },
+    ]);
+  });
+
+  it('calcula el ingreso mensual desde la recurrencia principal de la cuenta', () => {
+    const base = {
+      type: 'income' as const,
+      currency: 'EUR',
+      category: 'Ingresos',
+      nextDate: '2026-12-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const recurrences: Recurrence[] = [
+      {
+        ...base,
+        id: 'r1',
+        accountId: 'acc1',
+        amountMinor: 240000,
+        concept: 'Nómina',
+        frequency: 'monthly',
+      },
+      {
+        ...base,
+        id: 'r2',
+        accountId: 'acc1',
+        amountMinor: 360000,
+        concept: 'Extra',
+        frequency: 'yearly',
+      },
+      {
+        ...base,
+        id: 'r3',
+        accountId: 'acc1',
+        amountMinor: 50000,
+        concept: 'Otro',
+        frequency: 'monthly',
+        type: 'expense',
+      },
+      {
+        ...base,
+        id: 'r4',
+        accountId: 'acc2',
+        amountMinor: 90000,
+        concept: 'Otra cuenta',
+        frequency: 'monthly',
+      },
+    ];
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR')).toBe(240000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc2', 'EUR')).toBe(90000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc3', 'EUR')).toBe(0);
+    expect(
+      memberIncomeMinor(
+        { id: 'm1', name: 'Marta', role: 'editor', accountId: 'acc1' },
+        recurrences,
+        'EUR',
+      ),
+    ).toBe(240000);
+    expect(
+      memberIncomeMinor(
+        { id: 'm2', name: 'Ana', role: 'editor', monthlyIncomeMinor: 150000 },
+        recurrences,
+        'EUR',
+      ),
+    ).toBe(150000);
+    expect(memberIncomeMinor({ id: 'm3', name: 'Luis', role: 'editor' }, recurrences, 'EUR')).toBe(
+      0,
+    );
+  });
+
   it('valida cantidades fijas contra el total', () => {
     expect(() =>
       splitByFixed(1000, [
@@ -84,7 +187,9 @@ describe('settlement', () => {
   it('calcula quién paga a quién y salda todas las deudas', () => {
     const transfers = computeSettlement(group, [expense()], []);
     expect(transfers).toHaveLength(2);
-    const byFrom = Object.fromEntries(transfers.map((transfer) => [transfer.fromMemberId, transfer]));
+    const byFrom = Object.fromEntries(
+      transfers.map((transfer) => [transfer.fromMemberId, transfer]),
+    );
     expect(byFrom.luis?.amountMinor).toBe(3000);
     expect(byFrom.marta?.amountMinor).toBe(3000);
   });

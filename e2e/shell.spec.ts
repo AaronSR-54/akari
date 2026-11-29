@@ -57,6 +57,7 @@ test.describe('shell web', () => {
         };
       });
 
+    await expect.poll(async () => (await readScrollbar()).scrolls).toBe(true);
     const light = await readScrollbar();
     expect(light.scrollbarWidth).toBe('thin');
     expect(light.scrollbarColor).toContain('232, 163, 61');
@@ -130,7 +131,12 @@ test.describe('shell web', () => {
     const contentHeader = page.locator('main header').first();
     const contentBox = await contentHeader.boundingBox();
     const gap = (contentBox?.y ?? 0) - ((before.header?.y ?? 0) + (before.header?.height ?? 0));
-    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeGreaterThanOrEqual(24);
+    const mainPadding = await page.locator('main').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { top: style.paddingTop, bottom: style.paddingBottom };
+    });
+    expect(mainPadding.bottom).toBe('32px');
 
     const scroller = page.locator('main');
     await scroller.evaluate((element) => element.scrollTo(0, 220));
@@ -150,8 +156,25 @@ test.describe('shell web', () => {
     await expect(header.getByRole('heading', { name: /Buen[oa]s/ })).toBeVisible();
     await expect(header).not.toContainText('domingo, 29 de noviembre');
     await expect(page.locator('[data-hero="balance"]')).toContainText(
-      'Saldo total · domingo, 29 de noviembre',
+      'Saldo actual · domingo, 29 de noviembre',
     );
+    const mainBox = await page.locator('main').boundingBox();
+    const headerBox = await header.boundingBox();
+    const balanceBox = await page.locator('[data-hero="balance"]').boundingBox();
+    expect(
+      Math.round((balanceBox?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0))),
+    ).toBe(0);
+    expect(Math.round((mainBox?.y ?? 0) + (mainBox?.height ?? 0))).toBe(
+      page.viewportSize()?.height,
+    );
+    const mainPaddingBottom = await page
+      .locator('main')
+      .evaluate((element) => getComputedStyle(element).paddingBottom);
+    expect(mainPaddingBottom).toBe('32px');
+    const frameOverflow = await page
+      .locator('[data-shell-frame]')
+      .evaluate((element) => getComputedStyle(element).overflow);
+    expect(frameOverflow).toBe('visible');
     await expect(page).toHaveTitle('Resumen · akari', { timeout: 30_000 });
   });
 
@@ -254,6 +277,41 @@ test.describe('shell web', () => {
     await expect(dialog).toBeHidden();
   });
 
+  test('el destino Cuentas abre el detalle de la primera cuenta activa', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    const primera = page.locator('[data-panel="accounts"] a[data-account]').first();
+    await expect(primera).toBeVisible();
+    const accountId = await primera.getAttribute('data-account');
+    expect(accountId).toBeTruthy();
+
+    const nav = page.locator('aside[aria-label="Navegación principal"]:visible');
+    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
+    await expect(cuentas).toHaveAttribute('href', `/cuentas/${accountId}`);
+    await cuentas.click();
+    await expect(page).toHaveURL(new RegExp(`/cuentas/${accountId}$`));
+    await expect(cuentas).toHaveAttribute('aria-current', 'page');
+
+    await page.goto(`/cuentas/${accountId}/editar`);
+    await expect(cuentas).toHaveAttribute('aria-current', 'page');
+
+    await page.goto('/');
+    await expect(cuentas).not.toHaveAttribute('aria-current', 'page');
+  });
+
+  test('sin cuentas, Cuentas lleva al resumen con el alta', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await startEmpty(page);
+    const nav = page.locator('aside[aria-label="Navegación principal"]:visible');
+    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
+    await expect(cuentas).toHaveAttribute('href', '/');
+
+    await page.goto('/movimientos');
+    await cuentas.click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: 'Añadir cuenta' }).first()).toBeVisible();
+  });
+
   test('el desplegable muestra una lista única por fecha y limpia el indicador al abrir', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
@@ -342,7 +400,7 @@ test.describe('shell web', () => {
     await page.getByRole('button', { name: 'Avisos, 9 pendientes' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Avisos' });
-    await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
     const settlement = dialog.getByRole('link', { name: /Debes 30,00.* a Ana/ });
     await expect(settlement).toBeVisible();
     await expect(dialog.getByRole('link', { name: /Debes 20,00.* a Luis/ })).toBeVisible();
@@ -356,7 +414,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await page.getByRole('button', { name: 'Avisos, 9 pendientes' }).click();
-    await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
     await expect(page.locator('[data-notification-kind]:visible').first()).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Avisos' })).toBeHidden();
@@ -600,7 +658,7 @@ test.describe('shell web', () => {
     const heights = await nav
       .locator('a, button')
       .evaluateAll((elements) => elements.map((el) => Math.round(el.getBoundingClientRect().height)));
-    expect(heights).toHaveLength(5);
+    expect(heights).toHaveLength(6);
     for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
 
     const active = nav.locator('a[aria-current="page"]');
@@ -660,6 +718,43 @@ test.describe('shell web', () => {
     expect((await nav.boundingBox())?.y).toBe(yBefore);
   });
 
+  test('la barra móvil reparte cinco destinos a 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await seedDemo(page);
+    const nav = page.locator('nav.fixed[aria-label="Navegación principal"]:visible');
+
+    await expect(nav.getByRole('link')).toHaveCount(5);
+    await expect(nav.getByRole('button', { name: 'Añadir movimiento' })).toBeVisible();
+    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
+    await expect(cuentas).toHaveAttribute('href', /^\/cuentas\//);
+
+    const etiquetas = await nav.locator('a').evaluateAll((links) =>
+      links.map((link) => {
+        const spans = link.querySelectorAll('span');
+        const label = spans[spans.length - 1];
+        return {
+          activo: link.getAttribute('aria-current') === 'page',
+          opacidad: label ? getComputedStyle(label).opacity : null,
+        };
+      }),
+    );
+    expect(etiquetas.filter((etiqueta) => etiqueta.opacidad === '1')).toHaveLength(1);
+    expect(etiquetas.find((etiqueta) => etiqueta.activo)?.opacidad).toBe('1');
+
+    await cuentas.click();
+    await expect(page).toHaveURL(/\/cuentas\//);
+    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+  });
+
   test('solo la pestaña activa muestra su etiqueta y se expande en su columna', async ({
     page,
   }) => {
@@ -683,18 +778,18 @@ test.describe('shell web', () => {
       });
 
     const inicio = await leer();
-    expect(inicio).toHaveLength(5);
+    expect(inicio).toHaveLength(6);
     expect(inicio.filter((p) => p.opacidad === '1')).toHaveLength(1);
     expect(inicio.find((p) => p.activo)?.opacidad).toBe('1');
 
     await nav.getByRole('link', { name: 'Movimientos' }).click();
     await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute('aria-current', 'page');
     await expect.poll(async () => (await leer()).find((p) => p.activo)?.opacidad).toBe('1');
-    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(3);
+    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(4);
     const despues = await leer();
     // El botón central y la columna derecha no se mueven; en la izquierda, el activo
     // crece y desplaza a su hermano dentro de la columna.
-    for (const indice of [2, 3, 4]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
+    for (const indice of [2, 3, 4, 5]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
     expect(despues[1].iconoX).not.toBe(inicio[1].iconoX);
     expect(despues.find((p) => p.activo)?.opacidad).toBe('1');
 

@@ -64,15 +64,76 @@ describe('destinos de la navegación principal', () => {
         onToggleNotifications={vi.fn()}
         notificationCount={0}
         notificationsOpen={false}
+        accountsHref="/cuentas/acc-1"
       />,
     );
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
     expect(Array.from(nav.querySelectorAll('a'), (link) => link.textContent)).toEqual([
       'Resumen',
       'Movimientos',
+      'Cuentas',
       'Grupos',
       'Pagos',
     ]);
+    expect(
+      Array.from(nav.querySelectorAll('a'), (link) => link.getAttribute('href')),
+    ).toEqual(['/', '/movimientos', '/cuentas/acc-1', '/grupos', '/pagos']);
+  });
+
+  it('sin cuentas, Cuentas lleva al resumen', () => {
+    render(
+      <HeaderNav
+        onOpenSearch={vi.fn()}
+        onToggleNotifications={vi.fn()}
+        notificationCount={0}
+        notificationsOpen={false}
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    expect(nav.querySelector('a[href="/cuentas"]')).toBeNull();
+    const cuentas = within(nav).getByRole('link', { name: 'Cuentas' });
+    expect(cuentas.getAttribute('href')).toBe('/');
+  });
+});
+
+describe('destino activo de cuentas', () => {
+  it('la sidebar marca Cuentas en el detalle de una cuenta', () => {
+    ruta.actual = '/cuentas/acc-1';
+    render(<Sidebar pinned onPinnedChange={vi.fn()} accountsHref="/cuentas/acc-1" />);
+    const aside = screen.getByRole('navigation', { name: 'Navegación principal' });
+    const cuentas = within(aside).getByRole('link', { name: 'Cuentas' });
+    expect(cuentas.getAttribute('href')).toBe('/cuentas/acc-1');
+    expect(cuentas).toHaveAttribute('aria-current', 'page');
+    expect(within(aside).getByRole('link', { name: 'Resumen' })).not.toHaveAttribute(
+      'aria-current',
+    );
+  });
+
+  it('el header superior marca Cuentas en la edición de una cuenta', () => {
+    ruta.actual = '/cuentas/acc-1/editar';
+    render(
+      <HeaderNav
+        onOpenSearch={vi.fn()}
+        onToggleNotifications={vi.fn()}
+        notificationCount={0}
+        notificationsOpen={false}
+        accountsHref="/cuentas/acc-1"
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    expect(within(nav).getByRole('link', { name: 'Cuentas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('la cabecera de tablet marca Cuentas en el detalle', () => {
+    ruta.actual = '/cuentas/acc-1';
+    render(<TabletHeader accountsHref="/cuentas/acc-1" />);
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    const cuentas = within(nav).getByRole('link', { name: 'Cuentas' });
+    expect(cuentas.getAttribute('href')).toBe('/cuentas/acc-1');
+    expect(cuentas).toHaveAttribute('aria-current', 'page');
   });
 });
 
@@ -222,13 +283,14 @@ describe('tamaños unificados de la navegación', () => {
 
 describe('barra inferior flotante en móvil', () => {
   it('conserva los destinos, la acción central y el destino activo sin Ajustes', () => {
-    render(<MobileNav />);
+    render(<MobileNav accountsHref="/cuentas/acc-1" />);
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
     const enlaces = within(nav).getAllByRole('link');
 
     expect(enlaces.map((enlace) => enlace.getAttribute('href'))).toEqual([
       '/',
       '/movimientos',
+      '/cuentas/acc-1',
       '/grupos',
       '/pagos',
     ]);
@@ -272,6 +334,35 @@ describe('barra inferior flotante en móvil', () => {
         enlace.getAttribute('aria-current') === 'page' ? 'opacity-100' : 'opacity-0',
       );
     }
+  });
+
+  it('marca Cuentas en la columna derecha con la píldora sobre su hueco', () => {
+    ruta.actual = '/cuentas/acc-1';
+    render(<MobileNav accountsHref="/cuentas/acc-1" />);
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    const cuentas = within(nav).getByRole('link', { name: 'Cuentas' });
+
+    expect(cuentas.getAttribute('href')).toBe('/cuentas/acc-1');
+    expect(cuentas).toHaveAttribute('aria-current', 'page');
+    const grupos = nav.querySelectorAll('li');
+    expect(within(grupos[grupos.length - 1] as HTMLElement).getAllByRole('link')).toHaveLength(3);
+    expect(within(grupos[grupos.length - 1] as HTMLElement).getByRole('link', { name: 'Cuentas' })).not.toBeNull();
+    const indicador = nav.querySelector('[data-active-indicator]');
+    expect(indicador?.getAttribute('style')).toContain('left: calc(50% + 2.25rem)');
+    expect(indicador?.getAttribute('style')).toContain('opacity: 1');
+  });
+
+  it('sin cuentas, Cuentas cae al resumen y el activo sigue siendo Resumen', () => {
+    render(<MobileNav />);
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    const cuentas = within(nav).getByRole('link', { name: 'Cuentas' });
+
+    expect(cuentas.getAttribute('href')).toBe('/');
+    expect(within(nav).getByRole('link', { name: 'Resumen' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(cuentas).not.toHaveAttribute('aria-current');
   });
 
   it('usa una superficie elevada y separada de los bordes', () => {

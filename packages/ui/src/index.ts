@@ -1,4 +1,5 @@
 export * from './cn.js';
+export * from './floating.js';
 export * from './icons.js';
 export * from './calendar.js';
 export * from './dates.js';

@@ -148,7 +148,7 @@ test.describe('cuentas y movimientos', () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Movimiento guardado')).toBeVisible();
     const row = page.getByRole('button', { name: /Café/ }).first();
-    await expect(row.locator('[data-bank="other"] svg')).toBeVisible();
+    await expect(row.locator('[data-bank]')).toHaveCount(0);
   });
 
   test('valida el saldo inicial obligatorio', async ({ page }) => {

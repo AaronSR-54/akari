@@ -6,7 +6,10 @@ function visible(page: Page, text: string) {
 }
 
 function mobileOnly() {
-  test.skip(test.info().project.name !== 'mobile-web', 'Cobertura específica de la hoja inferior móvil');
+  test.skip(
+    test.info().project.name !== 'mobile-web',
+    'Cobertura específica de la hoja inferior móvil',
+  );
 }
 
 async function pickDay(page: import('@playwright/test').Page, day: number) {
@@ -15,7 +18,9 @@ async function pickDay(page: import('@playwright/test').Page, day: number) {
   const sheet = page.getByRole('dialog', { name: 'Fecha' });
   await expect(sheet).toBeVisible();
   await expect(sheet).toHaveAttribute('aria-modal', 'true');
-  await sheet.getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) }).click();
+  await sheet
+    .getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) })
+    .click();
   await expect(sheet).toHaveCount(0);
   return { trigger, pickedDate: ((await trigger.textContent()) ?? '').trim() };
 }
@@ -38,7 +43,9 @@ test.describe('calendario de fecha en móvil', () => {
     await expect(visible(page, 'Cena móvil')).toBeVisible();
 
     await visible(page, 'Cena móvil').click();
-    await expect(page.getByRole('dialog', { name: 'Cena móvil' }).getByText(pickedDate)).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Cena móvil' }).getByText(pickedDate),
+    ).toBeVisible();
   });
 
   test('la hoja dentro del diálogo de edición cierra solo la hoja con Escape', async ({ page }) => {
@@ -74,7 +81,9 @@ test.describe('calendario de fecha en móvil', () => {
 
     const { pickedDate } = await pickDay(page, 12);
     await page.getByRole('button', { name: 'Guardar y repartir' }).click();
-    await expect(visible(page, 'Tarta')).toBeVisible();
-    await expect(page.getByText(new RegExp(`${pickedDate} · \\d+ participantes`))).toBeVisible();
+    const row = page.getByRole('button', { name: 'Ver detalle de Tarta' });
+    await expect(row).toBeVisible();
+    await expect(row.getByText(new RegExp(`^${pickedDate.split(' ')[0]} `))).toBeVisible();
+    await expect(row.getByText(/· \d+ participantes/)).toBeVisible();
   });
 });
