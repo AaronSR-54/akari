@@ -161,4 +161,24 @@ describe('InstallmentDetailScreen', () => {
     expect(remove).toHaveBeenCalledWith('plan-1');
     expect(push).toHaveBeenCalledWith('/pagos');
   });
+
+  it('muestra la entrada y el pago final y usa los importes reales', () => {
+    const custom = {
+      ...plan,
+      downPaymentMinor: 30000,
+      finalPaymentMinor: 40000,
+      principalMinor: 100000,
+    };
+    state.detail = { plan: custom, account };
+    render(<InstallmentDetailScreen planId="plan-1" />);
+
+    expect(screen.getByText('Entrada')).not.toBeNull();
+    expect(screen.getByText('Pago final')).not.toBeNull();
+    expect(screen.getByText('Intereses')).not.toBeNull();
+    expect(screen.getAllByText('300,00 €').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('400,00 €').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/200,00 €/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('50,00 €').length).toBeGreaterThan(0);
+    expect(screen.getByText('3 de 12')).not.toBeNull();
+  });
 });

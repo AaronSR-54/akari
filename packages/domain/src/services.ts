@@ -24,6 +24,7 @@ import { isBankId, normalizeBankId } from './banks.js';
 import { NotFoundError, ValidationError } from './errors.js';
 import {
   addFrequency,
+  installmentDueDateFor,
   installmentStatus,
   nextInstallment,
   nextOccurrenceAfter,
@@ -350,10 +351,30 @@ export type InstallmentPlanInput = {
   installments?: number | null;
   endDate?: string | null;
   installmentAmountMinor?: number | null;
+  downPaymentMinor?: number | null;
+  finalPaymentMinor?: number | null;
+  principalMinor?: number | null;
   firstDueDate: string;
   frequency: Frequency;
   paidInstallments?: number | null;
 };
+
+function normalizePrincipal(
+  principalMinor: number | null | undefined,
+  totalMinor: number,
+): number | null {
+  if (principalMinor == null) return null;
+  if (!Number.isInteger(principalMinor) || principalMinor <= 0) {
+    throw new ValidationError('El capital debe ser mayor que cero', 'principalMinor');
+  }
+  if (principalMinor > totalMinor) {
+    throw new ValidationError(
+      'El capital no puede superar el importe total',
+      'principalMinor',
+    );
+  }
+  return principalMinor;
+}
 
 export async function createInstallmentPlan(
   repositories: Repositories,
@@ -367,6 +388,14 @@ export async function createInstallmentPlan(
   validateDate(input.firstDueDate);
   validateFrequency(input.frequency);
   const resolved = resolveInstallmentPlanInput(input);
+  const principalMinor = normalizePrincipal(input.principalMinor, resolved.totalMinor);
+  const cadenceLastDueDate = installmentDueDateFor(
+    input.firstDueDate,
+    input.frequency,
+    resolved.installments - 1,
+  );
+  const lastDueDate =
+    resolved.lastDueDate !== cadenceLastDueDate ? resolved.lastDueDate : undefined;
   const paidInstallments = input.paidInstallments ?? 0;
   if (
     !Number.isInteger(paidInstallments) ||
@@ -389,6 +418,14 @@ export async function createInstallmentPlan(
     paidInstallments,
     firstDueDate: input.firstDueDate,
     frequency: input.frequency,
+    ...(resolved.downPaymentMinor != null
+      ? { downPaymentMinor: resolved.downPaymentMinor }
+      : {}),
+    ...(resolved.finalPaymentMinor != null
+      ? { finalPaymentMinor: resolved.finalPaymentMinor }
+      : {}),
+    ...(principalMinor != null ? { principalMinor } : {}),
+    ...(lastDueDate ? { lastDueDate } : {}),
     createdAt: nowIso(),
   };
   await repositories.installments.put(plan);
@@ -522,10 +559,15 @@ export async function deleteRecurrence(
 export type InstallmentPlanEditInput = {
   accountId: string;
   concept: string;
-  totalMinor: number;
-  installments: number;
+  totalMinor?: number | null;
+  installments?: number | null;
+  installmentAmountMinor?: number | null;
+  endDate?: string | null;
   firstDueDate: string;
   frequency: Frequency;
+  downPaymentMinor?: number | null;
+  finalPaymentMinor?: number | null;
+  principalMinor?: number | null;
 };
 
 export async function updateInstallmentPlan(
@@ -539,30 +581,62 @@ export async function updateInstallmentPlan(
   if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
   const concept = input.concept.trim();
   if (!concept) throw new ValidationError('El concepto es obligatorio', 'concept');
-  if (!Number.isInteger(input.totalMinor) || input.totalMinor <= 0) {
-    throw new ValidationError('El importe total debe ser mayor que cero', 'totalMinor');
-  }
-  if (!Number.isInteger(input.installments) || input.installments < 2) {
-    throw new ValidationError('El plan debe tener al menos dos cuotas', 'installments');
-  }
-  if (input.installments < plan.paidInstallments) {
+  validateDate(input.firstDueDate);
+  validateFrequency(input.frequency);
+  const resolved = resolveInstallmentPlanInput({
+    firstDueDate: input.firstDueDate,
+    frequency: input.frequency,
+    totalMinor: input.totalMinor ?? null,
+    installments: input.installments ?? null,
+    installmentAmountMinor: input.installmentAmountMinor ?? null,
+    endDate: input.endDate ?? null,
+    downPaymentMinor: input.downPaymentMinor ?? null,
+    finalPaymentMinor: input.finalPaymentMinor ?? null,
+  });
+  if (resolved.installments < plan.paidInstallments) {
     throw new ValidationError(
       'Las cuotas no pueden ser menos que las ya pagadas',
       'installments',
     );
   }
-  validateDate(input.firstDueDate);
-  validateFrequency(input.frequency);
+  const principalMinor = normalizePrincipal(input.principalMinor, resolved.totalMinor);
+  const cadenceLastDueDate = installmentDueDateFor(
+    input.firstDueDate,
+    input.frequency,
+    resolved.installments - 1,
+  );
+  const lastDueDate =
+    resolved.lastDueDate !== cadenceLastDueDate ? resolved.lastDueDate : undefined;
   const updated: InstallmentPlan = {
     ...plan,
     accountId: account.id,
     concept,
-    totalMinor: input.totalMinor,
+    totalMinor: resolved.totalMinor,
     currency: account.currency,
-    installments: input.installments,
+    installments: resolved.installments,
     firstDueDate: input.firstDueDate,
     frequency: input.frequency,
   };
+  if (resolved.downPaymentMinor != null) {
+    updated.downPaymentMinor = resolved.downPaymentMinor;
+  } else {
+    delete updated.downPaymentMinor;
+  }
+  if (resolved.finalPaymentMinor != null) {
+    updated.finalPaymentMinor = resolved.finalPaymentMinor;
+  } else {
+    delete updated.finalPaymentMinor;
+  }
+  if (principalMinor != null) {
+    updated.principalMinor = principalMinor;
+  } else {
+    delete updated.principalMinor;
+  }
+  if (lastDueDate) {
+    updated.lastDueDate = lastDueDate;
+  } else {
+    delete updated.lastDueDate;
+  }
   await repositories.installments.put(updated);
   return updated;
 }

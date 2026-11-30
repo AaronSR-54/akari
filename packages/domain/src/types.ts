@@ -157,6 +157,14 @@ export type InstallmentPlan = {
   paidInstallments: number;
   firstDueDate: string;
   frequency: Frequency;
+  /** Importe de la primera cuota (entrada), si difiere del resto. */
+  downPaymentMinor?: number;
+  /** Importe de la última cuota (pago final), si difiere del resto. */
+  finalPaymentMinor?: number;
+  /** Capital financiado sin intereses; permite calcular los intereses del plan. */
+  principalMinor?: number;
+  /** Fecha de la última cuota si no cae en la cadencia de la frecuencia. */
+  lastDueDate?: string;
   /** Fecha en la que se finalizó el plan sin completar todas las cuotas. */
   finishedAt?: string;
   createdAt: string;
