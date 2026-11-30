@@ -20,3 +20,13 @@ La tarjeta de saldo del listado de movimientos SHALL mostrar `0,00 €` en la di
 
 - **WHEN** las cuentas o los movimientos todavía no han llegado de IndexedDB
 - **THEN** la tarjeta puede mostrar el guion mientras dura la carga, sin presentar un cero prematuro
+
+### Requirement: Compromiso mensual sin pagos
+
+La cabecera «Compromiso mensual» de Pagos SHALL mostrar `0,00 €` en la divisa principal del perfil cuando no haya pagos programados, en lugar del guion largo.
+
+#### Scenario: Sin pagos programados
+
+- **WHEN** se abre Pagos sin recurrencias ni planes de cuotas
+- **THEN** el compromiso mensual muestra `0,00 €` en la divisa principal
+- **AND** el estado vacío de la derecha sigue invitando a añadir un pago

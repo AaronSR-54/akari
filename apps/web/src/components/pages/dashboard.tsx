@@ -145,7 +145,7 @@ function OverviewBody({
         aria-label="Resumen de saldo y gastos del mes"
         className="flex flex-col lg:flex-row lg:gap-x-2"
       >
-        <div ref={leftRef} className="contents lg:flex lg:flex-1 lg:flex-col lg:justify-between lg:gap-2">
+        <div ref={leftRef} className="contents lg:flex lg:flex-1 lg:flex-col lg:gap-2">
         <div
           className="order-1 flex flex-col items-start gap-1 text-left lg:order-none lg:pb-3 lg:pt-3"
           data-hero="balance"
@@ -168,7 +168,7 @@ function OverviewBody({
         <section
           aria-labelledby="ultimos"
           data-hero="recent"
-          className="order-4 relative z-10 mt-5 lg:order-none lg:mt-0"
+          className="order-4 relative z-10 mt-5 lg:order-none lg:mt-0 lg:min-h-0 lg:flex-1"
         >
           <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader

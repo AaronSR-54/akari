@@ -46,13 +46,19 @@ Alternativa descartada: cambiar `BalanceCard` para pintar cero siempre. Converti
 
 ### Fuera la guía de primeros pasos
 
-Se eliminan las dos tarjetas `data-first-steps` del resumen y el estado vacío con llamada a la acción del detalle de cuenta. Se conservan los estados vacíos principales («Tu resumen empieza con una cuenta» y la lista de movimientos vacía), que explican el siguiente paso sin duplicar mensajes.
+Se eliminan las dos tarjetas `data-first-steps` del resumen, el banner «Primer paso completado» del detalle de cuenta y su estado vacío con llamada a la acción. Se conservan los estados vacíos principales («Tu resumen empieza con una cuenta» y la lista de movimientos vacía), que explican el siguiente paso sin duplicar mensajes.
 
-### Portal para el fondo de avisos
+### Portal y desenfoque por capas en los avisos
 
-El fondo de la modal se renderiza con `createPortal` en `document.body`, fuera de cualquier ancestro con `backdrop-filter`, y la cabecera sube a `z-50` mientras el panel está abierto para que el panel quede por encima. En móvil, el desenfoque de la píldora superior se mueve a una capa hija con `backdrop-blur` para que la píldora deje de ser bloque contenedor del panel `fixed`.
+El fondo de la modal se renderiza con `createPortal` en `document.body`, fuera de cualquier ancestro con `backdrop-filter`. Cada cabecera sube a `z-50` mientras el panel está abierto y añade una capa interna con `backdrop-blur` que cubre su contenido; la campana y el panel se envuelven en un contenedor `z-30` para quedar por encima de esa capa. En móvil, el desenfoque de la píldora superior se mueve a una capa hija con `backdrop-blur` para que la píldora deje de ser bloque contenedor del panel `fixed`, y el logo queda bajo el portal para difuminarse con la página.
 
 Alternativa descartada: quitar el desenfoque de la cabecera. Arregla el recorte, pero degrada una decisión visual ya aprobada.
+
+### Últimos movimientos a altura completa
+
+La columna izquierda del hero deja de repartir el espacio con `justify-between` y la tarjeta de últimos movimientos pasa a `flex-1`, de modo que su altura la marca la columna derecha (gráfica y balance) y el bloque se ve completo aunque haya pocas filas o ninguna.
+
+Alternativa descartada: dar una altura mínima fija a la tarjeta. Se rompe en viewports bajos y no acompaña al alto real del hero.
 
 ## Risks / Trade-offs
 

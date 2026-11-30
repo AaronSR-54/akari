@@ -86,3 +86,17 @@ El bloque de saldo del resumen SHALL mostrar `0,00 €` en la divisa principal d
 
 - **WHEN** la persona acaba de crear el espacio local y todavía no hay cuentas incluidas en el total
 - **THEN** cualquier vista que muestre el saldo total usa la divisa principal del perfil y muestra cero, nunca un guion
+
+### Requirement: Últimos movimientos a altura completa
+
+La tarjeta de últimos movimientos del resumen SHALL ocupar el alto restante de la columna del hero en escritorio, aunque haya pocos o ningún movimiento, para que el bloque no se encoja ni deje un hueco entre el saldo y la tarjeta.
+
+#### Scenario: Pocos movimientos
+
+- **WHEN** el resumen tiene una o dos entradas en últimos movimientos
+- **THEN** la tarjeta conserva el alto completo de la columna y las filas se apilan desde arriba
+
+#### Scenario: Sin movimientos
+
+- **WHEN** el resumen todavía no tiene movimientos
+- **THEN** la tarjeta de últimos movimientos sigue ocupando el alto completo de la columna y muestra su estado vacío dentro
