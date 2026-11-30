@@ -25,7 +25,7 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 #### Scenario: Secuencia del logo
 
 - **WHEN** la pantalla de carga está visible
-- **THEN** el punto espera en el suelo junto a la `ı`; la `ı` se tumba sobre él con un estiramiento al caer, el contacto aplasta el punto y devuelve la `ı` a su sitio con un rebote elástico; después la palabra «akar» crece desde la `ı` y el punto queda como punto final de la marca
+- **THEN** el punto bota en el suelo junto a la `ı`; en uno de esos botes la `ı` se tumba sobre él con un estiramiento al caer, el contacto aplasta el punto y devuelve la `ı` a su sitio con un rebote elástico; después la palabra «akar» crece desde la `ı` y el punto sigue botando como punto final de la marca
 - **AND** mientras la carga continúe, la secuencia se repite en bucle: la palabra se recoge, el logo vuelve a la forma compacta y el punto vuelve a saltar
 
 #### Scenario: Arranque
@@ -47,7 +47,7 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 #### Scenario: Movimiento reducido
 
 - **WHEN** el sistema pide `prefers-reduced-motion: reduce`
-- **THEN** la pantalla de carga muestra el logo expandido estático, sin caída, rebote, crecimiento ni pulso, y sigue anunciando el estado de carga
+- **THEN** la pantalla de carga muestra el logo expandido estático, sin caída, rebote, crecimiento ni botes de espera, y sigue anunciando el estado de carga
 
 #### Scenario: Error de almacenamiento
 

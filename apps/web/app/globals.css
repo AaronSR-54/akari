@@ -181,9 +181,11 @@
    palabra se recoge y la marca vuelve a la forma compacta antes de la
    siguiente caída.
 
-   Ciclo de 3400 ms: espera 0–150, anticipación 150–330, caída 330–700,
-   contacto y aplastado 700–800, rebote 800–1122, crecimiento 1139–1343,
-   sostén 1343–2227, recogida 2227–2567 y respiro 2567–3400. */
+   La pelota bota todo el rato: un bote cada 680 ms (cinco por ciclo), con
+   contacto en 20, 700, 1380, 2060 y 2740 ms. La `ı` cae en el bote de 700:
+   espera 0–150, anticipación 150–330, caída 330–700, contacto y aplastado
+   700–800, rebote 800–1122, crecimiento 1139–1343, sostén 1343–2227,
+   recogida 2227–2567 y respiro 2567–3400. */
 .akari-loading {
   --akari-loader-size: clamp(48px, 8vw, 72px);
   --akari-loader-cycle: 3400ms;
@@ -294,16 +296,6 @@
   transform-origin: 50% 100%;
   animation: akari-loader-dot var(--akari-loader-cycle) linear infinite both;
   will-change: transform;
-}
-
-.akari-loading__dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: var(--color-accent-default);
-  opacity: 0;
-  animation: akari-loader-pulse var(--akari-loader-cycle) ease-in-out 1500ms infinite;
 }
 
 @keyframes akari-loader-in {
@@ -442,56 +434,84 @@
   }
 }
 
+/* La pelota bota siempre al mismo ritmo: un bote cada 680 ms (20 % del ciclo),
+   con aplastado al tocar el suelo y estirada al salir. La `ı` cae durante uno
+   de esos botes: el contacto del ciclo coincide con el bote de 700 ms, la
+   pelota queda prensada bajo el tallo y vuelve a su ritmo al soltarse. */
 @keyframes akari-loader-dot {
   0%,
-  8% {
-    transform: translate(0, 0) scale(1);
+  1.5% {
+    transform: translate(0, 0) scale(1.12, 0.88);
   }
-  9.5% {
-    transform: translate(0, 0) scale(1.04, 0.96);
+  3.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  10.6% {
+    transform: translate(0, -0.16em) scale(1);
     animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
-  }
-  17% {
-    transform: translate(0, 0) scale(1.05, 0.95);
-    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   20.6% {
     transform: translate(0, 0) scale(1.12, 0.88);
-    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   22% {
-    transform: translate(0, 0) scale(1.16, 0.84);
+    transform: translate(0, 0) scale(1.18, 0.82);
   }
   23.5% {
-    transform: translate(0, 0) scale(1.1, 0.9);
-    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform: translate(0, 0) scale(1.17, 0.83);
   }
   26.5% {
-    transform: translate(0, -0.03em) scale(0.95, 1.08);
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  32% {
+    transform: translate(0, -0.16em) scale(1);
     animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
   }
-  29% {
-    transform: translate(0, 0) scale(1.05, 0.95);
-    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+  40.6% {
+    transform: translate(0, 0) scale(1.12, 0.88);
   }
-  31% {
-    transform: translate(0, 0) scale(0.98, 1.02);
+  42.3% {
+    transform: translate(0, 0) scale(1.12, 0.88);
   }
-  33%,
+  44.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  50.6% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  60.6% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  62.3% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  64.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  70.6% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  80.6% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  82.3% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  84.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  90.6% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
   100% {
-    transform: translate(0, 0) scale(1);
-  }
-}
-
-@keyframes akari-loader-pulse {
-  0%,
-  100% {
-    opacity: 0;
-    transform: scale(1);
-  }
-  45% {
-    opacity: 0.18;
-    transform: scale(1.9);
+    transform: translate(0, 0) scale(1.12, 0.88);
   }
 }
 
@@ -576,8 +596,7 @@
   .akari-loading__word > span,
   .akari-loading__stem,
   .akari-loading__ring,
-  .akari-loading__dot,
-  .akari-loading__dot::after {
+  .akari-loading__dot {
     animation: none;
   }
 
@@ -598,8 +617,7 @@
     transform: none;
   }
 
-  .akari-loading__ring,
-  .akari-loading__dot::after {
+  .akari-loading__ring {
     display: none;
   }
 }

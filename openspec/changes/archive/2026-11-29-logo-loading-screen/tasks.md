@@ -3,8 +3,8 @@
 ## 1. Pantalla de carga y logo animado
 
 - [x] 1.1 Crear `apps/web/src/components/loading-screen.tsx` con el escenario `akar` + `ı` + punto, `role="status"`, `aria-label="Cargando contenido"` y el escenario decorativo con `aria-hidden`; exponer las variantes `fullscreen`, `leaving` y `className`.
-- [x] 1.2 Añadir en `apps/web/app/globals.css` la geometría de la marca, la coreografía de caída, impacto, rebote, crecimiento de la palabra, anillo de impacto, aterrizaje y pulso de espera, con unidades `em` y variables locales de tamaño.
-- [x] 1.3 Añadir la variante `prefers-reduced-motion: reduce`: logo expandido estático, sin recorte, sin anillo y sin pulso; conservar el anuncio de estado.
+- [x] 1.2 Añadir en `apps/web/app/globals.css` la geometría de la marca, la coreografía de caída, impacto, rebote, crecimiento de la palabra, anillo de impacto, aterrizaje y el bote constante de la pelota, con unidades `em` y variables locales de tamaño.
+- [x] 1.3 Añadir la variante `prefers-reduced-motion: reduce`: logo expandido estático, sin recorte, sin anillo y sin botes; conservar el anuncio de estado.
 - [x] 1.4 Añadir `apps/web/src/components/loading-screen.test.tsx` y verificar con `npm test` que el nombre accesible, el texto `akarı`, el `aria-hidden` del escenario y las clases de variante son correctos.
 
 ## 2. Arranque a pantalla completa

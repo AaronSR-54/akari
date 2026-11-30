@@ -31,24 +31,32 @@ test.describe('pantalla de carga', () => {
       const word = node.querySelector('.akari-loading__word');
       const dotAnimation = dot?.getAnimations()[0];
       const timing = dotAnimation?.effect?.getTiming();
-      const animations = node.getAnimations({ subtree: true });
-      for (const animation of animations) {
-        animation.pause();
-        animation.currentTime = 3000;
-      }
       if (!dot || !word) return null;
+
+      const sample = (time: number) => {
+        for (const animation of node.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = time;
+        }
+        return {
+          wordClip: getComputedStyle(word).clipPath,
+          dotTransform: getComputedStyle(dot).transform,
+        };
+      };
+
       return {
         iterations: timing?.iterations,
         duration: timing?.duration,
-        wordClip: getComputedStyle(word).clipPath,
-        dotTransform: getComputedStyle(dot).transform,
+        first: sample(3000),
+        looped: sample(3000 + 3400),
       };
     });
 
     expect(loop?.iterations).toBe(Number.POSITIVE_INFINITY);
     expect(loop?.duration).toBe(3400);
-    expect(loop?.wordClip).toContain('100%');
-    expect(loop?.dotTransform).toBe('matrix(1, 0, 0, 1, 0, 0)');
+    expect(loop?.first.wordClip).toContain('100%');
+    expect(loop?.first.dotTransform).not.toBe('none');
+    expect(loop?.first.dotTransform).toBe(loop?.looped.dotTransform);
   });
 
   test('respeta el movimiento reducido', async ({ page }) => {
