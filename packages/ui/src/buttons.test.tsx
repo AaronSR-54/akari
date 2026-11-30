@@ -32,6 +32,16 @@ describe('buttons', () => {
     expect(button.className).toContain('min-w-11');
   });
 
+  it('centra el spinner sin desplazar el ancho del texto', () => {
+    render(<Button loading>Guardar</Button>);
+    const button = screen.getByRole('button', { name: /Cargando: Guardar/i });
+    const spinner = button.querySelector('.animate-spin');
+
+    expect(button.className).toContain('relative');
+    expect(spinner?.parentElement?.className).toContain('absolute');
+    expect(spinner?.parentElement?.className).toContain('inset-0');
+  });
+
   it('IconButton y Fab exponen nombre accesible', () => {
     render(
       <>

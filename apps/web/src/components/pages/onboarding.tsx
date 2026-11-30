@@ -248,6 +248,7 @@ export function OnboardingScreen() {
       if (markCompleted) {
         await repositories.settings.update({ onboardingCompleted: true });
       }
+      if (!cloud.user) cloud.startTemporarySession();
       clearSignupOnboarding();
       router.replace('/');
     } catch (finishError) {
@@ -313,6 +314,7 @@ export function OnboardingScreen() {
         primaryIncomeDay: incomeDayDraft.trim() === '' ? null : Number(incomeDayDraft),
       });
       toast({ title: 'Datos de ejemplo cargados', tone: 'success' });
+      if (!cloud.user) cloud.startTemporarySession();
       router.replace('/');
     } catch (startError) {
       toast({

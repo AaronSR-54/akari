@@ -1,7 +1,28 @@
 import { expect, test } from '@playwright/test';
-import { seedDemo, startEmpty } from './helpers';
+import { expectGreetingForViewport, seedDemo, startEmpty, startSignedOut } from './helpers';
 
 test.describe('acceso', () => {
+  test('un dispositivo sin usuario abre el acceso desde cualquier ruta', async ({ page }) => {
+    await startSignedOut(page, '/movimientos');
+    await expect(page).toHaveURL(/\/entrar$/);
+    await expect(page.getByRole('button', { name: 'Continuar sin registrarte' })).toBeVisible();
+  });
+
+  test('continuar sin cuenta mantiene el acceso tras recargar', async ({ page }) => {
+    await startSignedOut(page, '/');
+    await expect(page).toHaveURL(/\/entrar$/);
+
+    await page.getByRole('button', { name: 'Continuar sin registrarte' }).click();
+    await expect(page).toHaveURL(/\/onboarding$/);
+
+    await page.getByRole('button', { name: 'Omitir el asistente' }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.reload();
+    await expect(page).toHaveURL(/\/$/);
+    await expectGreetingForViewport(page);
+  });
+
   test('la ruta de acceso mantiene la marca y no muestra textos internos', async ({ page }) => {
     await page.goto('/entrar');
     await expect(page.getByRole('img', { name: 'akari' }).first()).toBeVisible();

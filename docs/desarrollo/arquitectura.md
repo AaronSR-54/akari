@@ -80,8 +80,8 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 
 | Ruta | Pantalla | Flujo |
 | --- | --- | --- |
+| `/entrar` | formulario de acceso | 0 · Acceso: cuenta en la nube o sesión temporal |
 | `/onboarding` | `M01`–`M04` adaptadas | 0 · Asistente de nombre, divisa, ingreso, bancos y nube |
-| `/entrar` | formulario de acceso | 0/F · Cuenta en la nube (acceso y alta) |
 | `/` | `W01` | E · Resumen |
 | `/cuentas/[id]` | `W02` · panel de cuentas con selector | E · Detalle y cambio de cuenta |
 | `/cuentas/[id]/editar` | `M06` edición | A · Edición y borrado |
@@ -93,6 +93,8 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 | `/grupos/[id]` | `W04` + `M12` | C · Deuda pendiente, registro de gasto y liquidación |
 | `/preguntas` | `W05` | D · Preguntas |
 | `/ajustes` | `W06` | F · Datos |
+
+Las rutas de la app (el grupo `(app)`: `/`, movimientos, cuentas, grupos, pagos, preguntas y ajustes) exigen un usuario de nube o una sesión temporal local. Sin ninguno, `AppShell` redirige a `/entrar`; la compuerta espera a que termine la comprobación de Supabase para no rebotar sesiones activas. `/entrar` y `/onboarding` quedan fuera de la compuerta, igual que el modo demo de desarrollo. «Continuar sin registrarte» y el final del onboarding sin cuenta crean una sesión temporal en `localStorage` (`akari:temporary-session`) que sobrevive a recargas, no se sincroniza y se descarta al conectar una cuenta. Al cerrar sesión o perder la sesión de Supabase se vuelve a `/entrar` conservando los datos locales.
 
 El alta de movimientos vive en un compositor global montado en el shell: el resumen, la barra móvil, el detalle de cuenta, las preguntas rápidas y el listado abren el mismo modal sobre la pantalla actual, con la cuenta preseleccionada cuando el acceso lo permite. Al guardar no se cambia de URL. El detalle de un movimiento reutiliza el formulario en modo lectura y ofrece «Editar» para activarlo; la edición conserva el borrado con deshacer. El alta de cuenta (`M06`) no tiene ruta propia: se abre en un modal desde el resumen, el selector de cuentas y los avisos de «sin cuentas». No existe una ruta de listado `/cuentas`: el destino «Cuentas» de la navegación principal enlaza directamente al detalle de la primera cuenta activa (la más antigua por `createdAt`, sin contar las archivadas) y cae al resumen si no hay ninguna. El detalle de `/cuotas/[id]` y el bloque de plazos del detalle de cuenta comparten los cálculos de `installmentProgress`, `installmentStatus` y `nextInstallment`; el detalle de cuenta enlaza cada plan a `/cuotas/[id]`, donde se consulta su progreso y su calendario; el registro de cuotas vive en los avisos de pago.
 

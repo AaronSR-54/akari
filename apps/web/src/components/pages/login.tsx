@@ -63,6 +63,7 @@ export function LoginScreen() {
   }, []);
 
   const continueWithoutAccount = async () => {
+    cloud.startTemporarySession();
     const onboardingCompleted = Boolean(settings?.onboardingCompleted);
     const target = routeAfterSkip({
       onboardingCompleted,
