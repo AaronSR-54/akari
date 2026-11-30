@@ -272,7 +272,7 @@ test.describe('cuentas y movimientos', () => {
     expect(afterList?.y ?? 0).toBeLessThan((beforeList?.y ?? 0) - 100);
   });
 
-  test('alinea el estado vacío con la tarjeta de filtros y ocupa el alto restante en escritorio', async ({
+  test('alinea el estado vacío con la tarjeta de filtros y la columna izquierda en escritorio', async ({
     page,
   }) => {
     test.skip((page.viewportSize()?.width ?? 0) < 1024, 'Solo con el layout de dos columnas');
@@ -281,15 +281,20 @@ test.describe('cuentas y movimientos', () => {
     await page.getByRole('searchbox', { name: 'Buscar movimientos' }).fill('zzz');
 
     const filterBox = await page.locator('[data-filters-panel]').boundingBox();
+    const asideBox = await page.locator('[data-side-panel]').boundingBox();
     const card = page.getByRole('heading', { name: 'Ningún movimiento coincide' }).locator('xpath=../..');
     const cardBox = await card.boundingBox();
-    expect(filterBox && cardBox).toBeTruthy();
+    expect(filterBox && asideBox && cardBox).toBeTruthy();
     expect(Math.abs((cardBox?.y ?? 0) - (filterBox?.y ?? 0))).toBeLessThan(4);
     expect(cardBox?.x ?? 0).toBeGreaterThan((filterBox?.x ?? 0) + (filterBox?.width ?? 0));
-    expect((cardBox?.height ?? 0)).toBeGreaterThan(600);
-    expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeGreaterThan(
-      (page.viewportSize()?.height ?? 0) - 32,
-    );
+    expect((cardBox?.height ?? 0)).toBeGreaterThan(400);
+    expect(
+      Math.abs(
+        (cardBox?.y ?? 0) +
+          (cardBox?.height ?? 0) -
+          ((asideBox?.y ?? 0) + (asideBox?.height ?? 0)),
+      ),
+    ).toBeLessThan(4);
   });
 
   test('usa una card por día con el encabezado fuera en desktop y franjas en móvil', async ({
