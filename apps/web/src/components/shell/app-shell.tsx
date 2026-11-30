@@ -39,11 +39,15 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const { ready, error } = useData();
   const retry = useDataRetry();
   const cloud = useCloud();
-  const mustLogin = shouldRedirectToLogin({
-    sessionReady: cloud.sessionReady,
-    demoMode: cloud.demoMode,
-    hasUser: cloud.hasUser,
-  });
+  const dataResolved = ready || Boolean(error);
+  const mustLogin =
+    dataResolved &&
+    !error &&
+    shouldRedirectToLogin({
+      sessionReady: cloud.sessionReady,
+      demoMode: cloud.demoMode,
+      hasUser: cloud.hasUser,
+    });
   const settings = useSettings();
   const accounts = useAccounts();
   const notifications = useNotifications();
@@ -93,7 +97,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!cloud.sessionReady) return;
+    if (!dataResolved || error || !cloud.sessionReady) return;
     if (
       shouldRedirectToLogin({
         sessionReady: cloud.sessionReady,
@@ -107,7 +111,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
     if (settings && !settings.onboardingCompleted) {
       router.replace('/onboarding');
     }
-  }, [cloud.sessionReady, cloud.demoMode, cloud.hasUser, settings, router]);
+  }, [cloud.sessionReady, cloud.demoMode, cloud.hasUser, dataResolved, error, settings, router]);
 
   useEffect(() => {
     setContentScrolled(false);
