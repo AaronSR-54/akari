@@ -1,0 +1,445 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildPlannerMonth,
+  clampPlannerMonth,
+  findPlannerMovement,
+  isPlannerMonthInRange,
+  plannerMonthRange,
+  plannerTotals,
+  shiftPlannerMonth,
+  type PlannerEntry,
+} from './planner.js';
+import { paymentMovementId } from './services.js';
+import type { Account, InstallmentPlan, Movement, Recurrence } from './types.js';
+
+const account: Account = {
+  id: 'acc-1',
+  name: 'Cuenta diaria',
+  type: 'personal',
+  currency: 'EUR',
+  initialBalanceMinor: 0,
+  includeInTotal: true,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const recurrence = (overrides: Partial<Recurrence> = {}): Recurrence => ({
+  id: 'rec-1',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 1200,
+  currency: 'EUR',
+  concept: 'Suscripción',
+  category: 'Suscripciones',
+  frequency: 'monthly',
+  nextDate: '2026-11-30',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  ...overrides,
+});
+
+const plan = (overrides: Partial<InstallmentPlan> = {}): InstallmentPlan => ({
+  id: 'plan-1',
+  accountId: 'acc-1',
+  concept: 'Portátil',
+  totalMinor: 3000,
+  currency: 'EUR',
+  installments: 3,
+  paidInstallments: 0,
+  firstDueDate: '2026-11-10',
+  frequency: 'monthly',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  ...overrides,
+});
+
+const movement = (overrides: Partial<Movement> = {}): Movement => ({
+  id: 'mov-1',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 1200,
+  currency: 'EUR',
+  date: '2026-11-20',
+  concept: 'Suscripción',
+  category: 'Suscripciones',
+  createdAt: '2026-11-20T10:00:00.000Z',
+  ...overrides,
+});
+
+const build = (overrides: Partial<Parameters<typeof buildPlannerMonth>[0]> = {}) =>
+  buildPlannerMonth({
+    today: '2026-11-30',
+    month: '2026-11',
+    accounts: [account],
+    recurrences: [],
+    plans: [],
+    movements: [],
+    ...overrides,
+  });
+
+const byKey = (entries: PlannerEntry[]) => new Map(entries.map((entry) => [entry.key, entry]));
+
+describe('plannerMonthRange', () => {
+  it('abarca desde el primer dato vinculado hasta doce meses después del mes actual', () => {
+    const range = plannerMonthRange({
+      today: '2026-11-30',
+      accounts: [account],
+      recurrences: [],
+      plans: [plan({ firstDueDate: '2024-01-01' })],
+      movements: [
+        movement({
+          date: '2025-03-15',
+          recurrenceId: 'rec-1',
+        }),
+      ],
+    });
+    expect(range).toEqual({ firstMonth: '2024-01', lastMonth: '2027-11' });
+  });
+
+  it('usa el mes actual cuando no hay datos', () => {
+    expect(
+      plannerMonthRange({
+        today: '2026-11-30',
+        accounts: [account],
+        recurrences: [],
+        plans: [],
+        movements: [],
+      }),
+    ).toEqual({ firstMonth: '2026-11', lastMonth: '2027-11' });
+  });
+});
+
+describe('clampPlannerMonth', () => {
+  const range = { firstMonth: '2026-01', lastMonth: '2027-11' };
+
+  it('conserva un mes válido dentro del rango', () => {
+    expect(clampPlannerMonth('2026-12', range, '2026-11-30')).toBe('2026-12');
+    expect(isPlannerMonthInRange('2026-12', range)).toBe(true);
+  });
+
+  it('cae al mes actual con formato inválido o fuera de rango', () => {
+    expect(clampPlannerMonth('2026-13', range, '2026-11-30')).toBe('2026-11');
+    expect(clampPlannerMonth('diciembre', range, '2026-11-30')).toBe('2026-11');
+    expect(clampPlannerMonth('2025-12', range, '2026-11-30')).toBe('2026-11');
+    expect(clampPlannerMonth('2028-01', range, '2026-11-30')).toBe('2026-11');
+    expect(clampPlannerMonth(null, range, '2026-11-30')).toBe('2026-11');
+  });
+
+  it('desplaza meses y cruza el cambio de año', () => {
+    expect(shiftPlannerMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftPlannerMonth('2026-01', -1)).toBe('2025-12');
+  });
+});
+
+describe('findPlannerMovement', () => {
+  it('encuentra el movimiento por identificador determinista', () => {
+    const expected = movement({
+      id: paymentMovementId('recurrence', 'rec-1', '2026-11-20'),
+      date: '2026-11-25',
+      recurrenceId: 'rec-1',
+    });
+    expect(
+      findPlannerMovement([expected], 'recurrence', 'rec-1', '2026-11-20', '2026-11-20'),
+    ).toBe(expected);
+  });
+
+  it('acepta el respaldo por entidad y fecha', () => {
+    const fallback = movement({ id: 'manual-1', recurrenceId: 'rec-1' });
+    expect(
+      findPlannerMovement([fallback], 'recurrence', 'rec-1', '2026-11-30', '2026-11-20'),
+    ).toBe(fallback);
+  });
+
+  it('devuelve undefined si no hay movimiento', () => {
+    expect(
+      findPlannerMovement([], 'installment', 'plan-1', 1, '2026-11-10'),
+    ).toBeUndefined();
+  });
+});
+
+describe('buildPlannerMonth', () => {
+  it('proyecta la próxima ocurrencia del mes actual como accionable', () => {
+    const month = build({ recurrences: [recurrence()] });
+    expect(month.past).toBe(false);
+    expect(month.entries).toHaveLength(1);
+    expect(month.entries[0]).toMatchObject({
+      key: 'recurrence:rec-1:2026-11-30',
+      date: '2026-11-30',
+      status: 'pending',
+      actionable: true,
+      type: 'expense',
+      accountName: 'Cuenta diaria',
+    });
+  });
+
+  it('marca vencida una ocurrencia anterior a hoy y solo la más antigua es accionable', () => {
+    const month = build({
+      recurrences: [recurrence({ frequency: 'weekly', nextDate: '2026-11-02' })],
+    });
+    const entries = byKey(month.entries);
+    expect(month.entries).toHaveLength(5);
+    expect(entries.get('recurrence:rec-1:2026-11-02')).toMatchObject({
+      status: 'overdue',
+      actionable: true,
+    });
+    expect(entries.get('recurrence:rec-1:2026-11-09')).toMatchObject({
+      status: 'overdue',
+      actionable: false,
+    });
+    expect(entries.get('recurrence:rec-1:2026-11-30')).toMatchObject({
+      status: 'pending',
+      actionable: false,
+    });
+    expect(month.totals).toEqual([
+      { currency: 'EUR', expensesMinor: 6000, incomesMinor: 0, netMinor: -6000 },
+    ]);
+  });
+
+  it('marca pagada una ocurrencia con movimiento vinculado y deja de ser accionable', () => {
+    const month = build({
+      recurrences: [recurrence({ nextDate: '2026-11-20' })],
+      movements: [
+        movement({
+          id: paymentMovementId('recurrence', 'rec-1', '2026-11-20'),
+          recurrenceId: 'rec-1',
+          date: '2026-11-20',
+        }),
+      ],
+    });
+    expect(month.entries).toHaveLength(1);
+    expect(month.entries[0]).toMatchObject({
+      status: 'paid',
+      actionable: false,
+      movementId: paymentMovementId('recurrence', 'rec-1', '2026-11-20'),
+    });
+  });
+
+  it('conserva la ocurrencia en su mes cuando se paga por adelantado', () => {
+    const early = movement({
+      id: paymentMovementId('recurrence', 'rec-1', '2026-12-01'),
+      recurrenceId: 'rec-1',
+      date: '2026-11-30',
+    });
+    const december = build({
+      month: '2026-12',
+      recurrences: [recurrence({ nextDate: '2027-01-01' })],
+      movements: [early],
+    });
+    expect(december.entries).toHaveLength(1);
+    expect(december.entries[0]).toMatchObject({
+      date: '2026-12-01',
+      status: 'paid',
+      movementId: early.id,
+    });
+
+    const november = build({
+      month: '2026-11',
+      recurrences: [recurrence({ nextDate: '2027-01-01' })],
+      movements: [early],
+    });
+    expect(november.entries).toHaveLength(0);
+  });
+
+  it('separa ingresos de gastos y calcula el neto por divisa', () => {
+    const month = build({
+      recurrences: [
+        recurrence(),
+        recurrence({
+          id: 'rec-income',
+          type: 'income',
+          amountMinor: 200000,
+          concept: 'Nómina',
+          category: 'Ingresos',
+        }),
+      ],
+      plans: [plan({ id: 'plan-usd', currency: 'USD', totalMinor: 6000 })],
+      accounts: [account, { ...account, id: 'acc-usd', name: 'Cuenta USD', currency: 'USD' }],
+    });
+    expect(month.totals).toEqual([
+      { currency: 'USD', expensesMinor: 2000, incomesMinor: 0, netMinor: -2000 },
+      { currency: 'EUR', expensesMinor: 1200, incomesMinor: 200000, netMinor: 198800 },
+    ]);
+  });
+
+  it('no convierte divisas en plannerTotals', () => {
+    const entries: PlannerEntry[] = [
+      build({ recurrences: [recurrence()] }).entries[0]!,
+      build({ plans: [plan({ currency: 'USD' })] }).entries[0]!,
+    ];
+    expect(plannerTotals(entries)).toEqual([
+      { currency: 'EUR', expensesMinor: 1200, incomesMinor: 0, netMinor: -1200 },
+      { currency: 'USD', expensesMinor: 1000, incomesMinor: 0, netMinor: -1000 },
+    ]);
+  });
+
+  it('proyecta cuotas con entrada y pago final y solo la siguiente es accionable', () => {
+    const month = build({
+      plans: [
+        plan({
+          totalMinor: 10000,
+          installments: 4,
+          downPaymentMinor: 4000,
+          finalPaymentMinor: 2000,
+          firstDueDate: '2026-11-10',
+        }),
+      ],
+    });
+    expect(month.entries).toHaveLength(1);
+    expect(month.entries[0]).toMatchObject({
+      amountMinor: 4000,
+      status: 'overdue',
+      actionable: true,
+      detail: 'Cuota 1 de 4',
+    });
+
+    const nextMonth = build({ month: '2026-12', plans: [plan()] });
+    expect(nextMonth.entries.map((entry) => entry.amountMinor)).toEqual([1000]);
+    expect(nextMonth.entries.every((entry) => !entry.actionable)).toBe(true);
+  });
+
+  it('en meses pasados muestra los movimientos vinculados y la ocurrencia pendiente sin inventar', () => {
+    const past = build({
+      month: '2026-10',
+      recurrences: [recurrence({ nextDate: '2026-10-15' })],
+      movements: [
+        movement({
+          id: 'mov-sep',
+          recurrenceId: 'rec-1',
+          date: '2026-09-15',
+        }),
+      ],
+    });
+    expect(past.past).toBe(true);
+    expect(past.entries).toHaveLength(1);
+    expect(past.entries[0]).toMatchObject({
+      date: '2026-10-15',
+      status: 'overdue',
+      actionable: true,
+    });
+  });
+
+  it('en meses pasados incluye el movimiento pagado del mes y no proyecta otras ocurrencias', () => {
+    const past = build({
+      month: '2026-10',
+      recurrences: [recurrence({ nextDate: '2026-11-15' })],
+      movements: [
+        movement({
+          id: paymentMovementId('recurrence', 'rec-1', '2026-10-15'),
+          recurrenceId: 'rec-1',
+          date: '2026-10-15',
+        }),
+      ],
+    });
+    expect(past.entries).toHaveLength(1);
+    expect(past.entries[0]).toMatchObject({
+      date: '2026-10-15',
+      status: 'paid',
+      movementId: paymentMovementId('recurrence', 'rec-1', '2026-10-15'),
+      actionable: false,
+    });
+  });
+
+  it('no proyecta recurrencias pausadas pero conserva su historial', () => {
+    const paused = build({
+      month: '2026-10',
+      recurrences: [recurrence({ paused: true, nextDate: '2026-10-15' })],
+    });
+    expect(paused.entries).toHaveLength(0);
+
+    const withHistory = build({
+      month: '2026-10',
+      recurrences: [recurrence({ paused: true, nextDate: '2026-10-15' })],
+      movements: [movement({ recurrenceId: 'rec-1', date: '2026-10-15' })],
+    });
+    expect(withHistory.entries).toHaveLength(1);
+    expect(withHistory.entries[0]?.status).toBe('paid');
+  });
+
+  it('respeta la fecha de fin de una recurrencia', () => {
+    const month = build({
+      recurrences: [recurrence({ frequency: 'weekly', nextDate: '2026-11-02', endDate: '2026-11-12' })],
+    });
+    expect(month.entries.map((entry) => entry.date)).toEqual([
+      '2026-11-02',
+      '2026-11-09',
+    ]);
+  });
+
+  it('no proyecta cuotas de un plan finalizado ni ofrece acciones', () => {
+    const month = build({
+      month: '2026-12',
+      plans: [
+        plan({
+          paidInstallments: 1,
+          finishedAt: '2026-11-20',
+        }),
+      ],
+    });
+    expect(month.entries).toHaveLength(0);
+  });
+
+  it('muestra pagadas las cuotas completadas sin acción', () => {
+    const month = build({
+      plans: [plan({ paidInstallments: 3 })],
+    });
+    expect(month.entries).toHaveLength(1);
+    expect(month.entries[0]).toMatchObject({ status: 'paid', actionable: false });
+  });
+
+  it('conserva en meses pasados las cuotas pagadas y la siguiente pendiente', () => {
+    const withHistory = build({
+      month: '2026-10',
+      plans: [plan({ firstDueDate: '2026-10-10', paidInstallments: 1 })],
+    });
+    expect(withHistory.entries).toHaveLength(1);
+    expect(withHistory.entries[0]).toMatchObject({
+      date: '2026-10-10',
+      status: 'paid',
+      actionable: false,
+    });
+
+    const pending = build({
+      month: '2026-10',
+      plans: [plan({ firstDueDate: '2026-10-10', paidInstallments: 0 })],
+    });
+    expect(pending.entries).toHaveLength(1);
+    expect(pending.entries[0]).toMatchObject({
+      date: '2026-10-10',
+      status: 'overdue',
+      actionable: true,
+    });
+  });
+
+  it('excluye cuentas archivadas de la proyección pero conserva su historial', () => {
+    const archived = { ...account, archivedAt: '2026-10-01' };
+    const projection = build({
+      accounts: [archived],
+      recurrences: [recurrence()],
+    });
+    expect(projection.entries).toHaveLength(0);
+
+    const history = build({
+      accounts: [archived],
+      movements: [movement({ recurrenceId: 'rec-1', date: '2026-10-12' })],
+      month: '2026-10',
+    });
+    expect(history.entries).toHaveLength(1);
+  });
+
+  it('no mezcla una ocurrencia pagada con la proyección de la misma fecha', () => {
+    const month = build({
+      recurrences: [recurrence({ nextDate: '2026-11-20' })],
+      movements: [
+        movement({
+          id: 'legacy-movement',
+          recurrenceId: 'rec-1',
+          date: '2026-11-20',
+        }),
+      ],
+    });
+    expect(month.entries).toHaveLength(1);
+    expect(month.entries[0]).toMatchObject({
+      status: 'paid',
+      movementId: 'legacy-movement',
+      actionable: false,
+    });
+  });
+});

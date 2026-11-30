@@ -55,6 +55,7 @@ const typeOptions = [
 export function MovementsScreen() {
   const searchParams = useSearchParams();
   const initialAccount = searchParams.get('cuenta') ?? '';
+  const initialMovementId = searchParams.get('movimiento') ?? '';
   const accounts = useAccounts();
   const movements = useMovements();
   const settings = useSettings();
@@ -80,6 +81,17 @@ export function MovementsScreen() {
   const [compactBalance, setCompactBalance] = useState(false);
   const [visibleDate, setVisibleDate] = useState<string | null>(null);
   const balanceRef = useRef<HTMLDivElement>(null);
+  const initialMovementOpened = useRef(false);
+
+  // Deep link desde el planificador: abre el movimiento cuando los datos están
+  // listos y deja la lista intacta si el identificador no existe.
+  useEffect(() => {
+    if (initialMovementOpened.current || !initialMovementId || !movements) return;
+    initialMovementOpened.current = true;
+    if (movements.some((movement) => movement.id === initialMovementId)) {
+      setDetailId(initialMovementId);
+    }
+  }, [initialMovementId, movements]);
 
   const filtered = useMemo(() => {
     if (!movements) return [];

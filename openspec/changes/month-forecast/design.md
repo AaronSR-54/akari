@@ -58,7 +58,7 @@ Al marcar una recurrencia se llama a `payRecurrence` con la fecha de hoy como fe
 
 ### Historial sin inventar ocurrencias
 
-En meses pasados se muestran los movimientos vinculados cuya fecha cae en el mes. Además, si la siguiente ocurrencia pendiente de una entidad cae en ese mes, se muestra como vencida. No se proyecta hacia atrás desde `nextDate`: al reanudar una recurrencia la fecha salta a la siguiente ocurrencia futura y el modelo no conserva el hueco de la pausa, así que una proyección retrospectiva inventaría pagos. Las cuotas podrían reconstruirse desde `firstDueDate`, pero se aplica la misma regla para que el historial sea siempre verificable.
+En meses pasados se muestran los movimientos vinculados cuya ocurrencia cae en el mes y las cuotas ya pagadas del plan. Además, si la siguiente ocurrencia pendiente de una entidad cae en ese mes, se muestra como vencida. No se proyecta hacia atrás desde `nextDate`: al reanudar una recurrencia la fecha salta a la siguiente ocurrencia futura y el modelo no conserva el hueco de la pausa, así que una proyección retrospectiva inventaría pagos.
 
 ### Totales por divisa, sin conversión
 

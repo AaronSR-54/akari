@@ -398,19 +398,35 @@ export function DashboardScreen() {
   return (
     <Stack gap={5.5}>
       <PageTitle title="Resumen" />
-      <h1
-        className={`flex h-10 items-center text-ui-28-bold text-text-primary md:hidden ${
+      <div
+        className={`flex h-10 items-center justify-between gap-3 md:hidden ${
           overview.movementCount > 0 ? '-mb-5.5' : ''
         }`}
       >
-        {greetingTitle}
-      </h1>
+        <h1 className="text-ui-28-bold text-text-primary">{greetingTitle}</h1>
+        <Link
+          href="/planificador"
+          className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+        >
+          Planificador
+        </Link>
+      </div>
       <div
         className={
           settings?.shellMode === 'header' ? 'hidden md:block' : 'hidden md:block lg:hidden'
         }
       >
-        <PageHeaderResponsive title={greetingTitle} />
+        <PageHeaderResponsive
+          title={greetingTitle}
+          titleAction={
+            <Link
+              href="/planificador"
+              className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+            >
+              Planificador
+            </Link>
+          }
+        />
       </div>
       <OverviewBody
         overview={overview}

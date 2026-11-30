@@ -208,4 +208,13 @@ describe('PaymentsScreen', () => {
     expect(screen.getByText('Todavía no hay pagos programados')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Añadir un pago' })).not.toBeNull();
   });
+
+  it('enlaza con el planificador desde la cabecera', () => {
+    load();
+    render(<PaymentsScreen />);
+
+    const links = screen.getAllByRole('link', { name: 'Planificador' });
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((link) => link.getAttribute('href') === '/planificador')).toBe(true);
+  });
 });

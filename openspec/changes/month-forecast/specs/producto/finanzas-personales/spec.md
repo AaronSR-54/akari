@@ -70,13 +70,13 @@ Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de g
 
 ### Requirement: Historial de meses anteriores
 
-Al seleccionar un mes anterior al actual, el planificador SHALL mostrar los movimientos vinculados a recurrencias o a planes cuya fecha caiga en ese mes, y SHALL mostrar como vencida la siguiente ocurrencia pendiente de cada entidad si su fecha cae en ese mes. MUST NOT inventar ocurrencias no registradas ni pagos de periodos en pausa.
+Al seleccionar un mes anterior al actual, el planificador SHALL mostrar los movimientos vinculados a recurrencias o a planes cuya fecha de ocurrencia caiga en ese mes, y SHALL mostrar como vencida la siguiente ocurrencia pendiente de cada entidad si su fecha cae en ese mes. MUST NOT inventar ocurrencias no registradas ni pagos de periodos en pausa.
 
 #### Scenario: Mes pasado con pagos registrados
 
 - **WHEN** la persona selecciona un mes anterior
 - **THEN** ve los pagos ya registrados de ese mes con su concepto, cuenta, importe y divisa
-- **AND** cada pago indica que está pagado y permite abrir su movimiento
+- **AND** cada pago indica que está pagado; los que tienen movimiento vinculado permiten abrirlo y el resto abre el detalle de su recurrencia o plan
 
 #### Scenario: Pago pendiente antiguo
 
@@ -105,6 +105,12 @@ La ocurrencia pendiente más antigua de cada recurrencia o plan SHALL poder marc
 - **THEN** se registra un movimiento de gasto con el importe, concepto, categoría y cuenta de la recurrencia, fechado el día del marcado
 - **AND** la próxima fecha de la recurrencia avanza según su frecuencia
 
+#### Scenario: Pago anticipado
+
+- **WHEN** la persona marca como pagada desde el planificador una ocurrencia de un mes futuro
+- **THEN** la ocurrencia sigue visible en su mes de previsión como pagada
+- **AND** enlaza al movimiento registrado con la fecha real del marcado
+
 #### Scenario: Marcar una cuota
 
 - **WHEN** la persona marca como pagada la siguiente cuota de un plan
@@ -130,7 +136,7 @@ La ocurrencia pendiente más antigua de cada recurrencia o plan SHALL poder marc
 
 ### Requirement: Vínculo con el movimiento registrado
 
-Cada ocurrencia pagada en el planificador SHALL indicar su estado pagado y SHALL enlazar al movimiento que la registró mediante `/movimientos?movimiento=<id>`. El listado de movimientos SHALL abrir el detalle de ese movimiento al recibir el parámetro y SHALL mantener su estado normal si el identificador no existe.
+Cada ocurrencia pagada en el planificador SHALL indicar su estado pagado y, cuando exista un movimiento vinculado, SHALL enlazar a él mediante `/movimientos?movimiento=<id>`. El listado de movimientos SHALL abrir el detalle de ese movimiento al recibir el parámetro y SHALL mantener su estado normal si el identificador no existe.
 
 #### Scenario: Abrir el movimiento vinculado
 

@@ -130,4 +130,12 @@ describe('sección de categorías del dashboard', () => {
     expect(balance?.textContent).toMatch(/0,00/);
     expect(balance?.textContent).not.toContain('—');
   });
+
+  it('enlaza con el planificador desde el resumen', () => {
+    render(<DashboardScreen />);
+
+    const links = screen.getAllByRole('link', { name: 'Planificador' });
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((link) => link.getAttribute('href') === '/planificador')).toBe(true);
+  });
 });

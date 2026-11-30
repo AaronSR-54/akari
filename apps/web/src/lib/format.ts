@@ -67,6 +67,12 @@ export function formatMonthYear(date = appNow()): string {
   return format(date, "LLLL 'de' yyyy", { locale: es });
 }
 
+/** «Noviembre de 2026» a partir de una clave de mes `YYYY-MM`. */
+export function formatMonthKey(month: string): string {
+  const label = format(parseDateOnly(`${month}-01`), "LLLL 'de' yyyy", { locale: es });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 export function formatMonthShort(date = appNow()): string {
   return format(date, 'LLLL', { locale: es });
 }

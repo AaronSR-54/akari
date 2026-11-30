@@ -4,6 +4,7 @@ export * from './money.js';
 export * from './errors.js';
 export * from './accounts.js';
 export * from './recurrence.js';
+export * from './planner.js';
 export * from './group.js';
 export * from './notifications.js';
 export * from './movements-view.js';

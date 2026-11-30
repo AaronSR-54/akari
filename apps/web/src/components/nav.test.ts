@@ -4,6 +4,7 @@ import {
   navItems,
   resolveAccountsHref,
   resolveNavHref,
+  routeTitles,
 } from './nav';
 
 const cuentas = navItems.find((item) => item.label === 'Cuentas')!;
@@ -69,5 +70,12 @@ describe('isNavItemActive', () => {
   it('mantiene el marcado exacto del resto de destinos', () => {
     expect(isNavItemActive('/', resumen)).toBe(true);
     expect(isNavItemActive('/movimientos', resumen)).toBe(false);
+  });
+});
+
+describe('títulos de ruta', () => {
+  it('registra el planificador sin añadirlo a la navegación principal', () => {
+    expect(routeTitles['/planificador']).toBe('Planificador');
+    expect(navItems.some((item) => item.href === '/planificador')).toBe(false);
   });
 });

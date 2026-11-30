@@ -39,6 +39,7 @@ import {
 } from '../hooks';
 import { paymentDayBadges, type PaymentCalendarEntry } from '../payment-calendar';
 import { TickerNumber } from '../ticker-number';
+import { ActionLink } from '../action-link';
 import { planPaymentEntries, recurrencePaymentEntries } from '../../lib/payment-entries';
 import { balanceOrZero } from '../../lib/balances';
 import { PageTitle } from '../page-title';
@@ -352,10 +353,21 @@ export function PaymentsScreen() {
           <PageHeaderResponsive
             title="Pagos"
             description="Tus suscripciones, facturas y compras a plazos en un solo calendario."
+            titleAction={
+              <ActionLink href="/planificador" variant="secondary">
+                Planificador
+              </ActionLink>
+            }
           />
         </div>
         <div className="mt-2 mb-1 flex items-center justify-between gap-3 md:hidden">
           <h1 className="text-ui-28-bold text-text-primary">Pagos</h1>
+          <Link
+            href="/planificador"
+            className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+          >
+            Planificador
+          </Link>
         </div>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">

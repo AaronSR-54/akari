@@ -1,0 +1,346 @@
+'use client';
+
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { axe } from 'jest-axe';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Account, InstallmentPlan, Movement, Recurrence } from '@akari/domain';
+
+const navigation = vi.hoisted(() => ({
+  search: '',
+  replace: vi.fn(),
+}));
+const payments = vi.hoisted(() => ({
+  payRecurrence: vi.fn(),
+  registerInstallment: vi.fn(),
+}));
+const toast = vi.hoisted(() => vi.fn());
+
+const state = {
+  accounts: [] as Account[] | undefined,
+  recurrences: [] as Recurrence[] | undefined,
+  plans: [] as InstallmentPlan[] | undefined,
+  movements: [] as Movement[] | undefined,
+};
+
+vi.mock('../hooks', () => ({
+  useAccounts: () => state.accounts,
+  useRecurrences: () => state.recurrences,
+  useInstallments: () => state.plans,
+  useMovements: () => state.movements,
+  useCategoryColors: () => ({ Ocio: '#22c55e', Suscripciones: '#f97316' }),
+  useSettings: () => ({ shellMode: 'sidebar' }),
+}));
+vi.mock('../providers', () => ({
+  useData: () => ({ repositories: {} }),
+}));
+vi.mock('../../lib/clock', () => ({
+  appTodayKey: () => '2026-11-30',
+  appNow: () => new Date('2026-11-30T12:00:00'),
+}));
+vi.mock('@akari/domain', async () => {
+  const actual = await vi.importActual<typeof import('@akari/domain')>('@akari/domain');
+  return { ...actual, ...payments };
+});
+vi.mock('@akari/ui', async () => {
+  const actual = await vi.importActual<typeof import('@akari/ui')>('@akari/ui');
+  return { ...actual, useToast: () => ({ toast }) };
+});
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: navigation.replace }),
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+import { PlannerScreen } from './planner';
+
+const base = {
+  currency: 'EUR',
+  initialBalanceMinor: 1000,
+  includeInTotal: true,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const account: Account = {
+  ...base,
+  id: 'acc-1',
+  name: 'Cuenta diaria',
+  type: 'personal',
+};
+
+const cine: Recurrence = {
+  id: 'rec-cine',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 500,
+  currency: 'EUR',
+  concept: 'Cine',
+  category: 'Ocio',
+  frequency: 'weekly',
+  nextDate: '2026-11-02',
+  createdAt: '2026-10-01T00:00:00.000Z',
+};
+
+const video: Recurrence = {
+  id: 'rec-video',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 1299,
+  currency: 'EUR',
+  concept: 'Vídeo',
+  category: 'Suscripciones',
+  frequency: 'monthly',
+  nextDate: '2026-12-05',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const payroll: Recurrence = {
+  id: 'rec-income',
+  accountId: 'acc-1',
+  type: 'income',
+  amountMinor: 200000,
+  currency: 'EUR',
+  concept: 'Nómina',
+  category: 'Ingresos',
+  frequency: 'monthly',
+  nextDate: '2026-11-30',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const laptop: InstallmentPlan = {
+  id: 'plan-portatil',
+  accountId: 'acc-1',
+  concept: 'Portátil',
+  totalMinor: 3000,
+  currency: 'EUR',
+  installments: 3,
+  paidInstallments: 0,
+  firstDueDate: '2026-11-10',
+  frequency: 'monthly',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const paidVideo: Movement = {
+  id: 'mov-video-early',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 1299,
+  currency: 'EUR',
+  date: '2026-11-20',
+  concept: 'Vídeo',
+  category: 'Suscripciones',
+  recurrenceId: 'rec-video',
+  createdAt: '2026-11-20T10:00:00.000Z',
+};
+
+const paidCineOctober: Movement = {
+  id: 'mov-cine-oct',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 500,
+  currency: 'EUR',
+  date: '2026-10-05',
+  concept: 'Cine',
+  category: 'Ocio',
+  recurrenceId: 'rec-cine',
+  createdAt: '2026-10-05T10:00:00.000Z',
+};
+
+function load(overrides: Partial<typeof state> = {}) {
+  state.accounts = [account];
+  state.recurrences = [cine, video, payroll];
+  state.plans = [laptop];
+  state.movements = [paidVideo, paidCineOctober];
+  Object.assign(state, overrides);
+}
+
+beforeEach(() => {
+  navigation.search = '';
+  navigation.replace.mockReset();
+  payments.payRecurrence.mockReset();
+  payments.registerInstallment.mockReset();
+  toast.mockReset();
+  load();
+});
+
+const heroText = () =>
+  document.querySelector('[data-hero="planner"]')?.textContent?.replace(/\u00a0/g, ' ') ?? '';
+
+describe('PlannerScreen', () => {
+  it('muestra la previsión del mes actual y la tarjeta del mes siguiente', () => {
+    render(<PlannerScreen />);
+
+    expect(screen.getByRole('heading', { name: 'Noviembre de 2026' })).not.toBeNull();
+    expect(heroText()).toContain('+1.952,01 €');
+    expect(heroText()).toContain('47,99 €');
+    expect(heroText()).toContain('2.000,00 €');
+
+    const nextMonth = document.querySelector('[data-planner-next-month]');
+    expect(nextMonth?.textContent?.replace(/\u00a0/g, ' ')).toContain('Diciembre de 2026');
+    expect(nextMonth?.textContent).toContain('42,99');
+    expect(nextMonth?.textContent).toContain('1.957,01');
+    expect(
+      screen.getByRole('link', { name: 'Ver mes' }).getAttribute('href'),
+    ).toBe('/planificador?mes=2026-12');
+  });
+
+  it('lista las ocurrencias, marca vencidas y solo ofrece acción a la más antigua', () => {
+    render(<PlannerScreen />);
+
+    expect(screen.getAllByText('Cine')).toHaveLength(5);
+    expect(screen.getAllByText('Vencido').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Pendiente').length).toBeGreaterThan(0);
+    expect(screen.getByText('Pagado')).not.toBeNull();
+
+    const actions = screen.getAllByRole('button', { name: /Marcar/ });
+    expect(actions).toHaveLength(3);
+    expect(
+      screen.getByRole('button', { name: 'Marcar pagado: Cine' }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Marcar pagado: Portátil' }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Marcar cobrado: Nómina' }),
+    ).not.toBeNull();
+
+    expect(
+      screen
+        .getByRole('link', { name: /Ver movimiento de Vídeo/ })
+        .getAttribute('href'),
+    ).toBe('/movimientos?movimiento=mov-video-early');
+    expect(
+      screen
+        .getByRole('link', { name: /Ver detalle de Portátil/ })
+        .getAttribute('href'),
+    ).toBe('/cuotas/plan-portatil');
+  });
+
+  it('navega entre meses y conserva el mes en la URL', async () => {
+    const user = userEvent.setup();
+    const first = render(<PlannerScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Mes siguiente' }));
+    expect(navigation.replace).toHaveBeenCalledWith('/planificador?mes=2026-12');
+    first.unmount();
+
+    navigation.search = 'mes=2026-12';
+    render(<PlannerScreen />);
+    expect(screen.getByRole('heading', { name: 'Diciembre de 2026' })).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Hoy' }));
+    expect(navigation.replace).toHaveBeenCalledWith('/planificador');
+  });
+
+  it('carga un deep link a un mes pasado y muestra lo registrado', () => {
+    navigation.search = 'mes=2026-10';
+    render(<PlannerScreen />);
+
+    expect(screen.getByRole('heading', { name: 'Octubre de 2026' })).not.toBeNull();
+    expect(heroText()).toContain('Pagos de');
+    expect(screen.getByText('Pagado')).not.toBeNull();
+    expect(
+      screen
+        .getByRole('link', { name: /Ver movimiento de Cine/ })
+        .getAttribute('href'),
+    ).toBe('/movimientos?movimiento=mov-cine-oct');
+    expect(screen.queryByRole('button', { name: /Marcar/ })).toBeNull();
+  });
+
+  it('cae al mes actual con un parámetro inválido o fuera del rango', () => {
+    navigation.search = 'mes=2026-13';
+    const first = render(<PlannerScreen />);
+    expect(screen.getByRole('heading', { name: 'Noviembre de 2026' })).not.toBeNull();
+    first.unmount();
+
+    navigation.search = 'mes=2030-01';
+    render(<PlannerScreen />);
+    expect(screen.getByRole('heading', { name: 'Noviembre de 2026' })).not.toBeNull();
+  });
+
+  it('marca pagos de recurrencias y cuotas y confirma el resultado', async () => {
+    const user = userEvent.setup();
+    render(<PlannerScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Marcar pagado: Cine' }));
+    await waitFor(() => {
+      expect(payments.payRecurrence).toHaveBeenCalledWith({}, 'rec-cine', {
+        date: '2026-11-30',
+        currentMemberName: 'Marta',
+      });
+    });
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Pago registrado', tone: 'success' }),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Marcar pagado: Portátil' }),
+    );
+    await waitFor(() => {
+      expect(payments.registerInstallment).toHaveBeenCalledWith({}, 'plan-portatil');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Marcar cobrado: Nómina' }));
+    await waitFor(() => {
+      expect(payments.payRecurrence).toHaveBeenCalledWith({}, 'rec-income', {
+        date: '2026-11-30',
+        currentMemberName: 'Marta',
+      });
+    });
+  });
+
+  it('muestra el estado vacío con acción para crear un pago', () => {
+    load({ recurrences: [], plans: [], movements: [] });
+    render(<PlannerScreen />);
+
+    expect(screen.getByText('Todavía no hay pagos programados')).not.toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Añadir un pago' }).getAttribute('href'),
+    ).toBe('/pagos');
+  });
+
+  it('muestra un mes pasado sin registros sin inventar ocurrencias', () => {
+    navigation.search = 'mes=2026-10';
+    load({ plans: [], movements: [] });
+    render(<PlannerScreen />);
+
+    expect(screen.getByText('Sin pagos en octubre de 2026')).not.toBeNull();
+  });
+
+  it('separa los totales de varias divisas', () => {
+    const usdAccount: Account = {
+      ...base,
+      id: 'acc-usd',
+      name: 'Cuenta USD',
+      currency: 'USD',
+      type: 'personal',
+    };
+    const phone: InstallmentPlan = {
+      ...laptop,
+      id: 'plan-movil',
+      accountId: 'acc-usd',
+      concept: 'Móvil',
+      currency: 'USD',
+      totalMinor: 2000,
+      installments: 2,
+    };
+    load({ accounts: [account, usdAccount], plans: [laptop, phone] });
+    render(<PlannerScreen />);
+
+    const currencies = [...document.querySelectorAll('[data-planner-currency]')].map(
+      (element) => element.getAttribute('data-planner-currency'),
+    );
+    expect(currencies).toEqual(expect.arrayContaining(['EUR', 'USD']));
+  });
+
+  it('no tiene violaciones de accesibilidad', async () => {
+    const { container } = render(<PlannerScreen />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
