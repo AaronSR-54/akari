@@ -1,0 +1,28 @@
+{
+  "changeId": "misc-bugfixes",
+  "branch": "misc-bugfixes",
+  "cards": [
+    {
+      "publicId": "obhe4j329aym",
+      "title": "fix: en la app, siempre es domingo 29 de noviembre"
+    },
+    {
+      "publicId": "js2bmux2ya5h",
+      "title": "fix: para usuarios nuevos, los valores de saldo total entre páginas no se muestra correctamente."
+    },
+    {
+      "publicId": "lcpaqgqoy7sp",
+      "title": "fix: con usuario registrado, al recargar la página volvemos a ser Marta"
+    },
+    {
+      "publicId": "107n6spqz3ra",
+      "title": "fix: eliminar mensajes superiores para nuevo usuario"
+    },
+    {
+      "publicId": "uyd5h4syv4ba",
+      "title": "fix: el desenfoque de la modal de notificaciones no se aplica"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-30T09:34:08.781Z"
+}
