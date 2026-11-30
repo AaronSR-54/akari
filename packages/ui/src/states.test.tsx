@@ -30,4 +30,20 @@ describe('states', () => {
       unmount();
     }
   });
+
+  it('el panel ocupa el ancho disponible y el inline conserva su ancho máximo', () => {
+    const { container, rerender } = render(
+      <StatePage type="empty" title="Sin datos" description="Añade el primero." layout="panel" />,
+    );
+    const state = container.firstElementChild as HTMLElement;
+    expect(state.className).toContain('w-full');
+    expect(state.className).toContain('max-w-none');
+    expect(state.className).toContain('flex-1');
+    expect(state.className).toContain('min-h-80');
+
+    rerender(<StatePage type="empty" title="Sin datos" description="Añade el primero." />);
+    expect(state.className).toContain('max-w-state');
+    expect(state.className).not.toContain('max-w-none');
+    expect(state.className).toContain('mx-auto');
+  });
 });

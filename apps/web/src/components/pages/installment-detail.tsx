@@ -63,6 +63,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   if (detail === null) {
     return (
       <StatePage
+        layout="panel"
         type="empty"
         title="El pago a plazos no existe"
         description="Puede que se haya eliminado o que el enlace ya no sea válido."

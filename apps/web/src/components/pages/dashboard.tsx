@@ -380,6 +380,7 @@ export function DashboardScreen() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5 md:hidden">{actions}</div>
         <StatePage
+          layout="panel"
           type="empty"
           title="Tu resumen empieza con una cuenta"
           description="Crea una cuenta personal, conjunta o de depósito y registra su saldo inicial. Después te guiaremos para añadir tu primer movimiento."

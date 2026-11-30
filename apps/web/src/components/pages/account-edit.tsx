@@ -31,6 +31,7 @@ export function AccountEditScreen({ accountId }: { accountId: string }) {
   if (account === null) {
     return (
       <StatePage
+        layout="panel"
         type="empty"
         title="La cuenta no existe"
         description="No se puede editar una cuenta que ya no está disponible."

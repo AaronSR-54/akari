@@ -83,6 +83,7 @@ export function GroupsScreen() {
         />
         {groups.length === 0 ? (
           <StatePage
+            layout="panel"
             type="empty"
             title="Todavía no hay grupos"
             description="Crea un grupo con las personas con las que compartes gastos y empieza a repartir."

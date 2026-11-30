@@ -211,6 +211,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             >
               {error ? (
                 <StatePage
+                  layout="panel"
                   type="error"
                   title="No se puede abrir el almacenamiento local"
                   description={error}
