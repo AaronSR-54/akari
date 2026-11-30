@@ -49,7 +49,8 @@ function NotificationRow({
 }) {
   const isInstallment = notification.action.type === 'pay-installment';
   const isRecurrence = notification.action.type === 'pay-recurrence';
-  const icon = isInstallment
+  const warning = isInstallment || notification.status === 'Vencida';
+  const icon = warning
     ? 'warning'
     : isRecurrence
       ? 'clock'
@@ -57,7 +58,7 @@ function NotificationRow({
   const className = cn(
     'flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-fast',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-    isInstallment
+    warning
       ? 'border-status-danger/30 bg-status-danger-soft hover:bg-status-danger-soft'
       : isRecurrence
         ? 'border-status-info/30 bg-status-info-soft hover:bg-status-info-soft'

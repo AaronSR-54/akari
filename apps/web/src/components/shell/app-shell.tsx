@@ -21,6 +21,7 @@ import {
 import { SearchDialog } from './search-dialog';
 import { NotificationsPanel } from './notifications-panel';
 import { useNotificationPayments } from './use-notification-payments';
+import { useAutoRegisterPayments } from './use-auto-register-payments';
 import { PageLoader } from '../page-loader';
 import { LoadingScreen } from '../loading-screen';
 import { MovementComposerProvider } from '../movement-composer';
@@ -53,6 +54,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
   const { pay, busyId } = useNotificationPayments();
+  useAutoRegisterPayments();
   const router = useRouter();
   const pathname = usePathname();
   const flushContent =

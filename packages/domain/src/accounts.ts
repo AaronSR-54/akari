@@ -152,7 +152,7 @@ export function upcomingPayments(
   for (const recurrence of recurrences) {
     if (recurrence.type !== 'expense' || recurrence.paused) continue;
     const date = parseISO(recurrence.nextDate);
-    if (date < startOfDay(today) || date > limit) continue;
+    if (date > limit) continue;
     const account = accounts.find((candidate) => candidate.id === recurrence.accountId);
     if (!account) continue;
     entries.push({
@@ -163,7 +163,7 @@ export function upcomingPayments(
       date: recurrence.nextDate,
       accountId: recurrence.accountId,
       kind: 'recurrence',
-      overdue: false,
+      overdue: date < startOfDay(today),
     });
   }
 

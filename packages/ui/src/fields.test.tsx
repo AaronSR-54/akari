@@ -592,4 +592,12 @@ describe('fields', () => {
     await user.keyboard(' ');
     expect(onChange).toHaveBeenCalledTimes(2);
   });
+
+  it('Switch puede ocultar su etiqueta sin perder el nombre accesible', () => {
+    render(<Switch checked onChange={() => {}} label="Registro automático" hideLabel />);
+
+    const control = screen.getByRole('switch', { name: 'Registro automático' });
+    expect(control).toBeVisible();
+    expect(screen.getByText('Registro automático')).toHaveClass('sr-only');
+  });
 });

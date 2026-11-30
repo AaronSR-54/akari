@@ -153,7 +153,7 @@ test.describe('dashboard hero', () => {
     await expect(recent.getByRole('link', { name: 'Preguntas rápidas' })).toHaveCount(0);
     await expect(summary).toContainText('Balance del mes');
     await expect(summary).toContainText('+2.152,01 €');
-    await expect(summary).toContainText('Saldo total estimado a fin de mes: 15.778,84 €');
+    await expect(summary).toContainText('Saldo total estimado a fin de mes: 15.898,84 €');
     await expect(summary).not.toContainText('Ingresos');
 
     expect(await balance.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
@@ -495,16 +495,16 @@ test.describe('dashboard hero', () => {
       'href',
       '/pagos',
     );
-    await expect(plans.nth(0)).toContainText('Móvil');
+    await expect(plans.nth(0)).toContainText('Viaje');
     await expect(plans.nth(1)).toContainText('Portátil');
-    await expect(plans.nth(2)).toContainText('Sofá');
-    await expect(plans.nth(3)).toContainText('Viaje');
+    await expect(plans.nth(2)).toContainText('Móvil');
+    await expect(plans.nth(3)).toContainText('Sofá');
     await expect(panel.locator('[data-installment-plan="demo-plan-washer"]')).toHaveCount(0);
 
     const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
     await expect(laptop).toContainText('2 de 6');
     await expect(laptop).toContainText('Quedan 4 cuotas · 600,00 €');
-    await expect(laptop).toContainText('Próxima: 150,00 € · 29 oct');
+    await expect(laptop).toContainText('Próxima: 150,00 € · 29 dic');
     await expect(laptop.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
     await expect(laptop).toHaveAttribute('href', '/cuotas/demo-plan-laptop');
     await expect(laptop).toHaveAttribute('aria-label', 'Ver detalle de Portátil');
