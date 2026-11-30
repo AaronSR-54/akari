@@ -1,0 +1,20 @@
+{
+  "changeId": "group-visual-coherence",
+  "branch": "group-visual-coherence",
+  "cards": [
+    {
+      "publicId": "2bxpim2pwbxk",
+      "title": "style: rediseñar el modal de crear grupo"
+    },
+    {
+      "publicId": "kk9jvozp0uui",
+      "title": "style: rediseñar la vista de detalle de grupo"
+    },
+    {
+      "publicId": "senijdkvqd8o",
+      "title": "feat: reparto de gastos según ingresos mensuales"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/39",
+  "claimedAt": "2026-11-28T18:03:41.739Z"
+}

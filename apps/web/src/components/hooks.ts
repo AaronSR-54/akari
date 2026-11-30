@@ -120,6 +120,27 @@ export function useInstallmentDetail(id: string) {
   }, [repositories, ready, id]);
 }
 
+export function useRecurrenceDetail(id: string) {
+  const { repositories, ready } = useData();
+  return useLiveQuery(async () => {
+    if (!ready) return undefined;
+    if (!id) return null;
+    const recurrence = await repositories.recurrences.get(id);
+    if (!recurrence) return null;
+    const [account, movements] = await Promise.all([
+      repositories.accounts.get(recurrence.accountId),
+      repositories.movements.listByAccount(recurrence.accountId),
+    ]);
+    return {
+      recurrence,
+      account,
+      movements: movements
+        .filter((movement) => movement.recurrenceId === id)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    };
+  }, [repositories, ready, id]);
+}
+
 export function useTransfers(groupId?: string): Transfer[] | undefined {
   const { repositories, ready } = useData();
   return useLiveQuery(async () => {

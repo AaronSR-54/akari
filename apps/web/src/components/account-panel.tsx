@@ -14,6 +14,7 @@ import {
   Modal,
   SectionHeader,
   SegmentedControl,
+  SlidingTabs,
   Stack,
   TextField,
   useToast,
@@ -252,8 +253,7 @@ export function CloudAuthForm({
 
     setBusy(true);
     try {
-      const displayName =
-        defaultName.trim() || email.trim().split('@')[0] || 'Akari';
+      const displayName = defaultName.trim() || email.trim().split('@')[0] || 'Akari';
       onAccessIntent?.('signup');
       const result = await cloud.signUp(email.trim(), password, displayName);
       if (result.needsConfirmation) {
@@ -296,7 +296,9 @@ export function CloudAuthForm({
       onAccessIntent?.(next);
       await cloud.signInWithGoogle(
         next,
-        next === 'signin' && cloud.hasUnlinkedLocalData ? { localData: localDataChoice } : undefined,
+        next === 'signin' && cloud.hasUnlinkedLocalData
+          ? { localData: localDataChoice }
+          : undefined,
       );
     } catch (googleError) {
       if (next === 'signin') setSigninStep('credentials');
@@ -402,11 +404,7 @@ export function CloudAuthForm({
         <p className="text-ui-11 text-text-secondary">
           Este dispositivo tiene datos que no están en tu cuenta. ¿Quieres sincronizarlos?
         </p>
-        <LocalDataSelector
-          value={localDataChoice}
-          onChange={setLocalDataChoice}
-          disabled={busy}
-        />
+        <LocalDataSelector value={localDataChoice} onChange={setLocalDataChoice} disabled={busy} />
         {feedback}
         <Inline className="mt-1 flex-wrap justify-end gap-2">
           <Button
@@ -496,47 +494,15 @@ export function CloudAuthForm({
 
   return (
     <Stack gap={3}>
-      <div
-        role="tablist"
-        aria-label="Acceso a la cuenta"
-        className="relative grid grid-cols-2 gap-1 rounded-xl bg-surface-sunken p-1"
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            width: 'calc(50% - 0.375rem)',
-            transform: mode === 'signup' ? 'translateX(calc(100% + 0.25rem))' : 'translateX(0)',
-            transition: 'transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-          }}
-          className="pointer-events-none absolute inset-y-1 left-1 rounded-lg bg-surface-default shadow-sm motion-reduce:transition-none"
-        />
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'signin'}
-          onClick={() => switchMode('signin')}
-          className={`relative z-10 rounded-lg px-3 py-2 text-ui-11-strong transition-colors ${
-            mode === 'signin'
-              ? 'text-text-primary'
-              : 'text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          Iniciar sesión
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'signup'}
-          onClick={() => switchMode('signup')}
-          className={`relative z-10 rounded-lg px-3 py-2 text-ui-11-strong transition-colors ${
-            mode === 'signup'
-              ? 'text-text-primary'
-              : 'text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          Crear cuenta
-        </button>
-      </div>
+      <SlidingTabs
+        ariaLabel="Acceso a la cuenta"
+        options={[
+          { value: 'signin', label: 'Iniciar sesión' },
+          { value: 'signup', label: 'Crear cuenta' },
+        ]}
+        value={mode}
+        onChange={switchMode}
+      />
 
       <AnimatedHeight>
         <div

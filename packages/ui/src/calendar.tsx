@@ -50,6 +50,34 @@ function decadeStart(year: number): number {
 
 type CalendarView = 'days' | 'months' | 'years';
 
+export type CalendarDayBadgeDetail = {
+  id: string;
+  label: string;
+  value: string;
+};
+
+export type CalendarDayBadge = {
+  label: string;
+  /** Texto exacto para lectores de pantalla; si falta se usa `label`. */
+  ariaLabel?: string;
+  /** Fondo del día: verde para pagos hechos, rojo para vencidos y acento para pendientes. */
+  tone?: 'positive' | 'danger' | 'accent';
+  /** Resumen que se muestra al pasar el ratón o al enfocar el día. */
+  details?: CalendarDayBadgeDetail[];
+};
+
+const badgeSurface: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
+  positive: 'bg-status-positive-soft',
+  danger: 'bg-status-danger-soft',
+  accent: 'bg-accent-soft',
+};
+
+const badgeText: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
+  positive: 'text-status-positive-text',
+  danger: 'text-status-danger-text',
+  accent: 'text-accent-strong',
+};
+
 export type CalendarProps = {
   value?: string;
   onSelect?: (value: string) => void;
@@ -58,6 +86,10 @@ export type CalendarProps = {
   range?: BusinessDateRange;
   onRangeChange?: (range: BusinessDateRange) => void;
   showToday?: boolean;
+  /** Marcadores compactos por día, por ejemplo el importe de un pago. */
+  dayBadges?: Record<string, CalendarDayBadge>;
+  /** Reduce la altura de las celdas para paneles que deben caber sin scroll. */
+  dense?: boolean;
 };
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
@@ -73,8 +105,11 @@ export function Calendar({
   range,
   onRangeChange,
   showToday = true,
+  dayBadges,
+  dense = false,
 }: CalendarProps) {
   const monthLabelId = useId();
+  const tooltipIdPrefix = useId();
   const todayKey = todayBusinessKey();
   const today = parseBusinessDate(todayKey);
   const rangeMode = Boolean(onRangeChange);
@@ -279,7 +314,10 @@ export function Calendar({
         />
       </div>
 
-      <div data-testid="calendar-body" className="flex min-h-80 flex-1 flex-col justify-center">
+      <div
+        data-testid="calendar-body"
+        className={cn('flex flex-1 flex-col justify-center', dense ? 'min-h-0' : 'min-h-80')}
+      >
       {view === 'days' ? (
         <div role="grid" aria-labelledby={gridLabel} className="flex flex-col gap-1">
           <div role="row" className="grid grid-cols-7">
@@ -288,7 +326,10 @@ export function Calendar({
                 key={weekday.long}
                 role="columnheader"
                 aria-label={weekday.long}
-                className="flex h-8 items-center justify-center text-ui-10 text-text-tertiary"
+                className={cn(
+                  'flex items-center justify-center text-ui-10 text-text-tertiary',
+                  dense ? 'h-6' : 'h-8',
+                )}
               >
                 {weekday.short}
               </div>
@@ -296,7 +337,7 @@ export function Calendar({
           </div>
           {Array.from({ length: 6 }, (_, row) => (
             <div key={row} role="row" className="grid grid-cols-7">
-              {days.slice(row * 7, row * 7 + 7).map((day) => {
+              {days.slice(row * 7, row * 7 + 7).map((day, column) => {
                 const key = toBusinessKey(day);
                 const outside = day.getMonth() !== month.getMonth();
                 const selected = rangeMode
@@ -336,6 +377,9 @@ export function Calendar({
                 );
                 const isActive = key === activeKey;
                 const isToday = key === todayKey;
+                const badge = dayBadges?.[key];
+                const badgeTone = badge?.tone ?? 'positive';
+                const longBadge = (badge?.label.length ?? 0) > 6;
                 return (
                   <div
                     key={key}
@@ -344,7 +388,10 @@ export function Calendar({
                     data-in-range={inRange ? true : undefined}
                     data-range-start={rangeMode && key === rangeStart ? true : undefined}
                     data-range-end={rangeMode && key === rangeEnd ? true : undefined}
-                    className="flex items-center justify-center"
+                    className={cn(
+                      'group relative flex items-center justify-center',
+                      badge && 'px-0.5',
+                    )}
                   >
                     <button
                       type="button"
@@ -355,11 +402,19 @@ export function Calendar({
                       data-day={key}
                       data-autofocus={isActive ? true : undefined}
                       tabIndex={isActive ? 0 : -1}
-                      aria-label={formatBusinessDate(key)}
+                      aria-label={
+                        badge
+                          ? `${formatBusinessDate(key)}, ${badge.ariaLabel ?? badge.label}`
+                          : formatBusinessDate(key)
+                      }
+                      aria-describedby={
+                        badge?.details?.length ? `${tooltipIdPrefix}-${key}` : undefined
+                      }
                       aria-current={isToday ? 'date' : undefined}
                       onClick={() => selectDay(key)}
                       className={cn(
-                        'flex h-11 w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        dense ? 'h-9' : 'h-11',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(
@@ -368,16 +423,65 @@ export function Calendar({
                               roundRight && 'rounded-r-lg',
                             )
                           : 'rounded-lg',
-                        outside && !selected && !dayInRange && 'text-text-tertiary',
+                        outside && !selected && !dayInRange && !badge && 'text-text-tertiary',
                         inRange && 'bg-accent-soft text-accent-strong',
-                        !selected && !dayInRange && 'hover:bg-surface-sunken',
-                        !outside && !selected && !dayInRange && 'text-text-primary',
-                        selected && 'bg-accent-default text-accent-ink hover:brightness-95',
-                        isToday && !selected && !dayInRange && 'ring-1 ring-border-strong',
+                        !selected && !dayInRange && !badge && 'hover:bg-surface-sunken',
+                        !badge && !outside && !selected && !dayInRange && 'text-text-primary',
+                        badge && cn(badgeSurface[badgeTone], badgeText[badgeTone]),
+                        !selected && !dayInRange && (badge ? 'hover:brightness-95' : ''),
+                        selected && !badge && 'bg-accent-default text-accent-ink hover:brightness-95',
+                        selected && badge && 'ring-2 ring-accent-default',
+                        isToday && !selected && !dayInRange && !badge && 'ring-1 ring-border-strong',
+                        isToday && badge && !selected && 'ring-1 ring-border-strong',
                       )}
                     >
-                      {day.getDate()}
+                      <span className="flex h-full flex-col items-center justify-center leading-none">
+                        <span>{day.getDate()}</span>
+                        {badge ? (
+                          <span
+                            className={cn(
+                              'mt-0.5 max-w-full truncate px-0.5 tabular-nums',
+                              longBadge ? 'text-ui-8 tracking-tight' : 'text-ui-9',
+                              badgeText[badgeTone],
+                            )}
+                          >
+                            {badge.label}
+                          </span>
+                        ) : null}
+                      </span>
                     </button>
+                    {badge?.details?.length ? (
+                      <span
+                        id={`${tooltipIdPrefix}-${key}`}
+                        role="tooltip"
+                        className={cn(
+                          'pointer-events-none absolute z-30 flex min-w-36 max-w-52 flex-col gap-0.5 rounded-lg bg-surface-default px-2.5 py-2 text-left opacity-0 shadow-sm ring-1 ring-border-subtle transition-opacity duration-fast motion-reduce:transition-none group-hover:opacity-100',
+                          row === 0 ? 'top-full mt-1' : 'bottom-full mb-1',
+                          column === 0
+                            ? 'left-0'
+                            : column === 6
+                              ? 'right-0'
+                              : 'left-1/2 -translate-x-1/2',
+                        )}
+                      >
+                        <span className="text-ui-10-strong text-text-primary">
+                          {formatBusinessDate(key)}
+                        </span>
+                        {badge.details.map((detail) => (
+                          <span
+                            key={detail.id}
+                            className="flex items-baseline justify-between gap-3 text-ui-9"
+                          >
+                            <span className="min-w-0 truncate text-text-secondary">
+                              {detail.label}
+                            </span>
+                            <span className="shrink-0 font-tabular text-text-primary">
+                              {detail.value}
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
                   </div>
                 );
               })}

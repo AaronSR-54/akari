@@ -4,7 +4,7 @@ export type AccountType = 'personal' | 'joint' | 'deposit';
 export type MovementType = 'expense' | 'income';
 export type Frequency = 'weekly' | 'monthly' | 'yearly';
 export type MemberRole = 'admin' | 'editor' | 'viewer';
-export type SplitMode = 'equal' | 'percentage' | 'fixed';
+export type SplitMode = 'equal' | 'percentage' | 'income' | 'fixed';
 export type TransferStatus = 'pending' | 'settled';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ShellMode = 'sidebar' | 'header';
@@ -13,6 +13,10 @@ export type Member = {
   id: string;
   name: string;
   role: MemberRole;
+  /** Cuenta de la app vinculada; su ingreso mensual se calcula automáticamente. */
+  accountId?: string | null;
+  /** Ingreso mensual neto declarado, en la divisa del grupo. Solo para miembros externos. */
+  monthlyIncomeMinor?: number;
 };
 
 export type Account = {
@@ -61,6 +65,8 @@ export type Recurrence = {
   frequency: Frequency;
   nextDate: string;
   endDate?: string | null;
+  /** Una recurrencia pausada no entra en próximos pagos, proyecciones ni avisos. */
+  paused?: boolean;
   createdAt: string;
 };
 
@@ -151,6 +157,8 @@ export type InstallmentPlan = {
   paidInstallments: number;
   firstDueDate: string;
   frequency: Frequency;
+  /** Fecha en la que se finalizó el plan sin completar todas las cuotas. */
+  finishedAt?: string;
   createdAt: string;
 };
 

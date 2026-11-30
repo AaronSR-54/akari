@@ -102,7 +102,7 @@ export function projectMonthEnd(
   }
 
   for (const recurrence of recurrences) {
-    if (recurrence.accountId !== account.id) continue;
+    if (recurrence.accountId !== account.id || recurrence.paused) continue;
     const next = parseISO(recurrence.nextDate);
     if (!isWithinInterval(next, { start, end })) continue;
     const amount = money(recurrence.amountMinor, account.currency);
@@ -150,7 +150,7 @@ export function upcomingPayments(
   const entries: UpcomingPayment[] = [];
 
   for (const recurrence of recurrences) {
-    if (recurrence.type !== 'expense') continue;
+    if (recurrence.type !== 'expense' || recurrence.paused) continue;
     const date = parseISO(recurrence.nextDate);
     if (date < startOfDay(today) || date > limit) continue;
     const account = accounts.find((candidate) => candidate.id === recurrence.accountId);

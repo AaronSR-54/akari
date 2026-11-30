@@ -491,10 +491,15 @@ test.describe('dashboard hero', () => {
     await expect(panel.getByRole('heading', { name: 'Próximas cuotas' })).toBeVisible();
     const plans = panel.locator('[data-installment-plan]');
     await expect(plans).toHaveCount(4);
+    await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
+      'href',
+      '/pagos',
+    );
     await expect(plans.nth(0)).toContainText('Móvil');
     await expect(plans.nth(1)).toContainText('Portátil');
     await expect(plans.nth(2)).toContainText('Sofá');
     await expect(plans.nth(3)).toContainText('Viaje');
+    await expect(panel.locator('[data-installment-plan="demo-plan-washer"]')).toHaveCount(0);
 
     const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
     await expect(laptop).toContainText('2 de 6');
@@ -535,33 +540,24 @@ test.describe('dashboard hero', () => {
     }
   });
 
-  test('abre el detalle del plan y registra la cuota desde allí', async ({ page }) => {
+  test('abre el detalle del plan desde el resumen', async ({ page }) => {
     await seedDemo(page);
 
     await page.locator('[data-installment-plan="demo-plan-laptop"]').click();
     await expect(page).toHaveURL(/\/cuotas\/demo-plan-laptop$/);
     await expect(page.getByRole('heading', { name: 'Portátil', exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('progressbar', { name: 'Portátil: 2 de 6' })).toHaveAttribute(
-      'aria-valuenow',
-      '2',
-    );
+    await expect(
+      page.getByRole('progressbar', { name: 'Cuotas pagadas: 2 de 6' }),
+    ).toHaveAttribute('aria-valuenow', '2');
     await expect(page.getByText('Próxima cuota')).toBeVisible();
-    await expect(page.getByText('Calendario de cuotas')).toBeVisible();
-    await expect(page.getByText('Cuota 6')).toBeVisible();
-    await expect(page.getByText('Vencida').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Calendario de pagos' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Cuenta diaria' })).toHaveAttribute(
       'href',
       '/cuentas/demo-acc-day',
     );
 
-    await page.getByRole('button', { name: 'Registrar cuota' }).first().click();
-    await expect(page.getByText('Cuota registrada')).toBeVisible();
-    await expect(page.getByRole('progressbar', { name: 'Portátil: 3 de 6' })).toHaveAttribute(
-      'aria-valuenow',
-      '3',
-    );
-    await expect(page.getByText('Próxima cuota')).toBeVisible();
-    await expect(page.getByText('29 nov').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    await expect(page.getByRole('dialog', { name: 'Editar plan de plazos' })).toBeVisible();
   });
 
   test('el panel de cuentas escala de ninguna a muchas cuentas', async ({ page }) => {

@@ -16,6 +16,7 @@ describe('destinos de la navegación principal', () => {
       'Movimientos',
       'Cuentas',
       'Grupos',
+      'Pagos',
     ]);
     expect(cuentas).toMatchObject({ href: '/cuentas', icon: 'wallet', section: '/cuentas' });
   });

@@ -1,23 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useGroupSummary, useGroups } from '../../components/hooks';
 import { formatMinor } from '@akari/domain';
 import {
+  Button,
   Card,
   Grid,
   Stack,
   StatePage,
 } from '@akari/ui';
-import { GroupForm } from '../../components/forms/group-form';
+import { GroupDialog } from '../../components/group-dialog';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
 import { GroupStatusBadge } from '../../components/group-status-badge';
 import { PageLoader } from '../../components/page-loader';
-import { Modal, Button } from '@akari/ui';
 
 function GroupCard({
   groupId,
@@ -59,7 +58,6 @@ function GroupCard({
 
 export function GroupsScreen() {
   const groups = useGroups();
-  const router = useRouter();
   const [creating, setCreating] = useState(false);
 
   if (!groups) {
@@ -104,14 +102,7 @@ export function GroupsScreen() {
           </Grid>
         )}
       </Stack>
-      <Modal open={creating} onClose={() => setCreating(false)} title="Nuevo grupo" className="max-w-2xl">
-        <GroupForm
-          onCreated={(group) => {
-            setCreating(false);
-            router.push(`/grupos/${group.id}`);
-          }}
-        />
-      </Modal>
+      <GroupDialog open={creating} onClose={() => setCreating(false)} />
     </div>
   );
 }

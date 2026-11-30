@@ -173,6 +173,18 @@ describe('fields', () => {
     expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveFocus();
   });
 
+  it('abre el calendario con una fecha vacía sin romperse', async () => {
+    const user = userEvent.setup();
+    render(<DateField label="Fecha" value="" onValueChange={() => undefined} />);
+
+    const trigger = screen.getByRole('button', { name: /Fecha/ });
+    expect(trigger).toHaveTextContent('Elegir fecha');
+
+    await user.click(trigger);
+    expect(screen.getByRole('dialog', { name: /Fecha/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeInTheDocument();
+  });
+
   it('elige un día, cierra el panel y comunica el valor una sola vez', async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
