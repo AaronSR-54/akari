@@ -33,9 +33,20 @@ Ver `proposal.md`. El seed usa identificadores deterministas con prefijo `demo-`
 
 6. **Excluir las categorías de fábrica de la detección de datos propios.** `hasLocalData` compara contra `defaultCategories`, de modo que un espacio restablecido no se considera «con datos» solo por el catálogo que siembra `resetDatabase`. Las categorías creadas por la persona sí cuentan.
 
+7. **Modo demo con base separada y bandera de entorno.** `NEXT_PUBLIC_AKARI_DEMO_MODE=1` activa el modo solo cuando `NODE_ENV` es `development`; `Providers` abre `akari-demo` y `CloudProvider` no crea cliente de Supabase. Alternativa descartada: un usuario o credencial secreta en Supabase; cualquier secreto que llegue al navegador deja de serlo y el modo seguiría escribiendo en la cuenta. Otra alternativa descartada: reutilizar la base `akari` con un flag; un error del flag mezclaría la demo con los datos reales.
+
+8. **Sembrar la demo antes de marcar la app como lista.** La apertura de la base, la comprobación de `demoLoaded`/`hasLocalData` y el seed se hacen dentro del mismo arranque que abre Dexie, antes de `ready`. Así el shell no llega a redirigir a `/onboarding` ni se ve un estado vacío intermedio. Si la base ya tiene la demo, no se vuelve a sembrar.
+
+9. **Sobrescritura `--no-demo` en el proceso de arranque.** `scripts/dev.mjs` filtra el flag y define `NEXT_PUBLIC_AKARI_DEMO_MODE=0` en el entorno del hijo; Next no pisa variables ya definidas, así que gana sobre `apps/web/.env.local`. El mismo flag se acepta en `scripts/worktree-ports.mjs`. Los E2E fuerzan el valor a `0` para que una `.env.local` de demo no altere las pruebas. Alternativa descartada: una opción propia de Next; no existe y obligaría a tocar su CLI.
+
+10. **Distintivo visible.** Ajustes y la tarjeta de cuenta muestran «Modo demo» y explican que la nube está desactivada. No es un mecanismo de seguridad: la protección real es la base separada y la ausencia de cliente de Supabase.
+
 ## Risks / Trade-offs
 
 - [Una entidad propia puede depender de una cuenta o grupo de demo] → Se conserva para no perder datos; si queda huérfana, no se borra ni se reasigna. Es un caso poco probable y prefiero no destruir datos reales.
 - [Filas `demo-*` antiguas en la nube] → Se excluyen del espacio local y se eliminan de la cuenta en el siguiente ciclo de sincronización.
 - [El prefijo `demo-` podría coincidir con un id manual] → No ocurre con los ids generados por la app (`prefijo_uuid`); se documenta como reservado para el seed.
 - [El alta desde un dispositivo con demo descarta el sandbox] → Es el comportamiento esperado: la demo es un espacio de prueba y no forma parte de la cuenta.
+- [`NEXT_PUBLIC_AKARI_DEMO_MODE` no es un secreto] → Solo se activa en desarrollo y la protección real es la base `akari-demo` sin cliente de Supabase; en build/start/E2E se fuerza a apagado.
+- [`--no-demo` no se aplica si se arranca Next directamente] → El flag se documenta para `npm run dev` y `npm run dev:worktree`; el arranque directo del workspace no lo interpreta.
+- [La base `akari-demo` persiste entre sesiones] → Es intencionado para conservar el estado de prueba; se puede reiniciar desde Ajustes o borrando IndexedDB.

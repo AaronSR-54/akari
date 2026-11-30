@@ -20,10 +20,18 @@
 - [x] 3.3 Actualizar `docs/desarrollo/nube-supabase.md` para dejar escrito que la demo es local y se descarta al vincular una cuenta, y verificar que el documento mantiene el enlace desde Ajustes.
 - [x] 3.4 Ocultar y bloquear la carga de datos de ejemplo en el onboarding cuando hay una sesión activa, y verificar con typecheck y lint.
 
-## 4. Verificación del change
+## 4. Modo demo de desarrollo
 
-- [x] 4.1 Ejecutar `npm test` y confirmar que las pruebas nuevas y existentes pasan.
-- [x] 4.2 Ejecutar `npm run typecheck`, `npm run lint` y `npm run build` y dejar el resultado anotado para la revisión.
+- [x] 4.1 Crear `apps/web/src/lib/demo-mode.ts` con la bandera `NEXT_PUBLIC_AKARI_DEMO_MODE` limitada a `NODE_ENV=development` y el nombre `akari-demo`, y verificar el typecheck.
+- [x] 4.2 Abrir `akari-demo` y sembrar la demo antes de marcar la app como lista en `Providers`, y verificar que el arranque en modo demo no pasa por el onboarding vacío.
+- [x] 4.3 Desactivar Supabase y exponer `demoMode` en `CloudProvider`, y mostrar el distintivo en Ajustes y en la tarjeta de cuenta; verificar con typecheck y lint.
+- [x] 4.4 Añadir `scripts/dev.mjs` y el flag `--no-demo` a `npm run dev` y `npm run dev:worktree`, forzando `NEXT_PUBLIC_AKARI_DEMO_MODE=0` sobre el `.env.local`.
+- [x] 4.5 Documentar la variable en `.env.example` y `docs/desarrollo/puesta-en-marcha.md`, incluida la sobrescritura por línea de comandos.
+
+## 5. Verificación del change
+
+- [x] 5.1 Ejecutar `npm test` y confirmar que las pruebas nuevas y existentes pasan.
+- [x] 5.2 Ejecutar `npm run typecheck`, `npm run lint` y `npm run build` y dejar el resultado anotado para la revisión.
 
 ## Workflow follow-up
 

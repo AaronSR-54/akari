@@ -15,12 +15,13 @@ function gitRoot(cwd) {
 }
 
 function parseArgs(argv) {
-  const args = { command: null, devPort: undefined, e2ePort: undefined, noBuild: false };
+  const args = { command: null, devPort: undefined, e2ePort: undefined, noBuild: false, noDemo: false };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
     if (value === '--dev-port') args.devPort = argv[++index];
     else if (value === '--e2e-port') args.e2ePort = argv[++index];
     else if (value === '--no-build') args.noBuild = true;
+    else if (value === '--no-demo') args.noDemo = true;
     else if (!args.command) args.command = value;
     else throw new Error(`Argumento desconocido: ${value}`);
   }
@@ -47,7 +48,7 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
     return 1;
   }
   if (!args.command || !['dev', 'e2e'].includes(args.command)) {
-    logError('Uso: node scripts/worktree-ports.mjs <dev|e2e> [--dev-port <puerto>] [--e2e-port <puerto>] [--no-build]');
+    logError('Uso: node scripts/worktree-ports.mjs <dev|e2e> [--dev-port <puerto>] [--e2e-port <puerto>] [--no-build] [--no-demo]');
     return 1;
   }
 
@@ -80,7 +81,13 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
         await runNpm(['run', 'build', '-w', '@akari/tokens'], { cwd: root });
       }
       log(`Dev: http://localhost:${saved.dev}`);
-      await runNpm(['run', 'dev', '-w', '@akari/web', '--', '-p', String(saved.dev)], { cwd: root });
+      const env = args.noDemo
+        ? { ...process.env, NEXT_PUBLIC_AKARI_DEMO_MODE: '0' }
+        : process.env;
+      await runNpm(['run', 'dev', '-w', '@akari/web', '--', '-p', String(saved.dev)], {
+        cwd: root,
+        env,
+      });
       return 0;
     }
 
@@ -94,7 +101,11 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
     try {
       await runNpm(['run', 'e2e'], {
         cwd: root,
-        env: { ...process.env, E2E_PORT: String(saved.e2e) },
+        env: {
+          ...process.env,
+          E2E_PORT: String(saved.e2e),
+          NEXT_PUBLIC_AKARI_DEMO_MODE: '0',
+        },
       });
     } finally {
       if (pausedPreview) await startPreview({ cwd: root, log });

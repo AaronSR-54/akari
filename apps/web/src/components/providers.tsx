@@ -14,6 +14,7 @@ import {
   DEMO_SEED_VERSION,
   createRepositories,
   createTrackedRepositories,
+  hasLocalData,
   loadDemoDatabase,
   openDatabase,
   storageErrorMessage,
@@ -22,6 +23,7 @@ import {
   type LocalChangeListener,
 } from '@akari/data';
 import { appNow } from '../lib/clock';
+import { demoDatabaseName, demoModeEnabled } from '../lib/demo-mode';
 import { CloudProvider } from './cloud-provider';
 
 type DataContextValue = {
@@ -35,7 +37,7 @@ type DataContextValue = {
 const DataContext = createContext<DataContextValue | null>(null);
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [db] = useState(() => openDatabase());
+  const [db] = useState(() => openDatabase(demoModeEnabled ? demoDatabaseName : undefined));
   const listeners = useRef(new Set<LocalChangeListener>());
   const [repositories] = useState(() =>
     createTrackedRepositories(createRepositories(db), db, (table) => {
@@ -56,17 +58,28 @@ export function Providers({ children }: { children: ReactNode }) {
     let active = true;
     setReady(false);
     setError(null);
-    db.open()
+
+    const prepare = async () => {
+      await db.open();
+      if (!demoModeEnabled) return;
+      const settings = await repositories.settings.get();
+      if (settings.demoLoaded) return;
+      if (await hasLocalData(db)) return;
+      await loadDemoDatabase(db, appNow());
+    };
+
+    prepare()
       .then(() => {
         if (active) setReady(true);
       })
       .catch((openingError: unknown) => {
         if (active) setError(storageErrorMessage(openingError));
       });
+
     return () => {
       active = false;
     };
-  }, [db, attempt]);
+  }, [db, attempt, repositories]);
 
   useEffect(() => {
     if (!ready) return;

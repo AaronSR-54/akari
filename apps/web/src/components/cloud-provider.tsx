@@ -28,6 +28,7 @@ import {
   type SyncEngine,
 } from '@akari/data';
 import { cloudEnabled, getSupabaseClient } from '../lib/supabase';
+import { demoModeEnabled } from '../lib/demo-mode';
 import { fetchProfile, saveProfile } from '../lib/cloud-profile';
 
 export type CloudStatus =
@@ -48,6 +49,7 @@ export type LocalDataChoice = 'sync' | 'discard';
 
 type CloudContextValue = {
   enabled: boolean;
+  demoMode: boolean;
   status: CloudStatus;
   user: CloudUser | null;
   lastSyncedAt: string | null;
@@ -146,8 +148,10 @@ export function CloudProvider({
   subscribeLocalChanges,
   children,
 }: CloudProviderProps) {
-  const client = getSupabaseClient();
-  const [status, setStatus] = useState<CloudStatus>(cloudEnabled ? 'checking' : 'disabled');
+  const client = demoModeEnabled ? null : getSupabaseClient();
+  const [status, setStatus] = useState<CloudStatus>(
+    demoModeEnabled ? 'disabled' : cloudEnabled ? 'checking' : 'disabled',
+  );
   const [user, setUser] = useState<CloudUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingChanges, setPendingChanges] = useState(0);
@@ -559,7 +563,8 @@ export function CloudProvider({
   return (
     <CloudContext.Provider
       value={{
-        enabled: cloudEnabled,
+        enabled: cloudEnabled && !demoModeEnabled,
+        demoMode: demoModeEnabled,
         status,
         user,
         lastSyncedAt,

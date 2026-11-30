@@ -27,6 +27,20 @@ Abre `http://localhost:3000`. La primera vez redirige a `/onboarding`.
 
 La app usa Webpack (`next dev --webpack`) porque los paquetes internos importan con extensión `.js` y necesitan `extensionAlias`; el build también usa `next build --webpack`. `allowedDevOrigins` permite abrir el servidor por `127.0.0.1`.
 
+## Modo demo de desarrollo
+
+Para arrancar con datos de ejemplo en una base local separada y sin nube, añade a `apps/web/.env.local`:
+
+```bash
+NEXT_PUBLIC_AKARI_DEMO_MODE=1
+```
+
+- Usa la IndexedDB `akari-demo`, separada de `akari`, y no toca los datos reales.
+- Desactiva Supabase aunque haya credenciales configuradas.
+- Solo se activa con `next dev`; en `next build`/`next start` y en E2E queda desactivado.
+- Para forzarlo a apagado sin editar el `.env.local`: `npm run dev -- --no-demo` (o `npm run dev:worktree -- --no-demo`).
+- La app muestra «Modo demo» en Ajustes y en la tarjeta de cuenta.
+
 ## Nube opcional (Supabase)
 
 1. Aplica los archivos de `supabase/migrations/` en un proyecto de Supabase, en orden.

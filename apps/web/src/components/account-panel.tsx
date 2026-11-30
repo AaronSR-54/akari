@@ -576,7 +576,13 @@ export function CloudAccountCard({
   const router = useRouter();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const info = statusInfo(cloud.status);
+  const info = cloud.demoMode
+    ? {
+        label: 'Modo demo',
+        tone: 'info' as const,
+        text: 'Los datos de ejemplo viven en una base local separada y la nube está desactivada.',
+      }
+    : statusInfo(cloud.status);
   const title = variant === 'settings' ? 'Cuenta y sincronización' : 'Guarda tus datos en la nube';
 
   const content = (
@@ -585,9 +591,18 @@ export function CloudAccountCard({
 
       {!cloud.enabled ? (
         <p className="text-ui-11 text-text-secondary">
-          La nube no está configurada en esta instalación. Define{' '}
-          <code>NEXT_PUBLIC_SUPABASE_URL</code> y <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> para
-          activarla. Mientras tanto, todo se guarda en este dispositivo.
+          {cloud.demoMode ? (
+            <>
+              Estás en modo demo: los datos de ejemplo se guardan en una base local aparte y la
+              nube está desactivada. Nada de lo que hagas aquí se sube a tu cuenta.
+            </>
+          ) : (
+            <>
+              La nube no está configurada en esta instalación. Define{' '}
+              <code>NEXT_PUBLIC_SUPABASE_URL</code> y <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{' '}
+              para activarla. Mientras tanto, todo se guarda en este dispositivo.
+            </>
+          )}
         </p>
       ) : cloud.user ? (
         <>
