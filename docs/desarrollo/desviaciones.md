@@ -239,3 +239,11 @@ Quedan fuera, además de las superficies nativas: la creación de planes de plaz
 - **Motivo:** la tarjeta `tiiqxq6abj1k` pedía adaptar los esqueletos a cada pantalla, y la conversación la reencuadró como una pantalla de carga que juega con el logo compacto y el expandido. Se implementó como momento de marca único en lugar de mantener esqueletos grises genéricos.
 - **Consecuencia:** `PageSkeleton` se sustituye por `PageLoader`; `Skeleton` de `@akari/ui` se conserva para usos puntuales, pero ninguna pantalla de página lo usa como estado de carga. El arranque duro añade ~1350 ms percibidos para completar la secuencia, compensados montando el contenido debajo. Se actualiza la spec `producto/shell-web`; no se tocan FigCraft, `design/` ni `docs/diseno/`.
 - **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/shell-web`.
+
+## 32. Estados vacíos con panel global (change `empty-states-global`)
+
+- **Diseño:** la referencia histórica no fijaba un tamaño común para los estados vacíos; cada pantalla resolvía el suyo con una tarjeta estrecha de 420 px o con alturas de viewport escritas a mano.
+- **Implementación:** `StatePage` añade `layout="panel"`, que ocupa todo el ancho de la columna de contenido, centra el contenido y reserva una altura mínima de 20 rem. En Movimientos y Pagos la columna derecha se estira con la fila del grid y el panel termina a la misma altura que la columna izquierda del calendario, sin alturas de `100vh`. Grupos, Preguntas rápidas, el Resumen sin cuentas y los avisos de página no encontrada usan el panel completo; los vacíos dentro de tarjetas o micro-paneles siguen compactos, incluido «Últimos movimientos» del Resumen.
+- **Motivo:** la tarjeta AKA-83 pide coherencia global entre estados vacíos tomando como referencia el de Movimientos y ajustando su tamaño al calendario de la izquierda.
+- **Consecuencia:** los vacíos de pantalla dejan de ser tarjetas estrechas centradas y pasan a ser paneles anchos; en Preguntas el panel puede requerir un desplazamiento corto porque vive después de las tarjetas de respuesta. El código es la fuente de verdad visual; la trazabilidad vive en `producto/componentes`. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
+- **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/componentes`.

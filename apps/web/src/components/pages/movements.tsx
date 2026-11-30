@@ -360,8 +360,8 @@ export function MovementsScreen() {
               {clearFiltersButton}
             </div>
           </Stack>
-          <div className="min-w-0">
-            <div className="lg:mt-[23px] xl:mt-[41px]">
+          <div className="min-w-0 lg:flex lg:flex-col lg:self-stretch">
+            <div className="lg:mt-[23px] xl:mt-[41px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               {isMobile ? (
                 <div data-mobile-toolbar className={cn('mb-3', compactBalance && 'invisible')}>
                   {mobileFilters}
@@ -370,8 +370,9 @@ export function MovementsScreen() {
                 <div className="mb-3 flex items-center justify-end gap-2">{actionButtons}</div>
               )}
               {filtered.length === 0 ? (
-                <div className="lg:mt-[43px]">
+                <div className="lg:mt-[31px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
                   <StatePage
+                    layout="panel"
                     type="empty"
                     title={hasFilters ? 'Ningún movimiento coincide' : 'Todavía no hay movimientos'}
                     description={
@@ -386,7 +387,6 @@ export function MovementsScreen() {
                         <Button onClick={() => openMovement()}>Añadir movimiento</Button>
                       )
                     }
-                    className="!mx-0 !max-w-none w-full lg:min-h-[calc(100vh-194px)] xl:min-h-[calc(100vh-212px)] lg:justify-center"
                   />
                 </div>
               ) : (

@@ -435,9 +435,10 @@ export function PaymentsScreen() {
             </Card>
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 lg:flex lg:flex-col lg:self-stretch">
             {empty ? (
               <StatePage
+                layout="panel"
                 type="empty"
                 title={
                   entries.length === 0

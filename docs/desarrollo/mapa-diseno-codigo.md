@@ -23,7 +23,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M15` | Avisos | Banner de próximo pago en `/` | Parcial: sin notificaciones del sistema |
 | `M16` | Widget nativo | — | Diferida a la app móvil |
 | `M17` | Ajustes | `/ajustes` | Implementada (sin sync) |
-| `M18` | Movimientos vacío | `StatePage` en `/movimientos` | Implementada |
+| `M18` | Movimientos vacío | `StatePage` con `layout="panel"` en las pantallas de lista y detalle; referencia en `/movimientos` | Implementada (panel global) |
 | `M19` | Sin conexión | Local-first; estado disponible en `StatePage` | Parcial: sin cola de sincronización |
 | `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, tarjeta de balance con signo, color y saldo total estimado bajo la gráfica, próximo pago, cuentas y movimientos; sin gráfico semanal) |
 | `W02` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector, balance del mes y altas de plazos y recurrentes) |
@@ -58,6 +58,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Selector de opción única con panel propio | `fields.tsx` (`SelectField`, `SelectPill`), `icons.tsx` | `fields.test.tsx`, `accessibility.test.tsx`, E2E |
 | Presentación de importes | `data-display.tsx`, `money.ts` | `data-display.test.tsx`, `money.test.ts` |
 | Feedback y overlays con salida | `feedback.tsx` | `feedback.test.tsx` |
+| Estados vacíos de pantalla con panel propio | `packages/ui/src/states.tsx` (`StatePage layout="panel"`) y pantallas de lista y detalle | `states.test.tsx`, E2E `empty-states` |
 | Sin estilos ni componentes duplicados | convención + revisión de librería | `docs/desarrollo/convenciones.md`, revisión de PR |
 
 ### `producto/shell-web`

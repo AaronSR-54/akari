@@ -55,6 +55,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   if (detail === null) {
     return (
       <StatePage
+        layout="panel"
         type="empty"
         title="La recurrencia no existe"
         description="Puede que se haya finalizado o que el enlace ya no sea válido."

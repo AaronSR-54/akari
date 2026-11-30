@@ -50,6 +50,8 @@ export function Skeleton({
 
 export type StateType = 'empty' | 'error' | 'offline' | 'insufficient' | 'success';
 
+export type StatePageLayout = 'inline' | 'panel';
+
 const stateTone: Record<StateType, string> = {
   empty: 'bg-accent-soft text-accent-strong',
   error: 'bg-status-danger-soft text-status-danger-text',
@@ -64,6 +66,7 @@ export function StatePage({
   description,
   primaryAction,
   secondaryAction,
+  layout = 'inline',
   className,
 }: {
   type: StateType;
@@ -71,14 +74,19 @@ export function StatePage({
   description: string;
   primaryAction?: ReactNode;
   secondaryAction?: ReactNode;
+  layout?: StatePageLayout;
   className?: string;
 }) {
   const IconComponent =
     type === 'empty' ? IconWallet : type === 'insufficient' ? IconInsights : IconSearch;
   return (
     <div
+      data-state-layout={layout}
       className={cn(
-        'mx-auto flex max-w-state flex-col items-center gap-4 rounded-xl border border-border-subtle bg-surface-default px-6 py-10 text-center',
+        'flex flex-col items-center gap-4 rounded-xl border border-border-subtle bg-surface-default px-6 py-10 text-center',
+        layout === 'panel'
+          ? 'mx-0 w-full max-w-none flex-1 justify-center min-h-80'
+          : 'mx-auto max-w-state',
         className,
       )}
     >

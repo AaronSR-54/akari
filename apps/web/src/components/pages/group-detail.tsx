@@ -128,6 +128,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   if (summary === null) {
     return (
       <StatePage
+        layout="panel"
         type="empty"
         title="El grupo no existe"
         description="Puede que se haya eliminado o que el enlace ya no sea válido."
