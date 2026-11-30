@@ -267,21 +267,6 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             />
           }
         />
-        {movements.length === 0 ? (
-          <Banner
-            tone="info"
-            title="Primer paso completado"
-            action={
-              <Button variant="secondary" size="sm" onClick={() => openMovement({ accountId: account.id })}>
-                Añadir primer movimiento
-              </Button>
-            }
-          >
-            Tu cuenta ya está creada. Registra tu primer gasto o ingreso para empezar a ver el
-            resumen en movimiento.
-          </Banner>
-        ) : null}
-
         {projected.minor < 0 ? (
           <Banner tone="warning" title="El saldo estimado a fin de mes es negativo">
             Revisa las cuotas y los pagos recurrentes antes de que llegue el vencimiento.
@@ -422,34 +407,22 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                   {plural(monthMovements.length, 'movimiento este mes', 'movimientos este mes')} ·{' '}
                   {comparisonLabel}
                 </p>
-                {movements.length === 0 ? (
-                  <StatePage
-                    type="empty"
-                    title="Esta cuenta no tiene movimientos"
-                    description="Añade el primero para empezar a seguir su saldo."
-                    primaryAction={
-                      <Button onClick={() => openMovement({ accountId: account.id })}>Añadir movimiento</Button>
-                    }
-                    className="border-0 bg-transparent py-6"
-                  />
-                ) : (
-                  <div className="flex flex-col">
-                    {movements.slice(0, 5).map((movement) => (
-                      <MovementRow
-                        key={movement.id}
-                        concept={movement.concept}
-                        category={movement.category}
-                        categoryColor={categoryColors[movement.category]}
-                        dateLabel={formatShortDate(movement.date)}
-                        amountMinor={movement.amountMinor}
-                        currency={movement.currency}
-                        type={movement.type}
-                        icon={null}
-                        onClick={() => setDetailId(movement.id)}
-                      />
-                    ))}
-                  </div>
-                )}
+                <div className="flex flex-col">
+                  {movements.slice(0, 5).map((movement) => (
+                    <MovementRow
+                      key={movement.id}
+                      concept={movement.concept}
+                      category={movement.category}
+                      categoryColor={categoryColors[movement.category]}
+                      dateLabel={formatShortDate(movement.date)}
+                      amountMinor={movement.amountMinor}
+                      currency={movement.currency}
+                      type={movement.type}
+                      icon={null}
+                      onClick={() => setDetailId(movement.id)}
+                    />
+                  ))}
+                </div>
                 <Button className="w-full md:hidden" onClick={() => openMovement({ accountId: account.id })}>
                   Añadir movimiento
                 </Button>

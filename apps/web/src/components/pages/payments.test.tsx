@@ -176,6 +176,16 @@ describe('PaymentsScreen', () => {
     expect(screen.queryByText(/Ingresos recurrentes/)).toBeNull();
   });
 
+  it('muestra cero en el compromiso mensual cuando no hay pagos', () => {
+    load({ recurrences: [], plans: [] });
+
+    render(<PaymentsScreen />);
+
+    const hero = document.querySelector('[data-hero="payments"]');
+    expect(hero?.textContent?.replace(/\u00a0/g, ' ')).toContain('0,00 €');
+    expect(hero?.textContent).not.toContain('—');
+  });
+
   it('mantiene los planes finalizados en un grupo aparte sin contarlos', () => {
     load({
       recurrences: [],
@@ -186,7 +196,9 @@ describe('PaymentsScreen', () => {
     expect(screen.getByRole('heading', { name: 'Finalizados' })).not.toBeNull();
     expect(screen.getByText('Coche')).not.toBeNull();
     expect(screen.getByText('Finalizado')).not.toBeNull();
-    expect(screen.getByText('—')).not.toBeNull();
+    const hero = document.querySelector('[data-hero="payments"]');
+    expect(hero?.textContent?.replace(/\u00a0/g, ' ')).toContain('0,00 €');
+    expect(hero?.textContent).not.toContain('—');
   });
 
   it('muestra estados vacíos con su acción', () => {

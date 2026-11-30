@@ -38,7 +38,7 @@ El bloque de saldo del resumen SHALL replicar la composición del saldo del deta
 #### Scenario: Importe sobre la etiqueta
 
 - **WHEN** se abre el resumen con al menos una cuenta
-- **THEN** el bloque de saldo muestra primero el importe o los importes por divisa y después «Saldo total · domingo, 29 de noviembre»
+- **THEN** el bloque de saldo muestra primero el importe o los importes por divisa y después la etiqueta «Saldo total» con la fecha larga del día actual en español
 - **AND** el hueco entre el importe y la etiqueta es el mismo que en el saldo del detalle de cuenta
 
 #### Scenario: Altura y posición compartidas en escritorio
@@ -229,13 +229,18 @@ En escritorio, el hero SHALL separar sus bloques con 8 px en lugar de 16 px, man
 
 ### Requirement: Demo reproducible
 
-La demo SHALL usar una fecha fija y un histórico de varios meses para que el saldo, el progreso y la proyección se vean siempre iguales.
+La demo SHALL construir su histórico relativo a la fecha de carga, que por defecto es la fecha real del dispositivo y se puede fijar con `NEXT_PUBLIC_AKARI_NOW` para demos y E2E.
 
 #### Scenario: Demo con historial
 
-- **WHEN** se cargan los datos de ejemplo con la fecha fija del mock
+- **WHEN** se cargan los datos de ejemplo
 - **THEN** la demo incluye movimientos del mes en curso y de al menos dos meses anteriores
 - **AND** la gráfica muestra el saldo desde el cierre del mes anterior y la tarjeta el mismo saldo total estimado entre sesiones y recargas
+
+#### Scenario: Fecha fijada para pruebas
+
+- **WHEN** se define `NEXT_PUBLIC_AKARI_NOW` con una fecha ISO 8601
+- **THEN** la demo y el resto de la aplicación usan esa fecha como «hoy» y el resultado es reproducible
 
 ### Requirement: Sin gráficos semanales ni tarjetas duplicadas
 
@@ -396,7 +401,7 @@ El resumen SHALL mostrar la fecha actual en la etiqueta del saldo, colocada deba
 #### Scenario: Fecha junto al saldo total
 
 - **WHEN** se abre el dashboard con al menos una cuenta
-- **THEN** la etiqueta bajo el importe incluye la fecha larga en español: «Saldo actual · domingo, 29 de noviembre»
+- **THEN** la etiqueta bajo el importe incluye la fecha larga en español del día actual, con el formato «Saldo actual · domingo, 29 de noviembre»
 - **AND** la etiqueta queda alineada a la izquierda, igual que el importe, en móvil y en escritorio
 - **AND** la fecha no aparece como subtítulo del saludo ni duplicada en la cabecera fija
 
@@ -412,3 +417,31 @@ El resumen SHALL mostrar la fecha actual en la etiqueta del saldo, colocada deba
 - **WHEN** se abre el dashboard sin cuentas
 - **THEN** el saludo se muestra sin subtítulo y también en móvil
 - **AND** el cuerpo del estado vacío indica que los datos se guardan en este dispositivo
+
+### Requirement: Saldo del resumen sin importes
+
+El bloque de saldo del resumen SHALL mostrar `0,00 €` en la divisa principal del perfil, sin el guion largo, cuando haya cuentas pero ninguna aporte al saldo total o cuando todavía no exista ningún importe que sumar.
+
+#### Scenario: Cuentas excluidas del total
+
+- **WHEN** todas las cuentas activas están excluidas del saldo total
+- **THEN** el bloque de saldo muestra `0,00 €` en la divisa principal en lugar de `—`
+
+#### Scenario: Perfil sin nombre ni cuentas incluidas
+
+- **WHEN** la persona acaba de crear el espacio local y todavía no hay cuentas incluidas en el total
+- **THEN** cualquier vista que muestre el saldo total usa la divisa principal del perfil y muestra cero, nunca un guion
+
+### Requirement: Últimos movimientos a altura completa
+
+La tarjeta de últimos movimientos del resumen SHALL ocupar el alto restante de la columna del hero en escritorio, aunque haya pocos o ningún movimiento, para que el bloque no se encoja ni deje un hueco entre el saldo y la tarjeta.
+
+#### Scenario: Pocos movimientos
+
+- **WHEN** el resumen tiene una o dos entradas en últimos movimientos
+- **THEN** la tarjeta conserva el alto completo de la columna y las filas se apilan desde arriba
+
+#### Scenario: Sin movimientos
+
+- **WHEN** el resumen todavía no tiene movimientos
+- **THEN** la tarjeta de últimos movimientos sigue ocupando el alto completo de la columna y muestra su estado vacío dentro
