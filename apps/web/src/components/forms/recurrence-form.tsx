@@ -210,6 +210,7 @@ export function RecurrenceForm({
             value={nextDate}
             onValueChange={setNextDate}
             error={errors.nextDate}
+            help="Si es anterior a hoy, la recurrencia empieza en la primera ocurrencia desde hoy."
             required
           />
           <DateField

@@ -475,7 +475,7 @@ export function InstallmentPlanForm({
               inputMode="numeric"
               onChange={(event) => setPaidInstallments(event.target.value)}
               error={errors.paidInstallments}
-              help="Déjalo en 0 si empiezas ahora. Sirve para hipotecas y préstamos en curso."
+              help="Déjalo en 0: las cuotas anteriores al alta cuentan como pagadas y no crean movimientos. Indica un número mayor si pagaste cuotas posteriores."
             />
           )}
         </div>

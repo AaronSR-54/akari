@@ -15,6 +15,26 @@ async function pickNextMonthDay(page: Page, field: string, day: number) {
   return ((await trigger.textContent()) ?? '').trim();
 }
 
+async function pickPastMonthDay(
+  page: Page,
+  field: string,
+  monthsBack: number,
+  day: number,
+) {
+  const trigger = page.getByRole('button', { name: new RegExp(`^${field}`) });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: new RegExp(`^${field}`) });
+  await expect(dialog).toBeVisible();
+  for (let index = 0; index < monthsBack; index += 1) {
+    await dialog.getByRole('button', { name: 'Mes anterior' }).click();
+  }
+  await dialog
+    .getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) })
+    .first()
+    .click();
+  await expect(dialog).toHaveCount(0);
+}
+
 test.describe('pagos periódicos', () => {
   test('reúne recurrentes y pagos a plazos y filtra por tipo', async ({ page }) => {
     await seedDemo(page);
@@ -90,6 +110,59 @@ test.describe('pagos periódicos', () => {
     await expect(row).toContainText('Cuota 2 de 2');
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
+  });
+
+  test('un plan con cuotas anteriores al alta no las convierte en movimientos', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /plazos/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo plan de plazos' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Concepto').fill('Coche');
+    await dialog.getByLabel('Importe total').fill('6000');
+    await dialog.getByLabel('Número de cuotas').fill('60');
+    await dialog.getByLabel('Cuotas ya pagadas').fill('0');
+    await pickPastMonthDay(page, 'Primera cuota', 24, 10);
+    await dialog.getByRole('button', { name: 'Crear plan' }).click();
+    await expect(dialog).toBeHidden();
+
+    const row = page.getByRole('link', { name: /Ver detalle de Coche/ }).first();
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('Cuota 26 de 60');
+    await row.click();
+    await expect(page).toHaveURL(/\/cuotas\//);
+    await expect(page.getByText(/25 de 60/).first()).toBeVisible();
+
+    await page.goto('/movimientos');
+    await expect(page.getByText(/Coche · cuota/)).toHaveCount(0);
+  });
+
+  test('una recurrencia con fecha pasada empieza en la próxima ocurrencia', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /recurrente/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Importe').fill('9,99');
+    await dialog.getByLabel('Concepto').fill('Revista cultural');
+    await pickPastMonthDay(page, 'Próxima fecha', 2, 15);
+    await dialog.getByRole('button', { name: 'Crear recurrencia' }).click();
+    await expect(dialog).toBeHidden();
+
+    const row = page.getByRole('link', { name: /Ver detalle de Revista cultural/ }).first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page).toHaveURL(/\/recurrentes\//);
+    await expect(page.getByText(/15 dic/).first()).toBeVisible();
+
+    await page.goto('/movimientos');
+    await expect(page.getByText('Revista cultural')).toHaveCount(0);
   });
 
   test('crea un plan con entrada y pago final', async ({ page }) => {
