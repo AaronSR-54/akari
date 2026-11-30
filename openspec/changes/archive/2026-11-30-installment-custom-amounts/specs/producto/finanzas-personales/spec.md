@@ -109,7 +109,7 @@ Un plan SHALL permitir que la fecha de la última cuota no coincida con la caden
 
 ### Requirement: Alta de un plan de plazos
 
-La aplicación SHALL permitir crear un plan de plazos desde el panel de la cuenta con concepto, fecha de la primera cuota, frecuencia y los datos que la persona recuerde del importe total, el número de cuotas, la fecha de fin o el importe habitual. SHALL ofrecer un reparto equitativo o personalizado con entrada y pago final, SHALL admitir un capital financiado opcional para calcular los intereses, SHALL calcular las cuotas sin registrar ningún movimiento hasta que se registre una cuota y SHALL resumir el importe habitual, los intereses y el total resultante.
+La aplicación SHALL permitir crear un plan de plazos con concepto, fecha de la primera cuota, frecuencia y los datos que la persona recuerde del importe total, cuotas, fecha de fin o importe habitual. SHALL ofrecer reparto equitativo o personalizado con entrada y pago final, admitir un capital financiado opcional para calcular intereses y resumir cuotas, intereses y total sin registrar movimientos hasta pagar una cuota.
 
 #### Scenario: Validación del plan
 
