@@ -8,7 +8,7 @@ import { useCloud } from '../cloud-provider';
 import { useAccounts, useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
 import { resolveAccountsHref, routeTitles } from '../nav';
-import { defaultProfile } from '../../lib/profile';
+import { resolveProfileName } from '../../lib/profile';
 import { shouldRedirectToLogin } from '../../lib/session-gate';
 import {
   DesktopHeader,
@@ -125,7 +125,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const showApp = ready && settings?.onboardingCompleted && cloud.sessionReady && !mustLogin;
   const showSplash = !error && !bootDone;
   const headerTitle = title || routeTitles[pathname ?? ''] || '';
-  const displayName = settings?.displayName ?? defaultProfile.displayName;
+  const displayName = resolveProfileName({
+    displayName: settings?.displayName,
+    demoLoaded: settings?.demoLoaded,
+    email: cloud.user?.email,
+  });
   const accountsHref = resolveAccountsHref(accounts);
   const notificationCount = notifications?.filter((notification) => !notification.seen).length ?? 0;
   const toggleNotifications = () => {

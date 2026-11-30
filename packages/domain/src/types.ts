@@ -228,13 +228,14 @@ export type Settings = {
   seenNotificationIds?: string[];
 };
 
+export const DEMO_PROFILE_NAME = 'Marta';
+
 export const defaultSettings: Settings = {
   id: 'app',
   theme: 'system',
   shellMode: 'sidebar',
   onboardingCompleted: false,
   demoLoaded: false,
-  displayName: 'Marta',
   primaryCurrency: 'EUR',
   primaryIncomeDay: null,
 };

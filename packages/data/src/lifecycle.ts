@@ -1,4 +1,4 @@
-import { defaultCategories, toStorageError } from '@akari/domain';
+import { DEMO_PROFILE_NAME, defaultCategories, toStorageError } from '@akari/domain';
 import type { AkariDB } from './db.js';
 import { isDemoEntityId } from './demo.js';
 import { createRepositories } from './repositories.js';
@@ -23,6 +23,7 @@ export async function loadDemoDatabase(db: AkariDB, today = new Date()): Promise
       onboardingCompleted: true,
       demoLoaded: true,
       demoSeedVersion: DEMO_SEED_VERSION,
+      displayName: DEMO_PROFILE_NAME,
       theme: 'system',
       shellMode: 'sidebar',
     });

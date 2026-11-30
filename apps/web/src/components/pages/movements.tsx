@@ -27,7 +27,7 @@ import {
   useMediaQuery,
   type BusinessDateRange,
 } from '@akari/ui';
-import { useAccounts, useCategories, useCategoryColors, useMovements } from '../../components/hooks';
+import { useAccounts, useCategories, useCategoryColors, useMovements, useSettings } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { MovementDetailDialog } from '../../components/movement-detail-dialog';
@@ -35,6 +35,7 @@ import { BankIcon } from '../../components/bank-icon';
 import { useMovementComposer } from '../../components/movement-composer';
 import { PageLoader } from '../../components/page-loader';
 import { appNow } from '../../lib/clock';
+import { balanceOrZero } from '../../lib/balances';
 import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
@@ -56,6 +57,7 @@ export function MovementsScreen() {
   const initialAccount = searchParams.get('cuenta') ?? '';
   const accounts = useAccounts();
   const movements = useMovements();
+  const settings = useSettings();
   const catalog = useCategories();
   const categoryColors = useCategoryColors();
   const categoryFilterOptions =
@@ -98,14 +100,17 @@ export function MovementsScreen() {
   }, [movements, query, type, period, category, accountId]);
 
   const todayKey = toBusinessKey(appNow());
+  const primaryCurrency = settings?.primaryCurrency ?? 'EUR';
   const balances = useMemo(() => {
     if (!accounts || !movements) return [];
     if (accountId) {
       const account = accounts.find((item) => item.id === accountId);
-      return account ? [calculateAccountBalance(account, movements, todayKey)] : [];
+      return account
+        ? [calculateAccountBalance(account, movements, todayKey)]
+        : balanceOrZero([], primaryCurrency);
     }
-    return aggregateBalances(accounts, movements, todayKey);
-  }, [accounts, movements, accountId, todayKey]);
+    return balanceOrZero(aggregateBalances(accounts, movements, todayKey), primaryCurrency);
+  }, [accounts, movements, accountId, todayKey, primaryCurrency]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -160,10 +165,15 @@ export function MovementsScreen() {
     if (!historicalKey || !accounts || !movements) return balances;
     if (accountId) {
       const account = accounts.find((item) => item.id === accountId);
-      return account ? [calculateAccountBalance(account, movements, historicalKey)] : balances;
+      return account
+        ? [calculateAccountBalance(account, movements, historicalKey)]
+        : balances;
     }
-    return aggregateBalances(accounts, movements, historicalKey);
-  }, [accounts, movements, accountId, balances, historicalKey]);
+    return balanceOrZero(
+      aggregateBalances(accounts, movements, historicalKey),
+      primaryCurrency,
+    );
+  }, [accounts, movements, accountId, balances, historicalKey, primaryCurrency]);
 
   const exportCsv = useCallback(() => {
     const name = (id: string) => accounts?.find((account) => account.id === id)?.name ?? '—';

@@ -13,7 +13,7 @@ import type { Account, Group, GroupExpense, InstallmentPlan, Movement, Recurrenc
 import type { AkariRepositories } from './repositories.js';
 
 /** Subir esta versión refresca automáticamente las demos antiguas. */
-export const DEMO_SEED_VERSION = 6;
+export const DEMO_SEED_VERSION = 7;
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd');
 const isoAt = (date: Date) => date.toISOString();
