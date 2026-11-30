@@ -150,7 +150,7 @@ La pantalla de primeros pasos SHALL guiar con un asistente visual de nombre, div
 #### Scenario: Guía dentro de la app
 
 - **WHEN** termina el onboarding sin cuenta o sin movimientos
-- **THEN** el resumen muestra los primeros pasos y el detalle de una cuenta sin movimientos invita a añadir el primero
+- **THEN** el resumen no muestra una tarjeta de «Primeros pasos» ni el detalle de una cuenta vacía invita a añadir el primer movimiento
 
 #### Scenario: Alta desde el onboarding
 
@@ -385,3 +385,22 @@ La sincronización SHALL excluir las entidades de ejemplo del seed: MUST NOT sub
 - **WHEN** una cuenta contiene filas antiguas con identificadores de la demo
 - **THEN** el cliente no las muestra, no las vuelve a insertar en el espacio local y las elimina de la cuenta
 - **AND** el resto de los datos de la cuenta siguen sincronizándose con normalidad
+
+### Requirement: Perfil remoto sin nombre de demo
+
+La sincronización del perfil SHALL NOT escribir «Marta» como nombre remoto de una cuenta real. Si el perfil local no tiene nombre, SHALL usar el nombre remoto ya guardado o el correo de la cuenta, y solo guardará «Marta» cuando la demo esté cargada.
+
+#### Scenario: Cuenta real sin nombre
+
+- **WHEN** una cuenta conectada no tiene nombre en los ajustes locales ni en el perfil remoto
+- **THEN** el perfil remoto recibe el correo de la cuenta como nombre y MUST NOT recibir «Marta»
+
+#### Scenario: Perfil remoto antiguo con el nombre de la demo
+
+- **WHEN** el perfil remoto guardado dice «Marta» pero la demo no está cargada
+- **THEN** la aplicación lo trata como un nombre de demo y resuelve el nombre con el correo de la cuenta
+
+#### Scenario: Perfil remoto con nombre propio
+
+- **WHEN** el perfil remoto tiene un nombre distinto de «Marta»
+- **THEN** ese nombre sustituye al valor local por defecto y se mantiene tras recargar

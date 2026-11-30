@@ -35,10 +35,12 @@ import {
   useInstallments,
   useMovements,
   useRecurrences,
+  useSettings,
 } from '../hooks';
 import { paymentDayBadges, type PaymentCalendarEntry } from '../payment-calendar';
 import { TickerNumber } from '../ticker-number';
 import { planPaymentEntries, recurrencePaymentEntries } from '../../lib/payment-entries';
+import { balanceOrZero } from '../../lib/balances';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
@@ -90,6 +92,7 @@ export function PaymentsScreen() {
   const accounts = useAccounts();
   const recurrences = useRecurrences();
   const plans = useInstallments();
+  const settings = useSettings();
   const movements = useMovements();
   const categoryColors = useCategoryColors();
   const [filter, setFilter] = useState<PaymentsFilter>('all');
@@ -366,20 +369,16 @@ export function PaymentsScreen() {
                 Compromiso mensual
                 <span className="font-normal italic"> · {formatMonthYear()}</span>
               </p>
-              {totals.monthly.length === 0 ? (
-                <p className="text-[40px] font-bold text-text-tertiary xl:text-[52px]">—</p>
-              ) : (
-                <div className="flex flex-wrap items-baseline gap-x-4">
-                  {totals.monthly.map((value) => (
-                    <TickerNumber
-                      key={value.currency}
-                      value={value.minor}
-                      format={(minor) => formatMinor(minor, value.currency)}
-                      className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]"
-                    />
-                  ))}
-                </div>
-              )}
+              <div className="flex flex-wrap items-baseline gap-x-4">
+                {balanceOrZero(totals.monthly, settings?.primaryCurrency ?? 'EUR').map((value) => (
+                  <TickerNumber
+                    key={value.currency}
+                    value={value.minor}
+                    format={(minor) => formatMinor(minor, value.currency)}
+                    className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]"
+                  />
+                ))}
+              </div>
             </div>
 
             <TabSwitch

@@ -38,6 +38,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { InstallmentDetailScreen } from './installment-detail';
+import { appTodayKey } from '../../lib/clock';
 
 const base = {
   currency: 'EUR',
@@ -124,7 +125,7 @@ describe('InstallmentDetailScreen', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Marcar como finalizado' }));
 
     expect(put).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'plan-1', finishedAt: '2026-11-29' }),
+      expect.objectContaining({ id: 'plan-1', finishedAt: appTodayKey() }),
     );
   });
 

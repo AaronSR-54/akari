@@ -81,6 +81,14 @@ function renderPanel(overrides: Partial<Parameters<typeof NotificationsPanel>[0]
 }
 
 describe('NotificationsPanel', () => {
+  it('monta el fondo fuera del contenedor del panel para que cubra la página', () => {
+    const { view } = renderPanel();
+    const backdrop = document.querySelector('[data-notifications-backdrop]');
+
+    expect(backdrop).not.toBeNull();
+    expect(view.container.contains(backdrop)).toBe(false);
+  });
+
   it('muestra los avisos en una lista única y sin botón Pagar', () => {
     renderPanel();
 
