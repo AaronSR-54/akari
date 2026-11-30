@@ -9,8 +9,8 @@ test.describe('detalle de movimiento', () => {
     await page.getByRole('button', { name: /Cena con amigos/ }).click();
     const detail = page.getByRole('dialog', { name: 'Cena con amigos' });
     await expect(detail).toBeVisible();
-    await expect(detail.getByRole('button', { name: 'Gasto' })).toHaveAttribute(
-      'aria-pressed',
+    await expect(detail.getByRole('tab', { name: 'Gasto' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
     await expect(detail.getByLabel('Importe')).toHaveValue('45,00');

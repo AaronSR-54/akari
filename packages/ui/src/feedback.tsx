@@ -114,9 +114,6 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={
-          bottom ? { paddingBottom: 'env(safe-area-inset-bottom)' } : undefined
-        }
         className={cn(
           'flex w-full flex-col overflow-hidden border border-border-subtle bg-surface-raised elevation-3',
           bottom
@@ -136,10 +133,31 @@ export function Modal({
             ✕
           </Button>
         </div>
-        <div className="mr-1.5 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
-          <div className="text-ui-13 text-text-secondary">{children}</div>
+        <div data-modal-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div
+            data-modal-body
+            style={
+              bottom && !footer
+                ? { paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }
+                : undefined
+            }
+            className={cn(
+              'px-6 text-ui-13 text-text-secondary',
+              footer ? 'pb-0' : 'pb-6',
+            )}
+          >
+            {children}
+          </div>
           {footer ? (
-            <div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-surface-raised pt-6">
+            <div
+              data-modal-footer
+              style={
+                bottom
+                  ? { paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }
+                  : undefined
+              }
+              className="sticky bottom-0 z-10 mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 bg-surface-raised/80 px-6 pb-6 pt-6 backdrop-blur-md"
+            >
               {footer}
             </div>
           ) : null}

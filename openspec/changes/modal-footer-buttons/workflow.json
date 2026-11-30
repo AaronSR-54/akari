@@ -1,0 +1,12 @@
+{
+  "changeId": "modal-footer-buttons",
+  "branch": "modal-footer-buttons",
+  "cards": [
+    {
+      "publicId": "50a8q1phxhpr",
+      "title": "fix: en algunos modales, los botones de guardar / aceptar no ocupan toda la parte inferior"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-30T09:03:11.479Z"
+}

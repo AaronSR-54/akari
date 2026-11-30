@@ -79,4 +79,46 @@ test.describe('overlays', () => {
     expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
     expect(await page.evaluate(() => document.documentElement.dataset.scrollLocked)).toBeUndefined();
   });
+
+  test('el pie del modal queda fijado al fondo sin dejar ver el contenido', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile-web', 'Cobertura de la modal en viewport móvil');
+    await page.setViewportSize({ width: 390, height: 600 });
+    await seedDemo(page);
+    await page.goto('/movimientos');
+    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
+
+    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+    await expect(dialog).toBeVisible();
+
+    const metrics = await dialog.evaluate((element) => {
+      const scroll = element.querySelector<HTMLElement>('[data-modal-scroll]');
+      const body = element.querySelector<HTMLElement>('[data-modal-body]');
+      const footer = element.querySelector<HTMLElement>('[data-modal-footer]');
+      if (!scroll || !body || !footer) return null;
+      scroll.scrollTop = scroll.scrollHeight;
+      const panelRect = element.getBoundingClientRect();
+      const bodyRect = body.getBoundingClientRect();
+      const footerRect = footer.getBoundingClientRect();
+      const footerStyle = getComputedStyle(footer);
+      return {
+        footerInsideBody: body.contains(footer),
+        scrollable: scroll.scrollHeight > scroll.clientHeight,
+        bodyBottom: bodyRect.bottom,
+        footerTop: footerRect.top,
+        footerBottom: footerRect.bottom,
+        panelBottom: panelRect.bottom,
+        backdrop: footerStyle.backdropFilter || footerStyle.webkitBackdropFilter,
+        background: footerStyle.backgroundColor,
+      };
+    });
+
+    expect(metrics).not.toBeNull();
+    if (!metrics) return;
+    expect(metrics.footerInsideBody).toBe(false);
+    expect(metrics.scrollable).toBe(true);
+    expect(metrics.backdrop).toContain('blur');
+    expect(metrics.background).toMatch(/rgba\(/);
+    expect(Math.abs(metrics.footerTop - metrics.bodyBottom)).toBeLessThanOrEqual(1);
+    expect(Math.abs(metrics.footerBottom - metrics.panelBottom)).toBeLessThanOrEqual(1);
+  });
 });

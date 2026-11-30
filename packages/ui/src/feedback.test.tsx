@@ -16,7 +16,12 @@ function ModalHarness({ wide = false }: { wide?: boolean }) {
         onClose={() => setOpen(false)}
         title="Confirmar"
         width={wide ? 'wide' : 'default'}
-        footer={<button type="button">Guardar</button>}
+        footer={
+          <>
+            <button type="button">Cancelar</button>
+            <button type="button">Guardar</button>
+          </>
+        }
       >
         ¿Seguro?
       </Modal>
@@ -52,6 +57,25 @@ function BottomSheetHarness() {
         Abrir hoja
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Fecha">
+        Contenido de la hoja
+      </BottomSheet>
+    </>
+  );
+}
+
+function BottomSheetWithFooterHarness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Abrir hoja con pie
+      </button>
+      <BottomSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Hoja con pie"
+        footer={<button type="button">Guardar</button>}
+      >
         Contenido de la hoja
       </BottomSheet>
     </>
@@ -98,6 +122,55 @@ describe('feedback', () => {
     const dialog = screen.getByRole('dialog', { name: 'Confirmar' });
     expect(dialog).toHaveClass('max-w-2xl');
     expect(dialog).not.toHaveClass('max-w-modal');
+  });
+
+  it('mantiene el pie fijo y translúcido fuera del contenido', async () => {
+    const user = userEvent.setup();
+    render(<ModalHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    const dialog = screen.getByRole('dialog', { name: 'Confirmar' });
+    const scroll = dialog.querySelector<HTMLElement>('[data-modal-scroll]');
+    const body = dialog.querySelector<HTMLElement>('[data-modal-body]');
+    const footer = dialog.querySelector<HTMLElement>('[data-modal-footer]');
+
+    expect(scroll).not.toBeNull();
+    expect(body).not.toBeNull();
+    expect(footer).not.toBeNull();
+    expect(scroll).toHaveClass('overflow-y-auto');
+    expect(body).not.toContainElement(footer as HTMLElement);
+    expect(footer?.parentElement).toBe(scroll);
+    expect(footer).toHaveClass('sticky');
+    expect(footer).toHaveClass('backdrop-blur-md');
+    expect(footer).toHaveClass('bg-surface-raised/80');
+
+    const action = within(footer as HTMLElement).getByRole('button', { name: 'Guardar' });
+    const secondary = within(footer as HTMLElement).getByRole('button', { name: 'Cancelar' });
+    expect(action).not.toHaveClass('flex-1');
+    expect(secondary).not.toHaveClass('flex-1');
+    expect(footer).toHaveClass('justify-end');
+  });
+
+  it('la hoja inferior aplica el área segura al pie y no al panel', async () => {
+    const user = userEvent.setup();
+    render(<BottomSheetWithFooterHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir hoja con pie' }));
+    const sheet = screen.getByRole('dialog', { name: 'Hoja con pie' });
+    const footer = sheet.querySelector<HTMLElement>('[data-modal-footer]');
+
+    expect(footer).not.toBeNull();
+    expect(footer?.getAttribute('style')).toContain('safe-area-inset-bottom');
+    expect(sheet.getAttribute('style') ?? '').not.toContain('safe-area-inset-bottom');
+  });
+
+  it('sin pie, el cuerpo ocupa el alto disponible sin región vacía', async () => {
+    const user = userEvent.setup();
+    render(<BottomSheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir hoja' }));
+    const sheet = screen.getByRole('dialog', { name: 'Fecha' });
+    const body = sheet.querySelector<HTMLElement>('[data-modal-body]');
+
+    expect(body).toHaveClass('pb-6');
+    expect(sheet.querySelector<HTMLElement>('[data-modal-footer]')).toBeNull();
   });
 
   it('el modal cierra al pulsar el scrim', async () => {
