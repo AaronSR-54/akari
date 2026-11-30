@@ -5,10 +5,6 @@
     {
       "publicId": "gya3kvgn2iej",
       "title": "feat: previsión del mes proximo"
-    },
-    {
-      "publicId": "xcrgocvopg7d",
-      "title": "fix: el saldo no debe contar pagos anteriores a la fecha de referencia"
     }
   ],
   "prUrl": null,
