@@ -51,6 +51,8 @@ export type CloudGateway = {
   fetchAll(table: SyncTable): Promise<CloudRow[]>;
   upsert(table: SyncTable, row: Record<string, unknown>): Promise<CloudRow>;
   softDelete(table: SyncTable, id: string): Promise<CloudRow | null>;
+  /** Borrado definitivo y acotado al propietario; se usa para limpiar la demo. */
+  deleteRows(table: SyncTable, ids: string[]): Promise<number>;
 };
 
 export type SyncResult = {

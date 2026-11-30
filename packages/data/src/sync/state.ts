@@ -1,8 +1,12 @@
 import type { AkariDB } from '../db.js';
+import { defaultCategories } from '@akari/domain';
+import { isDemoEntityId } from '../demo.js';
 import { SYNC_TABLES, type SyncStateRow } from './types.js';
 
 export const SYNC_OWNER_KEY = 'ownerId';
 export const SYNC_LAST_SYNC_KEY = 'lastSyncedAt';
+
+const FACTORY_CATEGORY_IDS = new Set(defaultCategories.map((category) => category.id));
 
 export async function getSyncOwner(db: AkariDB): Promise<string | null> {
   const row = await db.syncMeta.get(SYNC_OWNER_KEY);
@@ -36,7 +40,13 @@ export async function countPendingChanges(db: AkariDB): Promise<number> {
 
 export async function hasLocalData(db: AkariDB): Promise<boolean> {
   for (const table of SYNC_TABLES) {
-    if ((await db.table(table).count()) > 0) return true;
+    const entities = (await db.table(table).toArray()) as Array<{ id: string }>;
+    const hasOwnData = entities.some(
+      (entity) =>
+        !isDemoEntityId(entity.id) &&
+        !(table === 'categories' && FACTORY_CATEGORY_IDS.has(entity.id)),
+    );
+    if (hasOwnData) return true;
   }
   return false;
 }
@@ -66,6 +76,8 @@ export async function bootstrapLocalState(db: AkariDB): Promise<number> {
   for (const table of SYNC_TABLES) {
     const entities = (await db.table(table).toArray()) as Array<{ id: string }>;
     for (const entity of entities) {
+      // La demo es contenido local de prueba: nunca se sube a la nube.
+      if (isDemoEntityId(entity.id)) continue;
       rows.push({
         key: syncKey(table, entity.id),
         table,

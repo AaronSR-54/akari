@@ -291,6 +291,10 @@ export function OnboardingScreen() {
   };
 
   const startDemo = async () => {
+    if (cloud.user) {
+      toast({ title: 'Desconecta la cuenta para cargar ejemplos', tone: 'info' });
+      return;
+    }
     setBusy('demo');
     try {
       const saved = await savePreferences({
@@ -357,7 +361,7 @@ export function OnboardingScreen() {
                 {meta.description}
               </p>
             </div>
-            {step === 'name' ? (
+            {step === 'name' && !cloud.user ? (
               <Button
                 variant="tertiary"
                 size="sm"

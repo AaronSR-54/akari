@@ -1,0 +1,12 @@
+{
+  "changeId": "demo-local-only",
+  "branch": "demo-local-only",
+  "cards": [
+    {
+      "publicId": "j0m52py7d40i",
+      "title": "fix: la demo local no se sube ni aparece en cuentas nuevas"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/41",
+  "claimedAt": "2026-11-29T17:02:24.131Z"
+}

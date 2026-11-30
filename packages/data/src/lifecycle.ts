@@ -1,7 +1,10 @@
 import { defaultCategories, toStorageError } from '@akari/domain';
 import type { AkariDB } from './db.js';
+import { isDemoEntityId } from './demo.js';
 import { createRepositories } from './repositories.js';
 import { DEMO_SEED_VERSION, seedDemoData } from './seed.js';
+import { syncKey } from './sync/state.js';
+import { SYNC_TABLES } from './sync/types.js';
 
 export async function loadDemoDatabase(db: AkariDB, today = new Date()): Promise<void> {
   // Todo en una transacción: si la demo se refresca con la app abierta, las
@@ -33,6 +36,32 @@ export async function resetDatabase(db: AkariDB): Promise<void> {
     }
     // El catálogo de categorías es contenido de fábrica, no dato del usuario.
     await db.categories.bulkPut(defaultCategories);
+  });
+}
+
+/**
+ * Descarta el contenido del seed de ejemplo sin tocar los datos propios.
+ * Se usa al vincular una cuenta en la nube: la demo es un espacio de prueba
+ * del dispositivo y no debe formar parte de la cuenta.
+ */
+export async function discardDemoData(db: AkariDB): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    const removedKeys: string[] = [];
+
+    for (const table of SYNC_TABLES) {
+      const entities = (await db.table(table).toArray()) as Array<{ id: string }>;
+      const demoIds = entities.filter((entity) => isDemoEntityId(entity.id)).map((entity) => entity.id);
+      if (demoIds.length === 0) continue;
+      await db.table(table).bulkDelete(demoIds);
+      for (const id of demoIds) removedKeys.push(syncKey(table, id));
+    }
+
+    if (removedKeys.length > 0) await db.syncState.bulkDelete(removedKeys);
+
+    const settings = await db.settings.get('app');
+    if (settings) {
+      await db.settings.put({ ...settings, demoLoaded: false, demoSeedVersion: undefined });
+    }
   });
 }
 
