@@ -1,16 +1,18 @@
 import { addMonths, endOfMonth, format, parseISO } from 'date-fns';
+import { aggregateBalances } from './accounts.js';
 import { addFrequency, installmentAmounts, installmentDueDate } from './recurrence.js';
-import { frequencyLabel, paymentMovementId } from './services.js';
+import { frequencyLabel, paymentMovementId, plannedMovementMoveId } from './services.js';
 import type {
   Account,
   InstallmentPlan,
   Movement,
   MovementType,
+  PlannedMovement,
   Recurrence,
 } from './types.js';
 
 export type PlannerEntryStatus = 'paid' | 'pending' | 'overdue';
-export type PlannerEntryKind = 'recurrence' | 'installment';
+export type PlannerEntryKind = 'recurrence' | 'installment' | 'planned';
 
 /** Una ocurrencia de pago prevista, pagada o vencida dentro de un mes. */
 export type PlannerEntry = {
@@ -42,11 +44,25 @@ export type PlannerCurrencyTotals = {
   netMinor: number;
 };
 
+export type PlannerCash = {
+  currency: string;
+  /** Saldo al empezar el mes, después de los pendientes de meses anteriores. */
+  previousBalanceMinor: number;
+  pendingExpensesMinor: number;
+  pendingIncomesMinor: number;
+  /** Saldo al terminar el mes tras aplicar sus pendientes. */
+  balanceAfterMinor: number;
+  /** Importe que falta; 0 si el resultado es positivo. */
+  shortfallMinor: number;
+};
+
 export type PlannerMonth = {
   /** Mes en formato `YYYY-MM`. */
   month: string;
   entries: PlannerEntry[];
   totals: PlannerCurrencyTotals[];
+  /** Resumen de caja del mes actual y los futuros; vacío en meses pasados. */
+  cash: PlannerCash[];
   past: boolean;
 };
 
@@ -60,6 +76,7 @@ export type PlannerSource = {
   accounts: Account[];
   recurrences: Recurrence[];
   plans: InstallmentPlan[];
+  plannedMovements: PlannedMovement[];
   movements: Movement[];
 };
 
@@ -97,6 +114,9 @@ export function plannerMonthRange(source: PlannerSource): PlannerRange {
   for (const recurrence of source.recurrences) {
     candidates.push(monthOf(recurrence.createdAt));
   }
+  for (const planned of source.plannedMovements) {
+    candidates.push(monthOf(planned.date));
+  }
   candidates.sort();
   return { firstMonth: candidates[0] ?? current, lastMonth: addMonthsToMonth(current, 12) };
 }
@@ -127,7 +147,7 @@ export function isPlannerMonthInRange(month: string, range: PlannerRange): boole
  */
 export function findPlannerMovement(
   movements: Movement[],
-  kind: PlannerEntryKind,
+  kind: 'recurrence' | 'installment',
   entityId: string,
   occurrence: string | number,
   expectedDate: string,
@@ -166,15 +186,7 @@ function recurrenceOccurrenceDate(movement: Movement, recurrenceId: string): str
   return movement.date;
 }
 
-/**
- * Construye el contenido de un mes del planificador. En meses pasados muestra
- * los movimientos vinculados y, si cae ahí, la siguiente ocurrencia pendiente.
- * En el mes actual y los futuros proyecta las ocurrencias desde la próxima
- * fecha de cada entidad y marca cuáles ya tienen movimiento.
- */
-export function buildPlannerMonth(
-  source: PlannerSource & { month: string },
-): PlannerMonth {
+function buildMonthEntries(source: PlannerSource & { month: string }): PlannerEntry[] {
   const current = monthOf(source.today);
   const past = source.month < current;
   const start = monthStart(source.month);
@@ -359,10 +371,166 @@ export function buildPlannerMonth(
     }
   }
 
-  const ordered = [...entries.values()].sort(
+  // Partidas previstas manuales: se conservan en su mes y cada una es accionable
+  // hasta que tenga movimiento.
+  for (const planned of source.plannedMovements) {
+    const account = accounts.get(planned.accountId);
+    if (!account) continue;
+    if (planned.date < start || planned.date > end) continue;
+    const movement = source.movements.find(
+      (candidate) => candidate.id === plannedMovementMoveId(planned.id),
+    );
+    if (account.archivedAt && !movement) continue;
+    const paid = Boolean(movement);
+    addEntry({
+      key: `planned:${planned.id}`,
+      kind: 'planned',
+      entityId: planned.id,
+      accountId: planned.accountId,
+      accountName: account.name,
+      concept: planned.concept,
+      category: planned.category,
+      date: planned.date,
+      amountMinor: movement?.amountMinor ?? planned.amountMinor,
+      currency: planned.currency,
+      type: planned.type,
+      status: paid ? 'paid' : planned.date < source.today ? 'overdue' : 'pending',
+      movementId: movement?.id,
+      actionable: !paid && !account.archivedAt,
+      detail: planned.note?.trim() ? planned.note.trim() : 'Partida prevista',
+    });
+  }
+
+  return [...entries.values()].sort(
     (a, b) => a.date.localeCompare(b.date) || a.concept.localeCompare(b.concept),
   );
-  return { month: source.month, entries: ordered, totals: plannerTotals(ordered), past };
+}
+
+/**
+ * Construye el plan de un mes. En meses pasados muestra el historial; en el
+ * actual y los futuros proyecta ocurrencias y calcula el resumen de caja.
+ */
+export function buildPlannerMonth(
+  source: PlannerSource & { month: string },
+): PlannerMonth {
+  const entries = buildMonthEntries(source);
+  return {
+    month: source.month,
+    entries,
+    totals: plannerTotals(entries),
+    cash: plannerCash(source, source.month),
+    past: source.month < monthOf(source.today),
+  };
+}
+
+/**
+ * Caja por divisa: parte del saldo de hoy y aplica los pendientes de cada mes
+ * desde el actual hasta el elegido. Los pagos ya marcados no se restan porque
+ * ya están en el saldo.
+ */
+function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
+  const current = monthOf(source.today);
+  if (month < current) return [];
+
+  const balances = new Map<string, number>();
+  for (const value of aggregateBalances(source.accounts, source.movements, source.today)) {
+    balances.set(value.currency, value.minor);
+  }
+
+  const currentStart = monthStart(current);
+  const carryExpenses = new Map<string, number>();
+  const carryIncomes = new Map<string, number>();
+  const carry = (target: Map<string, number>, currency: string, amountMinor: number) => {
+    target.set(currency, (target.get(currency) ?? 0) + amountMinor);
+  };
+
+  // La siguiente ocurrencia de una recurrencia o cuota y las partidas sin
+  // marcar con fecha anterior al mes actual siguen pendientes y cuentan ya.
+  const activeAccounts = new Set(
+    source.accounts.filter((account) => !account.archivedAt).map((account) => account.id),
+  );
+  for (const recurrence of source.recurrences) {
+    if (recurrence.paused || !activeAccounts.has(recurrence.accountId)) continue;
+    if (recurrence.nextDate >= currentStart) continue;
+    carry(
+      recurrence.type === 'income' ? carryIncomes : carryExpenses,
+      recurrence.currency,
+      recurrence.amountMinor,
+    );
+  }
+  for (const plan of source.plans) {
+    if (plan.finishedAt || !activeAccounts.has(plan.accountId)) continue;
+    if (plan.paidInstallments >= plan.installments) continue;
+    const dueDate = installmentDueDate(plan, plan.paidInstallments);
+    if (dueDate >= currentStart) continue;
+    carry(carryExpenses, plan.currency, installmentAmounts(plan)[plan.paidInstallments] ?? 0);
+  }
+  for (const planned of source.plannedMovements) {
+    if (!activeAccounts.has(planned.accountId) || planned.date >= currentStart) continue;
+    const settled = source.movements.some(
+      (movement) => movement.id === plannedMovementMoveId(planned.id),
+    );
+    if (settled) continue;
+    carry(
+      planned.type === 'income' ? carryIncomes : carryExpenses,
+      planned.currency,
+      planned.amountMinor,
+    );
+  }
+
+  let previous = new Map(balances);
+  const expenses = new Map<string, number>();
+  const incomes = new Map<string, number>();
+  let cursor = current;
+  let guard = 0;
+  while (cursor <= month && guard < 24) {
+    if (cursor === month) previous = new Map(balances);
+    if (cursor === current) {
+      for (const [currency, amount] of carryExpenses) {
+        if (cursor === month) expenses.set(currency, (expenses.get(currency) ?? 0) + amount);
+        balances.set(currency, (balances.get(currency) ?? 0) - amount);
+      }
+      for (const [currency, amount] of carryIncomes) {
+        if (cursor === month) incomes.set(currency, (incomes.get(currency) ?? 0) + amount);
+        balances.set(currency, (balances.get(currency) ?? 0) + amount);
+      }
+    }
+    const entries = buildMonthEntries({ ...source, month: cursor });
+    for (const entry of entries) {
+      if (entry.status === 'paid') continue;
+      if (cursor === month) {
+        const target = entry.type === 'income' ? incomes : expenses;
+        target.set(entry.currency, (target.get(entry.currency) ?? 0) + entry.amountMinor);
+      }
+      const delta = entry.type === 'income' ? entry.amountMinor : -entry.amountMinor;
+      balances.set(entry.currency, (balances.get(entry.currency) ?? 0) + delta);
+    }
+    cursor = addMonthsToMonth(cursor, 1);
+    guard += 1;
+  }
+
+  const currencies = new Set<string>([
+    ...previous.keys(),
+    ...balances.keys(),
+    ...expenses.keys(),
+    ...incomes.keys(),
+  ]);
+  return [...currencies]
+    .sort()
+    .map((currency) => {
+      const previousBalanceMinor = previous.get(currency) ?? 0;
+      const pendingExpensesMinor = expenses.get(currency) ?? 0;
+      const pendingIncomesMinor = incomes.get(currency) ?? 0;
+      const balanceAfterMinor = balances.get(currency) ?? previousBalanceMinor;
+      return {
+        currency,
+        previousBalanceMinor,
+        pendingExpensesMinor,
+        pendingIncomesMinor,
+        balanceAfterMinor,
+        shortfallMinor: Math.max(0, -balanceAfterMinor),
+      };
+    });
 }
 
 /** Totales de gastos, ingresos y neto por divisa, sin convertir entre divisas. */

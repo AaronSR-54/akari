@@ -6,6 +6,7 @@ import type {
   GroupExpense,
   InstallmentPlan,
   Movement,
+  PlannedMovement,
   Recurrence,
   Transfer,
 } from '@akari/domain';
@@ -40,6 +41,19 @@ const movement: Movement = {
   category: 'Ocio',
   note: 'Con Ana',
   memberId: 'mem_1',
+  createdAt: now,
+};
+
+const planned: PlannedMovement = {
+  id: 'pln_1',
+  accountId: 'acc_1',
+  type: 'income',
+  amountMinor: 50000,
+  currency: 'EUR',
+  date: '2026-12-15',
+  concept: 'Devolución',
+  category: 'Ingresos',
+  note: 'Hacienda',
   createdAt: now,
 };
 
@@ -150,6 +164,9 @@ describe('mapeo de sincronización', () => {
     expect(fromRemoteRow('categoryBudgets', remote(toRemoteRow('categoryBudgets', budget)))).toEqual(
       budget,
     );
+    expect(
+      fromRemoteRow('plannedMovements', remote(toRemoteRow('plannedMovements', planned))),
+    ).toEqual(planned);
   });
 
   it('sincroniza la finalización de un plan de plazos', () => {

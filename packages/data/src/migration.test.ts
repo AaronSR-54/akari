@@ -99,7 +99,27 @@ class V4DB extends V3DB {
   }
 }
 
-let current: AkariDB | LegacyDB | V2DB | V3DB | V4DB | null = null;
+class V6DB extends Dexie {
+  constructor(name: string) {
+    super(name);
+    this.version(6).stores({
+      accounts: 'id, type, bankId, includeInTotal, archivedAt',
+      movements: 'id, accountId, date, type, category, recurrenceId, installmentPlanId, [accountId+date]',
+      recurrences: 'id, accountId, nextDate',
+      installments: 'id, accountId',
+      categoryBudgets: 'id, category, currency, period',
+      categories: 'id, name, createdAt',
+      groups: 'id',
+      groupExpenses: 'id, groupId, date, [groupId+date]',
+      transfers: 'id, groupId, status',
+      settings: 'id',
+      syncState: 'key, table, dirty, updatedAt',
+      syncMeta: 'key',
+    });
+  }
+}
+
+let current: AkariDB | LegacyDB | V2DB | V3DB | V4DB | V6DB | null = null;
 
 afterEach(async () => {
   if (current) {
@@ -155,7 +175,7 @@ describe('migrations', () => {
     expect(movements).toHaveLength(1);
     expect(movements[0]?.concept).toBe('Cena');
     expect(movements[0]?.memberId).toBeNull();
-    expect(migrated.verno).toBe(6);
+    expect(migrated.verno).toBe(7);
   });
 
   it('migra de v2 a v3 sin reescribir cuentas ni movimientos', async () => {
@@ -195,7 +215,7 @@ describe('migrations', () => {
     expect(movements).toHaveLength(1);
     expect(movements[0]?.concept).toBe('Café');
     expect(movements[0]?.memberId).toBeNull();
-    expect(migrated.verno).toBe(6);
+    expect(migrated.verno).toBe(7);
   });
 
   it('migra de v3 a v4 conservando los datos y crea el estado de sincronización', async () => {
@@ -219,7 +239,7 @@ describe('migrations', () => {
     expect(await migrated.accounts.count()).toBe(1);
     expect(await migrated.syncState.count()).toBe(0);
     expect(await migrated.syncMeta.count()).toBe(0);
-    expect(migrated.verno).toBe(6);
+    expect(migrated.verno).toBe(7);
   });
 
   it('migra de v4 a v5 creando los límites sin tocar los datos', async () => {
@@ -242,6 +262,40 @@ describe('migrations', () => {
     current = migrated;
     expect(await migrated.accounts.count()).toBe(1);
     expect(await migrated.categoryBudgets.count()).toBe(0);
-    expect(migrated.verno).toBe(6);
+    expect(migrated.verno).toBe(7);
+  });
+
+  it('migra de v6 a v7 añadiendo las partidas previstas sin tocar los datos', async () => {
+    const name = `migration-${Math.random().toString(36).slice(2)}`;
+    const legacy = new V6DB(name);
+    current = legacy;
+    await legacy.table('accounts').put({
+      id: 'acc-1',
+      name: 'Cuenta previa',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+      includeInTotal: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    await legacy.table('movements').put({
+      id: 'mov-1',
+      accountId: 'acc-1',
+      type: 'expense',
+      amountMinor: 500,
+      currency: 'EUR',
+      date: '2026-01-02',
+      concept: 'Cena',
+      category: 'Ocio',
+      createdAt: '2026-01-02T00:00:00.000Z',
+    });
+    legacy.close();
+
+    const migrated = new AkariDB(name);
+    current = migrated;
+    expect(await migrated.accounts.count()).toBe(1);
+    expect(await migrated.movements.count()).toBe(1);
+    expect(await migrated.plannedMovements.count()).toBe(0);
   });
 });

@@ -8,17 +8,19 @@ import type {
   GroupExpense,
   InstallmentPlan,
   Movement,
+  PlannedMovement,
   Recurrence,
   Settings,
   Transfer,
 } from '@akari/domain';
 import type { SyncMetaRow, SyncStateRow } from './sync/types.js';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export class AkariDB extends Dexie {
   accounts!: Table<Account, string>;
   movements!: Table<Movement, string>;
+  plannedMovements!: Table<PlannedMovement, string>;
   recurrences!: Table<Recurrence, string>;
   installments!: Table<InstallmentPlan, string>;
   categoryBudgets!: Table<CategoryBudget, string>;
@@ -142,6 +144,23 @@ export class AkariDB extends Dexie {
           await table.put(category);
         }
       });
+
+    // v7 añade las partidas previstas del planificador; no toca los datos.
+    this.version(7).stores({
+      accounts: 'id, type, bankId, includeInTotal, archivedAt',
+      movements: 'id, accountId, date, type, category, recurrenceId, installmentPlanId, [accountId+date]',
+      plannedMovements: 'id, accountId, date, type, category',
+      recurrences: 'id, accountId, nextDate',
+      installments: 'id, accountId',
+      categoryBudgets: 'id, category, currency, period',
+      categories: 'id, name, createdAt',
+      groups: 'id',
+      groupExpenses: 'id, groupId, date, [groupId+date]',
+      transfers: 'id, groupId, status',
+      settings: 'id',
+      syncState: 'key, table, dirty, updatedAt',
+      syncMeta: 'key',
+    });
   }
 }
 

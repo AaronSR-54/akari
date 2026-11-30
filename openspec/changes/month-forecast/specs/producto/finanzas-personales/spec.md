@@ -2,9 +2,9 @@
 
 ## ADDED Requirements
 
-### Requirement: Planificador mensual de pagos
+### Requirement: Planificador mensual de dinero
 
-La aplicación SHALL ofrecer una ruta `/planificador` independiente de `/pagos` que muestre los pagos de un mes seleccionable mediante `?mes=YYYY-MM`, con navegación al mes anterior, al siguiente y al actual. El mes por defecto SHALL ser el actual y el rango navegable SHALL ir desde el primer mes con datos hasta doce meses después del mes actual.
+La aplicación SHALL ofrecer una ruta `/planificador` independiente de `/pagos` que muestre el plan de un mes seleccionable mediante `?mes=YYYY-MM`, con navegación al mes anterior, al siguiente y al actual. El mes por defecto SHALL ser el actual y el rango navegable SHALL ir desde el primer mes con datos —partidas, movimientos vinculados o creación de una recurrencia— hasta doce meses después del mes actual.
 
 #### Scenario: Mes actual por defecto
 
@@ -15,13 +15,13 @@ La aplicación SHALL ofrecer una ruta `/planificador` independiente de `/pagos` 
 #### Scenario: Navegación entre meses
 
 - **WHEN** la persona pulsa el mes anterior o el mes siguiente
-- **THEN** la URL pasa a `?mes=YYYY-MM` con el mes elegido y la pantalla actualiza sus pagos y totales
+- **THEN** la URL pasa a `?mes=YYYY-MM` con el mes elegido y la pantalla actualiza sus partidas, totales y dinero disponible
 - **AND** desde un mes distinto al actual aparece una acción para volver al mes actual
 
 #### Scenario: Enlace directo a un mes
 
 - **WHEN** se abre `/planificador?mes=2026-12`
-- **THEN** la aplicación carga directamente ese mes con su previsión, su listado y el título de página del planificador
+- **THEN** la aplicación carga directamente ese mes con su plan, su resumen y el título de página del planificador
 
 #### Scenario: Mes fuera del rango
 
@@ -35,14 +35,73 @@ La aplicación SHALL ofrecer una ruta `/planificador` independiente de `/pagos` 
 - **THEN** encuentra un enlace al planificador con el mes actual
 - **AND** al abrirlo puede volver a la pantalla de origen sin perder el contexto de la cuenta o del pago
 
-#### Scenario: Sin pagos
+#### Scenario: Sin datos
 
-- **WHEN** no hay recurrencias ni planes activos
-- **THEN** el planificador muestra un estado vacío explicativo con una acción para crear un pago en `/pagos`
+- **WHEN** no hay partidas previstas, recurrencias ni planes activos
+- **THEN** el planificador muestra un estado vacío explicativo con una acción para añadir una partida y otra para crear un pago en `/pagos`
+
+### Requirement: Partidas previstas manuales
+
+La aplicación SHALL permitir crear, editar y eliminar partidas previstas de gasto o ingreso con concepto, importe, fecha, cuenta, categoría y nota opcional. La divisa SHALL ser la de la cuenta y el importe MUST ser positivo. Una partida pagada MUST desmarcarse antes de poder eliminarse.
+
+#### Scenario: Alta de una partida
+
+- **WHEN** la persona pulsa «Añadir partida» y guarda un gasto o ingreso con concepto, importe, fecha y cuenta válidos
+- **THEN** la partida aparece en el planificador en su mes y cuenta
+- **AND** no se crea ningún movimiento hasta que se marca como cobrada o pagada
+
+#### Scenario: Validación de la partida
+
+- **WHEN** faltan concepto, importe, fecha o cuenta, o el importe no es positivo
+- **THEN** se muestra un error en texto y la partida no se guarda
+
+#### Scenario: Edición de una partida pendiente
+
+- **WHEN** la persona edita una partida pendiente y guarda cambios válidos
+- **THEN** el plan del mes refleja el nuevo concepto, importe, fecha o cuenta
+- **AND** los totales y el dinero disponible se recalculan
+
+#### Scenario: Eliminación de una partida pendiente
+
+- **WHEN** la persona elimina una partida pendiente y confirma
+- **THEN** la partida desaparece del planificador y de los totales
+- **AND** no se borra ningún movimiento porque todavía no existía
+
+#### Scenario: Eliminación de una partida pagada
+
+- **WHEN** la persona intenta eliminar una partida que ya tiene movimiento
+- **THEN** la acción se rechaza con un mensaje que pide desmarcarla primero
+
+#### Scenario: Varias partidas con el mismo concepto
+
+- **WHEN** la persona crea dos partidas con el mismo concepto y fechas distintas
+- **THEN** ambas se conservan como partidas independientes
+- **AND** marcarlas o editarlas afecta solo a la partida elegida
+
+### Requirement: Plan del mes combinado
+
+El planificador SHALL reunir las partidas previstas manuales con las recurrencias activas y las cuotas no completadas que vencen en el mes seleccionado. Cada partida SHALL mostrar su concepto, cuenta, fecha, importe, divisa y estado, y MUST NOT duplicarse cuando una misma entidad tenga partida manual y pago programado.
+
+#### Scenario: Partidas y pagos programados juntos
+
+- **WHEN** la persona abre un mes con una partida manual y una cuota programada
+- **THEN** ambas aparecen en el mismo plan ordenadas por fecha
+- **AND** cada una conserva su cuenta, importe y estado
+
+#### Scenario: Sin partidas en el mes
+
+- **WHEN** el mes seleccionado no tiene partidas ni pagos programados
+- **THEN** el planificador muestra un estado vacío para ese mes sin inventar importes
+
+#### Scenario: Recurrencia pausada
+
+- **WHEN** una recurrencia está pausada
+- **THEN** el planificador no muestra ocurrencias suyas en meses pasados ni futuros
+- **AND** las partidas manuales y los movimientos que ya tenía registrados siguen visibles
 
 ### Requirement: Previsión de gastos e ingresos
 
-Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de gastos previstos, el total de ingresos previstos y su neto, calculados a partir de las ocurrencias de recurrencias activas y de las cuotas no completadas. MUST NOT convertir entre divisas ni sumar los ingresos con los gastos en una sola cifra.
+Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de gastos previstos, el total de ingresos previstos y su neto, calculados a partir de las partidas manuales, las ocurrencias de recurrencias activas y las cuotas no completadas. MUST NOT convertir entre divisas ni sumar los ingresos con los gastos en una sola cifra.
 
 #### Scenario: Previsión del mes siguiente
 
@@ -52,7 +111,7 @@ Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de g
 
 #### Scenario: Ingresos separados de los gastos
 
-- **WHEN** una recurrencia de ingreso vence en el mes seleccionado
+- **WHEN** una partida de ingreso o una recurrencia de ingreso vence en el mes seleccionado
 - **THEN** su importe aparece en el total de ingresos y no en el de gastos
 - **AND** el neto se calcula restando los gastos a los ingresos de esa divisa
 
@@ -64,19 +123,58 @@ Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de g
 
 #### Scenario: Varias divisas
 
-- **WHEN** hay pagos previstos en euros y en otra divisa
+- **WHEN** hay partidas o pagos previstos en euros y en otra divisa
 - **THEN** cada divisa muestra sus propios gastos, ingresos y neto
 - **AND** no se ofrece un total convertido entre divisas
 
+### Requirement: Dinero disponible y faltante
+
+Para el mes actual y los meses futuros, el planificador SHALL mostrar por divisa el saldo disponible de las cuentas incluidas, los cobros pendientes, los pagos pendientes y el resultado de sumar el saldo y los cobros y restar los pagos. Cuando el resultado sea negativo SHALL mostrarlo como «Te falta» con el importe en positivo; cuando sea positivo, como «Te quedan». MUST NOT convertir divisas.
+
+#### Scenario: Dinero suficiente
+
+- **WHEN** el saldo disponible más los cobros pendientes cubre los pagos pendientes del mes
+- **THEN** la cabecera muestra «Te quedan» con el importe restante
+- **AND** desglosa el saldo, los cobros y los pagos que lo componen
+
+#### Scenario: Dinero insuficiente
+
+- **WHEN** los pagos pendientes superan el saldo disponible más los cobros pendientes
+- **THEN** la cabecera muestra «Te falta» con el importe que falta
+- **AND** el desglose identifica el saldo, los cobros y los pagos pendientes
+
+#### Scenario: Pagos ya realizados
+
+- **WHEN** una partida o un pago ya está marcado como pagado
+- **THEN** no se vuelve a restar del dinero pendiente
+- **AND** su importe ya está reflejado en el saldo disponible
+
+#### Scenario: Mes pasado
+
+- **WHEN** la persona selecciona un mes anterior
+- **THEN** la cabecera muestra el resultado real del mes —ingresos menos gastos— en lugar de «Te falta» o «Te quedan»
+
+#### Scenario: Varias divisas en la caja
+
+- **WHEN** hay cuentas o partidas en varias divisas
+- **THEN** cada divisa muestra su propio saldo, cobros, pagos y resultado
+- **AND** no se ofrece un total convertido
+
 ### Requirement: Historial de meses anteriores
 
-Al seleccionar un mes anterior al actual, el planificador SHALL mostrar los movimientos vinculados a recurrencias o a planes cuya fecha de ocurrencia caiga en ese mes, y SHALL mostrar como vencida la siguiente ocurrencia pendiente de cada entidad si su fecha cae en ese mes. MUST NOT inventar ocurrencias no registradas ni pagos de periodos en pausa.
+Al seleccionar un mes anterior al actual, el planificador SHALL mostrar las partidas manuales, los movimientos vinculados a recurrencias o planes cuya ocurrencia caiga en ese mes y las cuotas ya pagadas. La siguiente ocurrencia pendiente de cada recurrencia o plan SHALL aparecer como vencida si su fecha cae en ese mes. MUST NOT inventar ocurrencias no registradas ni pagos de periodos en pausa.
 
 #### Scenario: Mes pasado con pagos registrados
 
 - **WHEN** la persona selecciona un mes anterior
-- **THEN** ve los pagos ya registrados de ese mes con su concepto, cuenta, importe y divisa
+- **THEN** ve las partidas y pagos ya registrados de ese mes con su concepto, cuenta, importe y divisa
 - **AND** cada pago indica que está pagado; los que tienen movimiento vinculado permiten abrirlo y el resto abre el detalle de su recurrencia o plan
+
+#### Scenario: Partida prevista pasada
+
+- **WHEN** una partida manual de un mes anterior no se marcó
+- **THEN** aparece como vencida y permite marcarla como cobrada o pagada
+- **AND** al marcarla conserva su mes de previsión y enlaza al movimiento registrado
 
 #### Scenario: Pago pendiente antiguo
 
@@ -84,63 +182,53 @@ Al seleccionar un mes anterior al actual, el planificador SHALL mostrar los movi
 - **THEN** aparece con el estado «Vencido»
 - **AND** ofrece la acción de marcarla como pagada
 
-#### Scenario: Mes anterior sin registros
-
-- **WHEN** el mes seleccionado no tiene movimientos vinculados ni ocurrencias pendientes
-- **THEN** el planificador muestra un estado vacío para ese mes sin inventar importes
-
-#### Scenario: Recurrencia pausada
+#### Scenario: Recurrencia pausada en el historial
 
 - **WHEN** una recurrencia está pausada
-- **THEN** el planificador no muestra ocurrencias suyas en meses pasados ni futuros
-- **AND** los movimientos que ya tenía registrados siguen visibles en su mes
+- **THEN** sus movimientos ya registrados siguen visibles en su mes
+- **AND** no se proyectan ocurrencias en periodos en pausa
 
-### Requirement: Marcado de pagos previstos
+### Requirement: Marcado y desmarcado de partidas
 
-La ocurrencia pendiente más antigua de cada recurrencia o plan SHALL poder marcarse como pagada desde el planificador. Al marcarla, la aplicación SHALL registrar un movimiento en su cuenta y avanzar la próxima fecha o cuota. Las ocurrencias posteriores MUST NOT ofrecer la acción y MUST NOT marcarse recurrencias pausadas, planes finalizados o completados ni pagos de cuentas archivadas.
+La aplicación SHALL permitir marcar una partida prevista como cobrada o pagada, creando un movimiento real en su cuenta con la fecha del marcado y vinculándolo a la partida. SHALL permitir desmarcarla, eliminando ese movimiento y devolviéndola a pendiente. El marcado MUST ser idempotente y MUST NOT crear movimientos duplicados.
 
-#### Scenario: Marcar una recurrencia
+#### Scenario: Marcar una partida de gasto
 
-- **WHEN** la persona marca como pagada la siguiente ocurrencia de una recurrencia de gasto
-- **THEN** se registra un movimiento de gasto con el importe, concepto, categoría y cuenta de la recurrencia, fechado el día del marcado
-- **AND** la próxima fecha de la recurrencia avanza según su frecuencia
+- **WHEN** la persona marca como pagada una partida de gasto
+- **THEN** se registra un movimiento de gasto con el concepto, importe, categoría y cuenta de la partida, fechado el día del marcado
+- **AND** la partida sigue visible en su mes como pagada y enlaza al movimiento
 
-#### Scenario: Pago anticipado
+#### Scenario: Marcar una partida de ingreso
 
-- **WHEN** la persona marca como pagada desde el planificador una ocurrencia de un mes futuro
-- **THEN** la ocurrencia sigue visible en su mes de previsión como pagada
-- **AND** enlaza al movimiento registrado con la fecha real del marcado
+- **WHEN** la persona marca como cobrada una partida de ingreso
+- **THEN** se registra un movimiento de ingreso con la fecha real del marcado
+- **AND** la partida deja de contar como cobro pendiente en el dinero disponible
 
-#### Scenario: Marcar una cuota
+#### Scenario: Desmarcar una partida
 
-- **WHEN** la persona marca como pagada la siguiente cuota de un plan
-- **THEN** se registra el movimiento de esa cuota con su importe e identificador de cuota
-- **AND** el progreso del plan avanza una cuota
-
-#### Scenario: Ocurrencias posteriores
-
-- **WHEN** una entidad tiene varias ocurrencias previstas en el mes o en meses siguientes
-- **THEN** solo la más antigua pendiente muestra la acción de marcar como pagada
-- **AND** las posteriores se muestran como pendientes sin acción
-
-#### Scenario: Entidades excluidas
-
-- **WHEN** una recurrencia está pausada, un plan está finalizado o completado, o la cuenta está archivada
-- **THEN** sus ocurrencias no ofrecen la acción de marcar como pagada
+- **WHEN** la persona desmarca una partida previamente marcada
+- **THEN** se elimina el movimiento vinculado y la partida vuelve a pendiente
+- **AND** los totales y el dinero disponible se recalculan
 
 #### Scenario: Marcado repetido
 
-- **WHEN** la persona marca dos veces la misma ocurrencia o la registra desde otra pestaña
-- **THEN** el movimiento resultante es único y la próxima fecha avanza una sola vez
+- **WHEN** la persona marca dos veces la misma partida o la registra desde otra pestaña
+- **THEN** el movimiento resultante es único
 - **AND** la pantalla confirma el pago sin mostrar un error de duplicado
+
+#### Scenario: Recurrencias y cuotas
+
+- **WHEN** la persona marca la siguiente ocurrencia de una recurrencia o la siguiente cuota de un plan
+- **THEN** se crea el movimiento vinculado y avanza la próxima fecha o cuota
+- **AND** las ocurrencias posteriores no ofrecen la acción
 
 ### Requirement: Vínculo con el movimiento registrado
 
-Cada ocurrencia pagada en el planificador SHALL indicar su estado pagado y, cuando exista un movimiento vinculado, SHALL enlazar a él mediante `/movimientos?movimiento=<id>`. El listado de movimientos SHALL abrir el detalle de ese movimiento al recibir el parámetro y SHALL mantener su estado normal si el identificador no existe.
+Cada partida pagada en el planificador SHALL indicar su estado pagado y SHALL enlazar al movimiento que la registró mediante `/movimientos?movimiento=<id>`. El listado de movimientos SHALL abrir el detalle de ese movimiento al recibir el parámetro y SHALL mantener su estado normal si el identificador no existe.
 
 #### Scenario: Abrir el movimiento vinculado
 
-- **WHEN** la persona pulsa un pago marcado como pagado en el planificador
+- **WHEN** la persona pulsa una partida marcada como pagada
 - **THEN** se abre `/movimientos?movimiento=<id>` con el detalle de ese movimiento
 - **AND** al cerrarlo vuelve al listado de movimientos con sus filtros
 

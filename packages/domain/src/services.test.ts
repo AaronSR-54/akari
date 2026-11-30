@@ -5,6 +5,7 @@ import {
   createCategoryBudget,
   createGroup,
   createInstallmentPlan,
+  createPlannedMovement,
   createRecurrence,
   addGroupExpense,
   budgetPeriodStart,
@@ -15,6 +16,7 @@ import {
   deleteCategory,
   deleteCategoryBudget,
   deleteInstallmentPlan,
+  deletePlannedMovement,
   deleteRecurrence,
   finishInstallmentPlan,
   getGroupSummary,
@@ -25,11 +27,13 @@ import {
   nextInstallment,
   NotFoundError,
   payRecurrence,
+  plannedMovementMoveId,
   recordMovement,
   registerDuePayments,
   registerInstallment,
   reopenInstallmentPlan,
   settleTransfer,
+  settlePlannedMovement,
   setRecurrencePaused,
   updateAccount,
   updateCategoryBudget,
@@ -40,9 +44,11 @@ import {
   updateGroupRole,
   updateInstallmentPlan,
   updateInstallmentPlanFirstDueDate,
+  updatePlannedMovement,
   updateProfileName,
   updateProfilePreferences,
   updateRecurrence,
+  unsettlePlannedMovement,
   ValidationError,
   type BankId,
   type Category,
@@ -50,6 +56,7 @@ import {
   type Group,
   type InstallmentPlan,
   type Movement,
+  type PlannedMovement,
   type Recurrence,
   type Repositories,
   type Settings,
@@ -61,6 +68,7 @@ import {
 function memoryRepositories() {
   const accounts = new Map<string, Account>();
   const movements = new Map<string, Movement>();
+  const plannedMovements = new Map<string, PlannedMovement>();
   const recurrences = new Map<string, Recurrence>();
   const installments = new Map<string, InstallmentPlan>();
   const groups = new Map<string, Group>();
@@ -90,6 +98,14 @@ function memoryRepositories() {
       get: async (id) => movements.get(id),
       put: async (movement) => void movements.set(movement.id, movement),
       delete: async (id) => void movements.delete(id),
+    },
+    plannedMovements: {
+      list: async () => [...plannedMovements.values()],
+      listByAccount: async (accountId) =>
+        [...plannedMovements.values()].filter((planned) => planned.accountId === accountId),
+      get: async (id) => plannedMovements.get(id),
+      put: async (planned) => void plannedMovements.set(planned.id, planned),
+      delete: async (id) => void plannedMovements.delete(id),
     },
     recurrences: {
       list: async () => [...recurrences.values()],
@@ -1866,5 +1882,150 @@ describe('registro automático de pagos', () => {
 
     expect(await registerDuePayments(repositories, { today })).toHaveLength(0);
     expect(await repositories.movements.list()).toHaveLength(1);
+  });
+});
+
+describe('partidas previstas manuales', () => {
+  const account: Account = {
+    id: 'acc-pln',
+    name: 'Cuenta diaria',
+    type: 'personal',
+    currency: 'EUR',
+    initialBalanceMinor: 100000,
+    includeInTotal: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  async function setup() {
+    const repositories = memoryRepositories();
+    await repositories.accounts.put(account);
+    return repositories;
+  }
+
+  it('crea, edita y elimina una partida pendiente', async () => {
+    const repositories = await setup();
+    const created = await createPlannedMovement(repositories, {
+      accountId: 'acc-pln',
+      type: 'expense',
+      amountMinor: 4500,
+      date: '2026-11-25',
+      concept: 'Cena de equipo',
+      category: 'Ocio',
+      note: 'Con Ana',
+    });
+    expect(created.id).toMatch(/^pln_/);
+    expect(created.currency).toBe('EUR');
+
+    const updated = await updatePlannedMovement(repositories, created.id, {
+      accountId: 'acc-pln',
+      type: 'income',
+      amountMinor: 5000,
+      date: '2026-11-26',
+      concept: 'Devolución',
+      category: 'Ingresos',
+    });
+    expect(updated).toMatchObject({
+      id: created.id,
+      type: 'income',
+      amountMinor: 5000,
+      concept: 'Devolución',
+    });
+    expect(await repositories.plannedMovements.get(created.id)).toEqual(updated);
+
+    await deletePlannedMovement(repositories, created.id);
+    expect(await repositories.plannedMovements.get(created.id)).toBeUndefined();
+  });
+
+  it('valida cuenta, importe, concepto, categoría y fecha', async () => {
+    const repositories = await setup();
+    const base = {
+      accountId: 'acc-pln',
+      type: 'expense' as const,
+      amountMinor: 1000,
+      date: '2026-11-25',
+      concept: 'Cena',
+      category: 'Ocio',
+    };
+    await expect(
+      createPlannedMovement(repositories, { ...base, accountId: 'no-existe' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      createPlannedMovement(repositories, { ...base, amountMinor: 0 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      createPlannedMovement(repositories, { ...base, concept: '   ' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      createPlannedMovement(repositories, { ...base, category: '' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      createPlannedMovement(repositories, { ...base, date: '2026-13-01' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('marca la partida con un movimiento determinista e idempotente', async () => {
+    const repositories = await setup();
+    const created = await createPlannedMovement(repositories, {
+      accountId: 'acc-pln',
+      type: 'expense',
+      amountMinor: 4500,
+      date: '2026-11-25',
+      concept: 'Cena de equipo',
+      category: 'Ocio',
+      note: 'Con Ana',
+    });
+
+    const movement = await settlePlannedMovement(repositories, created.id, {
+      date: '2026-11-30',
+    });
+    expect(movement).toMatchObject({
+      id: plannedMovementMoveId(created.id),
+      accountId: 'acc-pln',
+      type: 'expense',
+      amountMinor: 4500,
+      date: '2026-11-30',
+      concept: 'Cena de equipo',
+      category: 'Ocio',
+      note: 'Con Ana',
+    });
+    expect((await repositories.movements.list()).length).toBe(1);
+
+    const again = await settlePlannedMovement(repositories, created.id, {
+      date: '2026-12-01',
+    });
+    expect(again).toEqual(movement);
+    expect((await repositories.movements.list()).length).toBe(1);
+
+    await expect(deletePlannedMovement(repositories, created.id)).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+
+    await unsettlePlannedMovement(repositories, created.id);
+    expect(await repositories.movements.get(movement.id)).toBeUndefined();
+    await deletePlannedMovement(repositories, created.id);
+    expect(await repositories.plannedMovements.get(created.id)).toBeUndefined();
+  });
+
+  it('atribuye el marcado al miembro actual en una cuenta conjunta', async () => {
+    const repositories = memoryRepositories();
+    await repositories.accounts.put({
+      ...account,
+      type: 'joint',
+      members: [{ id: 'mem-marta', name: 'Marta', role: 'admin' }],
+    });
+    const created = await createPlannedMovement(repositories, {
+      accountId: 'acc-pln',
+      type: 'income',
+      amountMinor: 18000,
+      date: '2026-11-28',
+      concept: 'Devolución',
+      category: 'Ingresos',
+    });
+    const movement = await settlePlannedMovement(repositories, created.id, {
+      date: '2026-11-30',
+      currentMemberName: 'Marta',
+    });
+    expect(movement.memberId).toBe('mem-marta');
   });
 });

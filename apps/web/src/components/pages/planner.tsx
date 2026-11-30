@@ -9,9 +9,13 @@ import {
   formatMinor,
   isPlannerMonthInRange,
   payRecurrence,
+  plannedMovementMoveId,
   plannerMonthRange,
   registerInstallment,
+  settlePlannedMovement,
   shiftPlannerMonth,
+  unsettlePlannedMovement,
+  type PlannedMovement,
   type PlannerEntry,
 } from '@akari/domain';
 import {
@@ -34,6 +38,7 @@ import {
   useCategoryColors,
   useInstallments,
   useMovements,
+  usePlannedMovements,
   useRecurrences,
 } from '../hooks';
 import { useData } from '../providers';
@@ -42,6 +47,7 @@ import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { TickerNumber } from '../ticker-number';
+import { PlannedMovementDialog } from '../planned-movement-dialog';
 import { appTodayKey } from '../../lib/clock';
 import { CURRENT_USER } from '../../lib/current-user';
 import { errorMessage, formatMonthKey, formatShortDate } from '../../lib/format';
@@ -52,16 +58,17 @@ const statusTone = {
   overdue: 'negative',
 } as const;
 
-const statusLabel = {
-  paid: 'Pagado',
-  pending: 'Pendiente',
-  overdue: 'Vencido',
-} as const;
+function plannerStatusLabel(entry: PlannerEntry): string {
+  if (entry.status === 'paid') return entry.type === 'income' ? 'Cobrado' : 'Pagado';
+  if (entry.status === 'overdue') return entry.type === 'income' ? 'Sin cobrar' : 'Vencido';
+  return 'Pendiente';
+}
 
 export function PlannerScreen() {
   const accounts = useAccounts();
   const recurrences = useRecurrences();
   const plans = useInstallments();
+  const plannedMovements = usePlannedMovements();
   const movements = useMovements();
   const categoryColors = useCategoryColors();
   const { repositories } = useData();
@@ -69,6 +76,8 @@ export function PlannerScreen() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [creatingPlanned, setCreatingPlanned] = useState(false);
+  const [editingPlanned, setEditingPlanned] = useState<PlannedMovement | null>(null);
   const today = appTodayKey();
   const currentMonth = today.slice(0, 7);
 
@@ -79,9 +88,10 @@ export function PlannerScreen() {
         accounts: accounts ?? [],
         recurrences: recurrences ?? [],
         plans: plans ?? [],
+        plannedMovements: plannedMovements ?? [],
         movements: movements ?? [],
       }),
-    [today, accounts, recurrences, plans, movements],
+    [today, accounts, recurrences, plans, plannedMovements, movements],
   );
 
   const month = clampPlannerMonth(searchParams.get('mes'), range, today);
@@ -98,9 +108,10 @@ export function PlannerScreen() {
         accounts: accounts ?? [],
         recurrences: recurrences ?? [],
         plans: plans ?? [],
+        plannedMovements: plannedMovements ?? [],
         movements: movements ?? [],
       }),
-    [today, month, accounts, recurrences, plans, movements],
+    [today, month, accounts, recurrences, plans, plannedMovements, movements],
   );
 
   const nextPlanner = useMemo(
@@ -111,14 +122,17 @@ export function PlannerScreen() {
         accounts: accounts ?? [],
         recurrences: recurrences ?? [],
         plans: plans ?? [],
+        plannedMovements: plannedMovements ?? [],
         movements: movements ?? [],
       }),
-    [today, nextMonth, accounts, recurrences, plans, movements],
+    [today, nextMonth, accounts, recurrences, plans, plannedMovements, movements],
   );
 
-  if (!accounts || !recurrences || !plans || !movements) {
+  if (!accounts || !recurrences || !plans || !plannedMovements || !movements) {
     return <PageLoader />;
   }
+
+  const activeAccounts = accounts.filter((account) => !account.archivedAt);
 
   const goToMonth = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -135,7 +149,12 @@ export function PlannerScreen() {
     if (busyKey) return;
     setBusyKey(entry.key);
     try {
-      if (entry.kind === 'recurrence') {
+      if (entry.kind === 'planned') {
+        await settlePlannedMovement(repositories, entry.entityId, {
+          date: today,
+          currentMemberName: CURRENT_USER.name,
+        });
+      } else if (entry.kind === 'recurrence') {
         await payRecurrence(repositories, entry.entityId, {
           date: today,
           currentMemberName: CURRENT_USER.name,
@@ -159,10 +178,37 @@ export function PlannerScreen() {
     }
   };
 
+  const unmarkPlanned = async (entry: PlannerEntry) => {
+    if (busyKey) return;
+    setBusyKey(entry.key);
+    try {
+      await unsettlePlannedMovement(repositories, entry.entityId);
+      toast({
+        title: 'Partida desmarcada',
+        description: entry.concept,
+        tone: 'success',
+      });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido desmarcar',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const monthLabel = formatMonthKey(month);
   const monthName = monthLabel.toLowerCase();
   const empty = planner.entries.length === 0;
-  const noPayments = recurrences.length === 0 && plans.length === 0;
+  const noPayments =
+    recurrences.length === 0 && plans.length === 0 && plannedMovements.length === 0;
+  const findPlanned = (id: string) =>
+    plannedMovements.find((planned) => planned.id === id) ?? null;
+  const editingPlannedSettled = editingPlanned
+    ? movements.some((movement) => movement.id === plannedMovementMoveId(editingPlanned.id))
+    : false;
 
   return (
     <div>
@@ -212,51 +258,79 @@ export function PlannerScreen() {
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
             <aside className="flex min-w-0 flex-col gap-4 self-start">
-              <div data-hero="planner" className="flex flex-col gap-1">
-                <p className="text-[13px] font-bold leading-normal text-text-primary">
-                  {past ? 'Pagos de' : 'Previsión de'}
-                  <span className="font-normal italic"> · {monthLabel}</span>
-                </p>
-                {planner.totals.length === 0 ? (
-                  <p className="text-ui-11 text-text-secondary">Sin pagos previstos.</p>
+              <div data-hero="planner" className="flex flex-col gap-1.5">
+                {past ? (
+                  <>
+                    <p className="text-[13px] font-bold leading-normal text-text-primary">
+                      Pagos de
+                      <span className="font-normal italic"> · {monthLabel}</span>
+                    </p>
+                    {planner.totals.length === 0 ? (
+                      <p className="text-ui-11 text-text-secondary">Sin pagos previstos.</p>
+                    ) : (
+                      planner.totals.map((total) => (
+                        <div
+                          key={total.currency}
+                          data-planner-currency={total.currency}
+                          className="flex flex-col gap-0.5"
+                        >
+                          <TickerNumber
+                            value={total.netMinor}
+                            format={(minor) =>
+                              formatMinor(minor, total.currency, { signed: true })
+                            }
+                            className="font-tabular text-[36px] font-bold leading-none text-text-primary xl:text-[44px]"
+                          />
+                          <p className="text-ui-10 text-text-secondary">
+                            Gastos {formatMinor(total.expensesMinor, total.currency)} · Ingresos{' '}
+                            {formatMinor(total.incomesMinor, total.currency)}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                    <p className="text-ui-10 text-text-tertiary">
+                      Pagado hasta ahora · sin convertir divisas
+                    </p>
+                  </>
+                ) : planner.cash.length === 0 ? (
+                  <p className="text-ui-11 text-text-secondary">Sin movimientos previstos.</p>
                 ) : (
-                  planner.totals.map((total) => (
-                    <div
-                      key={total.currency}
-                      data-planner-currency={total.currency}
-                      className="flex flex-col gap-0.5"
-                    >
-                      <TickerNumber
-                        value={total.netMinor}
-                        format={(minor) =>
-                          formatMinor(minor, total.currency, { signed: true })
-                        }
-                        className="font-tabular text-[36px] font-bold leading-none text-text-primary xl:text-[44px]"
-                      />
-                      <p className="text-ui-10 text-text-secondary">
-                        Gastos{' '}
-                        <Amount
-                          minor={total.expensesMinor}
-                          currency={total.currency}
-                          className="text-ui-11-strong text-text-primary"
+                  planner.cash.map((cash) => {
+                    const missing = cash.balanceAfterMinor < 0;
+                    return (
+                      <div
+                        key={cash.currency}
+                        data-planner-currency={cash.currency}
+                        data-planner-cash={cash.currency}
+                        className="flex flex-col gap-0.5"
+                      >
+                        <p className="text-[13px] font-bold leading-normal text-text-primary">
+                          {missing ? 'Te falta' : 'Te quedan'}
+                          <span className="font-normal italic"> · {monthLabel}</span>
+                        </p>
+                        <TickerNumber
+                          value={Math.abs(cash.balanceAfterMinor)}
+                          format={(minor) => formatMinor(minor, cash.currency)}
+                          className="font-tabular text-[36px] font-bold leading-none text-text-primary xl:text-[44px]"
                         />
-                        <span aria-hidden="true"> · </span>
-                        Ingresos{' '}
-                        <Amount
-                          minor={total.incomesMinor}
-                          currency={total.currency}
-                          type="income"
-                          signed
-                          className="text-ui-11-strong"
-                        />
-                      </p>
-                    </div>
-                  ))
+                        <p className="text-ui-10 text-text-secondary">
+                          Saldo al empezar{' '}
+                          {formatMinor(cash.previousBalanceMinor, cash.currency, {
+                            signed: true,
+                          })}{' '}
+                          · Cobros pendientes{' '}
+                          {formatMinor(cash.pendingIncomesMinor, cash.currency)} · Pagos
+                          pendientes {formatMinor(cash.pendingExpensesMinor, cash.currency)}
+                        </p>
+                      </div>
+                    );
+                  })
                 )}
-                <p className="text-ui-10 text-text-tertiary">
-                  {past ? 'Pagado hasta ahora' : 'Gastos e ingresos previstos'} · sin
-                  convertir divisas
-                </p>
+                {past ? null : (
+                  <p className="text-ui-10 text-text-tertiary">
+                    Saldo de cuentas incluidas · sin convertir divisas
+                  </p>
+                )}
               </div>
 
               {!past && canGoNext ? (
@@ -299,6 +373,15 @@ export function PlannerScreen() {
                   )}
                 </Card>
               ) : null}
+
+              <Button
+                variant="secondary"
+                className="w-full"
+                icon={<Icon name="add" size={16} />}
+                onClick={() => setCreatingPlanned(true)}
+              >
+                Añadir partida
+              </Button>
             </aside>
 
             <section aria-label={monthLabel} className="min-w-0">
@@ -308,33 +391,33 @@ export function PlannerScreen() {
                   type="empty"
                   title={
                     noPayments
-                      ? 'Todavía no hay pagos programados'
-                      : `Sin pagos en ${monthName}`
+                      ? 'Todavía no hay movimientos previstos'
+                      : `Sin movimientos en ${monthName}`
                   }
                   description={
                     noPayments
-                      ? 'Añade una suscripción, una factura o una compra a plazos para ver aquí su previsión.'
-                      : 'Cambia de mes o crea un pago nuevo para planificarlo.'
+                      ? 'Añade un gasto o un ingreso previsto, o crea una suscripción o un pago a plazos en Pagos.'
+                      : 'Cambia de mes, añade una partida o revisa tus pagos programados.'
                   }
-                  primaryAction={<ActionLink href="/pagos">Añadir un pago</ActionLink>}
+                  primaryAction={
+                    <Button onClick={() => setCreatingPlanned(true)}>Añadir partida</Button>
+                  }
                   secondaryAction={
-                    month !== currentMonth ? (
-                      <Button variant="secondary" onClick={() => goToMonth(currentMonth)}>
-                        Volver al mes actual
-                      </Button>
-                    ) : null
+                    <ActionLink href="/pagos" variant="secondary">
+                      Ir a Pagos
+                    </ActionLink>
                   }
                 />
               ) : (
                 <Stack gap={3}>
                   <SectionHeader
                     className="px-4"
-                    title={past ? 'Pagos registrados' : 'Pagos del mes'}
+                    title={past ? 'Pagos registrados' : 'Plan del mes'}
                     action={
                       <span className="text-ui-10 text-text-secondary">
                         {planner.entries.length === 1
-                          ? '1 pago'
-                          : `${planner.entries.length} pagos`}
+                          ? '1 apunte'
+                          : `${planner.entries.length} apuntes`}
                       </span>
                     }
                   />
@@ -349,6 +432,8 @@ export function PlannerScreen() {
                           busy={busyKey === entry.key}
                           disabled={Boolean(busyKey)}
                           onMark={() => markPaid(entry)}
+                          onUnmark={() => unmarkPlanned(entry)}
+                          onEdit={() => setEditingPlanned(entry.kind === 'planned' ? findPlanned(entry.entityId) : null)}
                         />
                       ))}
                     </div>
@@ -359,6 +444,20 @@ export function PlannerScreen() {
           </div>
         </div>
       </div>
+
+      <PlannedMovementDialog
+        accounts={activeAccounts}
+        defaultDate={month === currentMonth ? today : `${month}-01`}
+        open={creatingPlanned}
+        onClose={() => setCreatingPlanned(false)}
+      />
+      <PlannedMovementDialog
+        accounts={activeAccounts}
+        planned={editingPlanned ?? undefined}
+        settled={editingPlannedSettled}
+        open={Boolean(editingPlanned)}
+        onClose={() => setEditingPlanned(null)}
+      />
     </div>
   );
 }
@@ -370,6 +469,8 @@ function PlannerRow({
   busy,
   disabled,
   onMark,
+  onUnmark,
+  onEdit,
 }: {
   entry: PlannerEntry;
   today: string;
@@ -377,65 +478,93 @@ function PlannerRow({
   busy: boolean;
   disabled: boolean;
   onMark: () => void;
+  onUnmark: () => void;
+  onEdit: () => void;
 }) {
   const detailHref =
-    entry.kind === 'recurrence' ? `/recurrentes/${entry.entityId}` : `/cuotas/${entry.entityId}`;
-  const href = entry.movementId
+    entry.kind === 'recurrence'
+      ? `/recurrentes/${entry.entityId}`
+      : entry.kind === 'installment'
+        ? `/cuotas/${entry.entityId}`
+        : null;
+  const movementHref = entry.movementId
     ? `/movimientos?movimiento=${entry.movementId}`
-    : detailHref;
+    : null;
   const actionLabel = entry.type === 'income' ? 'Marcar cobrado' : 'Marcar pagado';
   const dateLabel = entry.date === today ? 'Hoy' : formatShortDate(entry.date);
+  const statusText = plannerStatusLabel(entry);
+  const planned = entry.kind === 'planned';
+
+  const content = (
+    <>
+      <span
+        className={cn(
+          'grid h-10 w-10 shrink-0 place-items-center rounded-full',
+          entry.status === 'overdue'
+            ? 'bg-status-danger-soft text-status-danger-text'
+            : entry.status === 'paid'
+              ? 'bg-status-positive-soft text-status-positive-text'
+              : 'bg-surface-sunken text-text-secondary',
+        )}
+        aria-hidden="true"
+      >
+        <Icon
+          name={
+            entry.type === 'income'
+              ? 'arrows'
+              : entry.kind === 'recurrence'
+                ? 'clock'
+                : entry.kind === 'planned'
+                  ? 'pencil'
+                  : 'calendar'
+          }
+          size={18}
+        />
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="truncate text-ui-14-strong text-text-primary">{entry.concept}</span>
+          <Badge tone={statusTone[entry.status]}>{statusText}</Badge>
+          {entry.type === 'income' ? <Badge tone="info">Ingreso</Badge> : null}
+          {planned ? <Badge tone="neutral">Partida</Badge> : null}
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-ui-11 text-text-secondary">
+          {categoryColor ? <CategoryDot color={categoryColor} /> : null}
+          <span className="truncate">
+            {entry.detail} · {entry.accountName}
+          </span>
+        </span>
+      </span>
+    </>
+  );
+
+  const mainClass =
+    'flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
 
   return (
-    <div data-planner-entry={entry.key} className="flex items-center gap-3 px-4 py-3">
-      <Link
-        href={href}
-        aria-label={
-          entry.movementId
-            ? `Ver movimiento de ${entry.concept} · ${dateLabel}`
-            : `Ver detalle de ${entry.concept}`
-        }
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-      >
-        <span
-          className={cn(
-            'grid h-10 w-10 shrink-0 place-items-center rounded-full',
-            entry.status === 'overdue'
-              ? 'bg-status-danger-soft text-status-danger-text'
-              : entry.status === 'paid'
-                ? 'bg-status-positive-soft text-status-positive-text'
-                : 'bg-surface-sunken text-text-secondary',
-          )}
-          aria-hidden="true"
+    <div data-planner-entry={entry.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
+      {movementHref ? (
+        <Link
+          href={movementHref}
+          aria-label={`Ver movimiento de ${entry.concept} · ${dateLabel}`}
+          className={mainClass}
         >
-          <Icon
-            name={
-              entry.type === 'income'
-                ? 'arrows'
-                : entry.kind === 'recurrence'
-                  ? 'clock'
-                  : 'calendar'
-            }
-            size={18}
-          />
-        </span>
+          {content}
+        </Link>
+      ) : planned ? (
+        <div className={mainClass}>{content}</div>
+      ) : (
+        <Link
+          href={detailHref ?? '/planificador'}
+          aria-label={`Ver detalle de ${entry.concept}`}
+          className={mainClass}
+        >
+          {content}
+        </Link>
+      )}
 
-        <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="truncate text-ui-14-strong text-text-primary">{entry.concept}</span>
-            <Badge tone={statusTone[entry.status]}>{statusLabel[entry.status]}</Badge>
-            {entry.type === 'income' ? <Badge tone="info">Ingreso</Badge> : null}
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5 truncate text-ui-11 text-text-secondary">
-            {categoryColor ? <CategoryDot color={categoryColor} /> : null}
-            <span className="truncate">
-              {entry.detail} · {entry.accountName}
-            </span>
-          </span>
-        </span>
-      </Link>
-
-      <span className="flex shrink-0 flex-col items-end gap-0.5">
+      <span className="ml-auto flex shrink-0 flex-col items-end gap-0.5">
         <Amount
           minor={entry.amountMinor}
           currency={entry.currency}
@@ -451,23 +580,45 @@ function PlannerRow({
               : 'text-text-secondary',
           )}
         >
-          {entry.status === 'paid' ? dateLabel : `${dateLabel} · ${statusLabel[entry.status]}`}
+          {entry.status === 'paid' ? dateLabel : `${dateLabel} · ${statusText}`}
         </span>
       </span>
 
-      {entry.actionable ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          loading={busy}
-          disabled={disabled}
-          aria-label={`${actionLabel}: ${entry.concept}`}
-          onClick={onMark}
-        >
-          {actionLabel}
-        </Button>
-      ) : null}
+      <span className="flex shrink-0 items-center gap-1.5">
+        {entry.actionable ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            disabled={disabled}
+            aria-label={`${actionLabel}: ${entry.concept}`}
+            onClick={onMark}
+          >
+            {actionLabel}
+          </Button>
+        ) : null}
+        {planned && entry.status === 'paid' ? (
+          <Button
+            variant="tertiary"
+            size="sm"
+            loading={busy}
+            disabled={disabled}
+            aria-label={`Desmarcar partida: ${entry.concept}`}
+            onClick={onUnmark}
+          >
+            Desmarcar
+          </Button>
+        ) : null}
+        {planned && entry.status !== 'paid' ? (
+          <IconButton
+            size="sm"
+            aria-label={`Editar partida: ${entry.concept}`}
+            icon={<Icon name="pencil" size={16} />}
+            onClick={onEdit}
+            disabled={disabled}
+          />
+        ) : null}
+      </span>
     </div>
   );
 }

@@ -67,6 +67,7 @@ export function createTrackedRepositories(
     ...repositories,
     accounts: wrapRepository(db, 'accounts', repositories.accounts, onChange),
     movements: wrapRepository(db, 'movements', repositories.movements, onChange),
+    plannedMovements: wrapRepository(db, 'plannedMovements', repositories.plannedMovements, onChange),
     recurrences: wrapRepository(db, 'recurrences', repositories.recurrences, onChange),
     installments: wrapRepository(db, 'installments', repositories.installments, onChange),
     categoryBudgets: wrapRepository(db, 'categoryBudgets', repositories.categoryBudgets, onChange),

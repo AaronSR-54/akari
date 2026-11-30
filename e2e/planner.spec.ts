@@ -65,4 +65,47 @@ test.describe('planificador', () => {
     await expect(page).toHaveURL(/\/movimientos\?movimiento=/);
     await expect(page.getByRole('dialog', { name: concept })).toBeVisible();
   });
+
+  test('añade una partida, la marca, abre su movimiento y la desmarca', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/planificador');
+    await expect(page.locator('[data-planner-cash]').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Añadir partida' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva partida' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel(/Importe/).fill('25,00');
+    await dialog.getByLabel(/Concepto/).fill('Regalo');
+    await dialog.getByRole('button', { name: 'Añadir partida' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('Partida creada').first()).toBeVisible();
+
+    const row = page
+      .locator('[data-planner-entry]')
+      .filter({ hasText: 'Regalo' })
+      .first();
+    await expect(row).toContainText('Partida');
+
+    await row.getByRole('button', { name: 'Marcar pagado: Regalo' }).click();
+    await expect(page.getByText('Pago registrado').first()).toBeVisible();
+    await expect(row.getByText('Pagado')).toBeVisible();
+
+    const movementLink = row.getByRole('link', { name: /Ver movimiento de Regalo/ });
+    await expect(movementLink).toHaveAttribute('href', /\/movimientos\?movimiento=/);
+    await movementLink.click();
+    await expect(page).toHaveURL(/\/movimientos\?movimiento=/);
+    await expect(page.getByRole('dialog', { name: 'Regalo' })).toBeVisible();
+
+    await page.goBack();
+    await expect(page.locator('[data-planner-toolbar]')).toBeVisible();
+    const paidRow = page
+      .locator('[data-planner-entry]')
+      .filter({ hasText: 'Regalo' })
+      .first();
+    await paidRow.getByRole('button', { name: 'Desmarcar partida: Regalo' }).click();
+    await expect(page.getByText('Partida desmarcada').first()).toBeVisible();
+    await expect(
+      paidRow.getByRole('link', { name: /Ver movimiento de Regalo/ }),
+    ).toHaveCount(0);
+  });
 });

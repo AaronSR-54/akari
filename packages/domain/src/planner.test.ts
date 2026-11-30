@@ -9,8 +9,14 @@ import {
   shiftPlannerMonth,
   type PlannerEntry,
 } from './planner.js';
-import { paymentMovementId } from './services.js';
-import type { Account, InstallmentPlan, Movement, Recurrence } from './types.js';
+import { paymentMovementId, plannedMovementMoveId } from './services.js';
+import type {
+  Account,
+  InstallmentPlan,
+  Movement,
+  PlannedMovement,
+  Recurrence,
+} from './types.js';
 
 const account: Account = {
   id: 'acc-1',
@@ -51,6 +57,19 @@ const plan = (overrides: Partial<InstallmentPlan> = {}): InstallmentPlan => ({
   ...overrides,
 });
 
+const planned = (overrides: Partial<PlannedMovement> = {}): PlannedMovement => ({
+  id: 'pln-1',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 4500,
+  currency: 'EUR',
+  date: '2026-11-25',
+  concept: 'Cena de equipo',
+  category: 'Ocio',
+  createdAt: '2026-11-01T00:00:00.000Z',
+  ...overrides,
+});
+
 const movement = (overrides: Partial<Movement> = {}): Movement => ({
   id: 'mov-1',
   accountId: 'acc-1',
@@ -71,6 +90,7 @@ const build = (overrides: Partial<Parameters<typeof buildPlannerMonth>[0]> = {})
     accounts: [account],
     recurrences: [],
     plans: [],
+    plannedMovements: [],
     movements: [],
     ...overrides,
   });
@@ -84,6 +104,7 @@ describe('plannerMonthRange', () => {
       accounts: [account],
       recurrences: [],
       plans: [plan({ firstDueDate: '2024-01-01' })],
+      plannedMovements: [],
       movements: [
         movement({
           date: '2025-03-15',
@@ -101,6 +122,7 @@ describe('plannerMonthRange', () => {
         accounts: [account],
         recurrences: [],
         plans: [],
+        plannedMovements: [],
         movements: [],
       }),
     ).toEqual({ firstMonth: '2026-11', lastMonth: '2027-11' });
@@ -440,6 +462,156 @@ describe('buildPlannerMonth', () => {
       status: 'paid',
       movementId: 'legacy-movement',
       actionable: false,
+    });
+  });
+
+  it('incluye partidas manuales y las deja accionables hasta marcarlas', () => {
+    const month = build({ plannedMovements: [planned()] });
+    expect(month.entries).toHaveLength(1);
+    expect(month.entries[0]).toMatchObject({
+      kind: 'planned',
+      key: 'planned:pln-1',
+      status: 'overdue',
+      actionable: true,
+      amountMinor: 4500,
+    });
+
+    const paid = build({
+      plannedMovements: [planned()],
+      movements: [
+        movement({
+          id: plannedMovementMoveId('pln-1'),
+          date: '2026-11-30',
+          concept: 'Cena de equipo',
+          amountMinor: 4500,
+        }),
+      ],
+    });
+    expect(paid.entries[0]).toMatchObject({
+      status: 'paid',
+      actionable: false,
+      movementId: plannedMovementMoveId('pln-1'),
+      date: '2026-11-25',
+    });
+  });
+
+  it('conserva varias partidas con el mismo concepto como independientes', () => {
+    const month = build({
+      plannedMovements: [
+        planned({ id: 'pln-1' }),
+        planned({ id: 'pln-2', date: '2026-11-26' }),
+      ],
+    });
+    expect(month.entries).toHaveLength(2);
+    expect(month.entries.map((entry) => entry.key)).toEqual(['planned:pln-1', 'planned:pln-2']);
+  });
+
+  it('calcula la caja del mes con saldo, cobros y pagos pendientes', () => {
+    const month = build({
+      accounts: [{ ...account, initialBalanceMinor: 100000 }],
+      plannedMovements: [
+        planned({ amountMinor: 4500 }),
+        planned({
+          id: 'pln-income',
+          type: 'income',
+          amountMinor: 18000,
+          concept: 'Devolución',
+          date: '2026-11-28',
+        }),
+      ],
+    });
+    expect(month.cash).toEqual([
+      {
+        currency: 'EUR',
+        previousBalanceMinor: 100000,
+        pendingExpensesMinor: 4500,
+        pendingIncomesMinor: 18000,
+        balanceAfterMinor: 113500,
+        shortfallMinor: 0,
+      },
+    ]);
+  });
+
+  it('marca el dinero que falta cuando los pagos superan el saldo y los cobros', () => {
+    const month = build({
+      accounts: [{ ...account, initialBalanceMinor: 1000 }],
+      plannedMovements: [planned({ amountMinor: 5000 })],
+    });
+    expect(month.cash[0]).toMatchObject({
+      previousBalanceMinor: 1000,
+      pendingExpensesMinor: 5000,
+      pendingIncomesMinor: 0,
+      balanceAfterMinor: -4000,
+      shortfallMinor: 4000,
+    });
+  });
+
+  it('arrastra los pendientes de meses anteriores al calcular un mes futuro', () => {
+    const month = build({
+      month: '2026-12',
+      accounts: [{ ...account, initialBalanceMinor: 5000 }],
+      plannedMovements: [
+        planned({ id: 'pln-nov', amountMinor: 1000, date: '2026-11-20' }),
+        planned({
+          id: 'pln-dec',
+          type: 'income',
+          amountMinor: 2000,
+          date: '2026-12-10',
+        }),
+      ],
+    });
+    expect(month.cash).toEqual([
+      {
+        currency: 'EUR',
+        previousBalanceMinor: 4000,
+        pendingExpensesMinor: 0,
+        pendingIncomesMinor: 2000,
+        balanceAfterMinor: 6000,
+        shortfallMinor: 0,
+      },
+    ]);
+  });
+
+  it('separa la caja por divisa', () => {
+    const usd = {
+      ...account,
+      id: 'acc-usd',
+      name: 'Cuenta USD',
+      currency: 'USD',
+      initialBalanceMinor: 5000,
+    };
+    const month = build({
+      accounts: [account, usd],
+      plannedMovements: [
+        planned({ id: 'pln-usd', accountId: 'acc-usd', currency: 'USD', amountMinor: 1000 }),
+      ],
+    });
+    expect(month.cash.map((cash) => cash.currency)).toEqual(['EUR', 'USD']);
+    expect(month.cash[1]).toMatchObject({
+      previousBalanceMinor: 5000,
+      pendingExpensesMinor: 1000,
+      balanceAfterMinor: 4000,
+    });
+  });
+
+  it('no muestra caja en meses pasados', () => {
+    const month = build({
+      month: '2026-10',
+      plannedMovements: [planned({ date: '2026-10-10' })],
+    });
+    expect(month.cash).toEqual([]);
+  });
+
+  it('incluye en la caja las ocurrencias vencidas de meses anteriores', () => {
+    const month = build({
+      accounts: [{ ...account, initialBalanceMinor: 1000 }],
+      recurrences: [recurrence({ nextDate: '2026-10-15' })],
+    });
+    expect(month.cash[0]).toMatchObject({
+      previousBalanceMinor: 1000,
+      pendingExpensesMinor: 2400,
+      balanceAfterMinor: -1400,
+      shortfallMinor: 1400,
     });
   });
 });

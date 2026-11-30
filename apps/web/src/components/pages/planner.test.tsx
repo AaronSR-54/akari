@@ -1,10 +1,17 @@
 'use client';
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Account, InstallmentPlan, Movement, Recurrence } from '@akari/domain';
+import { plannedMovementMoveId } from '@akari/domain';
+import type {
+  Account,
+  InstallmentPlan,
+  Movement,
+  PlannedMovement,
+  Recurrence,
+} from '@akari/domain';
 
 const navigation = vi.hoisted(() => ({
   search: '',
@@ -13,6 +20,11 @@ const navigation = vi.hoisted(() => ({
 const payments = vi.hoisted(() => ({
   payRecurrence: vi.fn(),
   registerInstallment: vi.fn(),
+  settlePlannedMovement: vi.fn(),
+  unsettlePlannedMovement: vi.fn(),
+  createPlannedMovement: vi.fn(),
+  updatePlannedMovement: vi.fn(),
+  deletePlannedMovement: vi.fn(),
 }));
 const toast = vi.hoisted(() => vi.fn());
 
@@ -20,6 +32,7 @@ const state = {
   accounts: [] as Account[] | undefined,
   recurrences: [] as Recurrence[] | undefined,
   plans: [] as InstallmentPlan[] | undefined,
+  plannedMovements: [] as PlannedMovement[] | undefined,
   movements: [] as Movement[] | undefined,
 };
 
@@ -27,6 +40,7 @@ vi.mock('../hooks', () => ({
   useAccounts: () => state.accounts,
   useRecurrences: () => state.recurrences,
   useInstallments: () => state.plans,
+  usePlannedMovements: () => state.plannedMovements,
   useMovements: () => state.movements,
   useCategoryColors: () => ({ Ocio: '#22c55e', Suscripciones: '#f97316' }),
   useSettings: () => ({ shellMode: 'sidebar' }),
@@ -140,6 +154,19 @@ const paidVideo: Movement = {
   createdAt: '2026-11-20T10:00:00.000Z',
 };
 
+const plannedDinner: PlannedMovement = {
+  id: 'pln-dinner',
+  accountId: 'acc-1',
+  type: 'expense',
+  amountMinor: 4500,
+  currency: 'EUR',
+  date: '2026-11-27',
+  concept: 'Cena de equipo',
+  category: 'Ocio',
+  note: 'Con Ana',
+  createdAt: '2026-11-20T10:00:00.000Z',
+};
+
 const paidCineOctober: Movement = {
   id: 'mov-cine-oct',
   accountId: 'acc-1',
@@ -166,6 +193,11 @@ beforeEach(() => {
   navigation.replace.mockReset();
   payments.payRecurrence.mockReset();
   payments.registerInstallment.mockReset();
+  payments.settlePlannedMovement.mockReset();
+  payments.unsettlePlannedMovement.mockReset();
+  payments.createPlannedMovement.mockReset();
+  payments.updatePlannedMovement.mockReset();
+  payments.deletePlannedMovement.mockReset();
   toast.mockReset();
   load();
 });
@@ -178,8 +210,9 @@ describe('PlannerScreen', () => {
     render(<PlannerScreen />);
 
     expect(screen.getByRole('heading', { name: 'Noviembre de 2026' })).not.toBeNull();
-    expect(heroText()).toContain('+1.952,01 €');
-    expect(heroText()).toContain('47,99 €');
+    expect(heroText()).toContain('Te quedan');
+    expect(heroText()).toContain('1.957,01 €');
+    expect(heroText()).toContain('Cobros pendientes');
     expect(heroText()).toContain('2.000,00 €');
 
     const nextMonth = document.querySelector('[data-planner-next-month]');
@@ -299,9 +332,10 @@ describe('PlannerScreen', () => {
     load({ recurrences: [], plans: [], movements: [] });
     render(<PlannerScreen />);
 
-    expect(screen.getByText('Todavía no hay pagos programados')).not.toBeNull();
+    expect(screen.getByText('Todavía no hay movimientos previstos')).not.toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Añadir partida' }).length).toBeGreaterThan(0);
     expect(
-      screen.getByRole('link', { name: 'Añadir un pago' }).getAttribute('href'),
+      screen.getByRole('link', { name: 'Ir a Pagos' }).getAttribute('href'),
     ).toBe('/pagos');
   });
 
@@ -310,7 +344,7 @@ describe('PlannerScreen', () => {
     load({ plans: [], movements: [] });
     render(<PlannerScreen />);
 
-    expect(screen.getByText('Sin pagos en octubre de 2026')).not.toBeNull();
+    expect(screen.getByText('Sin movimientos en octubre de 2026')).not.toBeNull();
   });
 
   it('separa los totales de varias divisas', () => {
@@ -342,5 +376,116 @@ describe('PlannerScreen', () => {
   it('no tiene violaciones de accesibilidad', async () => {
     const { container } = render(<PlannerScreen />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('añade una partida desde el diálogo', async () => {
+    const user = userEvent.setup();
+    render(<PlannerScreen />);
+
+    await user.click(screen.getAllByRole('button', { name: 'Añadir partida' })[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Nueva partida' });
+    await user.type(within(dialog).getByLabelText(/Importe/), '45,00');
+    await user.type(within(dialog).getByLabelText(/Concepto/), 'Cena de equipo');
+    await user.click(within(dialog).getByRole('button', { name: 'Añadir partida' }));
+
+    await waitFor(() => {
+      expect(payments.createPlannedMovement).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({
+          accountId: 'acc-1',
+          type: 'expense',
+          amountMinor: 4500,
+          date: '2026-11-30',
+          concept: 'Cena de equipo',
+          category: 'Ocio',
+        }),
+      );
+    });
+  });
+
+  it('marca y desmarca una partida y abre su edición', async () => {
+    const user = userEvent.setup();
+    load({ plannedMovements: [plannedDinner] });
+    const first = render(<PlannerScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Editar partida: Cena de equipo' }));
+    expect(screen.getByRole('dialog', { name: 'Editar partida' })).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await user.click(screen.getByRole('button', { name: 'Marcar pagado: Cena de equipo' }));
+    await waitFor(() => {
+      expect(payments.settlePlannedMovement).toHaveBeenCalledWith({}, 'pln-dinner', {
+        date: '2026-11-30',
+        currentMemberName: 'Marta',
+      });
+    });
+    first.unmount();
+
+    load({
+      plannedMovements: [plannedDinner],
+      movements: [
+        {
+          id: plannedMovementMoveId('pln-dinner'),
+          accountId: 'acc-1',
+          type: 'expense',
+          amountMinor: 4500,
+          currency: 'EUR',
+          date: '2026-11-30',
+          concept: 'Cena de equipo',
+          category: 'Ocio',
+          createdAt: '2026-11-30T10:00:00.000Z',
+        },
+      ],
+    });
+    render(<PlannerScreen />);
+    expect(screen.getByRole('button', { name: 'Desmarcar partida: Cena de equipo' })).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Desmarcar partida: Cena de equipo' }));
+    await waitFor(() => {
+      expect(payments.unsettlePlannedMovement).toHaveBeenCalledWith({}, 'pln-dinner');
+    });
+  });
+
+  it('muestra «Te falta» cuando el saldo no cubre los pagos pendientes', () => {
+    load({
+      accounts: [{ ...account, initialBalanceMinor: 1000 }],
+      recurrences: [],
+      plans: [],
+      movements: [],
+      plannedMovements: [plannedDinner],
+    });
+    render(<PlannerScreen />);
+
+    expect(heroText()).toContain('Te falta');
+    expect(heroText()).toContain('35,00 €');
+  });
+
+  it('elimina una partida pendiente con confirmación', async () => {
+    const user = userEvent.setup();
+    load({ plannedMovements: [plannedDinner] });
+    render(<PlannerScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Editar partida: Cena de equipo' }));
+    const dialog = screen.getByRole('dialog', { name: 'Editar partida' });
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar partida' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar eliminación de la partida' }),
+    );
+
+    await waitFor(() => {
+      expect(payments.deletePlannedMovement).toHaveBeenCalledWith({}, 'pln-dinner');
+    });
+  });
+
+  it('propone la fecha del mes seleccionado al añadir una partida', async () => {
+    const user = userEvent.setup();
+    navigation.search = 'mes=2026-12';
+    render(<PlannerScreen />);
+
+    await user.click(screen.getAllByRole('button', { name: 'Añadir partida' })[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Nueva partida' });
+    expect(within(dialog).getByRole('button', { name: /Fecha prevista/ })).toHaveTextContent(
+      '1 dic 2026',
+    );
   });
 });

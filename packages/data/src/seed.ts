@@ -9,11 +9,20 @@ import {
   subMonths,
 } from 'date-fns';
 import { defaultCategories } from '@akari/domain';
-import type { Account, Group, GroupExpense, InstallmentPlan, Movement, Recurrence, Transfer } from '@akari/domain';
+import type {
+  Account,
+  Group,
+  GroupExpense,
+  InstallmentPlan,
+  Movement,
+  PlannedMovement,
+  Recurrence,
+  Transfer,
+} from '@akari/domain';
 import type { AkariRepositories } from './repositories.js';
 
 /** Subir esta versión refresca automáticamente las demos antiguas. */
-export const DEMO_SEED_VERSION = 7;
+export const DEMO_SEED_VERSION = 8;
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd');
 const isoAt = (date: Date) => date.toISOString();
@@ -459,6 +468,35 @@ export function demoRecurrences(today = new Date()): Recurrence[] {
   ];
 }
 
+export function demoPlannedMovements(today = new Date()): PlannedMovement[] {
+  const createdAt = isoAt(subDays(today, 2));
+  return [
+    {
+      id: 'demo-planned-team-dinner',
+      accountId: 'demo-acc-day',
+      type: 'expense',
+      amountMinor: 4500,
+      currency: 'EUR',
+      date: iso(dayInMonth(today, 26)),
+      concept: 'Cena de equipo',
+      category: 'Ocio',
+      note: 'Pendiente de pagar la parte de Ana',
+      createdAt,
+    },
+    {
+      id: 'demo-planned-refund',
+      accountId: 'demo-acc-day',
+      type: 'income',
+      amountMinor: 18000,
+      currency: 'EUR',
+      date: iso(dayInMonth(today, 28)),
+      concept: 'Devolución Hacienda',
+      category: 'Ingresos',
+      createdAt,
+    },
+  ];
+}
+
 export function demoInstallments(today = new Date()): InstallmentPlan[] {
   const createdAt = isoAt(subMonths(today, 6));
   const monthAfter = (day: number) => dayInMonth(addMonths(today, 2), day);
@@ -679,6 +717,7 @@ export async function seedDemoData(
 ): Promise<void> {
   const accounts = demoAccounts(today);
   const movements = demoMovements(today);
+  const plannedMovements = demoPlannedMovements(today);
   const recurrences = demoRecurrences(today);
   const installments = demoInstallments(today);
   const groups = demoGroups(today);
@@ -689,6 +728,7 @@ export async function seedDemoData(
     ...defaultCategories.map((category) => repositories.categories.put(category)),
     ...accounts.map((account) => repositories.accounts.put(account)),
     ...movements.map((movement) => repositories.movements.put(movement)),
+    ...plannedMovements.map((planned) => repositories.plannedMovements.put(planned)),
     ...recurrences.map((recurrence) => repositories.recurrences.put(recurrence)),
     ...installments.map((plan) => repositories.installments.put(plan)),
     ...groups.map((group) => repositories.groups.put(group)),

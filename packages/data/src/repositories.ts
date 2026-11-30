@@ -2,6 +2,7 @@ import {
   defaultSettings,
   toStorageError,
   type Account,
+  type PlannedMovement,
   type Settings,
 } from '@akari/domain';
 import { SCHEMA_VERSION, type AkariDB } from './db.js';
@@ -51,6 +52,19 @@ export function createRepositories(db: AkariDB) {
     },
     delete: async (id: string) => {
       await db.movements.delete(id);
+    },
+  };
+
+  const plannedMovements = {
+    list: async (): Promise<PlannedMovement[]> => db.plannedMovements.orderBy('date').toArray(),
+    listByAccount: async (accountId: string) =>
+      db.plannedMovements.where('accountId').equals(accountId).toArray(),
+    get: async (id: string) => db.plannedMovements.get(id),
+    put: async (planned: PlannedMovement) => {
+      await db.plannedMovements.put(planned);
+    },
+    delete: async (id: string) => {
+      await db.plannedMovements.delete(id);
     },
   };
 
@@ -155,6 +169,7 @@ export function createRepositories(db: AkariDB) {
   return {
     accounts: wrapRepository(accounts),
     movements: wrapRepository(movements),
+    plannedMovements: wrapRepository(plannedMovements),
     recurrences: wrapRepository(recurrences),
     installments: wrapRepository(installments),
     groups: wrapRepository(groups),

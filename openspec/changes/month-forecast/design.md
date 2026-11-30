@@ -2,90 +2,85 @@
 
 ## Context
 
-`/pagos` concentra la gestión de recurrencias y planes: alta, detalle, pausa, filtros, calendario y una proyección de doce meses. Su lista se construye en la propia pantalla a partir de las entidades y de `recurrencePaymentEntries`/`planPaymentEntries`. Los movimientos ya se vinculan a una recurrencia con `recurrenceId` y a un plan con `installmentPlanId`; los registros automáticos y manuales usan identificadores deterministas (`paymentMovementId`). No existe un historial de ocurrencias no pagadas ni de periodos en pausa: `Recurrence` solo guarda `nextDate`, `createdAt` y el estado actual.
-
-La nueva pantalla necesita leer ese mismo estado desde el dominio, navegar por meses y ejecutar el marcado sin duplicar la lógica de pagos. Ver `proposal.md` para la motivación.
+El planificador actual (`/planificador`) proyecta recurrencias y cuotas a partir de `nextDate`/`paidInstallments`, cuenta totales por divisa y permite marcar la siguiente ocurrencia. No existe una entidad para anotar partidas manuales ni un cálculo de caja. El modelo local ya guarda cuentas, movimientos, recurrentes, planes, grupos y límites en IndexedDB; la sincronización empuja una lista cerrada de tablas a Supabase. Ver `proposal.md` para la motivación.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Separar planificación (`/planificador`) de gestión (`/pagos`).
-- Calcular en dominio, de forma pura y probada, el contenido de un mes y sus totales.
-- Reutilizar los casos de uso de pago existentes y los identificadores deterministas.
-- Mantener el estado del mes en la URL y ofrecer enlaces estables.
-- Explicar el estado de cada ocurrencia y enlazar el movimiento cuando exista.
+- Anotar partidas previstas manuales sin crear movimientos hasta marcarlas.
+- Combinarlas con lo ya programado y calcular el dinero disponible/faltante del mes.
+- Marcar y desmarcar partidas con un movimiento real vinculado.
+- Persistir, exportar, importar y sincronizar la nueva entidad.
+- Mantener la ruta, el calendario de meses y el deep link al movimiento.
 
 **Non-Goals:**
 
-- No se añaden ocurrencias históricas sintéticas ni un registro de pausas.
-- No se permite marcar una ocurrencia que no sea la siguiente pendiente de cada entidad.
-- No se vincula un movimiento manual ya existente que no tenga relación con la entidad.
-- No se convierten divisas ni se unifican totales entre divisas.
-- No se añade un quinto destino a la navegación principal.
+- No se convierten divisas ni se unifican totales.
+- No se planifican transferencias entre cuentas ni gastos de grupo.
+- No se edita el importe real al marcar: se edita la partida antes o después.
+- No se inventan ocurrencias de recurrencias en periodos sin datos.
+- No se añade una ruta de listado o un quinto destino de navegación.
 
 ## Decisions
 
-### Pantalla independiente con mes en la URL
+### Entidad propia `PlannedMovement`, no un movimiento futuro
 
-Se crea `/planificador` como ruta propia, con el mes seleccionado en `?mes=YYYY-MM`. El valor por defecto es el mes actual; si el parámetro no es válido o queda fuera del rango navegable se cae al mes actual. Así el enlace directo, el botón atrás y la recarga conservan el contexto, y `/pagos` sigue siendo la pantalla de gestión.
+Una partida prevista no es un movimiento: no afecta al saldo, no aparece en el historial ni en los avisos. Se guarda en una tabla propia `plannedMovements` con cuenta, tipo, importe, divisa, fecha, concepto, categoría y nota. Al marcarla se crea el movimiento real.
 
-*Alternativa descartada:* pestañas dentro de `/pagos`; mezclaría gestión y planificación en una pantalla ya densa y complicaría el estado del calendario y los filtros.
+*Alternativas descartadas:* un `Movement` con fecha futura obligaría a excluirlo de todos los cálculos de saldo y sincronización; una recurrencia falsa contaminaría Pagos; guardar la lista en `Settings` la dejaría fuera de la sincronización y de la copia por tabla.
 
-### Selector de dominio para el mes
+### Vínculo por identificador determinista
 
-Un selector puro recibe recurrencias, planes, movimientos, el mes y la fecha de hoy, y devuelve las filas ordenadas y los totales. Cada fila representa una ocurrencia con: entidad de origen, fecha, conceptos, cuenta, importe, divisa, tipo, estado (`paid`, `pending`, `overdue`), `movementId` cuando está pagada y si es la siguiente pendiente accionable.
+El movimiento creado al marcar usa `mov_planned_<plannedId>`. El estado pagado se deriva de la existencia de ese movimiento, sin añadir un campo `plannedMovementId` a `Movement` ni tocar su esquema, sincronización o SQL. Desmarcar borra ese movimiento y la partida vuelve a estar pendiente; si el movimiento se borra desde el listado, la partida se reabre sola.
 
-Se calcula en `packages/domain` para probar los casos límite —semanales, anuales, cuotas con entrada y pago final, planes completados, cuentas archivadas— sin depender de React ni de IndexedDB.
+*Alternativa descartada:* guardar `movementId` o `settledAt` en la partida duplicaría la fuente de verdad y dejaría estados huérfanos.
 
-*Alternativa descartada:* duplicar los cálculos en la pantalla, como hace hoy `/pagos`; sería más difícil de probar y de mantener coherente con el resto de la app.
+### Caja por divisa con saldo arrastrado
 
-### Vínculo por identificador determinista con respaldo por fecha
+El resumen de caja parte del saldo de las cuentas incluidas y no archivadas a fecha de hoy (`aggregateBalances`). Para el mes seleccionado aplica los cobros y pagos pendientes de todos los meses desde el actual hasta el elegido, de modo que un mes futuro arrastra lo que aún falta por pagar o cobrar de los anteriores. Devuelve, por divisa: saldo al empezar el mes, cobros pendientes, pagos pendientes, resultado y faltante.
 
-Para decidir si una ocurrencia está pagada se busca primero el movimiento con `paymentMovementId('recurrence', id, occurrenceDate)` o `paymentMovementId('installment', id, number)`. Si no aparece, se acepta un movimiento de la misma entidad con la fecha de la ocurrencia (`recurrenceId` + `date`, `installmentPlanId` + `date`). El identificador determinista ya es la convención de `payRecurrence`, `registerInstallment` y `registerDuePayments`, y el respaldo cubre movimientos creados por flujos antiguos o importados.
+No se convierten divisas; cada una se calcula por separado. Los pagos ya marcados no se restan dos veces porque ya están en el saldo.
 
-No se añade un campo nuevo al movimiento ni una tabla de ocurrencias: la relación actual basta y evita migración, sincronización y cambios SQL.
+*Alternativa descartada:* calcular solo el mes elegido sobre el saldo de hoy sobreestima el dinero disponible en meses futuros.
 
-### Solo la siguiente ocurrencia es accionable
+### Marcar crea el movimiento con la fecha real
 
-`payRecurrence` solo paga `recurrence.nextDate` y `registerInstallment` solo paga la siguiente cuota impaga. El planificador respeta esa semántica: muestra todas las ocurrencias proyectadas, pero solo la más antigua pendiente de cada entidad ofrece «Marcar pagado». Las posteriores son informativas.
+Al marcar una partida se crea un movimiento con la fecha del marcado, no con la fecha prevista; la partida conserva su fecha de previsión y su mes. Es la misma semántica que los avisos y los pagos anticipados. Desmarcar elimina el movimiento por su identificador determinista.
 
-*Alternativas descartadas:* permitir marcar cualquier ocurrencia futura (saltarse una cuota o un mes no tiene un significado claro y exigiría un nuevo caso de uso) y crear un caso de uso paralelo (duplicaría la validación de cuentas, miembros y progreso).
+Las recurrencias y cuotas mantienen `payRecurrence`/`registerInstallment`: solo la siguiente ocurrencia es accionable.
 
-### Marcado con fecha real y movimiento vinculado
+### Borrado condicionado
 
-Al marcar una recurrencia se llama a `payRecurrence` con la fecha de hoy como fecha del movimiento; la ocurrencia conserva su fecha prevista y la próxima fecha avanza según la frecuencia. Al marcar una cuota se llama a `registerInstallment`, que usa la fecha de vencimiento, como ya hacen los avisos. El movimiento resultante queda vinculado por `recurrenceId` o `installmentPlanId`; los identificadores deterministas hacen que repetir el marcado o hacerlo en dos pestañas no duplique nada.
+Una partida pendiente se puede eliminar. Una partida pagada exige desmarcarla antes, para no borrar un movimiento real de forma implícita. La comprobación vive en el caso de uso, no solo en la interfaz.
 
-### Historial sin inventar ocurrencias
+### Formulario dedicado
 
-En meses pasados se muestran los movimientos vinculados cuya ocurrencia cae en el mes y las cuotas ya pagadas del plan. Además, si la siguiente ocurrencia pendiente de una entidad cae en ese mes, se muestra como vencida. No se proyecta hacia atrás desde `nextDate`: al reanudar una recurrencia la fecha salta a la siguiente ocurrencia futura y el modelo no conserva el hueco de la pausa, así que una proyección retrospectiva inventaría pagos.
+`PlannedMovementDialog` reutiliza los campos de los formularios existentes (tipo, cuenta, importe, concepto, categoría, fecha y nota) y no el alta de movimientos, porque no debe crear un movimiento al guardar. En edición muestra la acción de eliminar solo cuando la partida está pendiente.
 
-### Totales por divisa, sin conversión
+### Migración, copia y sincronización
 
-La previsión separa gastos, ingresos y neto por divisa. No se suman divisas distintas ni se usa el «compromiso mensual» de `/pagos`, que es un equivalente mensual de las entidades activas: la previsión cuenta las ocurrencias reales del mes (una recurrencia semanal puede aparecer varias veces).
+La tabla entra en Dexie v7, en la copia exportable, en `SYNC_TABLES` y en una migración SQL aditiva con su política RLS. Los backups antiguos se importan sin partidas. La demo crea partidas de ejemplo y se refresca con una nueva versión de seed.
 
-### Acceso sin tocar la navegación principal
+### Caja solo en mes actual y futuro
 
-El planificador se abre desde un enlace destacado en `/pagos` y desde el resumen. No se añade a `navItems`: la barra móvil calcula su geometría para cuatro destinos y un quinto exigiría rediseñarla fuera del alcance de este cambio.
-
-### Deep link al movimiento
-
-`/movimientos` acepta `?movimiento=<id>` además del filtro `?cuenta=`. Al cargar, abre el diálogo de detalle de ese movimiento; si no existe, la lista queda en su estado normal. Se prefiere a enlazar la cuenta porque lo que se quiere comprobar es el movimiento concreto que se acaba de asociar.
+En meses pasados la cabecera muestra el resultado real (ingresos menos gastos) y no «Te falta/Te quedan». El resumen de caja se reserva para planificar, no para reescribir el historial.
 
 ## Risks / Trade-offs
 
-- **Huecos de historial con el registro automático desactivado** → el planificador muestra solo la siguiente ocurrencia pendiente de cada entidad; las anteriores ya pagadas aparecen como movimientos y las no pagadas no se inventan. Queda documentado como límite del modelo.
-- **Movimientos manuales sin vínculo** → no se asocian automáticamente; el estado de la ocurrencia sigue pendiente hasta marcarla. Vincular movimientos existentes queda fuera de alcance.
-- **Fecha del movimiento en pagos anticipados** → el movimiento se registra con la fecha real del marcado, no con el vencimiento; la fila mantiene la fecha prevista. Es coherente con los avisos y se explica en la interfaz.
-- **Parámetro de mes manipulado o fuera de rango** → se valida el formato y se acota al rango navegable, cayendo al mes actual.
-- **Rendimiento con muchas ocurrencias** → el selector acota la proyección a doce meses y a un máximo de ocurrencias por entidad, y la pantalla memoriza el resultado.
-- **Duplicados entre pestañas o dispositivos** → los identificadores deterministas y el `put` por id hacen idempotente el registro; el marcado comprueba el movimiento vinculado antes de crear.
-- **Sincronización** → no hay cambios de esquema ni SQL; el movimiento se sincroniza con las mismas reglas que uno creado desde los avisos.
+- **Saldo de cuentas no incluidas** → el cálculo usa solo cuentas activas con `includeInTotal`; se explica en la interfaz que las cuentas excluidas no suman. Es coherente con el resumen.
+- **Partidas de meses futuros** → el saldo arrastra los pendientes de los meses intermedios; si se añade una partida a un mes anterior al seleccionado, el resultado cambia en cuanto se recalcula.
+- **Importe real distinto** → la partida se marca con el importe previsto; si el recibo real difiere, se edita la partida antes de marcar o el movimiento después. Queda documentado.
+- **Duplicados** → el identificador determinista y `put` por id hacen idempotente el marcado entre pestañas o dispositivos.
+- **Borrado del movimiento** → si se elimina el movimiento vinculado, la partida se reabre; es el comportamiento esperado y evita estados pagados sin movimiento.
+- **Sincronización** → la nueva tabla requiere aplicar la migración SQL; sin ella, la sincronización falla de forma visible como cualquier tabla pendiente.
+- **Rendimiento** → el cálculo de caja recorre como máximo los meses entre el actual y el seleccionado (doce futuros); el selector memoiza el resultado.
 
 ## Migration Plan
 
-- Cambio aditivo: ruta nueva, enlaces nuevos y deep link opcional. No hay migración de datos ni de esquema.
-- Rollback: retirar la ruta y los enlaces; los movimientos creados siguen siendo movimientos normales.
+- Dexie v7 crea `plannedMovements` sin tocar los datos anteriores.
+- Supabase: aplicar `20261130130000_planned_movements.sql` antes de desplegar la app que sincroniza la tabla.
+- Rollback: la tabla local y la remota son aditivas; se puede dejar de leer la entidad sin borrar datos. Los movimientos creados al marcar siguen siendo movimientos normales.
 
 ## Open Questions
 

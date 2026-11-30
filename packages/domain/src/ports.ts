@@ -6,6 +6,7 @@ import type {
   GroupExpense,
   InstallmentPlan,
   Movement,
+  PlannedMovement,
   Recurrence,
   Settings,
   Transfer,
@@ -23,6 +24,14 @@ export interface MovementRepository {
   listByAccount(accountId: string): Promise<Movement[]>;
   get(id: string): Promise<Movement | undefined>;
   put(movement: Movement): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface PlannedMovementRepository {
+  list(): Promise<PlannedMovement[]>;
+  listByAccount(accountId: string): Promise<PlannedMovement[]>;
+  get(id: string): Promise<PlannedMovement | undefined>;
+  put(planned: PlannedMovement): Promise<void>;
   delete(id: string): Promise<void>;
 }
 
@@ -85,6 +94,7 @@ export interface CategoriesRepository {
 export type Repositories = {
   accounts: AccountRepository;
   movements: MovementRepository;
+  plannedMovements: PlannedMovementRepository;
   recurrences: RecurrenceRepository;
   installments: InstallmentRepository;
   groups: GroupRepository;

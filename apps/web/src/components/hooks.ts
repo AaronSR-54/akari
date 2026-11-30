@@ -17,6 +17,7 @@ import {
   type GroupExpense,
   type InstallmentPlan,
   type Movement,
+  type PlannedMovement,
   type Recurrence,
   type Settings,
   type Transfer,
@@ -59,6 +60,16 @@ export function useGroup(id: string): Group | undefined | null {
     if (!id) return null;
     return (await repositories.groups.get(id)) ?? null;
   }, [repositories, ready, id]);
+}
+
+export function usePlannedMovements(accountId?: string): PlannedMovement[] | undefined {
+  const { repositories, ready } = useData();
+  return useLiveQuery(async () => {
+    if (!ready) return undefined;
+    return accountId
+      ? repositories.plannedMovements.listByAccount(accountId)
+      : repositories.plannedMovements.list();
+  }, [repositories, ready, accountId]);
 }
 
 export function useMovements(accountId?: string): Movement[] | undefined {
