@@ -42,6 +42,10 @@ En `packages/domain/src/recurrence.ts` se añade `firstOccurrenceOnOrAfter(date,
 
 `payRecurrence` y `registerInstallment` siguen creando el movimiento cuando la persona lo pide, aunque la fecha sea pasada: es una acción explícita. El corte solo afecta a la materialización automática y al estado inicial de las entidades nuevas.
 
+### Seed de validación
+
+El demo incluye `demo-plan-car`: un plan «Coche» con `createdAt` de hoy, primera cuota de hace dos años y las cuotas anteriores al alta contadas como pagadas. El seed calcula ese número con `countInstallmentsBefore` para que el dato sea correcto en cualquier fecha, y no crea movimientos para esas cuotas. El plan queda en «25 de 60» con la próxima cuota en el futuro, de modo que al cargar la demo se comprueba que el historial solo contiene pagos futuros. Se sube `DEMO_SEED_VERSION` para refrescar demos antiguas y se ajusta el orden esperado de «Próximas cuotas» en el E2E del dashboard.
+
 ### Sin cambios de persistencia
 
 No hay campos nuevos: `Recurrence.createdAt` e `InstallmentPlan.createdAt` ya existen y son la referencia. No se toca Dexie, `SCHEMA_VERSION`, Supabase, las copias ni el seed. Las entidades antiguas se corrigen en la siguiente pasada del registro automático, sin migración.

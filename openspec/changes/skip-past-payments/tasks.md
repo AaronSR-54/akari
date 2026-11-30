@@ -16,6 +16,7 @@
 
 - [x] 3.1 Documentar en `docs/desarrollo/arquitectura.md` el corte por día de alta, el avance sin movimientos y la recuperación de atrasos posteriores al alta; verificar que el documento coincide con el comportamiento implementado.
 - [x] 3.2 Escribir el escenario E2E de plan creado hoy con cuotas de hace dos años, recurrencia con próxima fecha pasada y comprobación de que el historial solo contiene las ocurrencias desde el alta; dejar el spec listo sin ejecutar `npm run e2e` hasta que se pida.
+- [x] 3.3 Añadir al seed demo el plan «Coche» dado de alta hoy con las cuotas anteriores contadas como pagadas y sin movimientos, subir `DEMO_SEED_VERSION` y actualizar el orden esperado de «Próximas cuotas» en el E2E del dashboard; verificar con `packages/data/src/seed.test.ts`.
 
 ## 4. Verificación
 

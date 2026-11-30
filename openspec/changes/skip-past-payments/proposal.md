@@ -11,6 +11,7 @@ Cuando se da de alta un plan de plazos o una recurrencia que empezó en el pasad
 - **Recurrencias**: al crear o editar una recurrencia con una próxima fecha anterior al alta, la fecha SHALL avanzar a la primera ocurrencia igual o posterior al alta; MUST NOT generarse movimientos por los periodos anteriores.
 - **Las ocurrencias desde el alta sí se materializan**: las de hoy se registran como hasta ahora y las que venzan después se convierten en movimientos cuando llegue su fecha. La recuperación de atrasos se mantiene para entidades creadas antes de las ocurrencias pendientes, por ejemplo si la app estuvo cerrada varios días.
 - **Sin cambios de datos**: no hay columnas nuevas, migración de Dexie ni SQL. El comportamiento se aplica en la siguiente pasada del registro automático, incluso sobre entidades creadas antes de este cambio.
+- **Demo de validación**: el seed incluye un plan «Coche» dado de alta hoy con 25 cuotas anteriores ya pagadas y sin movimientos, para revisar en la app que solo las cuotas futuras cuentan.
 
 ## Capabilities
 
@@ -25,6 +26,7 @@ Cuando se da de alta un plan de plazos o una recurrencia que empezó en el pasad
 ## Impact
 
 - `packages/domain`: regla de corte por `createdAt` en `registerDuePayments`, ajuste del progreso de planes y de la próxima fecha de recurrencias al crear o editar, y helpers puros con pruebas.
+- `packages/data`: plan «Coche» en el seed demo con las cuotas anteriores al alta ya pagadas y sin movimientos, versión del seed actualizada y prueba de los datos.
 - `apps/web`: texto de ayuda de «Cuotas ya pagadas» y del alta de recurrencias; sin cambios de rutas ni de componentes de presentación.
 - `docs/desarrollo/arquitectura.md`: flujo del registro automático y límite de las ocurrencias anteriores al alta.
 - `e2e`: escenario de plan creado hoy con cuotas de hace dos años y recurrencia con próxima fecha pasada.
