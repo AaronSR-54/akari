@@ -699,7 +699,7 @@ test.describe('cuentas y movimientos', () => {
 
     await expect(page.locator('[data-bank]:visible')).toHaveCount(1);
     await expect(page.locator('[data-balance] [data-balance-icon]')).toHaveCount(0);
-    await expect(page.locator('[data-balance] [data-bank="bbva"]')).toBeVisible();
+    await expect(page.locator('[data-bank="bbva"]:visible')).toHaveCount(1);
     const cena = page.getByRole('button', { name: /Cena con amigos/ }).first();
     await expect(cena.locator('[data-bank]')).toHaveCount(0);
   });

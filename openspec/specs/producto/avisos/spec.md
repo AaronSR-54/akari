@@ -55,12 +55,23 @@ El panel SHALL mostrar todos los avisos en una única lista cronológica por fec
 
 ### Requirement: Avisos de pagos con cobertura de saldo
 
-El panel SHALL listar las cuotas de planes vencidas o que vencen en los 14 días siguientes y las suscripciones de gasto con próximo cargo en ese plazo. Las cuotas pendientes o vencidas SHALL mostrarse con el fondo rojo y un icono de aviso; los próximos pagos recurrentes, con el fondo azul y un icono de reloj. Ambos SHALL mostrar concepto, importe con divisa, cuenta, fecha, estado y saldo disponible de la cuenta.
+El panel SHALL listar las cuotas de planes vencidas o que vencen en los 14 días siguientes y las suscripciones de gasto vencidas o con próximo cargo en ese plazo. Las cuotas y los pagos recurrentes vencidos SHALL mostrarse con el fondo rojo y un icono de aviso; los próximos pagos recurrentes, con el fondo azul y un icono de reloj. Ambos SHALL mostrar concepto, importe con divisa, cuenta, fecha, estado y saldo disponible de la cuenta.
 
 #### Scenario: Cuota vencida
 
 - **WHEN** un plan de plazos tiene una cuota pendiente con fecha anterior a hoy
 - **THEN** su aviso lleva el fondo en rojo y el icono de aviso, se etiqueta como «Vencida» y muestra el importe, la cuenta, la fecha y el saldo disponible
+
+#### Scenario: Pago recurrente vencido
+
+- **WHEN** una suscripción de gasto tiene la próxima fecha anterior a hoy
+- **THEN** su aviso lleva el fondo en rojo y el icono de aviso, se etiqueta como «Vencida» y se titula «Pago vencido»
+- **AND** muestra el importe, la cuenta, la fecha y el saldo disponible
+
+#### Scenario: Pago vencido fuera del plazo de aviso
+
+- **WHEN** una recurrencia o cuota lleva vencida más de 14 días
+- **THEN** sigue apareciendo como vencida hasta que se registre
 
 #### Scenario: Pago próximo cubierto
 
@@ -80,7 +91,7 @@ El panel SHALL listar las cuotas de planes vencidas o que vencen en los 14 días
 #### Scenario: Orden de los pagos
 
 - **WHEN** el panel tiene varios pagos
-- **THEN** las cuotas vencidas aparecen primero y el resto se ordena por fecha ascendente
+- **THEN** las cuotas y los pagos recurrentes vencidos aparecen primero y el resto se ordena por fecha ascendente
 
 ### Requirement: Acción directa sobre un aviso
 

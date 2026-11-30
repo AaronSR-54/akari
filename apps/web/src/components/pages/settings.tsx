@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { updateProfilePreferences } from '@akari/domain';
+import { autoRegisterPaymentsEnabled, updateProfilePreferences } from '@akari/domain';
 import {
   backupToJson,
   exportBackup,
@@ -27,6 +27,7 @@ import {
   SelectPill,
   SettingRow,
   Stack,
+  Switch,
   TextField,
   useToast,
   useTheme,
@@ -339,6 +340,22 @@ export function SettingsScreen() {
                       ]}
                     />
                   </div>
+                }
+              />
+              <SettingRow
+                title="Registro automático de pagos"
+                description={
+                  autoRegisterPaymentsEnabled(settings)
+                    ? 'Los pagos periódicos y las cuotas se registran solos al llegar su fecha'
+                    : 'Los pagos se registran a mano desde los avisos cuando llega su fecha'
+                }
+                action={
+                  <Switch
+                    checked={autoRegisterPaymentsEnabled(settings)}
+                    onChange={(checked) => void update({ autoRegisterPayments: checked })}
+                    label="Registro automático de pagos"
+                    hideLabel
+                  />
                 }
               />
               <SettingRow

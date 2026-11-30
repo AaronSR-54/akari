@@ -356,4 +356,27 @@ describe('accounts', () => {
     expect(upcoming.map((entry) => entry.kind)).toEqual(['installment', 'recurrence']);
     expect(upcoming[0]?.amountMinor).toBe(10000);
   });
+
+  it('incluye recurrencias vencidas con su estado atrasado', () => {
+    const recurrence: Recurrence = {
+      id: 'r-overdue',
+      accountId: 'a1',
+      type: 'expense',
+      amountMinor: 1500,
+      currency: 'EUR',
+      concept: 'Alquiler',
+      category: 'Vivienda',
+      frequency: 'monthly',
+      nextDate: '2026-11-10',
+      createdAt: '2026-11-01T00:00:00.000Z',
+    };
+    const upcoming = upcomingPayments(
+      [recurrence],
+      [],
+      [account()],
+      new Date('2026-11-15T12:00:00.000Z'),
+    );
+    expect(upcoming).toHaveLength(1);
+    expect(upcoming[0]?.overdue).toBe(true);
+  });
 });

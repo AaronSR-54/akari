@@ -234,6 +234,8 @@ export type Settings = {
   demoSeedVersion?: number;
   /** Identificadores de avisos ya vistos; se recorta a los más recientes. */
   seenNotificationIds?: string[];
+  /** Registra solos los pagos periódicos y las cuotas al llegar su fecha. */
+  autoRegisterPayments?: boolean;
 };
 
 export const DEMO_PROFILE_NAME = 'Marta';
@@ -246,7 +248,15 @@ export const defaultSettings: Settings = {
   demoLoaded: false,
   primaryCurrency: 'EUR',
   primaryIncomeDay: null,
+  autoRegisterPayments: true,
 };
+
+/** El registro automático está activo salvo que se desactive explícitamente. */
+export function autoRegisterPaymentsEnabled(
+  settings?: Pick<Settings, 'autoRegisterPayments'> | null,
+): boolean {
+  return settings?.autoRegisterPayments !== false;
+}
 
 export type AccountInput = {
   name: string;

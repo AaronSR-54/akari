@@ -103,9 +103,9 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
     notifications.push({
       id,
       kind: 'payment',
-      tone: isInstallment ? 'danger' : 'info',
+      tone: isInstallment || payment.overdue ? 'danger' : 'info',
       title: payment.overdue
-        ? `Cuota vencida: ${payment.label}`
+        ? `${isInstallment ? 'Cuota vencida' : 'Pago vencido'}: ${payment.label}`
         : `Pago próximo: ${payment.label}`,
       detail: covered
         ? `${account.name} · Saldo ${formatMinor(balance, payment.currency)}`

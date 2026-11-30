@@ -1011,15 +1011,28 @@ export type SwitchProps = {
   help?: string;
   disabled?: boolean;
   id?: string;
+  /** Mantiene la etiqueta accesible pero oculta el texto visible. */
+  hideLabel?: boolean;
 };
 
-export function Switch({ checked, onChange, label, help, disabled, id }: SwitchProps) {
+export function Switch({
+  checked,
+  onChange,
+  label,
+  help,
+  disabled,
+  id,
+  hideLabel = false,
+}: SwitchProps) {
   const generated = useId();
   const fieldId = id ?? generated;
   return (
     <div className="flex items-center justify-between gap-4">
       <div>
-        <label htmlFor={fieldId} className="text-ui-12-strong text-text-primary">
+        <label
+          htmlFor={fieldId}
+          className={hideLabel ? 'sr-only' : 'text-ui-12-strong text-text-primary'}
+        >
           {label}
         </label>
         {help ? <p className="text-ui-10 text-text-tertiary">{help}</p> : null}

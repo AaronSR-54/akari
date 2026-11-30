@@ -194,6 +194,27 @@ test.describe('pagos periódicos', () => {
     await expect(page.getByRole('link', { name: /Ver detalle de Portátil/ })).toHaveCount(0);
   });
 
+  test('registra solo el pago vencido al abrir la app', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /recurrente/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Importe').fill('7,50');
+    await dialog.getByLabel('Concepto').fill('Cuota automática');
+    await dialog.getByRole('button', { name: 'Crear recurrencia' }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.reload();
+    await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
+
+    await page.goto('/movimientos');
+    await expect(
+      page.getByText('Cuota automática').filter({ visible: true }).first(),
+    ).toBeVisible();
+  });
+
   test('el calendario de pagos alterna lista y calendario y cambia la fecha base', async ({
     page,
   }) => {

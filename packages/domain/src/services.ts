@@ -24,6 +24,8 @@ import { isBankId, normalizeBankId } from './banks.js';
 import { NotFoundError, ValidationError } from './errors.js';
 import {
   addFrequency,
+  installmentAmounts,
+  installmentDueDate,
   installmentDueDateFor,
   installmentStatus,
   nextInstallment,
@@ -74,6 +76,19 @@ export function createId(prefix = 'id'): string {
     return `${prefix}_${cryptoObject.randomUUID()}`;
   }
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Identificador estable de un pago: la misma ocurrencia de una recurrencia o
+ * cuota siempre produce el mismo movimiento, venga del proceso automático o
+ * de un registro manual. Evita duplicados al reintentar o al sincronizar.
+ */
+export function paymentMovementId(
+  kind: 'recurrence' | 'installment',
+  entityId: string,
+  occurrence: string | number,
+): string {
+  return `mov_${kind}_${entityId}_${occurrence}`;
 }
 
 function nowIso(): string {
@@ -701,7 +716,7 @@ export async function registerInstallment(
     const next = nextInstallment(plan);
     if (!next) throw new ValidationError('El plan de plazos ya está completado');
     const movement: Movement = {
-      id: createId('mov'),
+      id: paymentMovementId('installment', plan.id, next.number),
       accountId: plan.accountId,
       type: 'expense',
       amountMinor: next.amountMinor,
@@ -741,7 +756,7 @@ export async function payRecurrence(
       throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
     }
     const movement: Movement = {
-      id: createId('mov'),
+      id: paymentMovementId('recurrence', recurrence.id, recurrence.nextDate),
       accountId: account.id,
       type: recurrence.type,
       amountMinor: recurrence.amountMinor,
@@ -762,6 +777,103 @@ export async function payRecurrence(
     }
     return movement;
   };
+  return repositories.transaction ? repositories.transaction(work) : work();
+}
+
+/** Tope de ocurrencias por recurrencia y ejecución; el resto se recupera después. */
+const MAX_AUTO_RECURRENCE_OCCURRENCES = 500;
+
+/**
+ * Materializa los pagos periódicos y las cuotas cuya fecha ya llegó.
+ * Recupera los atrasos con su fecha real, avanza las entidades y no toca
+ * recurrencias pausadas, planes finalizados o completados ni cuentas archivadas.
+ */
+export async function registerDuePayments(
+  repositories: Repositories,
+  options: { today?: Date } = {},
+): Promise<Movement[]> {
+  const todayKey = format(options.today ?? new Date(), 'yyyy-MM-dd');
+
+  const work = async (): Promise<Movement[]> => {
+    const [accounts, recurrences, plans] = await Promise.all([
+      repositories.accounts.list(),
+      repositories.recurrences.list(),
+      repositories.installments.list(),
+    ]);
+    const activeAccounts = new Set(
+      accounts.filter((account) => !account.archivedAt).map((account) => account.id),
+    );
+    const created: Movement[] = [];
+
+    for (const recurrence of recurrences) {
+      if (recurrence.paused || !activeAccounts.has(recurrence.accountId)) continue;
+      if (recurrence.endDate && recurrence.nextDate > recurrence.endDate) {
+        await repositories.recurrences.delete(recurrence.id);
+        continue;
+      }
+      let nextDate = recurrence.nextDate;
+      let occurrences = 0;
+      while (nextDate <= todayKey && occurrences < MAX_AUTO_RECURRENCE_OCCURRENCES) {
+        if (recurrence.endDate && nextDate > recurrence.endDate) break;
+        const movement: Movement = {
+          id: paymentMovementId('recurrence', recurrence.id, nextDate),
+          accountId: recurrence.accountId,
+          type: recurrence.type,
+          amountMinor: recurrence.amountMinor,
+          currency: recurrence.currency,
+          date: nextDate,
+          concept: recurrence.concept,
+          category: recurrence.category,
+          memberId: null,
+          recurrenceId: recurrence.id,
+          createdAt: nowIso(),
+        };
+        await repositories.movements.put(movement);
+        created.push(movement);
+        occurrences += 1;
+        nextDate = addFrequency(nextDate, recurrence.frequency);
+      }
+      if (nextDate === recurrence.nextDate) continue;
+      if (recurrence.endDate && nextDate > recurrence.endDate) {
+        await repositories.recurrences.delete(recurrence.id);
+      } else {
+        await repositories.recurrences.put({ ...recurrence, nextDate });
+      }
+    }
+
+    for (const plan of plans) {
+      if (plan.finishedAt || !activeAccounts.has(plan.accountId)) continue;
+      if (plan.paidInstallments >= plan.installments) continue;
+      const amounts = installmentAmounts(plan);
+      let paid = plan.paidInstallments;
+      while (paid < plan.installments) {
+        const dueDate = installmentDueDate(plan, paid);
+        if (dueDate > todayKey) break;
+        const number = paid + 1;
+        const movement: Movement = {
+          id: paymentMovementId('installment', plan.id, number),
+          accountId: plan.accountId,
+          type: 'expense',
+          amountMinor: amounts[paid] ?? 0,
+          currency: plan.currency,
+          date: dueDate,
+          concept: `${plan.concept} · cuota ${number}/${plan.installments}`,
+          category: 'Plazos',
+          installmentPlanId: plan.id,
+          createdAt: nowIso(),
+        };
+        await repositories.movements.put(movement);
+        created.push(movement);
+        paid += 1;
+      }
+      if (paid !== plan.paidInstallments) {
+        await repositories.installments.put({ ...plan, paidInstallments: paid });
+      }
+    }
+
+    return created;
+  };
+
   return repositories.transaction ? repositories.transaction(work) : work();
 }
 

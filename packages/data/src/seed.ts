@@ -461,7 +461,6 @@ export function demoRecurrences(today = new Date()): Recurrence[] {
 
 export function demoInstallments(today = new Date()): InstallmentPlan[] {
   const createdAt = isoAt(subMonths(today, 6));
-  const nextMonth = (day: number) => dayInMonth(addMonths(today, 1), day);
   const monthAfter = (day: number) => dayInMonth(addMonths(today, 2), day);
   return [
     {
@@ -472,7 +471,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 6,
       paidInstallments: 2,
-      firstDueDate: iso(subMonths(today, 3)),
+      firstDueDate: iso(subMonths(today, 1)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 4)),
     },
@@ -484,7 +483,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 12,
       paidInstallments: 8,
-      firstDueDate: iso(subMonths(today, 10)),
+      firstDueDate: iso(subMonths(today, 7)),
       frequency: 'monthly',
       createdAt,
     },
@@ -495,7 +494,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       totalMinor: 72000,
       currency: 'EUR',
       installments: 6,
-      paidInstallments: 1,
+      paidInstallments: 2,
       firstDueDate: iso(subMonths(today, 1)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 2)),
@@ -520,7 +519,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 10,
       paidInstallments: 3,
-      firstDueDate: iso(subMonths(nextMonth(18), 3)),
+      firstDueDate: iso(subMonths(monthAfter(18), 3)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 5)),
     },
@@ -532,7 +531,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 12,
       paidInstallments: 2,
-      firstDueDate: iso(subMonths(nextMonth(20), 2)),
+      firstDueDate: iso(subMonths(monthAfter(20), 2)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 3)),
     },
@@ -544,7 +543,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 9,
       paidInstallments: 0,
-      firstDueDate: iso(nextMonth(16)),
+      firstDueDate: iso(monthAfter(16)),
       frequency: 'monthly',
       createdAt: isoAt(subDays(today, 9)),
     },
@@ -556,7 +555,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 8,
       paidInstallments: 1,
-      firstDueDate: iso(subMonths(nextMonth(25), 1)),
+      firstDueDate: iso(subMonths(monthAfter(25), 1)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 2)),
     },

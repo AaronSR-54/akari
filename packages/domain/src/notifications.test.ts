@@ -232,6 +232,18 @@ describe('buildNotifications', () => {
     expect(payments[0]?.id).toContain('plan-laptop');
   });
 
+  it('incluye recurrencias vencidas como pago vencido', () => {
+    const payments = build({
+      recurrences: [{ ...recurrence, nextDate: '2026-11-20' }],
+    }).filter((item) => item.kind === 'payment');
+    const overdue = payments.find(
+      (item) => item.action.type === 'pay-recurrence',
+    );
+    expect(overdue?.title).toContain('Pago vencido');
+    expect(overdue?.status).toBe('Vencida');
+    expect(overdue?.tone).toBe('danger');
+  });
+
   it('excluye pagos de recurrencias pausadas', () => {
     const payments = build({
       recurrences: [{ ...recurrence, paused: true }],
