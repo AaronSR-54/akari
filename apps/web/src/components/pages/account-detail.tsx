@@ -267,21 +267,6 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             />
           }
         />
-        {movements.length === 0 ? (
-          <Banner
-            tone="info"
-            title="Primer paso completado"
-            action={
-              <Button variant="secondary" size="sm" onClick={() => openMovement({ accountId: account.id })}>
-                Añadir primer movimiento
-              </Button>
-            }
-          >
-            Tu cuenta ya está creada. Registra tu primer gasto o ingreso para empezar a ver el
-            resumen en movimiento.
-          </Banner>
-        ) : null}
-
         {projected.minor < 0 ? (
           <Banner tone="warning" title="El saldo estimado a fin de mes es negativo">
             Revisa las cuotas y los pagos recurrentes antes de que llegue el vencimiento.
