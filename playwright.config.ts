@@ -33,5 +33,10 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    env: {
+      // El reloj de la app es real por defecto; el E2E fija una fecha
+      // determinista sin depender del día en que se ejecute.
+      NEXT_PUBLIC_AKARI_NOW: process.env.NEXT_PUBLIC_AKARI_NOW ?? '2026-11-29T12:00:00',
+    },
   },
 });

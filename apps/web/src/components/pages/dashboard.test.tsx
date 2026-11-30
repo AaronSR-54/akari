@@ -118,4 +118,16 @@ describe('sección de categorías del dashboard', () => {
     expect(screen.getByTestId('breakdown')).toBeInTheDocument();
     expect(screen.getByTestId('budgets')).toBeInTheDocument();
   });
+
+  it('muestra cero en la divisa principal cuando ninguna cuenta aporta al total', () => {
+    const data = overview(0);
+    data.totalBalances = [];
+    state.overview = data;
+
+    render(<DashboardScreen />);
+
+    const balance = screen.getByText(/Saldo actual/).closest('[data-hero="balance"]');
+    expect(balance?.textContent).toMatch(/0,00/);
+    expect(balance?.textContent).not.toContain('—');
+  });
 });

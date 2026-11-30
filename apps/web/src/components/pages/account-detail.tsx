@@ -422,34 +422,22 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                   {plural(monthMovements.length, 'movimiento este mes', 'movimientos este mes')} ·{' '}
                   {comparisonLabel}
                 </p>
-                {movements.length === 0 ? (
-                  <StatePage
-                    type="empty"
-                    title="Esta cuenta no tiene movimientos"
-                    description="Añade el primero para empezar a seguir su saldo."
-                    primaryAction={
-                      <Button onClick={() => openMovement({ accountId: account.id })}>Añadir movimiento</Button>
-                    }
-                    className="border-0 bg-transparent py-6"
-                  />
-                ) : (
-                  <div className="flex flex-col">
-                    {movements.slice(0, 5).map((movement) => (
-                      <MovementRow
-                        key={movement.id}
-                        concept={movement.concept}
-                        category={movement.category}
-                        categoryColor={categoryColors[movement.category]}
-                        dateLabel={formatShortDate(movement.date)}
-                        amountMinor={movement.amountMinor}
-                        currency={movement.currency}
-                        type={movement.type}
-                        icon={null}
-                        onClick={() => setDetailId(movement.id)}
-                      />
-                    ))}
-                  </div>
-                )}
+                <div className="flex flex-col">
+                  {movements.slice(0, 5).map((movement) => (
+                    <MovementRow
+                      key={movement.id}
+                      concept={movement.concept}
+                      category={movement.category}
+                      categoryColor={categoryColors[movement.category]}
+                      dateLabel={formatShortDate(movement.date)}
+                      amountMinor={movement.amountMinor}
+                      currency={movement.currency}
+                      type={movement.type}
+                      icon={null}
+                      onClick={() => setDetailId(movement.id)}
+                    />
+                  ))}
+                </div>
                 <Button className="w-full md:hidden" onClick={() => openMovement({ accountId: account.id })}>
                   Añadir movimiento
                 </Button>

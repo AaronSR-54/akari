@@ -488,6 +488,15 @@ test.describe('cuentas y movimientos', () => {
     await expect(visible(page, 'Cena con amigos')).toBeVisible();
   });
 
+  test('un usuario nuevo ve su saldo total a cero en lugar de un guion', async ({ page }) => {
+    await startEmpty(page);
+    await page.goto('/movimientos');
+
+    const balance = page.locator('[data-balance]').first();
+    await expect(balance).toContainText(/0,00/);
+    await expect(balance).not.toContainText('—');
+  });
+
   test('muestra el saldo dinámico, agrupa por día y deja exportar CSV sobre la lista', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/movimientos');

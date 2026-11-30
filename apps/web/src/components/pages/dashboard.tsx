@@ -29,7 +29,8 @@ import { UpcomingInstallments } from '../upcoming-installments';
 import { CategoryBudgetsPanel } from '../category-budgets-panel';
 import { CategoryBreakdown } from '../category-breakdown';
 import { appNow } from '../../lib/clock';
-import { defaultProfile } from '../../lib/profile';
+import { balanceOrZero } from '../../lib/balances';
+import { resolveProfileName } from '../../lib/profile';
 import {
   formatFullDate,
   formatShortDate,
@@ -46,9 +47,11 @@ function greeting() {
 
 function OverviewBody({
   overview,
+  primaryCurrency,
   onCreateAccount,
 }: {
   overview: Overview;
+  primaryCurrency: string;
   onCreateAccount: () => void;
 }) {
   const openMovement = useMovementComposer();
@@ -122,7 +125,8 @@ function OverviewBody({
       : month.netMinor < 0
         ? 'text-status-danger-text'
         : 'text-text-primary';
-  const multipleTotals = overview.totalBalances.length > 1;
+  const totalBalances = balanceOrZero(overview.totalBalances, primaryCurrency);
+  const multipleTotals = totalBalances.length > 1;
   // SectionHeader renderiza `title` como children, así que admite énfasis en línea.
   const sectionTitle = (text: string) => <span className="font-bold">{text}</span> as unknown as string;
   const accountsTitle = (
@@ -146,20 +150,16 @@ function OverviewBody({
           className="order-1 flex flex-col items-start gap-1 text-left lg:order-none lg:pb-3 lg:pt-3"
           data-hero="balance"
         >
-          {overview.totalBalances.length === 0 ? (
-            <p className="text-ui-44-bold text-text-tertiary">—</p>
-          ) : (
-            <div className="flex flex-col">
-              {overview.totalBalances.map((entry) => (
-                <Amount
-                  key={entry.currency}
-                  minor={entry.minor}
-                  currency={entry.currency}
-                  className={multipleTotals ? 'text-ui-28-bold' : 'text-ui-52-bold'}
-                />
-              ))}
-            </div>
-          )}
+          <div className="flex flex-col">
+            {totalBalances.map((entry) => (
+              <Amount
+                key={entry.currency}
+                minor={entry.minor}
+                currency={entry.currency}
+                className={multipleTotals ? 'text-ui-28-bold' : 'text-ui-52-bold'}
+              />
+            ))}
+          </div>
           <p className="text-ui-13-strong text-text-primary">
             <span className="font-bold">Saldo actual</span>
             <span className="font-normal italic"> · {formatFullDate()}</span>
@@ -354,7 +354,11 @@ export function DashboardScreen() {
   const settings = useSettings();
   const openMovement = useMovementComposer();
   const [creatingAccount, setCreatingAccount] = useState(false);
-  const profileName = settings?.displayName ?? defaultProfile.displayName;
+  const profileName = resolveProfileName({
+    displayName: settings?.displayName,
+    demoLoaded: settings?.demoLoaded,
+  });
+  const greetingTitle = profileName ? `${greeting()}, ${profileName}` : greeting();
   const openAccountDialog = () => setCreatingAccount(true);
 
   if (!overview) {
@@ -373,46 +377,18 @@ export function DashboardScreen() {
     return (
       <Stack gap={5.5}>
         <h1 className="flex h-10 items-center text-ui-28-bold text-text-primary md:hidden">
-          {greeting()}, {profileName}
+          {greetingTitle}
         </h1>
         <div className="hidden md:block">
-          <PageHeaderResponsive title={`${greeting()}, ${profileName}`} actions={actions} />
+          <PageHeaderResponsive title={greetingTitle} actions={actions} />
         </div>
         <div className="flex flex-wrap items-center gap-2.5 md:hidden">{actions}</div>
         <StatePage
           type="empty"
           title="Tu resumen empieza con una cuenta"
-          description="Crea una cuenta personal, conjunta o de depósito y registra su saldo inicial. Después te guiaremos para añadir tu primer movimiento."
+          description="Crea una cuenta personal, conjunta o de depósito y registra su saldo inicial."
           primaryAction={<Button onClick={openAccountDialog}>Añadir cuenta</Button>}
         />
-        <Card padding="md" data-first-steps>
-          <SectionHeader title="Primeros pasos" />
-          <ol className="mt-3 flex flex-col gap-3">
-            <li className="flex items-center gap-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-default text-ui-11-strong text-accent-ink">
-                1
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-ui-12-strong text-text-primary">Crea tu primera cuenta</p>
-                <p className="text-ui-10 text-text-secondary">
-                  Indica su saldo inicial y, si quieres, su banco.
-                </p>
-              </div>
-              <Button variant="secondary" size="sm" onClick={openAccountDialog}>
-                Crear
-              </Button>
-            </li>
-            <li className="flex items-center gap-3 opacity-60">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-sunken text-ui-11-strong text-text-tertiary">
-                2
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-ui-12-strong text-text-primary">Añade tu primer movimiento</p>
-                <p className="text-ui-10 text-text-secondary">Se activa cuando tengas una cuenta.</p>
-              </div>
-            </li>
-          </ol>
-        </Card>
         <AccountDialog open={creatingAccount} onClose={() => setCreatingAccount(false)} />
       </Stack>
     );
@@ -426,49 +402,20 @@ export function DashboardScreen() {
           overview.movementCount > 0 ? '-mb-5.5' : ''
         }`}
       >
-        {greeting()}, {profileName}
+        {greetingTitle}
       </h1>
       <div
         className={
           settings?.shellMode === 'header' ? 'hidden md:block' : 'hidden md:block lg:hidden'
         }
       >
-        <PageHeaderResponsive title={`${greeting()}, ${profileName}`} />
+        <PageHeaderResponsive title={greetingTitle} />
       </div>
-      {overview.movementCount === 0 ? (
-        <Card padding="md" data-first-steps>
-          <SectionHeader title="Primeros pasos" />
-          <div className="mt-3 flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-default text-ui-11-strong text-accent-ink">
-                ✓
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-ui-12-strong text-text-primary">Cuenta creada</p>
-                <p className="text-ui-10 text-text-secondary">Ya puedes registrar movimientos.</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-sunken text-ui-11-strong text-text-secondary">
-                2
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-ui-12-strong text-text-primary">Añade tu primer movimiento</p>
-                <p className="text-ui-10 text-text-secondary">
-                  Un gasto o un ingreso para empezar a ver el resumen.
-                </p>
-              </div>
-              <ActionButton
-                variant="secondary"
-                onClick={() => openMovement({ accountId: overview.accounts[0]?.id })}
-              >
-                Añadir
-              </ActionButton>
-            </div>
-          </div>
-        </Card>
-      ) : null}
-      <OverviewBody overview={overview} onCreateAccount={openAccountDialog} />
+      <OverviewBody
+        overview={overview}
+        primaryCurrency={settings?.primaryCurrency ?? 'EUR'}
+        onCreateAccount={openAccountDialog}
+      />
       <AccountDialog open={creatingAccount} onClose={() => setCreatingAccount(false)} />
     </Stack>
   );

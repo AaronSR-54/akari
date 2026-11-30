@@ -11,6 +11,7 @@ test.describe('onboarding', () => {
     await expectGreetingForViewport(page);
     await expect(page.getByText('Tu resumen empieza con una cuenta')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Añadir movimiento' }).first()).toBeVisible();
+    await expect(page.getByText('Primeros pasos')).toHaveCount(0);
 
     await page.reload();
     await expect(page).toHaveURL(/\/$/);

@@ -35,7 +35,7 @@ import { useSettings } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
-import { defaultProfile, initialsFromName } from '../../lib/profile';
+import { defaultProfile, initialsFromName, resolveProfileName } from '../../lib/profile';
 import { currencyOptions } from '../../lib/options';
 import { useData } from '../../components/providers';
 import { PageLoader } from '../../components/page-loader';
@@ -77,7 +77,12 @@ export function SettingsScreen() {
     return <PageLoader />;
   }
 
-  const profileName = settings.displayName ?? defaultProfile.displayName;
+  const profileName =
+    resolveProfileName({
+      displayName: settings.displayName,
+      demoLoaded: settings.demoLoaded,
+      email: cloud.user?.email,
+    }) || 'Sin nombre';
 
   const update = async (patch: Parameters<typeof repositories.settings.update>[0]) => {
     try {

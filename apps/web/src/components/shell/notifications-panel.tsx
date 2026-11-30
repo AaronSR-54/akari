@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Amount,
   Badge,
@@ -202,13 +203,17 @@ export function NotificationsPanel({
     };
   }, []);
 
+  const backdrop = (
+    <div
+      data-notifications-backdrop
+      aria-hidden="true"
+      className="fixed inset-0 z-40 backdrop-blur-sm"
+    />
+  );
+
   return (
     <>
-      <div
-        data-notifications-backdrop
-        aria-hidden="true"
-        className="fixed inset-0 z-40 backdrop-blur-sm"
-      />
+      {typeof document === 'undefined' ? backdrop : createPortal(backdrop, document.body)}
       <div
         ref={panelRef}
         role="dialog"

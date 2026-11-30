@@ -28,6 +28,7 @@ import {
 } from '@akari/data';
 import { cloudEnabled, getSupabaseClient } from '../lib/supabase';
 import { fetchProfile, saveProfile } from '../lib/cloud-profile';
+import { resolveProfileName } from '../lib/profile';
 
 export type CloudStatus =
   | 'disabled'
@@ -256,14 +257,22 @@ export function CloudProvider({
       try {
         const settingsNow = await repositories.settings.get();
         const localProfile = {
-          displayName: settingsNow.displayName?.trim() || 'Marta',
+          displayName: resolveProfileName({
+            displayName: settingsNow.displayName,
+            demoLoaded: settingsNow.demoLoaded,
+            email: current.email,
+          }),
           currency: settingsNow.primaryCurrency ?? 'EUR',
           incomeDay: settingsNow.primaryIncomeDay ?? null,
         };
         const remote = await fetchProfile(client, current.id);
         if (remote) {
+          const remoteName = resolveProfileName({
+            displayName: remote.displayName,
+            email: current.email,
+          });
           const next = {
-            displayName: remote.displayName ?? localProfile.displayName,
+            displayName: remoteName || localProfile.displayName,
             currency: remote.currency ?? localProfile.currency,
             incomeDay: remote.incomeDay ?? localProfile.incomeDay,
           };
@@ -413,7 +422,11 @@ export function CloudProvider({
   useEffect(() => {
     if (!client || !user) return;
     const profile = {
-      displayName: settings?.displayName?.trim() || 'Marta',
+      displayName: resolveProfileName({
+        displayName: settings?.displayName,
+        demoLoaded: settings?.demoLoaded,
+        email: user.email,
+      }),
       currency: settings?.primaryCurrency ?? 'EUR',
       incomeDay: settings?.primaryIncomeDay ?? null,
     };
@@ -443,7 +456,7 @@ export function CloudProvider({
         password,
         options: {
           data: {
-            display_name: displayName,
+            display_name: resolveProfileName({ displayName, email }),
             currency: settings?.primaryCurrency ?? 'EUR',
             income_day: settings?.primaryIncomeDay ?? null,
           },

@@ -246,7 +246,8 @@ export function DesktopHeader({
   return (
     <header
       className={cn(
-        'fixed right-0 top-0 z-30 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 backdrop-blur-xl lg:flex',
+        'fixed right-0 top-0 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 backdrop-blur-xl lg:flex',
+        notificationsOpen ? 'z-50' : 'z-30',
         pinned ? 'left-[272px]' : 'left-[108px]',
       )}
     >
@@ -452,10 +453,16 @@ export function MobileTopBar({
       <div
         className={cn(
           'fixed right-5 top-3 z-30 flex items-center gap-0 rounded-full px-1 py-0.5 transition-colors duration-fast md:hidden',
-          scrolled && 'bg-surface-raised/90 elevation-2 backdrop-blur-sm',
+          scrolled && 'bg-surface-raised/90 elevation-2',
           notificationsOpen && 'z-50',
         )}
       >
+        {scrolled ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 rounded-full backdrop-blur-sm"
+          />
+        ) : null}
         <IconButton
           aria-label="Buscar"
           icon={<IconSearch size={24} />}
