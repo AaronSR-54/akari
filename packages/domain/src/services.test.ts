@@ -20,6 +20,7 @@ import {
   getGroupSummary,
   getOverview,
   getQuickAnswers,
+  installmentAmounts,
   installmentProgress,
   nextInstallment,
   NotFoundError,
@@ -1074,7 +1075,19 @@ describe('altas de plazos y recurrencias', () => {
     });
     expect(fromAmount.installments).toBe(2);
     expect(fromAmount.totalMinor).toBe(100000);
-    expect(await repositories.installments.list()).toHaveLength(2);
+
+    const offCadence = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Compra financiada',
+      totalMinor: 120000,
+      firstDueDate: '2026-11-29',
+      endDate: '2027-02-10',
+      frequency: 'monthly',
+    });
+    expect(offCadence.installments).toBe(4);
+    expect(offCadence.lastDueDate).toBe('2027-02-10');
+    expect(nextInstallment({ ...offCadence, paidInstallments: 3 })?.dueDate).toBe('2027-02-10');
+    expect(await repositories.installments.list()).toHaveLength(3);
   });
 
   it('crea un plan en curso con cuotas ya pagadas', async () => {
@@ -1190,6 +1203,96 @@ describe('altas de plazos y recurrencias', () => {
     expect(updated.paidInstallments).toBe(1);
     expect(updated.firstDueDate).toBe('2026-12-15');
     expect(await repositories.installments.get(plan.id)).toEqual(updated);
+  });
+
+  it('crea y edita un plan con entrada y pago final', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      downPaymentMinor: 30000,
+      finalPaymentMinor: 40000,
+      principalMinor: 100000,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+
+    expect(plan.downPaymentMinor).toBe(30000);
+    expect(plan.finalPaymentMinor).toBe(40000);
+    expect(plan.principalMinor).toBe(100000);
+    expect(installmentAmounts(plan)).toEqual([30000, 12500, 12500, 12500, 12500, 40000]);
+
+    const movement = await registerInstallment(repositories, plan.id);
+    expect(movement.amountMinor).toBe(30000);
+    expect(nextInstallment({ ...plan, paidInstallments: 1 })?.amountMinor).toBe(12500);
+
+    const updated = await updateInstallmentPlan(repositories, plan.id, {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      downPaymentMinor: 20000,
+      finalPaymentMinor: 50000,
+      principalMinor: 90000,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+    expect(updated.downPaymentMinor).toBe(20000);
+    expect(updated.finalPaymentMinor).toBe(50000);
+    expect(updated.principalMinor).toBe(90000);
+    expect(updated.paidInstallments).toBe(1);
+
+    const cleared = await updateInstallmentPlan(repositories, plan.id, {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+    expect(cleared.downPaymentMinor).toBeUndefined();
+    expect(cleared.finalPaymentMinor).toBeUndefined();
+    expect(cleared.principalMinor).toBeUndefined();
+  });
+
+  it('rechaza importes personalizados inválidos al crear y editar', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const base = {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly' as const,
+    };
+
+    await expect(
+      createInstallmentPlan(repositories, { ...base, downPaymentMinor: 0 }),
+    ).rejects.toThrow(/entrada/);
+    await expect(
+      createInstallmentPlan(repositories, { ...base, principalMinor: 130000 }),
+    ).rejects.toThrow(/capital/);
+    await expect(
+      createInstallmentPlan(repositories, {
+        ...base,
+        downPaymentMinor: 90000,
+        finalPaymentMinor: 40000,
+      }),
+    ).rejects.toThrow(/entrada y el pago final/);
+
+    const plan = await createInstallmentPlan(repositories, base);
+    await expect(
+      updateInstallmentPlan(repositories, plan.id, {
+        ...base,
+        downPaymentMinor: 100000,
+        finalPaymentMinor: 30000,
+      }),
+    ).rejects.toThrow(/entrada y el pago final/);
+    expect((await repositories.installments.get(plan.id))?.downPaymentMinor).toBeUndefined();
   });
 
   it('no reduce las cuotas por debajo de las ya pagadas', async () => {

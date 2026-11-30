@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseOption, seedDemo } from './helpers';
+import { seedDemo } from './helpers';
 
 async function pickNextMonthDay(page: Page, field: string, day: number) {
   const trigger = page.getByRole('button', { name: new RegExp(`^${field}`) });
@@ -77,7 +77,6 @@ test.describe('pagos periódicos', () => {
     const dialog = page.getByRole('dialog', { name: 'Nuevo plan de plazos' });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Concepto').fill('Hipoteca');
-    await chooseOption(page, '¿Qué datos recuerdas?', 'Importe de cada cuota y fecha de fin');
     await dialog.getByLabel('Importe de cada cuota').fill('800,00');
     await pickNextMonthDay(page, 'Fecha de la última cuota', 29);
     await dialog.getByLabel('Cuotas ya pagadas').fill('1');
@@ -91,6 +90,54 @@ test.describe('pagos periódicos', () => {
     await expect(row).toContainText('Cuota 2 de 2');
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
+  });
+
+  test('crea un plan con entrada y pago final', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /plazos/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo plan de plazos' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Concepto').fill('Cocina');
+    await dialog.getByLabel('Importe total').fill('1200');
+    await dialog.getByLabel('Número de cuotas').fill('6');
+    await dialog.getByRole('tab', { name: 'Personalizado' }).click();
+    await dialog.getByLabel('Entrada').fill('300');
+    await dialog.getByLabel('Pago final').fill('400');
+    await dialog.getByLabel('Capital financiado').fill('1100');
+
+    const summary = dialog.locator('[data-installment-summary]');
+    await expect(summary).toContainText('Entrada 300,00');
+    await expect(summary).toContainText('cuota habitual 125,00');
+    await expect(summary).toContainText('pago final 400,00');
+    await expect(summary).toContainText('intereses 100,00');
+    await expect(summary).toContainText('6 cuotas');
+
+    await dialog.getByRole('button', { name: 'Crear plan' }).click();
+    await expect(dialog).toBeHidden();
+
+    const row = page.getByRole('link', { name: /Ver detalle de Cocina/ }).first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page).toHaveURL(/\/cuotas\//);
+    await expect(page.getByRole('heading', { name: 'Cocina' })).toBeVisible();
+    await expect(page.getByText('Entrada', { exact: true })).toBeVisible();
+    await expect(page.getByText('Pago final', { exact: true })).toBeVisible();
+    await expect(page.getByText('Intereses', { exact: true })).toBeVisible();
+
+    const panel = page.locator('[data-panel="payment-calendar"]');
+    await panel.getByRole('tab', { name: 'Lista' }).click();
+    await expect(panel.locator('[data-payment-entry]').filter({ hasText: 'Cuota 1' })).toContainText(
+      '300,00',
+    );
+    await expect(panel.locator('[data-payment-entry]').filter({ hasText: 'Cuota 2' })).toContainText(
+      '125,00',
+    );
+    await panel.getByRole('button', { name: 'Siguiente' }).click();
+    await expect(panel.locator('[data-payment-entry]').filter({ hasText: 'Cuota 6' })).toContainText(
+      '400,00',
+    );
   });
 
   test('edita los datos del plan desde la modal', async ({ page }) => {

@@ -10,6 +10,7 @@ import {
   frequencyLabel,
   installmentAmounts,
   installmentDueDate,
+  installmentInterest,
   installmentProgress,
   installmentStatus,
   nextInstallment,
@@ -74,6 +75,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
 
   const { plan, account } = detail;
   const progress = installmentProgress(plan);
+  const interest = installmentInterest(plan);
   const status = installmentStatus(plan);
   const next = nextInstallment(plan);
   const amounts = installmentAmounts(plan);
@@ -273,6 +275,34 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 label="Frecuencia"
                 value={frequencyLabel(plan.frequency)}
               />
+              {plan.downPaymentMinor != null ? (
+                <InfoRow
+                  className="border-b border-border-subtle py-2"
+                  label="Entrada"
+                  value={formatMinor(plan.downPaymentMinor, plan.currency)}
+                />
+              ) : null}
+              {plan.finalPaymentMinor != null ? (
+                <InfoRow
+                  className="border-b border-border-subtle py-2"
+                  label="Pago final"
+                  value={formatMinor(plan.finalPaymentMinor, plan.currency)}
+                />
+              ) : null}
+              {interest ? (
+                <InfoRow
+                  className="border-b border-border-subtle py-2"
+                  label="Capital"
+                  value={formatMinor(interest.principalMinor, plan.currency)}
+                />
+              ) : null}
+              {interest ? (
+                <InfoRow
+                  className="border-b border-border-subtle py-2"
+                  label="Intereses"
+                  value={`${formatMinor(interest.interestMinor, plan.currency)} · ${interest.percent.toLocaleString('es-ES')} %`}
+                />
+              ) : null}
               <InfoRow
                 className="py-2"
                 label="Importe total"
