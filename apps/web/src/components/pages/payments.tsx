@@ -41,7 +41,7 @@ import { TickerNumber } from '../ticker-number';
 import { planPaymentEntries, recurrencePaymentEntries } from '../../lib/payment-entries';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
-import { PageSkeleton } from '../page-skeleton';
+import { PageLoader } from '../page-loader';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
@@ -338,7 +338,7 @@ export function PaymentsScreen() {
   const finishedEntries = filtered.filter((entry) => entry.status === 'finished');
   const empty = filtered.length === 0;
   if (!accounts || !recurrences || !plans) {
-    return <PageSkeleton />;
+    return <PageLoader />;
   }
 
   return (

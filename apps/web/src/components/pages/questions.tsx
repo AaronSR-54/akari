@@ -18,7 +18,7 @@ import { useMovementComposer } from '../../components/movement-composer';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
-import { PageSkeleton } from '../../components/page-skeleton';
+import { PageLoader } from '../../components/page-loader';
 import {
   formatLongDate,
   formatMonthYear,
@@ -40,7 +40,7 @@ export function QuestionsScreen() {
   const [question, setQuestion] = useState<QuestionKey>('biggest');
 
   if (!answers) {
-    return <PageSkeleton variant="cards" />;
+    return <PageLoader />;
   }
 
   const currency = answers.currency;

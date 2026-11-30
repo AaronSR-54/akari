@@ -36,7 +36,7 @@ import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { useData } from '../../components/providers';
 import { ActionLink } from '../../components/action-link';
 import { GroupStatusBadge } from '../../components/group-status-badge';
-import { PageSkeleton } from '../../components/page-skeleton';
+import { PageLoader } from '../../components/page-loader';
 import { errorMessage, formatShortDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
 import { memberRoleOptions } from '../../lib/options';
@@ -122,7 +122,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
 
   if (summary === undefined || !accounts) {
-    return <PageSkeleton />;
+    return <PageLoader />;
   }
 
   if (summary === null) {

@@ -33,7 +33,7 @@ import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { BankIcon } from '../../components/bank-icon';
 import { useMovementComposer } from '../../components/movement-composer';
-import { PageSkeleton } from '../../components/page-skeleton';
+import { PageLoader } from '../../components/page-loader';
 import { appNow } from '../../lib/clock';
 import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
@@ -181,7 +181,7 @@ export function MovementsScreen() {
   };
 
   if (!movements || !accounts) {
-    return <PageSkeleton />;
+    return <PageLoader />;
   }
 
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? '—';

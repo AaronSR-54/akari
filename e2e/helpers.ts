@@ -5,6 +5,7 @@ export async function seedDemo(page: Page) {
   await page.getByRole('button', { name: 'Ver con datos de ejemplo' }).click();
   await page.waitForURL(/\/$/);
   await expect(page.locator('[data-hero="balance"]')).toBeVisible();
+  await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
 }
 
 export async function expectGreetingForViewport(page: Page) {
@@ -24,6 +25,7 @@ export async function startEmpty(page: Page) {
   await page.goto('/onboarding');
   await page.getByRole('button', { name: 'Omitir el asistente' }).click();
   await page.waitForURL(/\/$/);
+  await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
 }
 
 export async function openNewAccount(page: Page) {

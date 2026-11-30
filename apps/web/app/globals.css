@@ -77,8 +77,20 @@
   /* Solo en móvil: el desvanecido inferior recorta el final del contenido. */
   @media (max-width: 767px) {
     .content-fade-mask {
-      mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 200px), transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 200px), transparent 100%);
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 56px,
+        #000 calc(100% - 200px),
+        transparent 100%
+      );
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 56px,
+        #000 calc(100% - 200px),
+        transparent 100%
+      );
     }
   }
 
@@ -178,6 +190,359 @@
   will-change: height;
 }
 
+/* Pantalla de carga de marca: el punto espera en el suelo, la `ı` se tumba
+   sobre él y el contacto la devuelve a su sitio; después crece la palabra
+   hasta el logo expandido. El ciclo se repite mientras la carga siga: la
+   palabra se recoge y la marca vuelve a la forma compacta antes de la
+   siguiente caída.
+
+   La pelota bota todo el rato: un bote cada 680 ms (cinco por ciclo), con
+   contacto en 20, 700, 1380, 2060 y 2740 ms. La `ı` cae en el bote de 700:
+   espera 0–150, anticipación 150–330, caída 330–700, contacto y aplastado
+   700–800, rebote 800–1122, crecimiento 1139–1343, sostén 1343–2227,
+   recogida 2227–2567 y respiro 2567–3400. */
+.akari-loading {
+  --akari-loader-size: clamp(48px, 8vw, 72px);
+  --akari-loader-cycle: 3400ms;
+  --akari-loader-dot-size: 0.2em;
+  --akari-loader-dot-gap: 0.05em;
+  display: grid;
+  width: 100%;
+  place-items: center;
+  color: var(--color-text-primary);
+}
+
+.akari-loading--page {
+  min-height: min(52vh, 420px);
+  padding-block: 3rem;
+}
+
+.akari-loading--fullscreen {
+  --akari-loader-size: clamp(64px, 10vw, 104px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--color-surface-canvas);
+}
+
+.akari-loading--leaving {
+  animation: akari-loader-leave 160ms ease-in forwards;
+}
+
+.akari-loading--leaving .akari-loading__mark {
+  animation: akari-loader-mark-leave 120ms ease-in forwards;
+}
+
+.akari-loading__mark {
+  animation: akari-loader-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.akari-loading--page .akari-loading__mark,
+.akari-loading--page .akari-loading__stage,
+.akari-loading--page .akari-loading__stem,
+.akari-loading--page .akari-loading__dot,
+.akari-loading--page .akari-loading__word,
+.akari-loading--page .akari-loading__word > span,
+.akari-loading--page .akari-loading__ring {
+  animation-delay: 120ms;
+}
+
+.akari-loading__stage {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: var(--akari-loader-size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: normal;
+  transform: translateX(calc(-50% + 0.265em));
+  animation: akari-loader-recenter var(--akari-loader-cycle) linear infinite both;
+  will-change: transform;
+}
+
+.akari-loading__word {
+  display: inline-block;
+  white-space: nowrap;
+  letter-spacing: -0.03em;
+  clip-path: inset(-0.35em 0 -0.35em 100%);
+  animation: akari-loader-word var(--akari-loader-cycle) cubic-bezier(0.22, 1, 0.36, 1) infinite
+    both;
+}
+
+.akari-loading__word > span {
+  display: inline-block;
+  opacity: 0.5;
+  transform: translateY(0.06em);
+  transform-origin: 100% 100%;
+  animation: akari-loader-word-in var(--akari-loader-cycle) cubic-bezier(0.22, 1, 0.36, 1) infinite
+    both;
+}
+
+.akari-loading__stem {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  transform-origin: 50% 86%;
+  animation: akari-loader-stem var(--akari-loader-cycle) cubic-bezier(0.34, 1.4, 0.64, 1) infinite
+    both;
+}
+
+.akari-loading__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.42em;
+  height: 0.42em;
+  border: max(1px, 0.014em) solid var(--color-accent-default);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: akari-loader-ring var(--akari-loader-cycle) cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+}
+
+.akari-loading__dot {
+  position: relative;
+  display: inline-block;
+  width: var(--akari-loader-dot-size);
+  height: var(--akari-loader-dot-size);
+  margin-left: var(--akari-loader-dot-gap);
+  border-radius: 999px;
+  background-color: var(--color-accent-default);
+  transform-origin: 50% 100%;
+  animation: akari-loader-dot var(--akari-loader-cycle) linear infinite both;
+  will-change: transform;
+}
+
+@keyframes akari-loader-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes akari-loader-recenter {
+  0%,
+  33.5% {
+    transform: translateX(calc(-50% + 0.265em));
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  39.5% {
+    transform: translateX(0);
+  }
+  65.5% {
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  75.5% {
+    transform: translateX(calc(-50% + 0.265em));
+  }
+  100% {
+    transform: translateX(calc(-50% + 0.265em));
+  }
+}
+
+@keyframes akari-loader-word {
+  0%,
+  33.5% {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  39.5% {
+    clip-path: inset(-0.35em 0 -0.35em 0);
+  }
+  65.5% {
+    clip-path: inset(-0.35em 0 -0.35em 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  75.5% {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
+  }
+  100% {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
+  }
+}
+
+@keyframes akari-loader-word-in {
+  0%,
+  33.5% {
+    opacity: 0.5;
+    transform: translateY(0.06em) scaleY(0.94);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  36% {
+    opacity: 1;
+    transform: translateY(-0.01em) scaleY(1.03);
+  }
+  38.5% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  75.5% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  78%,
+  100% {
+    opacity: 0.5;
+    transform: translateY(0.06em) scaleY(0.94);
+  }
+}
+
+@keyframes akari-loader-stem {
+  0%,
+  4.5% {
+    transform: rotate(0deg) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  9.5% {
+    transform: rotate(-9deg) scale(0.93, 1.07);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  20.6% {
+    transform: rotate(47deg) scale(0.88, 1.14);
+    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  22% {
+    transform: rotate(52deg) scale(1.04, 0.96);
+  }
+  23.5% {
+    transform: rotate(52deg) scale(1.04, 0.96);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  27% {
+    transform: rotate(-12deg) scale(0.9, 1.12);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  29.5% {
+    transform: rotate(4deg) scale(1.04, 0.97);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  31.5% {
+    transform: rotate(-2deg) scale(0.99, 1.01);
+  }
+  33%,
+  100% {
+    transform: rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes akari-loader-ring {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  20.6% {
+    opacity: 0.5;
+  }
+  25% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+
+/* La pelota bota siempre al mismo ritmo: un bote cada 680 ms (20 % del ciclo),
+   con aplastado al tocar el suelo y estirada al salir. La `ı` cae durante uno
+   de esos botes: el contacto del ciclo coincide con el bote de 700 ms, la
+   pelota queda prensada bajo el tallo y vuelve a su ritmo al soltarse. */
+@keyframes akari-loader-dot {
+  0%,
+  1.5% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  3.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  10.6% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  20.6% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  22% {
+    transform: translate(0, 0) scale(1.18, 0.82);
+  }
+  23.5% {
+    transform: translate(0, 0) scale(1.17, 0.83);
+  }
+  26.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  32% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  40.6% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  42.3% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  44.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  50.6% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  60.6% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  62.3% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  64.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  70.6% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  80.6% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  82.3% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+  84.5% {
+    transform: translate(0, 0) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  90.6% {
+    transform: translate(0, -0.16em) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  100% {
+    transform: translate(0, 0) scale(1.12, 0.88);
+  }
+}
+
+@keyframes akari-loader-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes akari-loader-mark-leave {
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
 .login-logo-compact {
   display: none;
 }
@@ -242,6 +607,39 @@
 
   .auth-height {
     transition: none;
+  }
+
+  .akari-loading--leaving,
+  .akari-loading--leaving .akari-loading__mark,
+  .akari-loading__mark,
+  .akari-loading__stage,
+  .akari-loading__word,
+  .akari-loading__word > span,
+  .akari-loading__stem,
+  .akari-loading__ring,
+  .akari-loading__dot {
+    animation: none;
+  }
+
+  .akari-loading__stage {
+    transform: none;
+  }
+
+  .akari-loading__word {
+    clip-path: none;
+  }
+
+  .akari-loading__word > span {
+    opacity: 1;
+    transform: none;
+  }
+
+  .akari-loading__dot {
+    transform: none;
+  }
+
+  .akari-loading__ring {
+    display: none;
   }
 }
 

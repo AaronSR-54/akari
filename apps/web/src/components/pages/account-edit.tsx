@@ -11,7 +11,7 @@ import { useData } from '../providers';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { HeadingMeta } from '../heading-meta';
-import { PageSkeleton } from '../page-skeleton';
+import { PageLoader } from '../page-loader';
 import { ActionLink } from '../action-link';
 import { errorMessage } from '../../lib/format';
 
@@ -25,7 +25,7 @@ export function AccountEditScreen({ accountId }: { accountId: string }) {
   const [busy, setBusy] = useState(false);
 
   if (account === undefined || movements === undefined) {
-    return <PageSkeleton variant="single" />;
+    return <PageLoader />;
   }
 
   if (account === null) {

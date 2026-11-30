@@ -21,7 +21,7 @@ import { BankIcon } from '../bank-icon';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { ActionButton } from '../action-link';
-import { PageSkeleton } from '../page-skeleton';
+import { PageLoader } from '../page-loader';
 import { MovementDetailDialog } from '../movement-detail-dialog';
 import { useMovementComposer } from '../movement-composer';
 import { AccountDialog } from '../account-dialog';
@@ -358,7 +358,7 @@ export function DashboardScreen() {
   const openAccountDialog = () => setCreatingAccount(true);
 
   if (!overview) {
-    return <PageSkeleton variant="cards" />;
+    return <PageLoader />;
   }
 
   if (overview.accounts.length === 0) {
