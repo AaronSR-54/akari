@@ -18,6 +18,7 @@
 - [x] 3.1 Implementar `discardDemoData` en `packages/data/src/lifecycle.ts` para borrar las entidades de demo, sus marcas de sincronización y apagar `demoLoaded`/`demoSeedVersion`, con una prueba que confirme que los datos propios sobreviven.
 - [x] 3.2 Llamar a `discardDemoData` desde `CloudProvider` al conectar una cuenta antes de subir o descargar, y verificar con typecheck y lint que el flujo de alta e inicio de sesión compila.
 - [x] 3.3 Actualizar `docs/desarrollo/nube-supabase.md` para dejar escrito que la demo es local y se descarta al vincular una cuenta, y verificar que el documento mantiene el enlace desde Ajustes.
+- [x] 3.4 Ocultar y bloquear la carga de datos de ejemplo en el onboarding cuando hay una sesión activa, y verificar con typecheck y lint.
 
 ## 4. Verificación del change
 
