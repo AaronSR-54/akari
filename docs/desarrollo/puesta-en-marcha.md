@@ -38,7 +38,8 @@ NEXT_PUBLIC_AKARI_DEMO_MODE=1
 - Usa la IndexedDB `akari-demo`, separada de `akari`, y no toca los datos reales.
 - Desactiva Supabase aunque haya credenciales configuradas.
 - Solo se activa con `next dev`; en `next build`/`next start` y en E2E queda desactivado.
-- Para forzarlo a apagado sin editar el `.env.local`: `npm run dev -- --no-demo` (o `npm run dev:worktree -- --no-demo`).
+- En worktrees, `npm run dev:worktree` y `npm run preview:worktree` arrancan en modo demo por defecto, sin depender del `.env.local`. Para apagarlo: `npm run dev:worktree -- --no-demo`.
+- En el checkout principal o en `npm run dev`, el modo se controla con `NEXT_PUBLIC_AKARI_DEMO_MODE` en `apps/web/.env.local`; `npm run dev -- --no-demo` lo fuerza a apagado.
 - La app muestra «Modo demo» en Ajustes y en la tarjeta de cuenta.
 
 ## Nube opcional (Supabase)

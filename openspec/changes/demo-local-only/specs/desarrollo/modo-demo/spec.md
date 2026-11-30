@@ -42,6 +42,25 @@ Los comandos de desarrollo SHALL aceptar `--no-demo` para forzar el modo demo a 
 - **WHEN** se ejecuta `npm run dev:worktree -- --no-demo`
 - **THEN** el puerto asignado se conserva y el modo demo queda desactivado
 
+### Requirement: Modo demo por defecto en worktrees
+
+`npm run dev:worktree` y `npm run preview:worktree` SHALL activar el modo demo por defecto, sin depender de `apps/web/.env.local`, salvo que se pase `--no-demo`. El checkout principal SHALL mantener el modo demo como opt-in mediante esa variable.
+
+#### Scenario: Worktree sin .env.local
+
+- **WHEN** se ejecuta `npm run dev:worktree` en un worktree sin `NEXT_PUBLIC_AKARI_DEMO_MODE` en `.env.local`
+- **THEN** la app arranca con `akari-demo` y el seed de ejemplo
+
+#### Scenario: Worktree con --no-demo
+
+- **WHEN** se ejecuta `npm run dev:worktree -- --no-demo`
+- **THEN** la app arranca con la base `akari`, aunque el entorno tenga la variable activada
+
+#### Scenario: Checkout principal
+
+- **WHEN** se ejecuta `npm run dev` en el checkout principal sin la variable en `apps/web/.env.local`
+- **THEN** la app usa la base `akari` y no activa el modo demo
+
 ### Requirement: Modo demo solo en desarrollo
 
 El modo demo MUST estar desactivado en `next build`, `next start` y en las pruebas E2E, aunque la variable de entorno esté definida.

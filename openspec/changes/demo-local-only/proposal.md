@@ -13,6 +13,7 @@ La demo de ejemplo es contenido local para probar la aplicación, pero al crear 
 - Se mantiene el botón y el seed de datos de ejemplo para desarrollar y revisar la app en local.
 - Se añade un modo demo de desarrollo activado por `NEXT_PUBLIC_AKARI_DEMO_MODE=1` en `apps/web/.env.local`: usa una IndexedDB aparte (`akari-demo`), carga el seed y desactiva Supabase.
 - `npm run dev -- --no-demo` y `npm run dev:worktree -- --no-demo` fuerzan el modo demo a apagado aunque el `.env.local` lo tenga activado.
+- Los worktrees arrancan en modo demo por defecto con `dev:worktree` y `preview:worktree`, sin depender de `.env.local`; el checkout principal lo activa con la variable.
 - El modo demo solo existe con `next dev`; en build, start y E2E queda desactivado.
 
 ## Capabilities

@@ -27,6 +27,7 @@
 - [x] 4.3 Desactivar Supabase y exponer `demoMode` en `CloudProvider`, y mostrar el distintivo en Ajustes y en la tarjeta de cuenta; verificar con typecheck y lint.
 - [x] 4.4 Añadir `scripts/dev.mjs` y el flag `--no-demo` a `npm run dev` y `npm run dev:worktree`, forzando `NEXT_PUBLIC_AKARI_DEMO_MODE=0` sobre el `.env.local`.
 - [x] 4.5 Documentar la variable en `.env.example` y `docs/desarrollo/puesta-en-marcha.md`, incluida la sobrescritura por línea de comandos.
+- [x] 4.6 Hacer que `npm run dev:worktree` y `preview:worktree` activen el modo demo por defecto sin `.env.local`, con `--no-demo` como única excepción, y verificar el arranque del worktree.
 
 ## 5. Verificación del change
 

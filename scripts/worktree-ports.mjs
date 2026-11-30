@@ -81,9 +81,13 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
         await runNpm(['run', 'build', '-w', '@akari/tokens'], { cwd: root });
       }
       log(`Dev: http://localhost:${saved.dev}`);
-      const env = args.noDemo
-        ? { ...process.env, NEXT_PUBLIC_AKARI_DEMO_MODE: '0' }
-        : process.env;
+      const env = {
+        ...process.env,
+        // Los worktrees arrancan en modo demo por defecto; `--no-demo` lo apaga.
+        NEXT_PUBLIC_AKARI_DEMO_MODE: args.noDemo
+          ? '0'
+          : (process.env.NEXT_PUBLIC_AKARI_DEMO_MODE ?? '1'),
+      };
       await runNpm(['run', 'dev', '-w', '@akari/web', '--', '-p', String(saved.dev)], {
         cwd: root,
         env,

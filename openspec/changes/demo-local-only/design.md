@@ -37,7 +37,7 @@ Ver `proposal.md`. El seed usa identificadores deterministas con prefijo `demo-`
 
 8. **Sembrar la demo antes de marcar la app como lista.** La apertura de la base, la comprobación de `demoLoaded`/`hasLocalData` y el seed se hacen dentro del mismo arranque que abre Dexie, antes de `ready`. Así el shell no llega a redirigir a `/onboarding` ni se ve un estado vacío intermedio. Si la base ya tiene la demo, no se vuelve a sembrar.
 
-9. **Sobrescritura `--no-demo` en el proceso de arranque.** `scripts/dev.mjs` filtra el flag y define `NEXT_PUBLIC_AKARI_DEMO_MODE=0` en el entorno del hijo; Next no pisa variables ya definidas, así que gana sobre `apps/web/.env.local`. El mismo flag se acepta en `scripts/worktree-ports.mjs`. Los E2E fuerzan el valor a `0` para que una `.env.local` de demo no altere las pruebas. Alternativa descartada: una opción propia de Next; no existe y obligaría a tocar su CLI.
+9. **Sobrescritura `--no-demo` en el proceso de arranque.** `scripts/dev.mjs` filtra el flag y define `NEXT_PUBLIC_AKARI_DEMO_MODE=0` en el entorno del hijo; Next no pisa variables ya definidas, así que gana sobre `apps/web/.env.local`. `scripts/worktree-ports.mjs` acepta el mismo flag y, además, define `1` por defecto: los worktrees arrancan en demo sin depender de `.env.local`, mientras el checkout principal sigue siendo opt-in. Los E2E fuerzan el valor a `0` para que una `.env.local` de demo no altere las pruebas. Alternativa descartada: una opción propia de Next; no existe y obligaría a tocar su CLI.
 
 10. **Distintivo visible.** Ajustes y la tarjeta de cuenta muestran «Modo demo» y explican que la nube está desactivada. No es un mecanismo de seguridad: la protección real es la base separada y la ausencia de cliente de Supabase.
 
