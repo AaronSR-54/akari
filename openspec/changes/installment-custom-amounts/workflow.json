@@ -1,0 +1,12 @@
+{
+  "changeId": "installment-custom-amounts",
+  "branch": "installment-custom-amounts",
+  "cards": [
+    {
+      "publicId": "den7wrf0a7g3",
+      "title": "feat: añadir capacidad de indicar entrada o pago final en los pagos a plazos"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-30T10:54:51.579Z"
+}
