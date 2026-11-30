@@ -16,7 +16,7 @@ import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
 import { GroupStatusBadge } from '../../components/group-status-badge';
-import { PageSkeleton } from '../../components/page-skeleton';
+import { PageLoader } from '../../components/page-loader';
 
 function GroupCard({
   groupId,
@@ -61,7 +61,7 @@ export function GroupsScreen() {
   const [creating, setCreating] = useState(false);
 
   if (!groups) {
-    return <PageSkeleton variant="cards" />;
+    return <PageLoader />;
   }
 
   return (

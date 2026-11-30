@@ -36,7 +36,7 @@ import { useData } from '../providers';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
-import { PageSkeleton } from '../page-skeleton';
+import { PageLoader } from '../page-loader';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { PaymentCalendar } from '../payment-calendar';
 import { planPaymentEntries } from '../../lib/payment-entries';
@@ -58,7 +58,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const [firstDueDate, setFirstDueDate] = useState('');
   const [dateError, setDateError] = useState<string | undefined>();
 
-  if (detail === undefined) return <PageSkeleton />;
+  if (detail === undefined) return <PageLoader />;
 
   if (detail === null) {
     return (

@@ -30,7 +30,7 @@ import { useData } from '../providers';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
-import { PageSkeleton } from '../page-skeleton';
+import { PageLoader } from '../page-loader';
 import { PaymentCalendar } from '../payment-calendar';
 import { recurrencePaymentEntries } from '../../lib/payment-entries';
 import { RecurrenceDialog } from '../recurrence-dialog';
@@ -50,7 +50,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const [dateError, setDateError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
 
-  if (detail === undefined) return <PageSkeleton />;
+  if (detail === undefined) return <PageLoader />;
 
   if (detail === null) {
     return (

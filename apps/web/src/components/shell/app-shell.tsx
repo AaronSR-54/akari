@@ -19,7 +19,8 @@ import {
 import { SearchDialog } from './search-dialog';
 import { NotificationsPanel } from './notifications-panel';
 import { useNotificationPayments } from './use-notification-payments';
-import { PageSkeleton } from '../page-skeleton';
+import { PageLoader } from '../page-loader';
+import { LoadingScreen } from '../loading-screen';
 import { MovementComposerProvider } from '../movement-composer';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -50,6 +51,27 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [contentScrolled, setContentScrolled] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [bootElapsed, setBootElapsed] = useState(false);
+  const [bootLeaving, setBootLeaving] = useState(false);
+  const [bootDone, setBootDone] = useState(false);
+
+  const booting = !error && (!ready || !settings || !settings.onboardingCompleted);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setBootElapsed(true), 1350);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (booting) {
+      setBootLeaving(false);
+      return;
+    }
+    if (!bootElapsed || bootDone) return;
+    setBootLeaving(true);
+    const timer = window.setTimeout(() => setBootDone(true), 160);
+    return () => window.clearTimeout(timer);
+  }, [booting, bootElapsed, bootDone]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -82,11 +104,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
   const sidebarMode = settings?.shellMode !== 'header';
   const showApp = ready && settings?.onboardingCompleted;
+  const showSplash = !error && !bootDone;
   const headerTitle = title || routeTitles[pathname ?? ''] || '';
   const displayName = settings?.displayName ?? defaultProfile.displayName;
   const accountsHref = resolveAccountsHref(accounts);
-  const notificationCount =
-    notifications?.filter((notification) => !notification.seen).length ?? 0;
+  const notificationCount = notifications?.filter((notification) => !notification.seen).length ?? 0;
   const toggleNotifications = () => {
     const willOpen = !notificationsOpen;
     setNotificationsOpen(willOpen);
@@ -107,101 +129,109 @@ function AppShellInner({ children }: { children: ReactNode }) {
   ) : null;
 
   return (
-    <div data-shell-frame className="h-screen bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0">
-      <a
-        href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-accent-default focus:px-4 focus:py-2 focus:text-ui-12-strong focus:text-accent-ink"
+    <>
+      <div
+        data-shell-frame
+        aria-hidden={showSplash ? true : undefined}
+        inert={showSplash ? true : undefined}
+        className="h-screen bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0"
       >
-        Saltar al contenido
-      </a>
-      <div className="flex h-full gap-4 lg:min-h-0">
-        {sidebarMode ? (
-          <>
-            <div
-              className={cn('hidden shrink-0 lg:block', sidebarPinned ? 'w-60' : 'w-[76px]')}
-              aria-hidden="true"
-            />
-            <Sidebar
-              pinned={sidebarPinned}
-              onPinnedChange={setSidebarPinned}
-              displayName={displayName}
-              accountsHref={accountsHref}
-            />
-          </>
-        ) : null}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {sidebarMode ? null : (
-            <HeaderNav
-              onOpenSearch={() => setSearchOpen(true)}
-              displayName={displayName}
-              accountsHref={accountsHref}
-              onToggleNotifications={toggleNotifications}
-              notificationCount={notificationCount}
-              notificationsOpen={notificationsOpen}
-              notificationsPanel={isMobile ? null : notificationsPanel}
-            />
-          )}
-          <TabletHeader displayName={displayName} accountsHref={accountsHref} />
-          <MobileTopBar
-            onOpenSearch={() => setSearchOpen(true)}
-            displayName={displayName}
-            onToggleNotifications={toggleNotifications}
-            notificationCount={notificationCount}
-            notificationsOpen={notificationsOpen}
-            notificationsPanel={isMobile ? notificationsPanel : null}
-            scrolled={contentScrolled}
-          />
+        <a
+          href="#contenido"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-accent-default focus:px-4 focus:py-2 focus:text-ui-12-strong focus:text-accent-ink"
+        >
+          Saltar al contenido
+        </a>
+        <div className="flex h-full gap-4 lg:min-h-0">
           {sidebarMode ? (
-            <DesktopHeader
-              title={headerTitle}
-              meta={meta}
-              titleAction={titleAction}
-              titleNode={titleNode}
-              pinned={sidebarPinned}
+            <>
+              <div
+                className={cn('hidden shrink-0 lg:block', sidebarPinned ? 'w-60' : 'w-[76px]')}
+                aria-hidden="true"
+              />
+              <Sidebar
+                pinned={sidebarPinned}
+                onPinnedChange={setSidebarPinned}
+                displayName={displayName}
+                accountsHref={accountsHref}
+              />
+            </>
+          ) : null}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {sidebarMode ? null : (
+              <HeaderNav
+                onOpenSearch={() => setSearchOpen(true)}
+                displayName={displayName}
+                accountsHref={accountsHref}
+                onToggleNotifications={toggleNotifications}
+                notificationCount={notificationCount}
+                notificationsOpen={notificationsOpen}
+                notificationsPanel={isMobile ? null : notificationsPanel}
+              />
+            )}
+            <TabletHeader displayName={displayName} accountsHref={accountsHref} />
+            <MobileTopBar
               onOpenSearch={() => setSearchOpen(true)}
+              displayName={displayName}
               onToggleNotifications={toggleNotifications}
               notificationCount={notificationCount}
               notificationsOpen={notificationsOpen}
-              notificationsPanel={isMobile ? null : notificationsPanel}
+              notificationsPanel={isMobile ? notificationsPanel : null}
+              scrolled={contentScrolled}
             />
-          ) : null}
-          <main
-            id="contenido"
-            data-shell-scroll
-            onScroll={(event) => setContentScrolled(event.currentTarget.scrollTop > 8)}
-            className={cn(
-              'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 md:pt-6 lg:px-8',
-              sidebarMode
-                ? flushContent
-                  ? 'lg:pt-[56px]'
-                  : 'lg:pt-[80px]'
-                : flushContent
-                  ? 'lg:pt-0'
-                  : null,
-              pathname === '/'
-                ? 'lg:pb-8'
-                : flushContent
-                  ? 'lg:pb-0'
-                  : null,
-            )}
-          >
-            {error ? (
-              <StatePage
-                type="error"
-                title="No se puede abrir el almacenamiento local"
-                description={error}
-                primaryAction={<Button onClick={retry}>Reintentar</Button>}
+            {sidebarMode ? (
+              <DesktopHeader
+                title={headerTitle}
+                meta={meta}
+                titleAction={titleAction}
+                titleNode={titleNode}
+                pinned={sidebarPinned}
+                onOpenSearch={() => setSearchOpen(true)}
+                onToggleNotifications={toggleNotifications}
+                notificationCount={notificationCount}
+                notificationsOpen={notificationsOpen}
+                notificationsPanel={isMobile ? null : notificationsPanel}
               />
-            ) : !showApp ? (
-              <PageSkeleton />
-            ) : (
-              children
-            )}
-          </main>
+            ) : null}
+            <main
+              id="contenido"
+              data-shell-scroll
+              onScroll={(event) => setContentScrolled(event.currentTarget.scrollTop > 8)}
+              className={cn(
+                'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 md:pt-6 lg:px-8',
+                sidebarMode
+                  ? flushContent
+                    ? 'lg:pt-[56px]'
+                    : 'lg:pt-[80px]'
+                  : flushContent
+                    ? 'lg:pt-0'
+                    : null,
+                pathname === '/' ? 'lg:pb-8' : flushContent ? 'lg:pb-0' : null,
+              )}
+            >
+              {error ? (
+                <StatePage
+                  type="error"
+                  title="No se puede abrir el almacenamiento local"
+                  description={error}
+                  primaryAction={<Button onClick={retry}>Reintentar</Button>}
+                />
+              ) : !showApp ? (
+                <PageLoader />
+              ) : (
+                children
+              )}
+            </main>
+          </div>
         </div>
+        <MobileNav accountsHref={accountsHref} />
+        {ready ? <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} /> : null}
       </div>
-      <MobileNav accountsHref={accountsHref} />
-      {ready ? <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} /> : null}
-    </div>
+      {showSplash ? (
+        <div className="fixed inset-0 z-[100]">
+          <LoadingScreen fullscreen leaving={bootLeaving} />
+        </div>
+      ) : null}
+    </>
   );
 }
