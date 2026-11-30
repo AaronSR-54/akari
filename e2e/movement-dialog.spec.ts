@@ -19,7 +19,7 @@ test.describe('modal de movimiento', () => {
     await expect(detail.getByLabel('Categoría')).toBeDisabled();
     await expect(detail.getByRole('button', { name: 'Fecha' })).toBeDisabled();
     await expect(
-      detail.getByRole('group', { name: 'Tipo de movimiento' }).getByRole('button').first(),
+      detail.getByRole('tablist', { name: 'Tipo de movimiento' }).getByRole('tab').first(),
     ).toBeDisabled();
 
     await detail.getByRole('button', { name: 'Editar' }).click();
@@ -63,8 +63,8 @@ test.describe('modal de movimiento', () => {
     await expect(page).toHaveURL(/\/movimientos$/);
 
     await dialog
-      .getByRole('group', { name: 'Tipo de movimiento' })
-      .getByRole('button', { name: 'Ingreso' })
+      .getByRole('tablist', { name: 'Tipo de movimiento' })
+      .getByRole('tab', { name: 'Ingreso' })
       .click();
     await dialog.getByLabel('Importe').fill('52,00');
     await dialog.getByLabel('Concepto').fill('Cena reembolsada');

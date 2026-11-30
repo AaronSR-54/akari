@@ -82,7 +82,7 @@ describe('MovementForm', () => {
     expect(screen.getByRole('textbox', { name: /Concepto/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Fecha/ })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: /Categoría/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Gasto' })).toBeDisabled();
+    expect(screen.getByRole('tab', { name: 'Gasto' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
   });
 });
