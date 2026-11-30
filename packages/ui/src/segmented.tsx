@@ -146,12 +146,14 @@ export function TabSwitch<T extends string>({
   onChange,
   ariaLabel,
   className,
+  disabled = false,
 }: {
   options: Array<SegmentedOption<T>>;
   value: T;
   onChange: (value: T) => void;
   ariaLabel: string;
   className?: string;
+  disabled?: boolean;
 }) {
   const count = Math.max(options.length, 1);
   const activeIndex = Math.max(0, options.findIndex((option) => option.value === value));
@@ -182,10 +184,12 @@ export function TabSwitch<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
               'relative z-10 rounded-lg px-3 py-2 text-ui-11-strong transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+              'disabled:cursor-not-allowed disabled:opacity-60',
               active ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary',
             )}
           >

@@ -231,6 +231,13 @@ export function SettingsScreen() {
         />
         <HeadingMeta detail="Tu perfil y los datos guardados en este dispositivo, con una copia opcional en la nube." />
 
+        {cloud.demoMode ? (
+          <Banner tone="info" title="Modo demo">
+            Estás usando una base local separada con datos de ejemplo. La nube está desactivada y
+            nada de lo que hagas aquí se sube a tu cuenta.
+          </Banner>
+        ) : null}
+
         <Banner tone="info" title="Sin cifrado de extremo a extremo">
           Los datos se guardan en este navegador y, si conectas una cuenta, en Supabase. No hay
           cifrado de extremo a extremo ni contraseña local. No uses datos reales sensibles.{' '}

@@ -18,7 +18,7 @@ import {
   Button,
   Card,
   DateField,
-  SegmentedControl,
+  TabSwitch,
   SelectField,
   Stack,
   Switch,
@@ -171,7 +171,7 @@ export function MovementForm({
       data-readonly={readOnly || undefined}
     >
       <Stack gap={4}>
-        <SegmentedControl
+        <TabSwitch
           ariaLabel="Tipo de movimiento"
           options={[
             { value: 'expense', label: 'Gasto' },
@@ -179,8 +179,6 @@ export function MovementForm({
           ]}
           value={type}
           onChange={setType}
-          size="lg"
-          fill
           disabled={readOnly}
         />
         <AmountField

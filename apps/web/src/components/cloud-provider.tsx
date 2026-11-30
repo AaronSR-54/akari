@@ -17,6 +17,7 @@ import {
   countPendingChanges,
   createSupabaseGateway,
   createSyncEngine,
+  discardDemoData,
   getLastSyncedAt,
   getSyncOwner,
   hasLocalData,
@@ -27,6 +28,7 @@ import {
   type SyncEngine,
 } from '@akari/data';
 import { cloudEnabled, getSupabaseClient } from '../lib/supabase';
+import { demoModeEnabled } from '../lib/demo-mode';
 import { fetchProfile, saveProfile } from '../lib/cloud-profile';
 import { resolveProfileName } from '../lib/profile';
 
@@ -48,6 +50,7 @@ export type LocalDataChoice = 'sync' | 'discard';
 
 type CloudContextValue = {
   enabled: boolean;
+  demoMode: boolean;
   status: CloudStatus;
   user: CloudUser | null;
   lastSyncedAt: string | null;
@@ -146,8 +149,10 @@ export function CloudProvider({
   subscribeLocalChanges,
   children,
 }: CloudProviderProps) {
-  const client = getSupabaseClient();
-  const [status, setStatus] = useState<CloudStatus>(cloudEnabled ? 'checking' : 'disabled');
+  const client = demoModeEnabled ? null : getSupabaseClient();
+  const [status, setStatus] = useState<CloudStatus>(
+    demoModeEnabled ? 'disabled' : cloudEnabled ? 'checking' : 'disabled',
+  );
   const [user, setUser] = useState<CloudUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingChanges, setPendingChanges] = useState(0);
@@ -238,6 +243,12 @@ export function CloudProvider({
       }
 
       const adopting = owner === null;
+      const settingsBefore = await repositories.settings.get();
+      // La demo es un espacio de prueba local: al vincular una cuenta se
+      // descarta para que no se suba ni se quede como datos de la cuenta.
+      if (settingsBefore.demoLoaded) {
+        await discardDemoData(db);
+      }
       if (adopting && mode === 'download') {
         await clearSyncedData(db);
       }
@@ -565,7 +576,8 @@ export function CloudProvider({
   return (
     <CloudContext.Provider
       value={{
-        enabled: cloudEnabled,
+        enabled: cloudEnabled && !demoModeEnabled,
+        demoMode: demoModeEnabled,
         status,
         user,
         lastSyncedAt,
