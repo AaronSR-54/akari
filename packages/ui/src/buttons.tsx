@@ -36,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={props.type ?? 'button'}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full text-ui-14-strong transition-colors duration-fast',
+        'relative inline-flex items-center justify-center gap-2 rounded-full text-ui-14-strong transition-colors duration-fast',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas',
         'disabled:cursor-not-allowed',
         variantClass[variant],
@@ -52,8 +52,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         <>
           <span
             aria-hidden="true"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
+            className="absolute inset-0 flex items-center justify-center"
+          >
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          </span>
           <span className="sr-only">Cargando</span>
           <span aria-hidden="true" className="invisible">
             {children}

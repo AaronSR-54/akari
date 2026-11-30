@@ -109,6 +109,10 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
           ...process.env,
           E2E_PORT: String(saved.e2e),
           NEXT_PUBLIC_AKARI_DEMO_MODE: '0',
+          // Los E2E no dependen de Supabase: se vacía aunque el worktree
+          // tenga apps/web/.env.local para revisar la nube en el frontal.
+          NEXT_PUBLIC_SUPABASE_URL: '',
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
         },
       });
     } finally {

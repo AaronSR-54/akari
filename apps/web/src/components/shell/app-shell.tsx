@@ -4,10 +4,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
+import { useCloud } from '../cloud-provider';
 import { useAccounts, useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
 import { resolveAccountsHref, routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
+import { shouldRedirectToLogin } from '../../lib/session-gate';
 import {
   DesktopHeader,
   HeaderNav,
@@ -22,7 +24,6 @@ import { useNotificationPayments } from './use-notification-payments';
 import { PageLoader } from '../page-loader';
 import { LoadingScreen } from '../loading-screen';
 import { MovementComposerProvider } from '../movement-composer';
-import { useCloud } from '../cloud-provider';
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -37,8 +38,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 function AppShellInner({ children }: { children: ReactNode }) {
   const { ready, error } = useData();
   const retry = useDataRetry();
-  const settings = useSettings();
   const cloud = useCloud();
+  const dataResolved = ready || Boolean(error);
+  const mustLogin =
+    dataResolved &&
+    !error &&
+    shouldRedirectToLogin({
+      sessionReady: cloud.sessionReady,
+      demoMode: cloud.demoMode,
+      hasUser: cloud.hasUser,
+    });
+  const settings = useSettings();
   const accounts = useAccounts();
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
@@ -87,10 +97,21 @@ function AppShellInner({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!dataResolved || error || !cloud.sessionReady) return;
+    if (
+      shouldRedirectToLogin({
+        sessionReady: cloud.sessionReady,
+        demoMode: cloud.demoMode,
+        hasUser: cloud.hasUser,
+      })
+    ) {
+      router.replace('/entrar');
+      return;
+    }
     if (settings && !settings.onboardingCompleted) {
       router.replace('/onboarding');
     }
-  }, [settings, router]);
+  }, [cloud.sessionReady, cloud.demoMode, cloud.hasUser, dataResolved, error, settings, router]);
 
   useEffect(() => {
     setContentScrolled(false);
@@ -105,7 +126,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   }, []);
 
   const sidebarMode = settings?.shellMode !== 'header';
-  const showApp = ready && settings?.onboardingCompleted;
+  const showApp = ready && settings?.onboardingCompleted && cloud.sessionReady && !mustLogin;
   const showSplash = !error && !bootDone;
   const headerTitle = title || routeTitles[pathname ?? ''] || '';
   const displayName = resolveProfileName({

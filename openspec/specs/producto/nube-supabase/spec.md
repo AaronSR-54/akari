@@ -34,13 +34,14 @@ La aplicación SHALL permitir crear una cuenta y iniciar sesión con email y con
 #### Scenario: Cierre de sesión
 
 - **WHEN** la persona pulsa «Cerrar sesión» en Ajustes
-- **THEN** se elimina la sesión del dispositivo y los datos locales permanecen disponibles sin sincronizar
+- **THEN** se elimina la sesión del dispositivo y la aplicación vuelve a `/entrar`
+- **AND** los datos locales permanecen disponibles sin sincronizar para cuando vuelva a entrar
 
 #### Scenario: Página de acceso dedicada
 
 - **WHEN** la persona abre `/entrar`
 - **THEN** ve la marca de Akari y el mismo formulario de acceso y alta que la modal, con «Iniciar sesión» preseleccionado
-- **AND** si ya tiene una sesión activa se le redirige al resumen
+- **AND** si ya tiene una sesión de nube activa se le redirige al resumen
 
 #### Scenario: Onboarding con sesión activa
 
@@ -262,8 +263,29 @@ La pestaña «Crear cuenta» SHALL mostrar el acceso con Google y un formulario 
 #### Scenario: Seguir sin registrarse
 
 - **WHEN** se pulsa «Continuar sin registrarte» desde cualquiera de las dos pestañas
-- **THEN** la modal se cierra o la ruta de acceso vuelve a la app sin crear cuenta
-- **AND** no se modifica ningún dato local ni remoto
+- **THEN** la ruta de acceso crea una sesión temporal local y vuelve a la app sin crear cuenta
+- **AND** no se modifica ningún dato financiero local ni remoto
+
+### Requirement: Carga en el botón accionado
+
+Al enviar el acceso, la aplicación SHALL mostrar el indicador de carga únicamente en el botón que se ha pulsado y SHALL dibujarlo centrado dentro de ese botón. El resto de acciones del formulario MUST NOT mostrar el indicador.
+
+#### Scenario: Envío con email
+
+- **WHEN** la persona pulsa «Entrar» o «Crear cuenta»
+- **THEN** solo ese botón muestra el indicador de carga centrado
+- **AND** el botón de Google no muestra indicador
+
+#### Scenario: Acceso con Google
+
+- **WHEN** la persona pulsa el botón de Google
+- **THEN** solo ese botón muestra el indicador de carga centrado
+- **AND** el botón de enviar no muestra indicador
+
+#### Scenario: Selector de datos locales
+
+- **WHEN** la persona pulsa «Continuar» en el selector de datos locales
+- **THEN** solo ese botón muestra el indicador de carga
 
 ### Requirement: Datos locales sin sincronizar
 
