@@ -1,0 +1,12 @@
+{
+  "changeId": "auto-register-payments",
+  "branch": "auto-register-payments",
+  "cards": [
+    {
+      "publicId": "ndxbupwa1x1a",
+      "title": "feat: Añadir movimientos de forma automática a los pagos periodicos / a plazos."
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-30T13:54:31.195Z"
+}
