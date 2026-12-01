@@ -54,7 +54,7 @@ describe('PaymentCalendar', () => {
 
     expect(screen.getByRole('heading', { name: 'Calendario de pagos' })).not.toBeNull();
     expect(screen.getByRole('grid', { name: 'Diciembre 2026' })).not.toBeNull();
-    expect(screen.getAllByText('1 dic 2026').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1 de diciembre de 2026').length).toBeGreaterThan(0);
     const summary = document.querySelector('[data-day-summary]') as HTMLElement;
     expect(within(summary).getByText('Pago 1')).not.toBeNull();
     expect(within(summary).getByText('11,00 €')).not.toBeNull();

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { formatMinor, type Overview } from '@akari/domain';
 import {
@@ -22,7 +23,6 @@ import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { ActionButton } from '../action-link';
 import { PageLoader } from '../page-loader';
-import { MovementDetailDialog } from '../movement-detail-dialog';
 import { useMovementComposer } from '../movement-composer';
 import { AccountDialog } from '../account-dialog';
 import { UpcomingInstallments } from '../upcoming-installments';
@@ -33,7 +33,7 @@ import { balanceOrZero } from '../../lib/balances';
 import { resolveProfileName } from '../../lib/profile';
 import {
   formatFullDate,
-  formatShortDate,
+  formatLongDate,
   formatWeekdayDate,
   formatWeekdayFullDate,
 } from '../../lib/format';
@@ -54,8 +54,8 @@ function OverviewBody({
   primaryCurrency: string;
   onCreateAccount: () => void;
 }) {
+  const router = useRouter();
   const openMovement = useMovementComposer();
-  const [detailId, setDetailId] = useState<string | null>(null);
   const bankIdFor = (accountId: string) =>
     overview.accounts.find((account) => account.id === accountId)?.bankId;
   const leftRef = useRef<HTMLDivElement>(null);
@@ -198,13 +198,13 @@ function OverviewBody({
                     key={movement.id}
                     concept={movement.concept}
                     category={movement.category}
-                    dateLabel={formatShortDate(movement.date)}
+                    dateLabel={formatLongDate(movement.date)}
                     amountMinor={movement.amountMinor}
                     currency={movement.currency}
                     type={movement.type}
                     icon={<BankIcon bankId={bankIdFor(movement.accountId)} size={32} />}
                     iconTone="plain"
-                    onClick={() => setDetailId(movement.id)}
+                    onClick={() => router.push(`/movimientos/${movement.id}`)}
                   />
                 ))}
               </div>
@@ -340,11 +340,6 @@ function OverviewBody({
         </>
       )}
 
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
-      />
     </Stack>
   );
 }

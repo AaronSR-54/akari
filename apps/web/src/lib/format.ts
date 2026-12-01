@@ -12,7 +12,7 @@ export function formatShortDate(value: string): string {
 }
 
 export function formatLongDate(value: string): string {
-  return format(parseDateOnly(value), 'd MMM yyyy', { locale: es });
+  return format(parseDateOnly(value), "d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
 export function formatDayMonth(value: string): string {
@@ -29,9 +29,9 @@ export function formatWeekdayDate(value: string): string {
   return format(parseDateOnly(value), 'EEE d MMM', { locale: es });
 }
 
-/** «jueves 26 de noviembre» para descripciones accesibles. */
+/** «jueves 26 de noviembre de 2026» para descripciones accesibles. */
 export function formatWeekdayFullDate(value: string): string {
-  return format(parseDateOnly(value), "EEEE d 'de' MMMM", { locale: es });
+  return format(parseDateOnly(value), "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
 /** Rango corto para el tooltip del gráfico: «23–29 nov». */
@@ -60,7 +60,7 @@ export function formatWeekdayLabels(count = 7): string[] {
 }
 
 export function formatFullDate(date = appNow()): string {
-  return format(date, "EEEE, d 'de' MMMM", { locale: es });
+  return format(date, "EEEE, d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
 export function formatMonthYear(date = appNow()): string {

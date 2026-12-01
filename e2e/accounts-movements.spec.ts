@@ -194,21 +194,18 @@ test.describe('cuentas y movimientos', () => {
     await closeFilters(page);
     await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0);
     await visible(page, 'Cena con amigos').click();
-    const detail = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await expect(detail).toBeVisible();
-    await detail.getByRole('button', { name: 'Editar' }).click();
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await page.getByRole('button', { name: 'Editar' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar movimiento' });
-    await expect(dialog).toBeVisible();
     await dialog.getByLabel('Concepto').fill('Suscripción música');
     const editDateTrigger = dialog.getByRole('button', { name: 'Fecha' });
     await editDateTrigger.click();
     await page.getByRole('dialog', { name: 'Fecha' }).getByRole('button', { name: /^20 / }).click();
     const editedDate = ((await editDateTrigger.textContent()) ?? '').trim();
     await dialog.getByRole('button', { name: 'Guardar' }).click();
-    const updated = page.getByRole('dialog', { name: 'Suscripción música' });
-    await expect(updated).toBeVisible();
-    await expect(updated.getByText(editedDate)).toBeVisible();
-    await updated.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(page.getByRole('heading', { name: 'Suscripción música' })).toBeVisible();
+    await expect(page.getByText(editedDate).first()).toBeVisible();
+    await page.goto('/movimientos');
     await expect(visible(page, 'Suscripción música')).toBeVisible();
   });
 

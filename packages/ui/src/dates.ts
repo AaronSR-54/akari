@@ -6,6 +6,12 @@ const DATE_FORMATTER = new Intl.DateTimeFormat('es-ES', {
   year: 'numeric',
 });
 
+const LONG_DATE_FORMATTER = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
 const MONTH_FORMATTER = new Intl.DateTimeFormat('es-ES', { month: 'long' });
 
 /**
@@ -44,6 +50,11 @@ export function todayBusinessKey(now = new Date()): string {
 /** Formatea `YYYY-MM-DD` como `dd MMM yyyy` en español. */
 export function formatBusinessDate(value: string): string {
   return DATE_FORMATTER.format(parseBusinessDate(value)).toLowerCase();
+}
+
+/** Formatea `YYYY-MM-DD` como `2 de enero de 2026` en español. */
+export function formatBusinessDateLong(value: string): string {
+  return LONG_DATE_FORMATTER.format(parseBusinessDate(value)).toLowerCase();
 }
 
 export type BusinessDateRange = { start?: string; end?: string };

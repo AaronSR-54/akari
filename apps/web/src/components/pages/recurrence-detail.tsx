@@ -16,8 +16,9 @@ import {
   Card,
   CategoryDot,
   DateField,
+  DetailColumns,
+  DetailField,
   Icon,
-  InfoRow,
   Modal,
   SectionHeader,
   Stack,
@@ -197,19 +198,21 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           </div>
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          <PaymentCalendar
-            entries={entries}
-            onChangeBaseDate={openDateModal}
-            emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
-          />
-
+        <DetailColumns
+          className="gap-4"
+          aside={
+            <PaymentCalendar
+              entries={entries}
+              onChangeBaseDate={openDateModal}
+              emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
+            />
+          }
+        >
           <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader title="Detalle" />
-            <div className="flex flex-col">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               {account ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Cuenta"
                   value={
                     <Link
@@ -221,48 +224,36 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                   }
                 />
               ) : null}
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField
                 label="Categoría"
                 value={
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
                     {categoryColors?.[recurrence.category] ? (
                       <CategoryDot color={categoryColors[recurrence.category]} />
                     ) : null}
-                    {recurrence.category}
+                    <span className="truncate">{recurrence.category}</span>
                   </span>
                 }
               />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField
                 label="Tipo"
                 value={recurrence.type === 'income' ? 'Ingreso' : 'Gasto'}
               />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Frecuencia"
-                value={frequencyLabel(recurrence.frequency)}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField label="Frecuencia" value={frequencyLabel(recurrence.frequency)} />
+              <DetailField
                 label="Fecha de fin"
                 value={recurrence.endDate ? formatLongDate(recurrence.endDate) : 'Sin fin'}
               />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Alta"
-                value={formatLongDate(recurrence.createdAt.slice(0, 10))}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField label="Alta" value={formatLongDate(recurrence.createdAt.slice(0, 10))} />
+              <DetailField
                 label={`${paidWord} hasta ahora`}
-                value={formatMinor(registeredTotal, recurrence.currency)}
+                value={
+                  <span className="font-tabular">
+                    {formatMinor(registeredTotal, recurrence.currency)}
+                  </span>
+                }
               />
-              <InfoRow
-                className="py-2"
-                label="Pagos registrados"
-                value={String(registered.length)}
-              />
+              <DetailField label="Pagos registrados" value={String(registered.length)} />
             </div>
 
             {recurrence.paused ? (
@@ -284,7 +275,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               </p>
             </div>
           </Card>
-        </div>
+        </DetailColumns>
       </Stack>
 
       <RecurrenceDialog

@@ -21,6 +21,7 @@ import {
   Calendar,
   Card,
   CategoryDot,
+  DetailColumns,
   Icon,
   IconChevronLeft,
   SectionHeader,
@@ -49,7 +50,7 @@ import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
 import {
   formatMonthYear,
-  formatShortDate,
+  formatLongDate,
   parseDateOnly,
 } from '../../lib/format';
 
@@ -358,13 +359,14 @@ export function PaymentsScreen() {
           <h1 className="text-ui-28-bold text-text-primary">Pagos</h1>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-          <div
-            ref={leftColumnRef}
-            data-payments-aside
-            className="flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
-          >
-            <div data-hero="payments" className="flex flex-col gap-1">
+        <DetailColumns
+          className="lg:items-start"
+          asideRef={leftColumnRef}
+          asideClassName="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
+          mainClassName="lg:flex lg:flex-col lg:self-stretch"
+          aside={
+            <>
+              <div data-hero="payments" className="flex flex-col gap-1">
               <p className="text-[13px] font-bold leading-normal text-text-primary">
                 Compromiso mensual
                 <span className="font-normal italic"> · {formatMonthYear()}</span>
@@ -433,9 +435,10 @@ export function PaymentsScreen() {
                 </span>
               </div>
             </Card>
-          </div>
-
-          <div className="min-w-0 lg:flex lg:flex-col lg:self-stretch">
+            </>
+          }
+        >
+          <div>
             {empty ? (
               <StatePage
                 layout="panel"
@@ -555,7 +558,7 @@ export function PaymentsScreen() {
               </Stack>
             )}
           </div>
-        </div>
+        </DetailColumns>
       </div>
 
       <InstallmentPlanDialog
@@ -588,7 +591,7 @@ function PaymentRow({
       href={href}
       data-recurrence={entry.kind === 'recurrence' ? entry.id : undefined}
       data-installment-plan={entry.kind === 'installment' ? entry.id : undefined}
-      aria-label={`Ver detalle de ${entry.concept} · ${formatShortDate(entry.date)}`}
+      aria-label={`Ver detalle de ${entry.concept} · ${formatLongDate(entry.date)}`}
       className="group flex items-center gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
     >
       <span
@@ -644,7 +647,7 @@ function PaymentRow({
               ? 'Fuera de seguimiento'
               : status === 'paused'
                 ? 'En pausa'
-                : `${entry.date === today ? 'Hoy' : formatShortDate(entry.date)}${
+                : `${entry.date === today ? 'Hoy' : formatLongDate(entry.date)}${
                     status === 'overdue' ? ' · Vencido' : ''
                   }`}
         </span>

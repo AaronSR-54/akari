@@ -112,7 +112,7 @@ describe('GroupDetailScreen', () => {
     ).toBeVisible();
     expect(screen.getByText('Cena')).toBeVisible();
     expect(screen.getByText('Pagó Ana · 2 participantes')).toBeVisible();
-    expect(screen.getByText('20 nov')).toBeVisible();
+    expect(screen.getByText('20 de noviembre de 2026')).toBeVisible();
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
     expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
     expect(screen.getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();

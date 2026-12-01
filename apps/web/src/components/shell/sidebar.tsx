@@ -198,11 +198,13 @@ export function Sidebar({
               </button>
             ) : null}
           </div>
-          <NavList
-            expanded={expanded}
-            accountsHref={accountsHref}
-            onNavigate={() => setHovered(false)}
-          />
+          <div className="flex min-h-0 flex-1 flex-col justify-center">
+            <NavList
+              expanded={expanded}
+              accountsHref={accountsHref}
+              onNavigate={() => setHovered(false)}
+            />
+          </div>
         </div>
         <Link
           href="/ajustes"
@@ -396,22 +398,22 @@ export function TabletHeader({
             <NavLogo format="expanded" />
           </Link>
           <nav aria-label="Navegación principal" className="flex items-center gap-1">
-            {navItemsWithHref(accountsHref).map((item) => {
-              const active = isNavItemActive(pathname, item);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 items-center rounded-full px-3.5 text-ui-11-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-                    active ? 'bg-text-primary text-text-inverse' : 'text-text-tertiary hover:text-text-primary',
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          {navItemsWithHref(accountsHref).map((item) => {
+            const active = isNavItemActive(pathname, item);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex h-11 items-center rounded-full px-3.5 text-ui-11-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+                  active ? 'bg-text-primary text-text-inverse' : 'text-text-tertiary hover:text-text-primary',
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           </nav>
         </div>
         <Link

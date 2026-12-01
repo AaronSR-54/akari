@@ -22,8 +22,9 @@ import {
   Button,
   Card,
   DateField,
+  DetailColumns,
+  DetailField,
   Icon,
-  InfoRow,
   Modal,
   ProgressInstallments,
   SectionHeader,
@@ -204,13 +205,16 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           </div>
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          <PaymentCalendar
-            entries={entries}
-            onChangeBaseDate={openDateModal}
-            emptyMessage="Sin cuotas programadas para este plan."
-          />
-
+        <DetailColumns
+          className="gap-4"
+          aside={
+            <PaymentCalendar
+              entries={entries}
+              onChangeBaseDate={openDateModal}
+              emptyMessage="Sin cuotas programadas para este plan."
+            />
+          }
+        >
           <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader title="Progreso" />
             {plan.finishedAt ? (
@@ -245,10 +249,9 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
               </div>
             </div>
 
-            <div className="flex flex-col">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               {account ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Cuenta"
                   value={
                     <Link
@@ -260,53 +263,55 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                   }
                 />
               ) : null}
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Primera cuota"
-                value={formatLongDate(plan.firstDueDate)}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Última cuota"
-                value={formatLongDate(lastDueDate)}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Frecuencia"
-                value={frequencyLabel(plan.frequency)}
-              />
+              <DetailField label="Primera cuota" value={formatLongDate(plan.firstDueDate)} />
+              <DetailField label="Última cuota" value={formatLongDate(lastDueDate)} />
+              <DetailField label="Frecuencia" value={frequencyLabel(plan.frequency)} />
               {plan.downPaymentMinor != null ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Entrada"
-                  value={formatMinor(plan.downPaymentMinor, plan.currency)}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(plan.downPaymentMinor, plan.currency)}
+                    </span>
+                  }
                 />
               ) : null}
               {plan.finalPaymentMinor != null ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Pago final"
-                  value={formatMinor(plan.finalPaymentMinor, plan.currency)}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(plan.finalPaymentMinor, plan.currency)}
+                    </span>
+                  }
                 />
               ) : null}
               {interest ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Capital"
-                  value={formatMinor(interest.principalMinor, plan.currency)}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(interest.principalMinor, plan.currency)}
+                    </span>
+                  }
                 />
               ) : null}
               {interest ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Intereses"
-                  value={`${formatMinor(interest.interestMinor, plan.currency)} · ${interest.percent.toLocaleString('es-ES')} %`}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(interest.interestMinor, plan.currency)} ·{' '}
+                      {interest.percent.toLocaleString('es-ES')} %
+                    </span>
+                  }
                 />
               ) : null}
-              <InfoRow
-                className="py-2"
+              <DetailField
                 label="Importe total"
-                value={formatMinor(plan.totalMinor, plan.currency)}
+                value={
+                  <span className="font-tabular">{formatMinor(plan.totalMinor, plan.currency)}</span>
+                }
               />
             </div>
 
@@ -331,7 +336,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
               </p>
             )}
           </Card>
-        </div>
+        </DetailColumns>
       </Stack>
 
       <InstallmentPlanDialog

@@ -1,6 +1,6 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -30,7 +30,6 @@ import {
 import { useAccounts, useCategories, useCategoryColors, useMovements, useSettings } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
-import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { BankIcon } from '../../components/bank-icon';
 import { useMovementComposer } from '../../components/movement-composer';
 import { PageLoader } from '../../components/page-loader';
@@ -74,7 +73,7 @@ export function MovementsScreen() {
   const [period, setPeriod] = useState<BusinessDateRange>({});
   const [category, setCategory] = useState('all');
   const [accountId, setAccountId] = useState(initialAccount);
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const router = useRouter();
   const openMovement = useMovementComposer();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compactBalance, setCompactBalance] = useState(false);
@@ -397,7 +396,7 @@ export function MovementsScreen() {
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
                     categoryColors={categoryColors}
-                    onSelect={setDetailId}
+                    onSelect={(id) => router.push(`/movimientos/${id}`)}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
                       <BankIcon bankId={account?.bankId} size={size} />
@@ -409,7 +408,7 @@ export function MovementsScreen() {
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
                     categoryColors={categoryColors}
-                    onSelect={setDetailId}
+                    onSelect={(id) => router.push(`/movimientos/${id}`)}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
                       <BankIcon bankId={account?.bankId} size={size} />
@@ -472,12 +471,6 @@ export function MovementsScreen() {
           </div>
         </BottomSheet>
       ) : null}
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
-        showBankIcon={!accountId}
-      />
     </div>
   );
 }

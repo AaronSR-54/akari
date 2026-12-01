@@ -15,7 +15,7 @@ import {
   type IconName,
 } from '@akari/ui';
 import type { AppNotification, NotificationKind } from '@akari/domain';
-import { formatShortDate } from '../../lib/format';
+import { formatLongDate } from '../../lib/format';
 import { appTodayKey } from '../../lib/clock';
 
 const kindIcon: Record<NotificationKind, IconName> = {
@@ -33,7 +33,7 @@ const badgeTone: Record<AppNotification['tone'], BadgeTone> = {
 };
 
 function dateLabel(date: string): string {
-  return date === appTodayKey() ? 'Hoy' : formatShortDate(date);
+  return date === appTodayKey() ? 'Hoy' : formatLongDate(date);
 }
 
 function NotificationRow({
