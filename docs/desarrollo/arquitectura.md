@@ -23,13 +23,13 @@ akari/
 
 ## Reglas de dependencia
 
-| Paquete | Puede importar | No puede importar |
-| --- | --- | --- |
-| `tokens` | nada de la app | React, Next, Dexie |
-| `domain` | `date-fns` | React, Next, Dexie, `data` |
-| `data` | `domain`, `dexie`, `@supabase/supabase-js` | React, Next, `ui` |
-| `ui` | `domain` (solo tipos y formato), React | `data`, Next |
-| `web` | todos los paquetes | — |
+| Paquete  | Puede importar                             | No puede importar          |
+| -------- | ------------------------------------------ | -------------------------- |
+| `tokens` | nada de la app                             | React, Next, Dexie         |
+| `domain` | `date-fns`                                 | React, Next, Dexie, `data` |
+| `data`   | `domain`, `dexie`, `@supabase/supabase-js` | React, Next, `ui`          |
+| `ui`     | `domain` (solo tipos y formato), React     | `data`, Next               |
+| `web`    | todos los paquetes                         | —                          |
 
 `packages/domain` es puro: los cálculos financieros se prueban sin navegador. `packages/data` implementa los puertos del dominio sobre Dexie. `packages/ui` no accede a datos. `apps/web` conecta todo con hooks headless.
 
@@ -46,6 +46,12 @@ Componente de pantalla
 Las mutaciones escriben con los casos de uso; `useLiveQuery` vuelve a leer y actualiza la pantalla. No hay estado global adicional: la base local es la fuente de verdad.
 
 Con una cuenta conectada, los repositorios de `Providers` registran cada cambio en `syncState` y el `CloudProvider` empuja los pendientes a Supabase y descarga los remotos. La nube es una copia de continuidad: la lectura y la escritura siguen siendo locales. El detalle está en [Nube y sincronización](./nube-supabase.md).
+
+## Importación de movimientos (CSV y Excel)
+
+`packages/domain/src/csv.ts` concentra la lógica pura: tokeniza archivos con coma, punto y coma o tabulador respetando comillas, detecta presets por cabecera (`csvPresets`) con desambiguación explícita, localiza la fila de cabecera (`findHeaderRowIndex`), propone un mapeo manual y convierte fechas e importes a `YYYY-MM-DD` y unidad menor (`normalizeCsvRows`). `apps/web/src/lib/csv-file.ts` lee el CSV en el navegador —UTF-8 con reserva Windows-1252 y límite de 5 MB/5.000 filas—; `apps/web/src/lib/spreadsheet.ts` lee la primera hoja de un `.xlsx` con `read-excel-file` y la de un `.xls` con `@e965/xlsx`, convierte las celdas (`Date` a `DD/MM/YYYY`, números a decimal) y reutiliza `findHeaderRowIndex` para saltar las filas de título. `readMovementFile` despacha entre ambos formatos y `useCsvImportFlow` orquesta detección, vista previa y confirmación con `importMovements`, que deduplica y escribe en una transacción.
+
+El flujo se abre desde «Importar» en Movimientos y en el resumen mediante un modal de cuatro pasos (archivo, formato, vista previa y resultado). Acepta CSV y Excel `.xlsx`/`.xls`; en Excel no se pide separador. El paso de formato agrupa todos los campos en un contenedor con fondo hundido, espaciado uniforme y scroll propio; el estado del formato se muestra como texto, sin tarjeta adicional, «Cambiar archivo» queda centrado bajo el formulario en móvil y a la izquierda del pie en escritorio, en la misma fila que «Cancelar» y «Ver vista previa». La cuenta destino se elige con `AccountPicker`, el desplegable de tarjetas con nombre y saldo que comparte con el detalle de cuenta y los gastos de grupo; en este flujo solo lista cuentas reales y muestra el banco en el disparador cerrado. La vista previa reproduce el listado de movimientos (cabeceras de día, una tarjeta por día, concepto, categoría e importe por fila) dentro de una caja hundida con scroll interno que ocupa el alto restante del modal; la cuenta destino se informa una sola vez sobre la lista, con su distintivo y el aviso de que los movimientos se guardarán en ella, y las filas no repiten el banco. Cada fila permite cambiar su categoría con un selector en línea. La categoría se toma de la columna del archivo y se resuelve contra el catálogo local; si no hay columna o la celda está vacía, `inferCategoryFromConcept` limpia el concepto (quita prefijos como «Compra», «Pago móvil en» o «Recibo», datos de tarjeta y ruido) y la deduce por palabras clave del concepto (supermercados, suscripciones, suministros, transporte, comercios, cine, etc.), admite plurales («Mcdonalds») y frases («Linea Directa»), usa «Ingresos» para ingresos sin coincidencia y deja «Otros» como último recurso. Las devoluciones conservan la categoría del comercio cuando se reconoce («Devolución… Cinesa» → Ocio). El tipo se toma de la columna o del signo explícito; si el extracto mezcla importes negativos, el positivo sin signo es ingreso, y si todo es positivo decide el concepto: «Nómina», «Transferencia de», «Bizum de» o «Retrocesión» se tratan como ingresos y el resto como gastos, de modo que un ingreso nunca se muestra negativo. El cambio manual de una fila prevalece en la importación. `markCsvDuplicates` marca los duplicados exactos y los posibles: compara cuenta, tipo, divisa e importe, usa palabras significativas del concepto y amplía la ventana de fechas para recurrencias y suscripciones (2 días semanal, 7 mensual, 15 anual). Cualquier fila válida se puede asociar a un movimiento existente o a una recurrencia de la misma cuenta desde un menú flotante anclado a la fila, sin sustituir la vista previa ni abrir otro diálogo; el vínculo se guarda en `Settings.csvImportLinks` con el concepto normalizado, importe, tipo y divisa. Un movimiento existente omite la fila y las próximas importaciones reconocen el patrón y lo omiten. Una recurrencia importa la fila vinculada, avanza su próxima fecha y las próximas importaciones la proponen de nuevo para importarla vinculada, aunque cambie el importe. Cualquiera de los dos vínculos se puede quitar con «Quitar vínculo». Cuando una fila nueva coincide por concepto con una única recurrencia compatible de la cuenta, tipo y divisa, la fila propone «Parece “X”» con «Vincular» y «Cambiar» para resolverlo sin abrir el selector. Cada fila marcada se omite por defecto y se puede incluir a mano; la marca de duplicado es compacta y su motivo queda disponible como ayuda, y cuando no queda ninguna fila lista la vista previa muestra los contadores y un aviso breve en la misma línea y deshabilita la importación. «Ajustar mapeo» queda centrado debajo de la lista en móvil y a la izquierda del pie en escritorio, en la misma fila que «Cancelar» y «Confirmar»; la acción principal se llama «Confirmar». `importMovements` respeta `skip`, `allowDuplicate` y `recurrenceId`, y `payRecurrence` es idempotente para la misma recurrencia y fecha. Los mapeos guardados viven en `Settings.csvImportProfiles` (máximo 20) y los vínculos en `Settings.csvImportLinks` (máximo 200); ambos son locales, no se sincronizan con Supabase y entran en la copia JSON. El paso de bancos del onboarding solo informa del atajo; no procesa archivos. Las acciones «Importar» y «Exportar» muestran siempre su etiqueta, también en móvil; el resumen no duplica «Exportar» en los accesos rápidos, porque la copia de seguridad se descarga desde Ajustes.
 
 ## Tokens
 
@@ -70,7 +76,7 @@ Los importes se guardan como enteros en la unidad menor de su divisa (`minor`). 
 - `CategoryBudget`: techo de gasto por categoría y divisa, con periodo mensual, semanal o anual; su gasto y margen se calculan al leer a partir de los movimientos.
 - `Group`, `GroupExpense`, `Transfer`: grupos, repartos y liquidaciones.
 - `Category`: catálogo editable de categorías con su color; alimenta los selectores de movimientos y límites y el anillo del gasto.
-- `Settings`: tema, shell, onboarding y datos de ejemplo.
+- `Settings`: tema, shell, onboarding, datos de ejemplo y mapeos de importación (CSV y Excel).
 
 El esquema Dexie está versionado en `packages/data/src/db.ts`; la versión 2 añade índices compuestos y normaliza ajustes, la versión 3 incorpora `bankId` en el índice de cuentas y el autor del movimiento, la versión 4 añade `syncState` y `syncMeta` para la nube, la versión 5 añade `categoryBudgets` y la versión 6 añade `categories`. Las migraciones conservan los datos.
 
@@ -78,23 +84,25 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 
 ## Rutas
 
-| Ruta | Pantalla | Flujo |
-| --- | --- | --- |
-| `/onboarding` | `M01`–`M04` adaptadas | 0 · Asistente de nombre, divisa, ingreso, bancos y nube |
-| `/entrar` | formulario de acceso | 0/F · Cuenta en la nube (acceso y alta) |
-| `/` | `W01` | E · Resumen |
-| `/cuentas/[id]` | `W02` · panel de cuentas con selector | E · Detalle y cambio de cuenta |
-| `/cuentas/[id]/editar` | `M06` edición | A · Edición y borrado |
-| `/cuotas/[id]` | Detalle de pago a plazos | E · Progreso, finalización y borrado |
-| `/pagos` | Panel global de pagos periódicos | E · Recurrentes y plazos |
-| `/recurrentes/[id]` | Detalle de una recurrencia | E · Datos, edición, pausa y fin |
-| `/movimientos` | `W03` + modal de alta y edición | B/E · Movimientos |
-| `/grupos` | índice de grupos con alta en modal | C/F · Grupos |
-| `/grupos/[id]` | `W04` + `M12` | C · Deuda pendiente, registro de gasto y liquidación |
-| `/preguntas` | `W05` | D · Preguntas |
-| `/ajustes` | `W06` | F · Datos |
+| Ruta                   | Pantalla                              | Flujo                                                   |
+| ---------------------- | ------------------------------------- | ------------------------------------------------------- |
+| `/onboarding`          | `M01`–`M04` adaptadas                 | 0 · Asistente de nombre, divisa, ingreso, bancos y nube |
+| `/entrar`              | formulario de acceso                  | 0/F · Cuenta en la nube (acceso y alta)                 |
+| `/`                    | `W01`                                 | E · Resumen                                             |
+| `/cuentas/[id]`        | `W02` · panel de cuentas con selector | E · Detalle y cambio de cuenta                          |
+| `/cuentas/[id]/editar` | `M06` edición                         | A · Edición y borrado                                   |
+| `/cuotas/[id]`         | Detalle de pago a plazos              | E · Progreso, finalización y borrado                    |
+| `/pagos`               | Panel global de pagos periódicos      | E · Recurrentes y plazos                                |
+| `/recurrentes/[id]`    | Detalle de una recurrencia            | E · Datos, edición, pausa y fin                         |
+| `/movimientos`         | `W03` + modal de alta y edición       | B/E · Movimientos                                       |
+| `/grupos`              | índice de grupos con alta en modal    | C/F · Grupos                                            |
+| `/grupos/[id]`         | `W04` + `M12`                         | C · Deuda pendiente, registro de gasto y liquidación    |
+| `/preguntas`           | `W05`                                 | D · Preguntas                                           |
+| `/ajustes`             | `W06`                                 | F · Datos                                               |
 
 El alta de movimientos vive en un compositor global montado en el shell: el resumen, la barra móvil, el detalle de cuenta, las preguntas rápidas y el listado abren el mismo modal sobre la pantalla actual, con la cuenta preseleccionada cuando el acceso lo permite. Al guardar no se cambia de URL. El detalle de un movimiento reutiliza el formulario en modo lectura y ofrece «Editar» para activarlo; la edición conserva el borrado con deshacer. El alta de cuenta (`M06`) no tiene ruta propia: se abre en un modal desde el resumen, el selector de cuentas y los avisos de «sin cuentas». No existe una ruta de listado `/cuentas`: el destino «Cuentas» de la navegación principal enlaza directamente al detalle de la primera cuenta activa (la más antigua por `createdAt`, sin contar las archivadas) y cae al resumen si no hay ninguna. El detalle de `/cuotas/[id]` y el bloque de plazos del detalle de cuenta comparten los cálculos de `installmentProgress`, `installmentStatus` y `nextInstallment`; el detalle de cuenta enlaza cada plan a `/cuotas/[id]`, donde se consulta su progreso y su calendario; el registro de cuotas vive en los avisos de pago.
+
+Todos los diálogos comparten el `Modal` de `packages/ui`. En escritorio y tablet se centra con un ancho máximo y bordes redondeados; por debajo de 768 px se convierte en una hoja inferior anclada al borde, a ancho completo, con esquinas superiores redondeadas y altura fija del 90 % del viewport (`90dvh`), aunque el contenido sea corto. La cabecera del diálogo y el pie de acciones quedan fijos; solo se desplaza el cuerpo, que ocupa el espacio restante. En móvil los botones del pie se apilan a ancho completo; en el importador las acciones secundarias comparten fila y la principal ocupa el ancho completo. El pie no lleva línea separadora. Las altas, ediciones, confirmaciones, filtros, selectores y el selector de cuenta usan este mismo componente; ya no existe un `BottomSheet` separado. Los selectores de opciones no apilan otra hoja ni sustituyen el contenido del modal: usan un menú flotante anclado al campo en todos los tamaños. Se alinea con el borde izquierdo del campo, sigue al campo al hacer scroll y ajusta su altura al contenido. En escritorio el ancho se adapta al contenido, con un mínimo legible; en móvil ocupa el ancho disponible con un margen. Se abre hacia el lado donde cabe entero o, si no cabe en ninguno, hacia el que tiene más espacio, con scroll dentro; nunca se centra en la pantalla. El selector de categoría muestra cada opción con su punto de color. Se cierra al elegir, al pulsar fuera o con Escape. Mientras está abierto, un velo oscurece el contenido y el campo que lo abrió queda por encima del velo; el clic en el velo solo cierra el menú.
 
 `/pagos` reúne los dos tipos de pago periódico de todas las cuentas activas en una sola lista agrupada por mes donde cada cobro aparece en el mes en el que se pasa: las cuotas de un plan se repiten mes a mes y las recurrencias se proyectan doce meses, con el orden por fecha dentro del mes y el total del mes en su cabecera. Al entrar, la página usa el mismo contenido a sangre que el resumen y el detalle de cuenta (`flushContent`), para que la columna fija llegue al borde inferior del scroll sin desplazarse al final. La columna izquierda queda fija al hacer scroll —como el panel lateral de movimientos— y contiene el compromiso mensual —sin ingresos y sin pausadas—, el filtro «Todo / Recurrentes / A plazos», las altas y un calendario con todos los pagos recurrentes y a plazos, pasados y futuros, marcados con los mismos fondos que el detalle; al cambiar de filtro, el importe se desliza cifra a cifra con una animación de ticker y la lista y el calendario se actualizan. El filtro usa el mismo selector deslizante que el acceso a la cuenta. La derecha es la que avanza al hacer scroll y muestra los grupos de mes —con el número de pagos y su total en dinero a la derecha del encabezado—, y debajo las pausadas, los planes completados y los finalizados. El calendario muestra el importe con su divisa y sin céntimos nulos, deja aire entre días consecutivos y, al pasar el ratón sobre un día con pagos, despliega un resumen pequeño y no interactivo con cada cobro; la etiqueta accesible del día conserva el total exacto. La vista de lista de `PaymentCalendar` muestra cada pago como una tarjeta blanca separada, como la lista de movimientos: icono, concepto, fecha y estado en la línea secundaria, e importe a la derecha. Muestra solo los pagos pendientes desde hoy, en orden cronológico y de cinco en cinco; los pagos pasados se consultan en el calendario, que conserva los realizados y los vencidos. Así el detalle no repite historial ni fuerza scroll en escritorio. Cada fila es un enlace completo a su detalle —`/recurrentes/<id>` o `/cuotas/<id>`—, indica su tipo, la cuenta y la fecha de ese cobro, y no muestra acciones propias. En el detalle de la recurrencia se editan los datos, se pausa o reanuda y se finaliza; el plan se puede finalizar o reactivar sin perder su historial y su borrado exige escribir «eliminar» en una confirmación. Las altas se abren en modal con selector de cuenta y llaman a `createRecurrence` o `createInstallmentPlan`; el plan resuelve en `resolveInstallmentPlanInput` las combinaciones de importe total, número de cuotas o fecha de fin, e importe de cada cuota, y acepta cuotas ya pagadas. El panel y el detalle de cuenta comparten los cálculos de progreso y los formularios. La tarjeta «Próximas cuotas» del resumen lista solo los cuatro planes con la cuota más cercana y ofrece «Ver todos los pagos» hacia `/pagos`, para que el dashboard no crezca con el número de planes.
 
@@ -124,11 +132,11 @@ El dashboard compone bajo Cuentas una sección de categorías con dos piezas: el
 
 ## Pruebas
 
-| Capa | Herramienta | Dónde |
-| --- | --- | --- |
-| Dominio, datos y componentes | Vitest + Testing Library + jest-axe | `packages/**/*.test.ts(x)` |
-| Flujos completos, responsive y accesibilidad | Playwright + axe | `e2e/*.spec.ts` |
-| Paridad de tokens | Vitest contra `docs/diseno/fundamentos.md` | `packages/tokens/src/tokens.test.ts` |
+| Capa                                         | Herramienta                                | Dónde                                |
+| -------------------------------------------- | ------------------------------------------ | ------------------------------------ |
+| Dominio, datos y componentes                 | Vitest + Testing Library + jest-axe        | `packages/**/*.test.ts(x)`           |
+| Flujos completos, responsive y accesibilidad | Playwright + axe                           | `e2e/*.spec.ts`                      |
+| Paridad de tokens                            | Vitest contra `docs/diseno/fundamentos.md` | `packages/tokens/src/tokens.test.ts` |
 
 ## Documentos relacionados
 

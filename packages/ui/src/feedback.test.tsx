@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Banner, BottomSheet, Modal, ToastProvider, useToast } from './feedback.js';
+import { Banner, Modal, ToastProvider, useToast } from './feedback.js';
 
 function ModalHarness({ wide = false }: { wide?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -44,16 +44,16 @@ function StackedModalHarness() {
   );
 }
 
-function BottomSheetHarness() {
+function BottomModalHarness() {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>
         Abrir hoja
       </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title="Fecha">
+      <Modal open={open} onClose={() => setOpen(false)} title="Fecha" placement="bottom">
         Contenido de la hoja
-      </BottomSheet>
+      </Modal>
     </>
   );
 }
@@ -84,7 +84,14 @@ describe('feedback', () => {
     await user.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Confirmar' });
     expect(dialog).toBeInTheDocument();
-    expect(dialog).toHaveClass('max-w-modal');
+    expect(dialog).toHaveClass('md:max-w-modal');
+    expect(dialog).toHaveClass('rounded-t-xl');
+    expect(dialog).toHaveClass('md:rounded-xl');
+    expect(dialog).toHaveClass('max-h-[90dvh]');
+    expect(dialog).toHaveClass('h-[90dvh]');
+    expect(dialog).toHaveClass('md:h-auto');
+    expect(dialog.parentElement).toHaveClass('items-end');
+    expect(dialog.parentElement).toHaveClass('md:items-center');
     expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -96,8 +103,19 @@ describe('feedback', () => {
     render(<ModalHarness wide />);
     await user.click(screen.getByRole('button', { name: 'Abrir' }));
     const dialog = screen.getByRole('dialog', { name: 'Confirmar' });
-    expect(dialog).toHaveClass('max-w-2xl');
-    expect(dialog).not.toHaveClass('max-w-modal');
+    expect(dialog).toHaveClass('md:max-w-2xl');
+    expect(dialog).not.toHaveClass('md:max-w-modal');
+  });
+
+  it('el pie del modal no lleva línea separadora', async () => {
+    const user = userEvent.setup();
+    render(<ModalHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    const footer = screen.getByRole('button', { name: 'Guardar' }).parentElement;
+    expect(footer).not.toHaveClass('border-t');
+    expect(footer).toHaveClass('md:flex-row');
+    expect(footer).toHaveClass('md:px-6');
+    expect(footer).toHaveClass('md:py-6');
   });
 
   it('el modal cierra al pulsar el scrim', async () => {
@@ -172,15 +190,15 @@ describe('feedback', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('la hoja inferior se ancla abajo, cierra con el scrim y devuelve el foco', async () => {
+  it('la variante inferior se ancla abajo, cierra con el scrim y devuelve el foco', async () => {
     const user = userEvent.setup();
-    render(<BottomSheetHarness />);
+    render(<BottomModalHarness />);
     const trigger = screen.getByRole('button', { name: 'Abrir hoja' });
 
     await user.click(trigger);
     const sheet = screen.getByRole('dialog', { name: 'Fecha' });
     expect(sheet.className).toContain('rounded-t-xl');
-    expect(sheet.className).toContain('max-w-sheet');
+    expect(sheet.className).toContain('max-w-none');
     expect(sheet.parentElement?.className).toContain('items-end');
 
     fireEvent.mouseDown(sheet.parentElement!);
@@ -212,7 +230,11 @@ describe('feedback', () => {
 
   it('banner informa con título y acción', () => {
     render(
-      <Banner tone="warning" title="Sin conexión" action={<button type="button">Reintentar</button>}>
+      <Banner
+        tone="warning"
+        title="Sin conexión"
+        action={<button type="button">Reintentar</button>}
+      >
         Los cambios se guardarán al reconectar.
       </Banner>,
     );

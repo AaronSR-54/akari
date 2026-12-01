@@ -1,10 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  chooseOption,
-  openNewAccount,
-  seedDemo,
-  startEmpty,
-} from './helpers';
+import { chooseOption, openNewAccount, seedDemo, startEmpty } from './helpers';
 
 function visible(page: Page, text: string | RegExp) {
   return page.getByText(text).filter({ visible: true }).first();
@@ -31,7 +26,10 @@ async function clearAllFilters(page: Page) {
   await openFilters(page);
   const clear = page.getByRole('button', { name: 'Limpiar filtros' });
   if ((page.viewportSize()?.width ?? 0) < 768) {
-    await page.getByRole('dialog', { name: 'Filtros' }).getByRole('button', { name: 'Limpiar filtros' }).click();
+    await page
+      .getByRole('dialog', { name: 'Filtros' })
+      .getByRole('button', { name: 'Limpiar filtros' })
+      .click();
   } else {
     await clear.first().click();
   }
@@ -177,7 +175,10 @@ test.describe('cuentas y movimientos', () => {
     await expect(visible(page, 'Cena con amigos')).toBeVisible();
 
     await openFilters(page);
-    const tipoTrigger = page.getByRole('combobox', { name: 'Tipo' }).filter({ visible: true }).first();
+    const tipoTrigger = page
+      .getByRole('combobox', { name: 'Tipo' })
+      .filter({ visible: true })
+      .first();
     await expect(tipoTrigger).toHaveText('Tipo');
     await expect(
       page.getByRole('combobox', { name: 'Categoría' }).filter({ visible: true }).first(),
@@ -220,7 +221,10 @@ test.describe('cuentas y movimientos', () => {
     await expect(page.locator('thead')).toHaveCount(0);
     await expect(row.getByRole('cell').first()).toBeVisible();
     expect(await row.getByRole('cell').count()).toBe(2);
-    await expect(row.getByRole('cell').first().locator('div').first()).toHaveCSS('font-size', '14px');
+    await expect(row.getByRole('cell').first().locator('div').first()).toHaveCSS(
+      'font-size',
+      '14px',
+    );
     const icon = row.getByRole('cell').first().locator('[data-bank="bbva"]');
     await expect(icon).toBeVisible();
     await expect(icon).toHaveCSS('width', '32px');
@@ -231,15 +235,15 @@ test.describe('cuentas y movimientos', () => {
     ).toBeGreaterThanOrEqual(0);
     // 1 logo a la izquierda y 2 frases apiladas a la derecha: concepto y categoría comparten x.
     expect(Math.abs((categoryBox?.x ?? 0) - (conceptBox?.x ?? 0))).toBeLessThan(4);
-    await expect
-      .poll(async () => Math.round((await row.boundingBox())?.height ?? 0))
-      .toBe(72);
+    await expect.poll(async () => Math.round((await row.boundingBox())?.height ?? 0)).toBe(72);
 
     await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Cargar más' })).toHaveCount(0);
   });
 
-  test('alinea el saldo con el listado y mantiene fijo el panel en escritorio', async ({ page }) => {
+  test('alinea el saldo con el listado y mantiene fijo el panel en escritorio', async ({
+    page,
+  }) => {
     test.skip((page.viewportSize()?.width ?? 0) < 1024, 'Solo con el layout de dos columnas');
     await page.setViewportSize({ width: 1100, height: 900 });
     await seedDemo(page);
@@ -281,12 +285,14 @@ test.describe('cuentas y movimientos', () => {
     await page.getByRole('searchbox', { name: 'Buscar movimientos' }).fill('zzz');
 
     const filterBox = await page.locator('[data-filters-panel]').boundingBox();
-    const card = page.getByRole('heading', { name: 'Ningún movimiento coincide' }).locator('xpath=../..');
+    const card = page
+      .getByRole('heading', { name: 'Ningún movimiento coincide' })
+      .locator('xpath=../..');
     const cardBox = await card.boundingBox();
     expect(filterBox && cardBox).toBeTruthy();
     expect(Math.abs((cardBox?.y ?? 0) - (filterBox?.y ?? 0))).toBeLessThan(4);
     expect(cardBox?.x ?? 0).toBeGreaterThan((filterBox?.x ?? 0) + (filterBox?.width ?? 0));
-    expect((cardBox?.height ?? 0)).toBeGreaterThan(600);
+    expect(cardBox?.height ?? 0).toBeGreaterThan(600);
     expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeGreaterThan(
       (page.viewportSize()?.height ?? 0) - 32,
     );
@@ -360,7 +366,9 @@ test.describe('cuentas y movimientos', () => {
     expect((before?.y ?? 0) - (after?.y ?? 0)).toBeGreaterThan(380);
   });
 
-  test('oculta la cabecera y fija dinero y filtros en una card ancha al hacer scroll', async ({ page }) => {
+  test('oculta la cabecera y fija dinero y filtros en una card ancha al hacer scroll', async ({
+    page,
+  }) => {
     test.skip(test.info().project.name !== 'mobile-web', 'Cobertura específica del saldo compacto');
     await seedDemo(page);
     await page.goto('/movimientos');
@@ -381,7 +389,9 @@ test.describe('cuentas y movimientos', () => {
       (document.querySelector('[data-shell-scroll]') as HTMLElement | null)?.scrollTo(0, 900);
     });
     await expect(compact).toBeVisible();
-    await compact.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+    await compact.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    );
     await expect(logo).not.toBeVisible();
     await expect(searchButton).toBeVisible();
     await expect(profileLink).toBeVisible();
@@ -418,7 +428,7 @@ test.describe('cuentas y movimientos', () => {
     await expect(accountDialog).toBeVisible();
     const accountSheetBox = await accountDialog.boundingBox();
     expect(accountSheetBox?.y ?? 0).toBeGreaterThanOrEqual(40);
-    expect(accountSheetBox?.y ?? 0).toBeLessThanOrEqual(80);
+    expect(accountSheetBox?.y ?? 0).toBeLessThanOrEqual(90);
     const dialogZ = await accountDialog.evaluate((el) =>
       Number(getComputedStyle(el.parentElement!).zIndex),
     );
@@ -488,7 +498,9 @@ test.describe('cuentas y movimientos', () => {
     await expect(visible(page, 'Cena con amigos')).toBeVisible();
   });
 
-  test('muestra el saldo dinámico, agrupa por día y deja exportar CSV sobre la lista', async ({ page }) => {
+  test('muestra el saldo dinámico, agrupa por día y deja exportar CSV sobre la lista', async ({
+    page,
+  }) => {
     await seedDemo(page);
     await page.goto('/movimientos');
 
@@ -500,9 +512,18 @@ test.describe('cuentas y movimientos', () => {
     await expect(balance.getByRole('button', { name: 'Exportar CSV' })).toHaveCount(0);
 
     const exportButton = page.getByRole('button', { name: 'Exportar CSV' });
+    const importButton = page
+      .getByRole('button', { name: 'Importar movimientos' })
+      .filter({
+        visible: true,
+      })
+      .first();
     const addButton = page.getByRole('button', { name: 'Añadir movimiento' });
     const mobile = (page.viewportSize()?.width ?? 0) < 768;
     await expect(exportButton).toBeVisible();
+    await expect(exportButton).toHaveText('Exportar');
+    await expect(importButton).toBeVisible();
+    await expect(importButton).toHaveText('Importar');
     // El alta siempre está disponible: en escritorio sobre la lista y en móvil en el botón flotante.
     await expect(addButton).toBeVisible();
     const firstGroup = await page.locator('[data-day-group]:visible').first().boundingBox();
@@ -571,18 +592,20 @@ test.describe('cuentas y movimientos', () => {
   });
 
   test('en móvil los selectores abren una hoja inferior', async ({ page }) => {
-    test.skip(test.info().project.name !== 'mobile-web', 'Cobertura específica de la hoja inferior móvil');
+    test.skip(
+      test.info().project.name !== 'mobile-web',
+      'Cobertura específica de la hoja inferior móvil',
+    );
     await seedDemo(page);
     await page.goto('/movimientos');
     await openFilters(page);
     const filtersSheet = page.getByRole('dialog', { name: 'Filtros' });
     await expect(filtersSheet.getByRole('searchbox')).toHaveCount(0);
     const sheetBox = await filtersSheet.boundingBox();
+    const viewport = page.viewportSize();
     expect(sheetBox?.y ?? 0).toBeGreaterThanOrEqual(40);
-    expect(sheetBox?.y ?? 0).toBeLessThanOrEqual(80);
-    await expect(
-      page.getByRole('dialog', { name: 'Filtros' }).getByLabel('Cuenta'),
-    ).toHaveCount(0);
+    expect(sheetBox?.y ?? 0).toBeLessThanOrEqual((viewport?.height ?? 844) * 0.2);
+    await expect(page.getByRole('dialog', { name: 'Filtros' }).getByLabel('Cuenta')).toHaveCount(0);
 
     await page.getByRole('combobox', { name: 'Categoría' }).click();
     const sheet = page.getByRole('dialog', { name: 'Categoría' });
@@ -591,6 +614,34 @@ test.describe('cuentas y movimientos', () => {
     await sheet.getByRole('option', { name: 'Ocio' }).click();
     await expect(page.getByRole('combobox', { name: 'Categoría' })).toHaveText(/Ocio/);
     await expect(page.getByRole('dialog', { name: 'Categoría' })).toHaveCount(0);
+  });
+
+  test('en móvil los diálogos ocupan todo el ancho y el 90 % del alto', async ({ page }) => {
+    test.skip(
+      test.info().project.name !== 'mobile-web',
+      'Cobertura específica de la hoja inferior móvil',
+    );
+    await seedDemo(page);
+    await page.goto('/movimientos');
+    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box && viewport).toBeTruthy();
+    expect(box!.x).toBeLessThanOrEqual(1);
+    expect(box!.width).toBeGreaterThanOrEqual(viewport!.width - 1);
+    expect(box!.y).toBeGreaterThanOrEqual(40);
+    expect(Math.abs(box!.height - viewport!.height * 0.9)).toBeLessThanOrEqual(2);
+    expect(box!.y + box!.height).toBeGreaterThanOrEqual(viewport!.height - 1);
+    const topRadius = await dialog.evaluate(
+      (element) => getComputedStyle(element).borderTopLeftRadius,
+    );
+    const bottomRadius = await dialog.evaluate(
+      (element) => getComputedStyle(element).borderBottomLeftRadius,
+    );
+    expect(parseFloat(topRadius)).toBeGreaterThan(0);
+    expect(parseFloat(bottomRadius)).toBe(0);
   });
 
   test('el desplegable permanece anclado a su disparador al hacer scroll', async ({ page }) => {
@@ -617,13 +668,15 @@ test.describe('cuentas y movimientos', () => {
     const afterScroll = await readScroll();
     test.skip(afterScroll === beforeScroll, 'La página no tiene scroll suficiente');
 
-    await expect.poll(async () => {
-      const nextPanel = await listbox.boundingBox();
-      const nextTrigger = await trigger.boundingBox();
-      return Math.abs(
-        (nextPanel?.y ?? 0) - ((nextTrigger?.y ?? 0) + (nextTrigger?.height ?? 0)) - gap,
-      );
-    }).toBeLessThan(2);
+    await expect
+      .poll(async () => {
+        const nextPanel = await listbox.boundingBox();
+        const nextTrigger = await trigger.boundingBox();
+        return Math.abs(
+          (nextPanel?.y ?? 0) - ((nextTrigger?.y ?? 0) + (nextTrigger?.height ?? 0)) - gap,
+        );
+      })
+      .toBeLessThan(2);
   });
 
   test('muestra saldo estimado negativo y registra una recurrencia', async ({ page }) => {

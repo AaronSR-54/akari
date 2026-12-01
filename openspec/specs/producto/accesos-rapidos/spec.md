@@ -8,16 +8,16 @@ Ofrece desde el resumen los atajos más usados (nueva cuenta, preguntas rápidas
 
 ### Requirement: Panel de accesos rápidos
 
-El dashboard SHALL mostrar unos «Accesos rápidos» justo debajo de la tarjeta de balance del mes: una fila sin caja que ocupa todo el ancho, con píldoras siempre expandidas (icono + etiqueta visible) que reparten el ancho: tres en móvil y cuatro en desktop. La cabecera del resumen no repite esos atajos.
+El dashboard SHALL mostrar unos «Accesos rápidos» justo debajo de la tarjeta de balance del mes: una fila sin caja que ocupa todo el ancho, con píldoras siempre expandidas (icono + etiqueta visible) que reparten el ancho: dos en móvil y tres en desktop. La cabecera del resumen no repite esos atajos. El panel SHALL NOT incluir «Exportar»; la copia de seguridad se descarga desde Ajustes.
 
 #### Scenario: Contenido del panel
 
 - **WHEN** se abre el resumen con al menos una cuenta
-- **THEN** el panel muestra píldoras siempre expandidas con icono y etiqueta visible que ocupan todo el ancho: en móvil tres (`wallet` «Nueva cuenta» clara con borde, `arrows` «Exportar» clara con borde, `insights` «Preguntas» oscura)
-- **AND** las tres ocupan todo el ancho del panel en una sola línea a 390 px de ancho
-- **AND** «Nueva cuenta» abre el modal de alta de cuenta sin cambiar de ruta, «Nuevo movimiento» abre el modal global de alta de movimiento, «Exportar» lleva a `/ajustes` y «Preguntas» a `/preguntas`
+- **THEN** el panel muestra píldoras siempre expandidas con icono y etiqueta visible que ocupan todo el ancho: en móvil dos (`wallet` «Nueva cuenta» clara con borde e `insights` «Preguntas» oscura)
+- **AND** las dos ocupan todo el ancho del panel en una sola línea a 390 px de ancho
+- **AND** «Nueva cuenta» abre el modal de alta de cuenta sin cambiar de ruta y «Preguntas» lleva a `/preguntas`
 - **AND** cada píldora expone su nombre a lectores de pantalla («Preguntas rápidas» aunque el texto visible sea «Preguntas»)
-- **THEN** en viewport de 768 px o más la fila muestra cuatro píldoras con este orden: `add` «Nuevo movimiento» (acento), `wallet` «Nueva cuenta» y `arrows` «Exportar» (claras con borde), `insights` «Preguntas rápidas» (oscura, a la derecha)
+- **THEN** en viewport de 768 px o más la fila muestra tres píldoras con este orden: `add` «Nuevo movimiento» (acento), `wallet` «Nueva cuenta» (clara con borde) e `insights` «Preguntas rápidas» (oscura, a la derecha)
 
 #### Scenario: Nuevo movimiento abre el modal
 

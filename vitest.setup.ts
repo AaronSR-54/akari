@@ -1,9 +1,10 @@
-import '@testing-library/jest-dom/vitest';
+import * as matchers from '@testing-library/jest-dom/matchers';
 import 'fake-indexeddb/auto';
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect } from 'vitest';
 import { toHaveNoViolations } from 'jest-axe';
 
+expect.extend(matchers);
 expect.extend(toHaveNoViolations);
 
 afterEach(() => {

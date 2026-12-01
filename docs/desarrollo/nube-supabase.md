@@ -68,9 +68,9 @@ No hay cifrado de extremo a extremo: Supabase cifra en tránsito y en reposo seg
 
 ## Onboarding y ajustes
 
-- `/onboarding` es un asistente de cinco pasos: nombre, divisa principal, día de ingreso opcional, bancos compatibles (paso informativo de CSV) y cuenta en la nube. Hay un atajo para omitir todo el asistente.
+- `/onboarding` es un asistente de cinco pasos: nombre, divisa principal, día de ingreso opcional, bancos compatibles con la importación de movimientos (CSV o Excel) y cuenta en la nube. Hay un atajo para omitir todo el asistente.
 - La primera cuenta y el primer movimiento se crean ya dentro de la app: el resumen muestra una tarjeta de «Primeros pasos» mientras falten, y el detalle de una cuenta sin movimientos invita a añadir el primero.
-- El paso de bancos muestra los iconos circulares de los bancos soportados y explica que la importación CSV llegará próximamente; todavía no procesa archivos. La copia de privacidad indica que el archivo se procesará en el navegador, que no se usa para nada más y que Supabase cifra en tránsito y en reposo, sin prometer cifrado de extremo a extremo.
+- El paso de bancos muestra los iconos circulares de los bancos soportados y explica que la importación de movimientos (CSV o Excel) ya está disponible desde Movimientos y el resumen; el asistente no procesa archivos. La copia de privacidad indica que el archivo se procesa en el navegador, que no se sube a ningún servicio y que Supabase cifra en tránsito y en reposo, sin prometer cifrado de extremo a extremo.
 - Al crear cuenta se suben los datos locales existentes (bootstrap). Si el alta viene de `/entrar` y el asistente no estaba completado, se continúa en `/onboarding`; al terminar u omitir se abre el resumen.
 - Al iniciar sesión se descargan los de la cuenta. Si el dispositivo tiene datos locales que aún no pertenecen a ninguna cuenta, al pulsar «Entrar» la misma caja muestra el paso para subirlos a la cuenta o empezar solo con los de la cuenta. Un inicio de sesión normal abre el resumen sin repetir el asistente.
 - «Continuar sin registrarte» abre el resumen si el dispositivo ya tiene datos locales (el asistente queda completado); si está vacío, abre el onboarding.

@@ -54,7 +54,7 @@ const STEP_META: Record<Step, { title: string; description: string; icon: IconNa
   banks: {
     title: 'Tu banco',
     description:
-      'Estamos preparando la importación de movimientos desde el CSV de tu banco. Muy pronto podrás usarla como atajo.',
+      'Descarga el extracto CSV o Excel de tu banco y tráelo a Movimientos o al resumen con «Importar». Puedes mapear las columnas y guardar el formato de tu banco.',
     icon: 'arrows',
   },
   cloud: {
@@ -510,7 +510,7 @@ export function OnboardingScreen() {
                   <Stack gap={4}>
                     <SectionHeader
                       title="Bancos compatibles"
-                      action={<Badge tone="info">Próximamente</Badge>}
+                      action={<Badge tone="positive">CSV y Excel</Badge>}
                     />
                     <ul
                       aria-label="Bancos compatibles"
@@ -527,10 +527,10 @@ export function OnboardingScreen() {
                         ))}
                     </ul>
                     <Banner tone="info" title="Tus datos bancarios no se usan para nada">
-                      El archivo se procesará en tu navegador y solo servirá como atajo para crear
-                      tus movimientos, sin configurarlo todo a mano. No lo enviamos a tu banco ni lo
-                      usamos con otros fines. Supabase cifra los datos en tránsito y en reposo; el
-                      cifrado de extremo a extremo llegará más adelante.
+                      El archivo se procesa en tu navegador y solo sirve para crear tus movimientos
+                      sin configurarlo todo a mano. No lo enviamos a tu banco ni lo usamos con otros
+                      fines. Supabase cifra los datos en tránsito y en reposo; el cifrado de extremo
+                      a extremo llegará más adelante.
                     </Banner>
                     <div className="flex flex-wrap justify-between gap-2">
                       <Button variant="tertiary" size="sm" onClick={() => setStep('income')}>

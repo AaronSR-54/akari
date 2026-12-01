@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Overview } from '@akari/domain';
 
 const state = vi.hoisted(() => ({ overview: undefined as Overview | undefined }));
+const importSpy = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
@@ -26,6 +27,9 @@ vi.mock('../../components/movement-detail-dialog', () => ({
 }));
 vi.mock('../../components/movement-composer', () => ({
   useMovementComposer: () => () => {},
+}));
+vi.mock('../../components/import-csv-composer', () => ({
+  useImportCsv: () => importSpy,
 }));
 vi.mock('../../components/page-title', () => ({ PageTitle: () => null }));
 vi.mock('../../components/page-header-responsive', () => ({
@@ -117,5 +121,29 @@ describe('sección de categorías del dashboard', () => {
     render(<DashboardScreen />);
     expect(screen.getByTestId('breakdown')).toBeInTheDocument();
     expect(screen.getByTestId('budgets')).toBeInTheDocument();
+  });
+
+  it('ofrece importar movimientos cuando hay cuentas', () => {
+    render(<DashboardScreen />);
+    expect(screen.getAllByRole('button', { name: 'Importar movimientos' }).length).toBeGreaterThan(0);
+  });
+
+  it('abre la importación desde el resumen', () => {
+    importSpy.mockClear();
+    render(<DashboardScreen />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Importar movimientos' })[0]!);
+    expect(importSpy).toHaveBeenCalledWith({ accountId: 'acc-1' });
+  });
+
+  it('no ofrece importar movimientos cuando no hay cuentas', () => {
+    state.overview = {
+      ...overview(0),
+      accounts: [],
+      totalBalances: [],
+      recentMovements: [],
+      movementCount: 0,
+    };
+    render(<DashboardScreen />);
+    expect(screen.queryByRole('button', { name: 'Importar movimientos' })).not.toBeInTheDocument();
   });
 });

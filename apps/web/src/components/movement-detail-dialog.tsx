@@ -126,10 +126,14 @@ export function MovementDetailDialog({
       open
       onClose={close}
       title={movement?.concept ?? 'Movimiento'}
-      className="max-w-xl"
+      className="md:max-w-xl"
       footer={
         <>
-          <Button variant="tertiary" onClick={() => setConfirmDelete(true)} disabled={!movement || busy}>
+          <Button
+            variant="tertiary"
+            onClick={() => setConfirmDelete(true)}
+            disabled={!movement || busy}
+          >
             Eliminar
           </Button>
           <Button onClick={() => setEditing(true)} disabled={!movement}>
