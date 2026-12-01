@@ -123,9 +123,11 @@ test.describe('pagos periódicos', () => {
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Concepto').fill('Coche');
     await dialog.getByLabel('Importe total').fill('6000');
-    await dialog.getByLabel('Número de cuotas').fill('60');
     await dialog.getByLabel('Cuotas ya pagadas').fill('0');
     await pickPastMonthDay(page, 'Primera cuota', 24, 10);
+    // Al mover la primera cuota, el formulario recalcula el número de cuotas
+    // desde la fecha de fin; se vuelve a fijar en 60 para el escenario.
+    await dialog.getByLabel('Número de cuotas').fill('60');
     await dialog.getByRole('button', { name: 'Crear plan' }).click();
     await expect(dialog).toBeHidden();
 

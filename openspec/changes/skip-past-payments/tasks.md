@@ -11,6 +11,7 @@
 - [x] 2.1 Ajustar `createInstallmentPlan` para que las cuotas anteriores al alta cuenten como pagadas aunque no se indiquen, respetando un `paidInstallments` mayor y la validación de cuotas fuera de rango; verificar con pruebas de plan nuevo con primera cuota pasada, plan nuevo normal y plan con cuotas pagadas explícitas.
 - [x] 2.2 Ajustar el alta de recurrencias, incluida la repetición de un movimiento, y la edición para que una próxima fecha anterior al alta avance a la primera ocurrencia igual o posterior al alta; verificar con pruebas de alta, edición y recurrencia con fecha de fin anterior.
 - [x] 2.3 Actualizar el texto de ayuda de «Cuotas ya pagadas» y del alta de recurrencias para explicar que las cuotas anteriores al alta no generan movimientos; verificar con las pruebas de los formularios y que los textos siguen siendo accesibles.
+- [x] 2.4 Pasar el reloj de la app (`appNow()`) a las altas de planes, recurrencias y repeticiones para que el corte use el mismo día que muestra la interfaz en demo y E2E; verificar con las pruebas de los formularios y los E2E de plan con entrada y pago final y de recurrencia vencida.
 
 ## 3. Documentación y E2E
 

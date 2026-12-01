@@ -263,6 +263,7 @@ export async function deleteAccount(repositories: Repositories, accountId: strin
 export async function recordMovement(
   repositories: Repositories,
   input: MovementInput,
+  options: { today?: Date } = {},
 ): Promise<Movement> {
   const work = async (): Promise<Movement> => {
     const account = await repositories.accounts.get(input.accountId);
@@ -275,11 +276,12 @@ export async function recordMovement(
     if (input.memberId && !account.members?.some((member) => member.id === input.memberId)) {
       throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
     }
+    const now = options.today ?? new Date();
+    const timestamp = now.toISOString();
 
     let recurrenceId: string | undefined;
     if (input.repeat) {
-      const timestamp = nowIso();
-      const createdKey = businessDateKey(timestamp);
+      const createdKey = format(now, 'yyyy-MM-dd');
       // Una repetición creada hoy empieza en la próxima ocurrencia desde hoy:
       // los periodos anteriores al alta no se convierten en movimientos.
       const nextDate = firstOccurrenceOnOrAfter(
@@ -319,7 +321,7 @@ export async function recordMovement(
       note: input.note,
       memberId: input.memberId ?? null,
       recurrenceId,
-      createdAt: nowIso(),
+      createdAt: timestamp,
     };
     await repositories.movements.put(movement);
     return movement;
@@ -409,6 +411,7 @@ function normalizePrincipal(
 export async function createInstallmentPlan(
   repositories: Repositories,
   input: InstallmentPlanInput,
+  options: { today?: Date } = {},
 ): Promise<InstallmentPlan> {
   const account = await repositories.accounts.get(input.accountId);
   if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
@@ -438,7 +441,8 @@ export async function createInstallmentPlan(
     );
   }
 
-  const timestamp = nowIso();
+  const now = options.today ?? new Date();
+  const timestamp = now.toISOString();
   const plan: InstallmentPlan = {
     id: createId('plan'),
     accountId: account.id,
@@ -461,7 +465,7 @@ export async function createInstallmentPlan(
   };
   // Las cuotas vencidas antes del alta ya estaban pagadas: se cuentan sin
   // crear movimientos para no restarlas otra vez del saldo.
-  const minimumPaid = countInstallmentsBefore(plan, businessDateKey(timestamp));
+  const minimumPaid = countInstallmentsBefore(plan, format(now, 'yyyy-MM-dd'));
   const saved: InstallmentPlan =
     minimumPaid > paidInstallments
       ? { ...plan, paidInstallments: minimumPaid }
@@ -530,15 +534,17 @@ function normalizeRecurrenceInput(input: RecurrenceEditInput): {
 export async function createRecurrence(
   repositories: Repositories,
   input: RecurrenceInput,
+  options: { today?: Date } = {},
 ): Promise<Recurrence> {
   const account = await repositories.accounts.get(input.accountId);
   if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
   const normalized = normalizeRecurrenceInput(input);
-  const timestamp = nowIso();
+  const now = options.today ?? new Date();
+  const timestamp = now.toISOString();
   const nextDate = firstOccurrenceOnOrAfter(
     normalized.nextDate,
     normalized.frequency,
-    businessDateKey(timestamp),
+    format(now, 'yyyy-MM-dd'),
   );
   if (normalized.endDate && nextDate > normalized.endDate) {
     throw new ValidationError(

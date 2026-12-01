@@ -445,6 +445,7 @@ test.describe('cuentas y movimientos', () => {
   });
 
   test('filtra por periodo desde el calendario sin encabezados ni ordenación', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-29T12:00:00'));
     await seedDemo(page);
     await page.goto('/movimientos');
     await openFilters(page);

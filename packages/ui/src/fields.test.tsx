@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import {
   AmountField,
   Checkbox,
@@ -16,6 +16,15 @@ import {
 } from './fields.js';
 import type { BusinessDateRange } from './dates.js';
 import { Modal } from './feedback.js';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function stubMatchMedia(matches: boolean) {
   const listeners = new Set<(event: MediaQueryListEvent) => void>();

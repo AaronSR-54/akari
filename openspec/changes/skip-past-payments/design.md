@@ -26,6 +26,8 @@
 
 Se usa el día de alta de la entidad (`createdAt` convertido a fecha de negocio local) como límite: las ocurrencias con fecha **estrictamente anterior** se saltan; las del mismo día y posteriores cuentan. Así una entidad creada hoy con una primera cuota de hace dos años no materializa nada anterior a hoy, pero una entidad creada hace meses sí recupera las ocurrencias que vencieron después de su alta, aunque la app estuviera cerrada.
 
+Para que el corte coincida con el reloj que ve la persona, los casos de uso de alta aceptan un `today` opcional y la capa web les pasa `appNow()`. En modo demo o E2E el reloj puede estar fijado por `NEXT_PUBLIC_AKARI_NOW`; sin esta inyección, el `createdAt` real podía ser posterior al día mostrado y marcar como pasadas cuotas del mismo día.
+
 *Alternativa descartada:* comparar con hoy. Perdería la recuperación de atrasos de entidades ya existentes y convertiría cualquier apertura tardía en una pérdida de pagos.
 
 ### Dos capas: alta/edición y registro automático

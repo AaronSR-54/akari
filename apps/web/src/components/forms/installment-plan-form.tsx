@@ -30,7 +30,7 @@ import {
 } from '@akari/ui';
 import { useData } from '../providers';
 import { frequencyOptions } from '../../lib/options';
-import { appTodayKey } from '../../lib/clock';
+import { appNow, appTodayKey } from '../../lib/clock';
 import { errorMessage, formatLongDate } from '../../lib/format';
 
 type SplitMode = 'equal' | 'custom';
@@ -363,7 +363,7 @@ export function InstallmentPlanForm({
           downPaymentMinor: split === 'custom' ? downMinor : null,
           finalPaymentMinor: split === 'custom' ? finalMinor : null,
           principalMinor,
-        });
+        }, { today: appNow() });
       }
       toast({
         title: plan ? 'Plan actualizado' : 'Plan de plazos creado',
