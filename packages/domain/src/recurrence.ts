@@ -31,6 +31,32 @@ export function nextOccurrenceAfter(date: string, frequency: Frequency, after: D
   return candidate;
 }
 
+const MAX_SKIPPED_OCCURRENCES = 5000;
+
+/**
+ * Primera ocurrencia con fecha igual o posterior a `fromKey`. Si la fecha de
+ * partida ya cumple, se devuelve tal cual. El tope evita bucles con datos
+ * corruptos; en el peor caso el llamador vuelve a aplicar el corte.
+ */
+export function firstOccurrenceOnOrAfter(
+  date: string,
+  frequency: Frequency,
+  fromKey: string,
+): string {
+  let candidate = date;
+  let guard = 0;
+  while (candidate < fromKey && guard < MAX_SKIPPED_OCCURRENCES) {
+    candidate = addFrequency(candidate, frequency);
+    guard += 1;
+  }
+  return candidate;
+}
+
+/** Fecha de negocio (YYYY-MM-DD) de un instante ISO, en la zona local. */
+export function businessDateKey(iso: string): string {
+  return format(parseISO(iso), 'yyyy-MM-dd');
+}
+
 export function recurrenceAppliesOn(recurrence: Recurrence, date: Date): boolean {
   if (recurrence.paused) return false;
   const next = parseISO(recurrence.nextDate);
@@ -94,6 +120,15 @@ function positiveOrNull(value: number | undefined | null): number | null {
 export function installmentDueDate(plan: InstallmentPlan, index: number): string {
   if (plan.lastDueDate && index === plan.installments - 1) return plan.lastDueDate;
   return installmentDueDateFor(plan.firstDueDate, plan.frequency, index);
+}
+
+/** Número de cuotas con vencimiento estrictamente anterior a `dateKey`. */
+export function countInstallmentsBefore(plan: InstallmentPlan, dateKey: string): number {
+  let count = 0;
+  for (let index = 0; index < plan.installments; index += 1) {
+    if (installmentDueDate(plan, index) < dateKey) count += 1;
+  }
+  return count;
 }
 
 export function installmentDueDateFor(

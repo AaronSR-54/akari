@@ -496,9 +496,10 @@ test.describe('dashboard hero', () => {
       '/pagos',
     );
     await expect(plans.nth(0)).toContainText('Viaje');
-    await expect(plans.nth(1)).toContainText('Portátil');
-    await expect(plans.nth(2)).toContainText('Móvil');
-    await expect(plans.nth(3)).toContainText('Sofá');
+    await expect(plans.nth(1)).toContainText('Coche');
+    await expect(plans.nth(2)).toContainText('Portátil');
+    await expect(plans.nth(3)).toContainText('Móvil');
+    await expect(panel.locator('[data-installment-plan="demo-plan-sofa"]')).toHaveCount(0);
     await expect(panel.locator('[data-installment-plan="demo-plan-washer"]')).toHaveCount(0);
 
     const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
