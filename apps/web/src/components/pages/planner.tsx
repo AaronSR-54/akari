@@ -307,8 +307,14 @@ export function PlannerScreen() {
                       />
                     </div>
                     <p className="text-ui-10 text-text-tertiary">
-                      Saldo {formatMinor(cash.previousBalanceMinor, cash.currency)} ·
-                      Cobros pendientes{' '}
+                      Saldo {formatMinor(cash.previousBalanceMinor, cash.currency)}
+                      {cash.incomeReceivedMinor > 0 ? (
+                        <>
+                          {' '}· Ya cobrado{' '}
+                          {formatMinor(cash.incomeReceivedMinor, cash.currency)}
+                        </>
+                      ) : null}{' '}
+                      · Cobros pendientes{' '}
                       {formatMinor(cash.pendingIncomesMinor, cash.currency)} · Pagos pendientes{' '}
                       {formatMinor(cash.pendingExpensesMinor, cash.currency)}
                     </p>

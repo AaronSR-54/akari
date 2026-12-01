@@ -50,6 +50,8 @@ export type PlannerCash = {
   previousBalanceMinor: number;
   pendingExpensesMinor: number;
   pendingIncomesMinor: number;
+  /** Ingresos ya registrados en el mes; ya están dentro del saldo. */
+  incomeReceivedMinor: number;
   /** Saldo al terminar el mes tras aplicar sus pendientes. */
   balanceAfterMinor: number;
   /** Importe que falta; 0 si el resultado es positivo. */
@@ -438,6 +440,21 @@ function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
   }
 
   const currentStart = monthStart(current);
+  const received = new Map<string, number>();
+  const includedAccounts = new Set(
+    source.accounts
+      .filter((account) => !account.archivedAt && account.includeInTotal)
+      .map((account) => account.id),
+  );
+  const start = monthStart(month);
+  const end = monthEnd(month);
+  for (const movement of source.movements) {
+    if (movement.type !== 'income') continue;
+    if (!includedAccounts.has(movement.accountId)) continue;
+    if (movement.date < start || movement.date > end) continue;
+    received.set(movement.currency, (received.get(movement.currency) ?? 0) + movement.amountMinor);
+  }
+
   const carryExpenses = new Map<string, number>();
   const carryIncomes = new Map<string, number>();
   const carry = (target: Map<string, number>, currency: string, amountMinor: number) => {
@@ -514,6 +531,7 @@ function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
     ...balances.keys(),
     ...expenses.keys(),
     ...incomes.keys(),
+    ...received.keys(),
   ]);
   return [...currencies]
     .sort()
@@ -527,6 +545,7 @@ function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
         previousBalanceMinor,
         pendingExpensesMinor,
         pendingIncomesMinor,
+        incomeReceivedMinor: received.get(currency) ?? 0,
         balanceAfterMinor,
         shortfallMinor: Math.max(0, -balanceAfterMinor),
       };

@@ -526,6 +526,7 @@ describe('buildPlannerMonth', () => {
         previousBalanceMinor: 100000,
         pendingExpensesMinor: 4500,
         pendingIncomesMinor: 18000,
+        incomeReceivedMinor: 0,
         balanceAfterMinor: 113500,
         shortfallMinor: 0,
       },
@@ -541,6 +542,7 @@ describe('buildPlannerMonth', () => {
       previousBalanceMinor: 1000,
       pendingExpensesMinor: 5000,
       pendingIncomesMinor: 0,
+      incomeReceivedMinor: 0,
       balanceAfterMinor: -4000,
       shortfallMinor: 4000,
     });
@@ -566,10 +568,33 @@ describe('buildPlannerMonth', () => {
         previousBalanceMinor: 4000,
         pendingExpensesMinor: 0,
         pendingIncomesMinor: 2000,
+        incomeReceivedMinor: 0,
         balanceAfterMinor: 6000,
         shortfallMinor: 0,
       },
     ]);
+  });
+
+  it('informa de los ingresos ya cobrados en el mes sin sumarlos dos veces', () => {
+    const month = build({
+      accounts: [{ ...account, initialBalanceMinor: 100000 }],
+      movements: [
+        movement({
+          id: 'mov-salary',
+          type: 'income',
+          amountMinor: 240000,
+          date: '2026-11-01',
+          concept: 'Nómina',
+          category: 'Ingresos',
+        }),
+      ],
+    });
+    expect(month.cash[0]).toMatchObject({
+      previousBalanceMinor: 340000,
+      incomeReceivedMinor: 240000,
+      pendingIncomesMinor: 0,
+      balanceAfterMinor: 340000,
+    });
   });
 
   it('separa la caja por divisa', () => {

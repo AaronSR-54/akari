@@ -129,7 +129,7 @@ Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de g
 
 ### Requirement: Dinero disponible y faltante
 
-Para el mes actual y los meses futuros, el planificador SHALL mostrar por divisa el saldo disponible de las cuentas incluidas, los cobros pendientes, los pagos pendientes y el resultado de sumar el saldo y los cobros y restar los pagos. Cuando el resultado sea negativo SHALL mostrarlo como «Te falta» con el importe en positivo; cuando sea positivo, como «Te quedan». MUST NOT convertir divisas.
+Para el mes actual y los meses futuros, el planificador SHALL mostrar por divisa el saldo disponible de las cuentas incluidas, los cobros pendientes, los pagos pendientes y el resultado de sumar el saldo y los cobros y restar los pagos. Cuando el resultado sea negativo SHALL mostrarlo como «Te falta» con el importe en positivo; cuando sea positivo, como «Te quedan». SHALL indicar además los ingresos ya registrados en el mes, que forman parte del saldo y MUST NOT sumarse dos veces. MUST NOT convertir divisas.
 
 #### Scenario: Dinero suficiente
 

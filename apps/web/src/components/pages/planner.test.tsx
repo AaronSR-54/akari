@@ -489,4 +489,28 @@ describe('PlannerScreen', () => {
       '1 dic 2026',
     );
   });
+
+  it('muestra los ingresos ya cobrados del mes, como la nómina', () => {
+    load({
+      movements: [
+        paidVideo,
+        paidCineOctober,
+        {
+          id: 'mov-salary',
+          accountId: 'acc-1',
+          type: 'income',
+          amountMinor: 240000,
+          currency: 'EUR',
+          date: '2026-11-01',
+          concept: 'Nómina',
+          category: 'Ingresos',
+          createdAt: '2026-11-01T08:00:00.000Z',
+        },
+      ],
+    });
+    render(<PlannerScreen />);
+
+    expect(heroText()).toContain('Ya cobrado');
+    expect(heroText()).toContain('2.400,00 €');
+  });
 });
