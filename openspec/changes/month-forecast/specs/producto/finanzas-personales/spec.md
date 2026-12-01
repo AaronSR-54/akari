@@ -106,7 +106,7 @@ Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de g
 #### Scenario: Previsión del mes siguiente
 
 - **WHEN** la persona abre el planificador en el mes actual
-- **THEN** una línea al pie de la tabla resume los gastos, los ingresos y el neto previstos para el mes siguiente
+- **THEN** una tarjeta en la columna izquierda resume los gastos, los ingresos y el neto previstos para el mes siguiente
 - **AND** al seleccionar ese mes, la cabecera muestra los mismos importes como previsión del mes elegido
 
 #### Scenario: Ingresos separados de los gastos
