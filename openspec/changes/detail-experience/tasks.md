@@ -28,7 +28,7 @@
 ## 5. Verificación de integración
 
 - [x] 5.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` en el worktree y corregir lo que falle.
-- [ ] 5.2 Ejecutar `npm run preview:worktree` y revisar manualmente Pagos, una recurrencia, una cuota y un movimiento en escritorio y móvil.
+- [x] 5.2 Ejecutar `npm run preview:worktree` y revisar manualmente Pagos, una recurrencia, una cuota y un movimiento en escritorio y móvil.
 
 ## Workflow follow-up
 

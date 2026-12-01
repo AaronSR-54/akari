@@ -74,7 +74,6 @@ test.describe('cuentas y movimientos', () => {
     await dateTrigger.click();
     await page.getByRole('dialog', { name: 'Fecha' }).getByRole('button', { name: /^15 / }).click();
     const pickedDate = ((await dateTrigger.textContent()) ?? '').trim();
-    const shortDate = pickedDate.split(' ').slice(0, 2).join(' ');
     await expect(dateTrigger).toHaveAttribute('aria-expanded', 'false');
     await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
     await expect(dialog).toBeHidden();
@@ -83,7 +82,8 @@ test.describe('cuentas y movimientos', () => {
     await page.getByRole('link', { name: 'Ver todos' }).click();
     await expect(page).toHaveURL(/\/movimientos\?cuenta=/);
     await expect(visible(page, 'Cine')).toBeVisible();
-    await expect(visible(page, shortDate)).toBeVisible();
+    await visible(page, 'Cine').click();
+    await expect(page.getByText(pickedDate).first()).toBeVisible();
 
     await page.goto('/');
     await page.getByText('Ahorro').click();

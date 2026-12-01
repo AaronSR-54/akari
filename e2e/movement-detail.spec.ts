@@ -12,7 +12,7 @@ test.describe('detalle de movimiento', () => {
     await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
     await expect(page.getByRole('heading', { name: 'Cena con amigos' })).toBeVisible();
     await expect(page.getByText('Saldo después')).toBeVisible();
-    await expect(page.getByText(/45,00/)).toBeVisible();
+    await expect(page.getByText(/45,00/).first()).toBeVisible();
     await expect(page.getByText('Ocio').first()).toBeVisible();
     await expect(page.getByText(/de \w+ de \d{4}/).first()).toBeVisible();
 

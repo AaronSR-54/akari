@@ -505,7 +505,7 @@ test.describe('dashboard hero', () => {
     const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
     await expect(laptop).toContainText('2 de 6');
     await expect(laptop).toContainText('Quedan 4 cuotas · 600,00 €');
-    await expect(laptop).toContainText('Próxima: 150,00 € · 29 dic');
+    await expect(laptop).toContainText('Próxima: 150,00 € · 29 de diciembre de 2026');
     await expect(laptop.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
     await expect(laptop).toHaveAttribute('href', '/cuotas/demo-plan-laptop');
     await expect(laptop).toHaveAttribute('aria-label', 'Ver detalle de Portátil');

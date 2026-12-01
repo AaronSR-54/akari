@@ -361,11 +361,13 @@ export function PaymentsScreen() {
 
         <DetailColumns
           className="lg:items-start"
-          asideRef={leftColumnRef}
-          asideClassName="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
           mainClassName="lg:flex lg:flex-col lg:self-stretch"
           aside={
-            <>
+            <div
+              ref={leftColumnRef}
+              data-payments-aside
+              className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
+            >
               <div data-hero="payments" className="flex flex-col gap-1">
               <p className="text-[13px] font-bold leading-normal text-text-primary">
                 Compromiso mensual
@@ -435,11 +437,10 @@ export function PaymentsScreen() {
                 </span>
               </div>
             </Card>
-            </>
+            </div>
           }
         >
-          <div>
-            {empty ? (
+          {empty ? (
               <StatePage
                 layout="panel"
                 type="empty"
@@ -557,7 +558,6 @@ export function PaymentsScreen() {
                 ) : null}
               </Stack>
             )}
-          </div>
         </DetailColumns>
       </div>
 
