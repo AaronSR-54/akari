@@ -1,0 +1,16 @@
+{
+  "changeId": "dashboard-recompose",
+  "branch": "dashboard-recompose",
+  "cards": [
+    {
+      "publicId": "5d2zcqk0xhyb",
+      "title": "feat: llevar la accion rapida de preguntas frecuentes, a paneles en el propio dashboard"
+    },
+    {
+      "publicId": "zwxgalvjqhw3",
+      "title": "debatir contenido hover  y tarjeta de grafico circular y de limites"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-01T16:43:01.889Z"
+}
