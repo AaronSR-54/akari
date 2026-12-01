@@ -18,7 +18,7 @@
 
 - [x] 3.1 Añadir el hook `usePlannedMovements` y el formulario/diálogo de alta y edición con tipo, cuenta, importe, concepto, categoría, fecha y nota, incluida la eliminación confirmada de una partida pendiente; verificar con pruebas de componente y `jest-axe`.
 - [x] 3.2 Integrar las partidas en `/planificador`: botón de alta, filas editables, acciones de marcar/desmarcar, estado vacío y recálculo por `useLiveQuery`; verificar con pruebas de componente que una partida marcada crea el movimiento y una desmarcada lo elimina.
-- [x] 3.3 Sustituir la cabecera de previsión por el resumen de caja del mes actual y futuro («Te falta / Te quedan», saldo al empezar, cobros y pagos pendientes) y mantener el resultado real en meses pasados y la tarjeta del mes siguiente; verificar con pruebas de componente los casos suficiente, insuficiente, varias divisas y mes pasado.
+- [x] 3.3 Sustituir la cabecera de previsión por el resumen de caja del mes actual y futuro («Te falta / Te quedan», saldo al empezar, cobros y pagos pendientes) y mantener el resultado real en meses pasados y la previsión del mes siguiente; verificar con pruebas de componente los casos suficiente, insuficiente, varias divisas y mes pasado.
 - [x] 3.4 Mantener los accesos desde `/pagos` y el resumen, el título de ruta y el deep link `/movimientos?movimiento=<id>`; verificar que la navegación principal sigue con cuatro destinos y que las pruebas existentes pasan.
 
 ## 4. Documentación y E2E

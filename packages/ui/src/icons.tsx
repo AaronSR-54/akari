@@ -67,6 +67,14 @@ export function IconUsers(props: IconProps) {
   );
 }
 
+export function IconCheck(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 export function IconAdd(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -217,6 +225,7 @@ export const icons = {
   arrows: IconArrows,
   users: IconUsers,
   add: IconAdd,
+  check: IconCheck,
   pencil: IconPencil,
   pause: IconPause,
   play: IconPlay,

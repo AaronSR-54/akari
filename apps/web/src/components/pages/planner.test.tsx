@@ -229,20 +229,21 @@ describe('PlannerScreen', () => {
 
     expect(screen.getAllByText('Cine')).toHaveLength(5);
     expect(screen.getAllByText('Vencido').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Pendiente').length).toBeGreaterThan(0);
-    expect(screen.getByText('Pagado')).not.toBeNull();
 
-    const actions = screen.getAllByRole('button', { name: /Marcar/ });
+    const actions = screen.getAllByRole('checkbox', { name: /^Marcar/ });
     expect(actions).toHaveLength(3);
     expect(
-      screen.getByRole('button', { name: 'Marcar pagado: Cine' }),
+      screen.getByRole('checkbox', { name: 'Marcar pagado: Cine' }),
     ).not.toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Marcar pagado: Portátil' }),
+      screen.getByRole('checkbox', { name: 'Marcar pagado: Portátil' }),
     ).not.toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Marcar cobrado: Nómina' }),
+      screen.getByRole('checkbox', { name: 'Marcar cobrado: Nómina' }),
     ).not.toBeNull();
+    expect(
+      screen.getByRole('checkbox', { name: 'Pagado: Vídeo' }),
+    ).toBeChecked();
 
     expect(
       screen
@@ -276,14 +277,14 @@ describe('PlannerScreen', () => {
     render(<PlannerScreen />);
 
     expect(screen.getByRole('heading', { name: 'Octubre de 2026' })).not.toBeNull();
-    expect(heroText()).toContain('Pagos de');
-    expect(screen.getByText('Pagado')).not.toBeNull();
+    expect(heroText()).toContain('Resultado de');
+    expect(screen.getByRole('checkbox', { name: 'Pagado: Cine' })).toBeChecked();
     expect(
       screen
         .getByRole('link', { name: /Ver movimiento de Cine/ })
         .getAttribute('href'),
     ).toBe('/movimientos?movimiento=mov-cine-oct');
-    expect(screen.queryByRole('button', { name: /Marcar/ })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /^Marcar/ })).toBeNull();
   });
 
   it('cae al mes actual con un parámetro inválido o fuera del rango', () => {
@@ -301,7 +302,7 @@ describe('PlannerScreen', () => {
     const user = userEvent.setup();
     render(<PlannerScreen />);
 
-    await user.click(screen.getByRole('button', { name: 'Marcar pagado: Cine' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Marcar pagado: Cine' }));
     await waitFor(() => {
       expect(payments.payRecurrence).toHaveBeenCalledWith({}, 'rec-cine', {
         date: '2026-11-30',
@@ -313,13 +314,13 @@ describe('PlannerScreen', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: 'Marcar pagado: Portátil' }),
+      screen.getByRole('checkbox', { name: 'Marcar pagado: Portátil' }),
     );
     await waitFor(() => {
       expect(payments.registerInstallment).toHaveBeenCalledWith({}, 'plan-portatil');
     });
 
-    await user.click(screen.getByRole('button', { name: 'Marcar cobrado: Nómina' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Marcar cobrado: Nómina' }));
     await waitFor(() => {
       expect(payments.payRecurrence).toHaveBeenCalledWith({}, 'rec-income', {
         date: '2026-11-30',
@@ -412,7 +413,7 @@ describe('PlannerScreen', () => {
     expect(screen.getByRole('dialog', { name: 'Editar partida' })).not.toBeNull();
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
 
-    await user.click(screen.getByRole('button', { name: 'Marcar pagado: Cena de equipo' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Marcar pagado: Cena de equipo' }));
     await waitFor(() => {
       expect(payments.settlePlannedMovement).toHaveBeenCalledWith({}, 'pln-dinner', {
         date: '2026-11-30',
@@ -438,9 +439,9 @@ describe('PlannerScreen', () => {
       ],
     });
     render(<PlannerScreen />);
-    expect(screen.getByRole('button', { name: 'Desmarcar partida: Cena de equipo' })).not.toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Desmarcar partida: Cena de equipo' })).toBeChecked();
 
-    await user.click(screen.getByRole('button', { name: 'Desmarcar partida: Cena de equipo' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Desmarcar partida: Cena de equipo' }));
     await waitFor(() => {
       expect(payments.unsettlePlannedMovement).toHaveBeenCalledWith({}, 'pln-dinner');
     });

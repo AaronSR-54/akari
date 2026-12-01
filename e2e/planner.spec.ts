@@ -40,13 +40,13 @@ test.describe('planificador', () => {
     await expect(page).toHaveURL(new RegExp(`mes=${monthKey(1)}`));
     await expect(toolbar.getByRole('heading', { name: monthLabel(1) })).toBeVisible();
 
-    const payButton = page
-      .getByRole('button', { name: /^Marcar (pagado|cobrado):/ })
+    const payCheckbox = page
+      .getByRole('checkbox', { name: /^Marcar (pagado|cobrado):/ })
       .first();
-    await expect(payButton).toBeVisible();
-    const label = (await payButton.getAttribute('aria-label')) ?? '';
+    await expect(payCheckbox).toBeVisible();
+    const label = (await payCheckbox.getAttribute('aria-label')) ?? '';
     const concept = label.replace(/^Marcar (pagado|cobrado): /, '');
-    await payButton.click();
+    await payCheckbox.click();
     await expect(page.getByText(/Pago registrado|Cobro registrado/).first()).toBeVisible();
 
     const paidRow = page
@@ -86,9 +86,10 @@ test.describe('planificador', () => {
       .first();
     await expect(row).toContainText('Partida');
 
-    await row.getByRole('button', { name: 'Marcar pagado: Regalo' }).click();
+    await row.getByRole('checkbox', { name: 'Marcar pagado: Regalo' }).click();
     await expect(page.getByText('Pago registrado').first()).toBeVisible();
-    await expect(row.getByText('Pagado')).toBeVisible();
+    await expect(row.getByRole('checkbox', { name: 'Desmarcar partida: Regalo' })).toBeChecked();
+    await expect(row).toContainText('Regalo');
 
     const movementLink = row.getByRole('link', { name: /Ver movimiento de Regalo/ });
     await expect(movementLink).toHaveAttribute('href', /\/movimientos\?movimiento=/);
@@ -102,7 +103,7 @@ test.describe('planificador', () => {
       .locator('[data-planner-entry]')
       .filter({ hasText: 'Regalo' })
       .first();
-    await paidRow.getByRole('button', { name: 'Desmarcar partida: Regalo' }).click();
+    await paidRow.getByRole('checkbox', { name: 'Desmarcar partida: Regalo' }).click();
     await expect(page.getByText('Partida desmarcada').first()).toBeVisible();
     await expect(
       paidRow.getByRole('link', { name: /Ver movimiento de Regalo/ }),
