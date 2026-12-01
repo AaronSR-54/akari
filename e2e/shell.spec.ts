@@ -277,7 +277,7 @@ test.describe('shell web', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('el destino Cuentas abre el detalle de la primera cuenta activa', async ({ page }) => {
+  test('ninguna navegación ofrece el destino Cuentas y las rutas de cuenta marcan Resumen', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     const primera = page.locator('[data-panel="accounts"] a[data-account]').first();
@@ -286,30 +286,25 @@ test.describe('shell web', () => {
     expect(accountId).toBeTruthy();
 
     const nav = page.locator('aside[aria-label="Navegación principal"]:visible');
-    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
-    await expect(cuentas).toHaveAttribute('href', `/cuentas/${accountId}`);
-    await cuentas.click();
-    await expect(page).toHaveURL(new RegExp(`/cuentas/${accountId}$`));
-    await expect(cuentas).toHaveAttribute('aria-current', 'page');
+    await expect(nav.locator('ul a')).toHaveCount(4);
+    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await page.goto(`/cuentas/${accountId}`);
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
 
     await page.goto(`/cuentas/${accountId}/editar`);
-    await expect(cuentas).toHaveAttribute('aria-current', 'page');
-
-    await page.goto('/');
-    await expect(cuentas).not.toHaveAttribute('aria-current', 'page');
-  });
-
-  test('sin cuentas, Cuentas lleva al resumen con el alta', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await startEmpty(page);
-    const nav = page.locator('aside[aria-label="Navegación principal"]:visible');
-    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
-    await expect(cuentas).toHaveAttribute('href', '/');
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
 
     await page.goto('/movimientos');
-    await cuentas.click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('button', { name: 'Añadir cuenta' }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).not.toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   test('el desplegable muestra una lista única por fecha y limpia el indicador al abrir', async ({ page }) => {
@@ -655,7 +650,7 @@ test.describe('shell web', () => {
     const heights = await nav
       .locator('a, button')
       .evaluateAll((elements) => elements.map((el) => Math.round(el.getBoundingClientRect().height)));
-    expect(heights).toHaveLength(6);
+    expect(heights).toHaveLength(5);
     for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
 
     const active = nav.locator('a[aria-current="page"]');
@@ -715,15 +710,16 @@ test.describe('shell web', () => {
     expect((await nav.boundingBox())?.y).toBe(yBefore);
   });
 
-  test('la barra móvil reparte cinco destinos a 320 px', async ({ page }) => {
+  test('la barra móvil reparte cuatro destinos a 320 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await seedDemo(page);
     const nav = page.locator('nav.fixed[aria-label="Navegación principal"]:visible');
 
-    await expect(nav.getByRole('link')).toHaveCount(5);
+    await expect(nav.getByRole('link')).toHaveCount(4);
+    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveCount(0);
     await expect(nav.getByRole('button', { name: 'Añadir movimiento' })).toBeVisible();
-    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
-    await expect(cuentas).toHaveAttribute('href', /^\/cuentas\//);
+    await expect(nav.getByRole('link', { name: 'Grupos' })).toHaveAttribute('href', '/grupos');
+    await expect(nav.getByRole('link', { name: 'Pagos' })).toHaveAttribute('href', '/pagos');
 
     const etiquetas = await nav.locator('a').evaluateAll((links) =>
       links.map((link) => {
@@ -738,12 +734,21 @@ test.describe('shell web', () => {
     expect(etiquetas.filter((etiqueta) => etiqueta.opacidad === '1')).toHaveLength(1);
     expect(etiquetas.find((etiqueta) => etiqueta.activo)?.opacidad).toBe('1');
 
-    await cuentas.click();
-    await expect(page).toHaveURL(/\/cuentas\//);
-    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    const pagos = nav.getByRole('link', { name: 'Pagos' });
+    await pagos.click();
+    await expect(page).toHaveURL(/\/pagos/);
+    await expect(pagos).toHaveAttribute('aria-current', 'page');
+
+    await expect
+      .poll(async () => {
+        const indicador = await nav.locator('[data-active-indicator]').boundingBox();
+        const activo = await pagos.boundingBox();
+        if (!indicador || !activo) return Number.POSITIVE_INFINITY;
+        return Math.abs(
+          indicador.x + indicador.width / 2 - (activo.x + activo.width / 2),
+        );
+      })
+      .toBeLessThan(2);
 
     expect(
       await page.evaluate(
@@ -775,19 +780,19 @@ test.describe('shell web', () => {
       });
 
     const inicio = await leer();
-    expect(inicio).toHaveLength(6);
+    expect(inicio).toHaveLength(5);
     expect(inicio.filter((p) => p.opacidad === '1')).toHaveLength(1);
     expect(inicio.find((p) => p.activo)?.opacidad).toBe('1');
 
     await nav.getByRole('link', { name: 'Movimientos' }).click();
     await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute('aria-current', 'page');
     await expect.poll(async () => (await leer()).find((p) => p.activo)?.opacidad).toBe('1');
-    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(4);
+    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(3);
     const despues = await leer();
     // El botón central y la columna derecha no se mueven; en la izquierda, el activo
     // crece y desplaza a su hermano dentro de la columna.
-    for (const indice of [2, 3, 4, 5]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
-    expect(despues[1].iconoX).not.toBe(inicio[1].iconoX);
+    for (const indice of [2, 3, 4]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
+    expect(despues[0].iconoX).not.toBe(inicio[0].iconoX);
     expect(despues.find((p) => p.activo)?.opacidad).toBe('1');
 
     const indicador = nav.locator('[data-active-indicator]');
