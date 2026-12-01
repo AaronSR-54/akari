@@ -498,56 +498,62 @@ La aplicación SHALL mostrar un dashboard con métricas del mes y accesos que re
 
 ### Requirement: Detalle de movimiento
 
-La aplicación SHALL mostrar el detalle de un movimiento con su concepto, tipo, importe con signo, divisa, fecha, categoría, cuenta y nota, y SHALL permitir editarlo y eliminarlo solo desde ahí.
+La aplicación SHALL abrir el detalle de un movimiento en una página propia en `/movimientos/<id>` con su concepto, tipo, importe con signo, divisa, fecha, categoría, cuenta, nota, saldo de la cuenta después del movimiento y el calendario del mes de la cuenta con el día del movimiento seleccionado. La página SHALL permitir eliminarlo desde la propia pantalla y editarlo en la modal del formulario de movimiento, sin volver a la modal de detalle.
 
 #### Scenario: Acceso desde una lista
 
 - **WHEN** se selecciona un movimiento en el listado de movimientos, en los últimos movimientos del resumen o en los de una cuenta
-- **THEN** se abre el detalle de ese movimiento en una modal sobre el listado y se cierra sin perder la vista
+- **THEN** se navega a `/movimientos/<id>` y el listado conserva su estado al volver
 
 #### Scenario: Datos completos
 
 - **WHEN** se consulta el detalle de un movimiento
-- **THEN** se ven concepto, tipo (gasto o ingreso), importe con signo y divisa, fecha, categoría, cuenta asociada y nota cuando exista
+- **THEN** se ven concepto, tipo (gasto o ingreso), importe con signo y divisa, fecha completa, categoría, cuenta asociada, saldo de la cuenta antes y después del movimiento y nota cuando exista
+
+#### Scenario: Calendario del movimiento
+
+- **WHEN** se consulta el detalle de un movimiento
+- **THEN** la columna lateral muestra el calendario del mes con el día del movimiento seleccionado; solo los movimientos vinculados a una recurrencia o a un plan marcan además los días con movimientos de la cuenta
+
+#### Scenario: Saldo tras el movimiento
+
+- **WHEN** se consulta un movimiento de una cuenta con otros movimientos del mismo día
+- **THEN** el saldo mostrado incluye los movimientos anteriores por fecha y, a igual fecha, por orden de creación, y el propio movimiento
+
+#### Scenario: Contexto del día
+
+- **WHEN** la cuenta tiene más movimientos en la misma fecha
+- **THEN** el detalle los lista con su importe y muestra el neto del día
+
+#### Scenario: Contexto del mes
+
+- **WHEN** el movimiento es un gasto
+- **THEN** el detalle muestra el gasto de su categoría en ese mes, su porcentaje sobre el gasto total del mes y, si existe y es el mes en curso, el presupuesto de la categoría con lo que queda
 
 #### Scenario: Vínculos del movimiento
 
 - **WHEN** el movimiento está enlazado a una recurrencia, a un plan de plazos o a un gasto grupal
-- **THEN** el detalle lo indica y permite ir al elemento enlazado
+- **THEN** el detalle lo indica, permite ir al elemento enlazado y añade su contexto: próximo cobro y frecuencia en la recurrencia, cuota y pendiente en el plan, y pagador y parte propia en el gasto grupal
 
 #### Scenario: Edición desde el detalle
 
-- **WHEN** se pulsa «Editar» en el detalle y se guardan los cambios
-- **THEN** el detalle muestra los datos actualizados, el saldo de la cuenta se recalcula y se confirma la acción
+- **WHEN** se pulsa «Editar» en la página del detalle
+- **THEN** se abre la modal de edición del movimiento sobre la página y, al guardar, el detalle muestra los datos actualizados, el saldo de la cuenta se recalcula y se confirma la acción
+
+#### Scenario: Cerrar la edición sin guardar
+
+- **WHEN** se cierra la modal de edición con «Cancelar», con `Escape` o con un toque fuera
+- **THEN** el movimiento conserva sus datos anteriores y la página sigue en la vista de detalle
 
 #### Scenario: Eliminación desde el detalle
 
-- **WHEN** se pulsa «Eliminar» en el detalle y se confirma
-- **THEN** el movimiento desaparece de las listas, el saldo se recalcula y se ofrece deshacer
+- **WHEN** se pulsa «Eliminar» en el detalle y se confirma en la propia página
+- **THEN** el movimiento desaparece de las listas, el saldo se recalcula, se ofrece deshacer y se vuelve al listado
 
 #### Scenario: Movimiento desaparecido
 
 - **WHEN** el movimiento deja de existir mientras su detalle está abierto
-- **THEN** la modal se cierra y el listado refleja su ausencia, sin dejar una pantalla bloqueada
-
-### Requirement: Edición de movimiento en modal
-
-La aplicación SHALL editar un movimiento en un modal con el mismo formulario completo del alta —tipo, importe, cuenta, concepto, fecha, categoría y nota—, SHALL conservar el contexto desde el que se abre y SHALL ofrecer eliminarlo con opción de deshacer.
-
-#### Scenario: Edición completa
-
-- **WHEN** se abre la edición de un movimiento y se cambian el tipo, la cuenta, el importe, la fecha, la categoría o la nota
-- **THEN** el movimiento y el saldo de las cuentas afectadas se actualizan y se confirma la acción
-
-#### Scenario: Cerrar sin guardar
-
-- **WHEN** se cierra el modal de edición con «Cancelar», con `Escape` o con un toque fuera
-- **THEN** el movimiento conserva sus datos anteriores
-
-#### Scenario: Eliminar desde el modal
-
-- **WHEN** se pulsa «Eliminar» en el modal de edición
-- **THEN** el movimiento desaparece de las listas, el saldo se recalcula y se ofrece deshacer
+- **THEN** la página muestra un estado de movimiento no encontrado con enlace al listado, sin dejar una pantalla bloqueada
 
 ### Requirement: Barra de filtros unificada de movimientos
 
