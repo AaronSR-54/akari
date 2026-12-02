@@ -118,3 +118,85 @@ describe('repositories', () => {
     expect(await repositories.categoryBudgets.list()).toHaveLength(0);
   });
 });
+
+describe('consultas ordenadas por índice', () => {
+  const movement = (id: string, date: string, overrides: Partial<Record<string, unknown>> = {}) => ({
+    id,
+    accountId: 'acc-1',
+    type: 'expense' as const,
+    amountMinor: 100,
+    currency: 'EUR',
+    date,
+    concept: `Movimiento ${id}`,
+    category: 'Ocio',
+    createdAt: `${date}T00:00:00.000Z`,
+    ...overrides,
+  });
+
+  it('lista los movimientos de una cuenta por fecha descendente', async () => {
+    await db.movements.bulkPut([
+      movement('old', '2026-01-01'),
+      movement('new', '2026-03-01'),
+      movement('mid', '2026-02-01'),
+      movement('other', '2026-04-01', { accountId: 'acc-2' }),
+    ]);
+
+    const listed = await repositories.movements.listByAccount('acc-1');
+    expect(listed.map((item) => item.id)).toEqual(['new', 'mid', 'old']);
+  });
+
+  it('lista los gastos de un grupo por fecha descendente', async () => {
+    await db.groupExpenses.bulkPut([
+      {
+        id: 'g-old',
+        groupId: 'grp-1',
+        payerMemberId: 'member-1',
+        amountMinor: 100,
+        currency: 'EUR',
+        splitMode: 'equal',
+        shares: [{ memberId: 'member-1', amountMinor: 100 }],
+        date: '2026-01-01',
+        concept: 'Viejo',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        id: 'g-new',
+        groupId: 'grp-1',
+        payerMemberId: 'member-1',
+        amountMinor: 100,
+        currency: 'EUR',
+        splitMode: 'equal',
+        shares: [{ memberId: 'member-1', amountMinor: 100 }],
+        date: '2026-03-01',
+        concept: 'Nuevo',
+        createdAt: '2026-03-01T00:00:00.000Z',
+      },
+      {
+        id: 'g-other',
+        groupId: 'grp-2',
+        payerMemberId: 'member-1',
+        amountMinor: 100,
+        currency: 'EUR',
+        splitMode: 'equal',
+        shares: [{ memberId: 'member-1', amountMinor: 100 }],
+        date: '2026-04-01',
+        concept: 'Otro',
+        createdAt: '2026-04-01T00:00:00.000Z',
+      },
+    ]);
+
+    const listed = await repositories.groupExpenses.listByGroup('grp-1');
+    expect(listed.map((item) => item.id)).toEqual(['g-new', 'g-old']);
+  });
+
+  it('lista solo los movimientos ligados a una recurrencia', async () => {
+    await db.movements.bulkPut([
+      movement('linked-old', '2026-01-01', { recurrenceId: 'rec-1' }),
+      movement('linked-new', '2026-03-01', { recurrenceId: 'rec-1' }),
+      movement('loose', '2026-02-01'),
+    ]);
+
+    const listed = await repositories.movements.listRecurrenceLinked();
+    expect(listed.map((item) => item.id)).toEqual(['linked-new', 'linked-old']);
+  });
+});

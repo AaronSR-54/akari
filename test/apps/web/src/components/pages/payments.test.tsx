@@ -31,6 +31,7 @@ vi.mock('@web/components/hooks/installments', () => ({
 }));
 vi.mock('@web/components/hooks/movements', () => ({
   useMovements: () => [],
+  useRecurrenceMovements: () => [],
 }));
 vi.mock('@web/components/hooks/categories', () => ({
   useCategoryColors: () => ({ Suscripciones: '#f97316' }),

@@ -167,6 +167,22 @@ abrir un diálogo ya no vuelve a renderizar todas las filas. Para demostrar una
 mejora de LCP hace falta medir con la máquina quieta y perfilar antes de seguir
 optimizando.
 
+### Lecturas de datos (2026-12-02)
+
+`perf-data-reads` no cambia el esquema: usa índices que ya existían.
+
+- `/pagos` deja de leer la tabla completa de movimientos. `listRecurrenceLinked`
+  consulta el índice `recurrenceId` y devuelve solo los movimientos con
+  recurrencia; el hook los agrupa una vez y cada recurrencia recibe su lista, así
+  que desaparece el producto `recurrencias × movimientos`.
+- `movements.listByAccount` y `groupExpenses.listByGroup` usan los índices
+  compuestos `[accountId+date]` y `[groupId+date]` con el mismo orden descendente
+  que antes, sin cargar y ordenar en memoria.
+
+Queda fuera de alcance unificar las seis suscripciones `useLiveQuery` de
+`/pagos` en una sola consulta: eso cambia la arquitectura de datos y merece su
+propio change con medición dedicada.
+
 ### Límites
 
 Una sola máquina, caché caliente, CPU 4× y datos de ejemplo. Los números sirven

@@ -2,7 +2,11 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { appTodayKey } from '../../lib/clock';
-import { planPaymentEntries, recurrencePaymentEntries } from '../../lib/payment-entries';
+import {
+  groupMovementsByRecurrence,
+  planPaymentEntries,
+  recurrencePaymentEntries,
+} from '../../lib/payment-entries';
 import {
   buildAccountNames,
   buildPaymentEntries,
@@ -20,7 +24,7 @@ import { paymentDayBadges, type PaymentCalendarEntry } from '../payment-calendar
 import { useAccounts } from './accounts';
 import { useCategoryColors } from './categories';
 import { useInstallments } from './installments';
-import { useMovements } from './movements';
+import { useRecurrenceMovements } from './movements';
 import { useRecurrences } from './recurrences';
 import { useSettings } from './settings';
 import { useStickyColumn } from './use-sticky-column';
@@ -30,7 +34,7 @@ export function usePaymentsScreen() {
   const recurrences = useRecurrences();
   const plans = useInstallments();
   const settings = useSettings();
-  const movements = useMovements();
+  const movements = useRecurrenceMovements();
   const categoryColors = useCategoryColors();
   const [filter, setFilter] = useState<PaymentsFilter>('all');
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
@@ -71,11 +75,22 @@ export function usePaymentsScreen() {
 
   const filtered = useMemo(() => filterPaymentEntries(entries, filter), [entries, filter]);
 
+  const movementsByRecurrence = useMemo(
+    () => groupMovementsByRecurrence(movements ?? []),
+    [movements],
+  );
+
   const calendarEntries = useMemo<PaymentCalendarEntry[]>(() => {
     const list: PaymentCalendarEntry[] = [];
     if (filter !== 'installments') {
       for (const recurrence of visibleRecurrences) {
-        list.push(...recurrencePaymentEntries(recurrence, movements ?? [], today));
+        list.push(
+          ...recurrencePaymentEntries(
+            recurrence,
+            movementsByRecurrence.get(recurrence.id) ?? [],
+            today,
+          ),
+        );
       }
     }
     if (filter !== 'recurrences') {
@@ -84,7 +99,7 @@ export function usePaymentsScreen() {
       }
     }
     return list;
-  }, [filter, visibleRecurrences, visiblePlans, movements, today]);
+  }, [filter, visibleRecurrences, visiblePlans, movementsByRecurrence, today]);
   const calendarBadges = useMemo(() => paymentDayBadges(calendarEntries), [calendarEntries]);
 
   const monthly = useMemo(
