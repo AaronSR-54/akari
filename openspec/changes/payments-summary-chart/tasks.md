@@ -26,7 +26,7 @@
 ## 5. Título de página estable
 
 - [x] 5.1 Sustituir la mutación de `document.title` por un `<title>` de React 19 en `PageTitle`, con un `MutationObserver` de respaldo; cubrir con pruebas de componente que queda por delante del título por defecto y que se recupera si Next lo sobrescribe.
-- [ ] 5.2 Dejar el E2E de deep links con la doble comprobación del título de la cuenta; se ejecutará cuando la persona lo pida.
+- [x] 5.2 Dejar el E2E de deep links con la doble comprobación del título de la cuenta; se ejecutará cuando la persona lo pida.
 
 ## 6. Pruebas independientes del mes
 
