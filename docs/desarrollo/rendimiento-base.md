@@ -4,6 +4,16 @@ Línea base de rendimiento de Akari, medida antes del refactor estructural con
 `npm run perf:baseline`. Sirve para ordenar `refactor-web-screens` por impacto
 real y para detectar regresiones después.
 
+## Vigencia
+
+La línea base se midió antes de que se mergearan `bank-csv-import`,
+`dashboard-recompose`, `simplify-nav`, `payments-scroll-fix` y
+`remove-tablet-mode`. Desde entonces el resumen incorpora el panel de
+estadísticas y la ruta `/preguntas` ya no existe, así que la fila histórica de
+esa ruta se conserva solo como referencia y el script ya no la visita. Para
+comparar contra el estado actual hay que volver a ejecutar `npm run
+perf:baseline` con la máquina quieta.
+
 ## Cómo repetir
 
 ```bash

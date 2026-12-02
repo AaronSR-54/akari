@@ -34,7 +34,6 @@ const ROUTES = [
   '/cuotas/demo-plan-trip',
   '/recurrentes/demo-rec-netflix',
   '/grupos/demo-grp-flat',
-  '/preguntas',
   '/ajustes',
 ];
 
