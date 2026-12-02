@@ -141,6 +141,36 @@ describe('CloudAuthDialog', () => {
     expect(cloudState.signIn).toHaveBeenCalled();
   });
 
+  it('muestra el loader solo en el botón de entrar pulsado', async () => {
+    const user = userEvent.setup();
+    cloudState.signIn.mockReturnValue(new Promise(() => undefined));
+
+    render(<CloudAuthForm initialMode="signin" />);
+    const google = screen.getByRole('button', { name: 'Iniciar sesión con Google' });
+    const submit = screen.getByRole('button', { name: 'Entrar' });
+
+    await user.type(screen.getByRole('textbox', { name: /Email/ }), 'ana@example.com');
+    await user.type(screen.getByLabelText(/^Contraseña/), 'secreto123');
+    await user.click(submit);
+
+    expect(submit).toHaveAttribute('aria-busy', 'true');
+    expect(google).not.toHaveAttribute('aria-busy');
+  });
+
+  it('muestra el loader solo en el botón de Google pulsado', async () => {
+    const user = userEvent.setup();
+    cloudState.signInWithGoogle.mockReturnValue(new Promise(() => undefined));
+
+    render(<CloudAuthForm initialMode="signin" />);
+    const google = screen.getByRole('button', { name: 'Iniciar sesión con Google' });
+    const submit = screen.getByRole('button', { name: 'Entrar' });
+
+    await user.click(google);
+
+    expect(google).toHaveAttribute('aria-busy', 'true');
+    expect(submit).not.toHaveAttribute('aria-busy');
+  });
+
   it('avisa si el acceso es un alta o un inicio de sesión para enrutar después', async () => {
     const user = userEvent.setup();
     const onAccessIntent = vi.fn();

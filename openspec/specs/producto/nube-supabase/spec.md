@@ -34,13 +34,14 @@ La aplicación SHALL permitir crear una cuenta y iniciar sesión con email y con
 #### Scenario: Cierre de sesión
 
 - **WHEN** la persona pulsa «Cerrar sesión» en Ajustes
-- **THEN** se elimina la sesión del dispositivo y los datos locales permanecen disponibles sin sincronizar
+- **THEN** se elimina la sesión del dispositivo y la aplicación vuelve a `/entrar`
+- **AND** los datos locales permanecen disponibles sin sincronizar para cuando vuelva a entrar
 
 #### Scenario: Página de acceso dedicada
 
 - **WHEN** la persona abre `/entrar`
 - **THEN** ve la marca de Akari y el mismo formulario de acceso y alta que la modal, con «Iniciar sesión» preseleccionado
-- **AND** si ya tiene una sesión activa se le redirige al resumen
+- **AND** si ya tiene una sesión de nube activa se le redirige al resumen
 
 #### Scenario: Onboarding con sesión activa
 
@@ -150,7 +151,7 @@ La pantalla de primeros pasos SHALL guiar con un asistente visual de nombre, div
 #### Scenario: Guía dentro de la app
 
 - **WHEN** termina el onboarding sin cuenta o sin movimientos
-- **THEN** el resumen muestra los primeros pasos y el detalle de una cuenta sin movimientos invita a añadir el primero
+- **THEN** el resumen no muestra una tarjeta de «Primeros pasos» ni el detalle de una cuenta vacía invita a añadir el primer movimiento
 
 #### Scenario: Alta desde el onboarding
 
@@ -262,8 +263,29 @@ La pestaña «Crear cuenta» SHALL mostrar el acceso con Google y un formulario 
 #### Scenario: Seguir sin registrarse
 
 - **WHEN** se pulsa «Continuar sin registrarte» desde cualquiera de las dos pestañas
-- **THEN** la modal se cierra o la ruta de acceso vuelve a la app sin crear cuenta
-- **AND** no se modifica ningún dato local ni remoto
+- **THEN** la ruta de acceso crea una sesión temporal local y vuelve a la app sin crear cuenta
+- **AND** no se modifica ningún dato financiero local ni remoto
+
+### Requirement: Carga en el botón accionado
+
+Al enviar el acceso, la aplicación SHALL mostrar el indicador de carga únicamente en el botón que se ha pulsado y SHALL dibujarlo centrado dentro de ese botón. El resto de acciones del formulario MUST NOT mostrar el indicador.
+
+#### Scenario: Envío con email
+
+- **WHEN** la persona pulsa «Entrar» o «Crear cuenta»
+- **THEN** solo ese botón muestra el indicador de carga centrado
+- **AND** el botón de Google no muestra indicador
+
+#### Scenario: Acceso con Google
+
+- **WHEN** la persona pulsa el botón de Google
+- **THEN** solo ese botón muestra el indicador de carga centrado
+- **AND** el botón de enviar no muestra indicador
+
+#### Scenario: Selector de datos locales
+
+- **WHEN** la persona pulsa «Continuar» en el selector de datos locales
+- **THEN** solo ese botón muestra el indicador de carga
 
 ### Requirement: Datos locales sin sincronizar
 
@@ -369,3 +391,38 @@ La pantalla de acceso MUST NOT mostrar la redirección inferior, el aviso de cif
 - **THEN** no aparecen los botones «Volver al resumen» ni «Volver a primeros pasos» al pie
 - **AND** no aparece el texto sobre cifrado de extremo a extremo
 - **AND** las ayudas del formulario no mencionan Supabase
+
+### Requirement: La demo queda fuera de la sincronización
+
+La sincronización SHALL excluir las entidades de ejemplo del seed: MUST NOT subirlas, MUST NOT descargarlas y MUST NOT contarlas en el estado de cambios pendientes. Al crear una cuenta desde un dispositivo con la demo cargada, la cuenta SHALL empezar sin esos datos.
+
+#### Scenario: Alta con demo cargada
+
+- **WHEN** se crea una cuenta desde un dispositivo que tiene la demo cargada
+- **THEN** la cuenta nueva no recibe cuentas, movimientos ni grupos de ejemplo
+- **AND** el dispositivo queda con el espacio limpio y conserva solo los datos propios
+
+#### Scenario: Cuenta con demo antigua en la nube
+
+- **WHEN** una cuenta contiene filas antiguas con identificadores de la demo
+- **THEN** el cliente no las muestra, no las vuelve a insertar en el espacio local y las elimina de la cuenta
+- **AND** el resto de los datos de la cuenta siguen sincronizándose con normalidad
+
+### Requirement: Perfil remoto sin nombre de demo
+
+La sincronización del perfil SHALL NOT escribir «Marta» como nombre remoto de una cuenta real. Si el perfil local no tiene nombre, SHALL usar el nombre remoto ya guardado o el correo de la cuenta, y solo guardará «Marta» cuando la demo esté cargada.
+
+#### Scenario: Cuenta real sin nombre
+
+- **WHEN** una cuenta conectada no tiene nombre en los ajustes locales ni en el perfil remoto
+- **THEN** el perfil remoto recibe el correo de la cuenta como nombre y MUST NOT recibir «Marta»
+
+#### Scenario: Perfil remoto antiguo con el nombre de la demo
+
+- **WHEN** el perfil remoto guardado dice «Marta» pero la demo no está cargada
+- **THEN** la aplicación lo trata como un nombre de demo y resuelve el nombre con el correo de la cuenta
+
+#### Scenario: Perfil remoto con nombre propio
+
+- **WHEN** el perfil remoto tiene un nombre distinto de «Marta»
+- **THEN** ese nombre sustituye al valor local por defecto y se mantiene tras recargar

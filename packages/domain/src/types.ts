@@ -150,6 +150,14 @@ export type InstallmentPlan = {
   paidInstallments: number;
   firstDueDate: string;
   frequency: Frequency;
+  /** Importe de la primera cuota (entrada), si difiere del resto. */
+  downPaymentMinor?: number;
+  /** Importe de la última cuota (pago final), si difiere del resto. */
+  finalPaymentMinor?: number;
+  /** Capital financiado sin intereses; permite calcular los intereses del plan. */
+  principalMinor?: number;
+  /** Fecha de la última cuota si no cae en la cadencia de la frecuencia. */
+  lastDueDate?: string;
   /** Fecha en la que se finalizó el plan sin completar todas las cuotas. */
   finishedAt?: string;
   createdAt: string;
@@ -254,7 +262,11 @@ export type Settings = {
   csvImportProfiles?: CsvImportProfile[];
   /** Vínculos recordados entre filas del banco y movimientos existentes. */
   csvImportLinks?: CsvImportLink[];
+  /** Registra solos los pagos periódicos y las cuotas al llegar su fecha. */
+  autoRegisterPayments?: boolean;
 };
+
+export const DEMO_PROFILE_NAME = 'Marta';
 
 export const defaultSettings: Settings = {
   id: 'app',
@@ -262,10 +274,17 @@ export const defaultSettings: Settings = {
   shellMode: 'sidebar',
   onboardingCompleted: false,
   demoLoaded: false,
-  displayName: 'Marta',
   primaryCurrency: 'EUR',
   primaryIncomeDay: null,
+  autoRegisterPayments: true,
 };
+
+/** El registro automático está activo salvo que se desactive explícitamente. */
+export function autoRegisterPaymentsEnabled(
+  settings?: Pick<Settings, 'autoRegisterPayments'> | null,
+): boolean {
+  return settings?.autoRegisterPayments !== false;
+}
 
 export type AccountInput = {
   name: string;

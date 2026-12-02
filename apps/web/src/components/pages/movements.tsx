@@ -1,6 +1,6 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -33,15 +33,16 @@ import {
   useCategories,
   useCategoryColors,
   useMovements,
+  useSettings,
 } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
-import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { BankIcon } from '../../components/bank-icon';
 import { useMovementComposer } from '../../components/movement-composer';
 import { useImportCsv } from '../../components/import-csv-composer';
 import { PageLoader } from '../../components/page-loader';
 import { appNow } from '../../lib/clock';
+import { balanceOrZero } from '../../lib/balances';
 import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
@@ -63,6 +64,7 @@ export function MovementsScreen() {
   const initialAccount = searchParams.get('cuenta') ?? '';
   const accounts = useAccounts();
   const movements = useMovements();
+  const settings = useSettings();
   const catalog = useCategories();
   const categoryColors = useCategoryColors();
   const categoryFilterOptions =
@@ -79,7 +81,7 @@ export function MovementsScreen() {
   const [period, setPeriod] = useState<BusinessDateRange>({});
   const [category, setCategory] = useState('all');
   const [accountId, setAccountId] = useState(initialAccount);
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const router = useRouter();
   const openMovement = useMovementComposer();
   const openImport = useImportCsv();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -106,14 +108,17 @@ export function MovementsScreen() {
   }, [movements, query, type, period, category, accountId]);
 
   const todayKey = toBusinessKey(appNow());
+  const primaryCurrency = settings?.primaryCurrency ?? 'EUR';
   const balances = useMemo(() => {
     if (!accounts || !movements) return [];
     if (accountId) {
       const account = accounts.find((item) => item.id === accountId);
-      return account ? [calculateAccountBalance(account, movements, todayKey)] : [];
+      return account
+        ? [calculateAccountBalance(account, movements, todayKey)]
+        : balanceOrZero([], primaryCurrency);
     }
-    return aggregateBalances(accounts, movements, todayKey);
-  }, [accounts, movements, accountId, todayKey]);
+    return balanceOrZero(aggregateBalances(accounts, movements, todayKey), primaryCurrency);
+  }, [accounts, movements, accountId, todayKey, primaryCurrency]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -171,10 +176,15 @@ export function MovementsScreen() {
     if (!historicalKey || !accounts || !movements) return balances;
     if (accountId) {
       const account = accounts.find((item) => item.id === accountId);
-      return account ? [calculateAccountBalance(account, movements, historicalKey)] : balances;
+      return account
+        ? [calculateAccountBalance(account, movements, historicalKey)]
+        : balances;
     }
-    return aggregateBalances(accounts, movements, historicalKey);
-  }, [accounts, movements, accountId, balances, historicalKey]);
+    return balanceOrZero(
+      aggregateBalances(accounts, movements, historicalKey),
+      primaryCurrency,
+    );
+  }, [accounts, movements, accountId, balances, historicalKey, primaryCurrency]);
 
   const exportCsv = useCallback(() => {
     const name = (id: string) => accounts?.find((account) => account.id === id)?.name ?? '—';
@@ -379,8 +389,8 @@ export function MovementsScreen() {
               {clearFiltersButton}
             </div>
           </Stack>
-          <div className="min-w-0">
-            <div className="lg:mt-[23px] xl:mt-[41px]">
+          <div className="min-w-0 lg:flex lg:flex-col lg:self-stretch">
+            <div className="lg:mt-[23px] xl:mt-[41px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               {isMobile ? (
                 <div data-mobile-toolbar className={cn('mb-3', compactBalance && 'invisible')}>
                   {mobileFilters}
@@ -389,8 +399,9 @@ export function MovementsScreen() {
                 <div className="mb-3 flex items-center justify-end gap-2">{actionButtons}</div>
               )}
               {filtered.length === 0 ? (
-                <div className="lg:mt-[43px]">
+                <div className="lg:mt-[31px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
                   <StatePage
+                    layout="panel"
                     type="empty"
                     title={hasFilters ? 'Ningún movimiento coincide' : 'Todavía no hay movimientos'}
                     description={
@@ -405,7 +416,6 @@ export function MovementsScreen() {
                         <Button onClick={() => openMovement()}>Añadir movimiento</Button>
                       )
                     }
-                    className="!mx-0 !max-w-none w-full lg:min-h-[calc(100vh-194px)] xl:min-h-[calc(100vh-212px)] lg:justify-center"
                   />
                 </div>
               ) : (
@@ -416,7 +426,7 @@ export function MovementsScreen() {
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
                     categoryColors={categoryColors}
-                    onSelect={setDetailId}
+                    onSelect={(id) => router.push(`/movimientos/${id}`)}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
                       <BankIcon bankId={account?.bankId} size={size} />
@@ -428,7 +438,7 @@ export function MovementsScreen() {
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
                     categoryColors={categoryColors}
-                    onSelect={setDetailId}
+                    onSelect={(id) => router.push(`/movimientos/${id}`)}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
                       <BankIcon bankId={account?.bankId} size={size} />
@@ -490,12 +500,6 @@ export function MovementsScreen() {
           </div>
         </Modal>
       ) : null}
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
-        showBankIcon={!accountId}
-      />
     </div>
   );
 }

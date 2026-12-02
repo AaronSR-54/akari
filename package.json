@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "predev": "npm run build -w @akari/tokens",
-    "dev": "npm run dev -w @akari/web",
+    "dev": "node scripts/dev.mjs",
     "dev:worktree": "node scripts/worktree-ports.mjs dev",
     "e2e:worktree": "node scripts/worktree-ports.mjs e2e",
     "preview:worktree": "node scripts/worktree-preview.mjs start",

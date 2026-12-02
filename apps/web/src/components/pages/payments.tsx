@@ -21,6 +21,7 @@ import {
   Calendar,
   Card,
   CategoryDot,
+  DetailColumns,
   Icon,
   IconChevronLeft,
   SectionHeader,
@@ -35,10 +36,12 @@ import {
   useInstallments,
   useMovements,
   useRecurrences,
+  useSettings,
 } from '../hooks';
 import { paymentDayBadges, type PaymentCalendarEntry } from '../payment-calendar';
 import { TickerNumber } from '../ticker-number';
 import { planPaymentEntries, recurrencePaymentEntries } from '../../lib/payment-entries';
+import { balanceOrZero } from '../../lib/balances';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
@@ -47,7 +50,7 @@ import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
 import {
   formatMonthYear,
-  formatShortDate,
+  formatLongDate,
   parseDateOnly,
 } from '../../lib/format';
 
@@ -90,6 +93,7 @@ export function PaymentsScreen() {
   const accounts = useAccounts();
   const recurrences = useRecurrences();
   const plans = useInstallments();
+  const settings = useSettings();
   const movements = useMovements();
   const categoryColors = useCategoryColors();
   const [filter, setFilter] = useState<PaymentsFilter>('all');
@@ -355,31 +359,30 @@ export function PaymentsScreen() {
           <h1 className="text-ui-28-bold text-text-primary">Pagos</h1>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-          <div
-            ref={leftColumnRef}
-            data-payments-aside
-            className="flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
-          >
-            <div data-hero="payments" className="flex flex-col gap-1">
+        <DetailColumns
+          className="lg:items-start"
+          mainClassName="lg:flex lg:flex-col lg:self-stretch"
+          aside={
+            <div
+              ref={leftColumnRef}
+              data-payments-aside
+              className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
+            >
+              <div data-hero="payments" className="flex flex-col gap-1">
               <p className="text-[13px] font-bold leading-normal text-text-primary">
                 Compromiso mensual
                 <span className="font-normal italic"> · {formatMonthYear()}</span>
               </p>
-              {totals.monthly.length === 0 ? (
-                <p className="text-[40px] font-bold text-text-tertiary xl:text-[52px]">—</p>
-              ) : (
-                <div className="flex flex-wrap items-baseline gap-x-4">
-                  {totals.monthly.map((value) => (
-                    <TickerNumber
-                      key={value.currency}
-                      value={value.minor}
-                      format={(minor) => formatMinor(minor, value.currency)}
-                      className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]"
-                    />
-                  ))}
-                </div>
-              )}
+              <div className="flex flex-wrap items-baseline gap-x-4">
+                {balanceOrZero(totals.monthly, settings?.primaryCurrency ?? 'EUR').map((value) => (
+                  <TickerNumber
+                    key={value.currency}
+                    value={value.minor}
+                    format={(minor) => formatMinor(minor, value.currency)}
+                    className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]"
+                  />
+                ))}
+              </div>
             </div>
 
             <TabSwitch
@@ -434,11 +437,12 @@ export function PaymentsScreen() {
                 </span>
               </div>
             </Card>
-          </div>
-
-          <div className="min-w-0">
-            {empty ? (
+            </div>
+          }
+        >
+          {empty ? (
               <StatePage
+                layout="panel"
                 type="empty"
                 title={
                   entries.length === 0
@@ -554,8 +558,7 @@ export function PaymentsScreen() {
                 ) : null}
               </Stack>
             )}
-          </div>
-        </div>
+        </DetailColumns>
       </div>
 
       <InstallmentPlanDialog
@@ -588,7 +591,7 @@ function PaymentRow({
       href={href}
       data-recurrence={entry.kind === 'recurrence' ? entry.id : undefined}
       data-installment-plan={entry.kind === 'installment' ? entry.id : undefined}
-      aria-label={`Ver detalle de ${entry.concept} · ${formatShortDate(entry.date)}`}
+      aria-label={`Ver detalle de ${entry.concept} · ${formatLongDate(entry.date)}`}
       className="group flex items-center gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
     >
       <span
@@ -644,7 +647,7 @@ function PaymentRow({
               ? 'Fuera de seguimiento'
               : status === 'paused'
                 ? 'En pausa'
-                : `${entry.date === today ? 'Hoy' : formatShortDate(entry.date)}${
+                : `${entry.date === today ? 'Hoy' : formatLongDate(entry.date)}${
                     status === 'overdue' ? ' · Vencido' : ''
                   }`}
         </span>

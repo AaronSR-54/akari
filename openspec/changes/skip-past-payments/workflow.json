@@ -1,0 +1,12 @@
+{
+  "changeId": "skip-past-payments",
+  "branch": "skip-past-payments",
+  "cards": [
+    {
+      "publicId": "xcrgocvopg7d",
+      "title": "fix: no convertir en movimientos las cuotas y pagos anteriores al alta"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-11-30T21:54:21.043Z"
+}

@@ -159,6 +159,31 @@ describe('mapeo de sincronización', () => {
     );
   });
 
+  it('sincroniza la entrada, el pago final y el capital de un plan', () => {
+    const custom = {
+      ...plan,
+      downPaymentMinor: 30000,
+      finalPaymentMinor: 40000,
+      principalMinor: 110000,
+      lastDueDate: '2027-02-10',
+    };
+    const row = remote(toRemoteRow('installments', custom));
+    expect(row.down_payment_minor).toBe(30000);
+    expect(row.final_payment_minor).toBe(40000);
+    expect(row.principal_minor).toBe(110000);
+    expect(row.last_due_date).toBe('2027-02-10');
+    expect(fromRemoteRow('installments', row)).toEqual(custom);
+  });
+
+  it('tolera filas antiguas sin entrada, pago final ni capital', () => {
+    const row = remote(toRemoteRow('installments', plan));
+    delete row.down_payment_minor;
+    delete row.final_payment_minor;
+    delete row.principal_minor;
+    delete row.last_due_date;
+    expect(fromRemoteRow('installments', row)).toEqual(plan);
+  });
+
   it('sincroniza el estado de pausa de una recurrencia', () => {
     const paused = { ...recurrence, paused: true };
     const row = remote(toRemoteRow('recurrences', paused));

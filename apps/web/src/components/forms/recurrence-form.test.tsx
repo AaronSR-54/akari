@@ -2,11 +2,16 @@
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Account, Recurrence } from '@akari/domain';
+
+const settingsState = vi.hoisted(() => ({ autoRegisterPayments: true }));
 
 vi.mock('../providers', () => ({
   useData: () => ({ repositories: {} }),
+}));
+vi.mock('../hooks', () => ({
+  useSettings: () => ({ autoRegisterPayments: settingsState.autoRegisterPayments }),
 }));
 vi.mock('@akari/ui', async () => {
   const actual = await vi.importActual<typeof import('@akari/ui')>('@akari/ui');
@@ -51,6 +56,10 @@ const recurrence: Recurrence = {
 };
 
 describe('RecurrenceForm', () => {
+  beforeEach(() => {
+    settingsState.autoRegisterPayments = true;
+  });
+
   it('pide la cuenta cuando se crea desde el panel', () => {
     render(<RecurrenceForm accounts={[personal, joint]} />);
     expect(screen.getByRole('combobox', { name: /Cuenta/ })).not.toBeNull();
@@ -79,5 +88,14 @@ describe('RecurrenceForm', () => {
 
     expect(await screen.findByText('El concepto es obligatorio')).not.toBeNull();
     expect(screen.getByText('El importe debe ser mayor que cero')).not.toBeNull();
+  });
+
+  it('explica el registro automático o manual según el ajuste', () => {
+    const { rerender } = render(<RecurrenceForm accounts={[personal, joint]} />);
+    expect(screen.getByText(/se registrará automáticamente/)).not.toBeNull();
+
+    settingsState.autoRegisterPayments = false;
+    rerender(<RecurrenceForm accounts={[personal, joint]} />);
+    expect(screen.getByText(/desde el aviso/)).not.toBeNull();
   });
 });

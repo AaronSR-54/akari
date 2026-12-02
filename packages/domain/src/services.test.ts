@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAccount,
   createCategory,
@@ -23,11 +23,13 @@ import {
   getOverview,
   getQuickAnswers,
   importMovements,
+  installmentAmounts,
   installmentProgress,
   nextInstallment,
   NotFoundError,
   payRecurrence,
   recordMovement,
+  registerDuePayments,
   registerInstallment,
   reopenInstallmentPlan,
   saveCsvImportLink,
@@ -62,6 +64,17 @@ import {
   type Account,
   type GroupExpense,
 } from './index.js';
+
+// Los casos de uso leen el reloj real para decidir qué cuotas ya vencieron.
+// Fijamos la fecha para que la suite no dependa del día en que se ejecute.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function memoryRepositories() {
   const accounts = new Map<string, Account>();
@@ -690,6 +703,62 @@ describe('services', () => {
     });
   });
 
+  it('expone las recurrentes de gasto activas ordenadas por próxima fecha', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    const base = {
+      accountId: account.id,
+      currency: 'EUR',
+      category: 'Ocio',
+      frequency: 'monthly' as const,
+      createdAt: '2026-08-01T09:00:00.000Z',
+    };
+    await repositories.recurrences.put({
+      ...base,
+      id: 'future-rec',
+      type: 'expense',
+      concept: 'Futura',
+      amountMinor: 1000,
+      nextDate: '2026-12-05',
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'past-rec',
+      type: 'expense',
+      concept: 'Atrasada',
+      amountMinor: 2000,
+      nextDate: '2026-11-10',
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'paused-rec',
+      type: 'expense',
+      concept: 'Pausada',
+      amountMinor: 3000,
+      nextDate: '2026-11-01',
+      paused: true,
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'income-rec',
+      type: 'income',
+      concept: 'Nómina',
+      amountMinor: 4000,
+      nextDate: '2026-11-20',
+    });
+
+    const overview = await getOverview(repositories, new Date('2026-11-24T12:00:00.000Z'));
+    expect(overview.recurrences.map((recurrence) => recurrence.id)).toEqual([
+      'past-rec',
+      'future-rec',
+    ]);
+  });
+
   it('lleva una nómina de fin de mes a la previsión sin adelantarla al saldo real', async () => {
     const repositories = memoryRepositories();
     const eur = await createAccount(repositories, {
@@ -1115,7 +1184,19 @@ describe('altas de plazos y recurrencias', () => {
     });
     expect(fromAmount.installments).toBe(2);
     expect(fromAmount.totalMinor).toBe(100000);
-    expect(await repositories.installments.list()).toHaveLength(2);
+
+    const offCadence = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Compra financiada',
+      totalMinor: 120000,
+      firstDueDate: '2026-11-29',
+      endDate: '2027-02-10',
+      frequency: 'monthly',
+    });
+    expect(offCadence.installments).toBe(4);
+    expect(offCadence.lastDueDate).toBe('2027-02-10');
+    expect(nextInstallment({ ...offCadence, paidInstallments: 3 })?.dueDate).toBe('2027-02-10');
+    expect(await repositories.installments.list()).toHaveLength(3);
   });
 
   it('crea un plan en curso con cuotas ya pagadas', async () => {
@@ -1227,6 +1308,115 @@ describe('altas de plazos y recurrencias', () => {
     expect(updated.paidInstallments).toBe(1);
     expect(updated.firstDueDate).toBe('2026-12-15');
     expect(await repositories.installments.get(plan.id)).toEqual(updated);
+  });
+
+  it('crea y edita un plan con entrada y pago final', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      downPaymentMinor: 30000,
+      finalPaymentMinor: 40000,
+      principalMinor: 100000,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+
+    expect(plan.downPaymentMinor).toBe(30000);
+    expect(plan.finalPaymentMinor).toBe(40000);
+    expect(plan.principalMinor).toBe(100000);
+    expect(installmentAmounts(plan)).toEqual([30000, 12500, 12500, 12500, 12500, 40000]);
+
+    const movement = await registerInstallment(repositories, plan.id);
+    expect(movement.amountMinor).toBe(30000);
+    expect(nextInstallment({ ...plan, paidInstallments: 1 })?.amountMinor).toBe(12500);
+
+    const updated = await updateInstallmentPlan(repositories, plan.id, {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      downPaymentMinor: 20000,
+      finalPaymentMinor: 50000,
+      principalMinor: 90000,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+    expect(updated.downPaymentMinor).toBe(20000);
+    expect(updated.finalPaymentMinor).toBe(50000);
+    expect(updated.principalMinor).toBe(90000);
+    expect(updated.paidInstallments).toBe(1);
+
+    const cleared = await updateInstallmentPlan(repositories, plan.id, {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly',
+    });
+    expect(cleared.downPaymentMinor).toBeUndefined();
+    expect(cleared.finalPaymentMinor).toBeUndefined();
+    expect(cleared.principalMinor).toBeUndefined();
+  });
+
+  it('registra la cuota con la fecha indicada o con la de vencimiento', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Sofá',
+      totalMinor: 20000,
+      installments: 2,
+      firstDueDate: '2027-06-01',
+      frequency: 'monthly',
+    });
+
+    const today = await registerInstallment(repositories, plan.id, { date: '2026-11-29' });
+    expect(today.date).toBe('2026-11-29');
+
+    const due = await registerInstallment(repositories, plan.id);
+    expect(due.date).toBe('2027-07-01');
+  });
+
+  it('rechaza importes personalizados inválidos al crear y editar', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const base = {
+      accountId: created.id,
+      concept: 'Cocina',
+      totalMinor: 120000,
+      installments: 6,
+      firstDueDate: '2026-12-01',
+      frequency: 'monthly' as const,
+    };
+
+    await expect(
+      createInstallmentPlan(repositories, { ...base, downPaymentMinor: 0 }),
+    ).rejects.toThrow(/entrada/);
+    await expect(
+      createInstallmentPlan(repositories, { ...base, principalMinor: 130000 }),
+    ).rejects.toThrow(/capital/);
+    await expect(
+      createInstallmentPlan(repositories, {
+        ...base,
+        downPaymentMinor: 90000,
+        finalPaymentMinor: 40000,
+      }),
+    ).rejects.toThrow(/entrada y el pago final/);
+
+    const plan = await createInstallmentPlan(repositories, base);
+    await expect(
+      updateInstallmentPlan(repositories, plan.id, {
+        ...base,
+        downPaymentMinor: 100000,
+        finalPaymentMinor: 30000,
+      }),
+    ).rejects.toThrow(/entrada y el pago final/);
+    expect((await repositories.installments.get(plan.id))?.downPaymentMinor).toBeUndefined();
   });
 
   it('no reduce las cuotas por debajo de las ya pagadas', async () => {
@@ -1730,7 +1920,7 @@ describe('mapeos de importación CSV', () => {
       concept: 'Simyo',
       category: 'Vivienda',
       frequency: 'monthly',
-      nextDate: '2026-02-01',
+      nextDate: '2026-12-01',
     });
 
     const saved = await saveCsvImportLink(repositories, {
@@ -1749,6 +1939,7 @@ describe('mapeos de importación CSV', () => {
       accountId: account.id,
       rows: [
         csvRow({
+          date: '2026-12-01',
           concept: 'Recibo Simyo, Concepto: Simyo',
           amountMinor: 350,
           category: 'Vivienda',
@@ -1761,7 +1952,7 @@ describe('mapeos de importación CSV', () => {
     const movements = await repositories.movements.listByAccount(account.id);
     expect(movements[0]?.recurrenceId).toBe(recurrence.id);
     const updated = await repositories.recurrences.get(recurrence.id);
-    expect(updated?.nextDate).toBe('2026-03-01');
+    expect(updated?.nextDate).toBe('2027-01-01');
   });
 });
 
@@ -1875,5 +2066,411 @@ describe('importMovements', () => {
     await expect(
       importMovements(repositories, { accountId: 'no-existe', rows: [csvRow()] }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe('registro automático de pagos', () => {
+  const today = new Date('2026-11-29T12:00:00.000Z');
+
+  async function account(repositories: Repositories) {
+    return createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+  }
+
+  async function recurrence(
+    repositories: Repositories,
+    accountId: string,
+    overrides: Partial<Recurrence> = {},
+  ) {
+    const value: Recurrence = {
+      id: 'rec-auto',
+      accountId,
+      type: 'expense',
+      amountMinor: 1299,
+      currency: 'EUR',
+      concept: 'Vídeo',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-11-29',
+      createdAt: '2026-10-01T00:00:00.000Z',
+      ...overrides,
+    };
+    await repositories.recurrences.put(value);
+    return value;
+  }
+
+  it('registra la ocurrencia de hoy con su fecha y avanza la próxima', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id);
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements).toHaveLength(1);
+    expect(movements[0]).toMatchObject({
+      id: 'mov_recurrence_rec-auto_2026-11-29',
+      accountId: created.id,
+      type: 'expense',
+      amountMinor: 1299,
+      currency: 'EUR',
+      date: '2026-11-29',
+      concept: 'Vídeo',
+      category: 'Suscripciones',
+      memberId: null,
+      recurrenceId: 'rec-auto',
+    });
+    expect((await repositories.recurrences.get('rec-auto'))?.nextDate).toBe('2026-12-29');
+  });
+
+  it('recupera varias ocurrencias atrasadas en orden', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, {
+      nextDate: '2026-09-01',
+      createdAt: '2026-08-01T00:00:00.000Z',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements.map((movement) => movement.date)).toEqual([
+      '2026-09-01',
+      '2026-10-01',
+      '2026-11-01',
+    ]);
+    expect((await repositories.recurrences.get('rec-auto'))?.nextDate).toBe('2026-12-01');
+  });
+
+  it('registra una recurrencia de ingreso', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, {
+      id: 'rec-income',
+      type: 'income',
+      amountMinor: 250000,
+      concept: 'Nómina',
+      category: 'Ingresos',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements).toHaveLength(1);
+    expect(movements[0]).toMatchObject({ type: 'income', amountMinor: 250000 });
+  });
+
+  it('no registra fechas futuras', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, { nextDate: '2026-12-01' });
+
+    expect(await registerDuePayments(repositories, { today })).toHaveLength(0);
+    expect((await repositories.recurrences.get('rec-auto'))?.nextDate).toBe('2026-12-01');
+  });
+
+  it('omite recurrencias pausadas y planes finalizados o completados', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, { paused: true });
+    const finished = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Portátil',
+      totalMinor: 40000,
+      installments: 4,
+      firstDueDate: '2026-09-10',
+      frequency: 'monthly',
+    });
+    await finishInstallmentPlan(repositories, finished.id, '2026-11-01');
+    const completed = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Móvil',
+      totalMinor: 20000,
+      installments: 2,
+      firstDueDate: '2026-09-10',
+      frequency: 'monthly',
+      paidInstallments: 1,
+    });
+    await repositories.installments.put({
+      ...completed,
+      paidInstallments: completed.installments,
+    });
+
+    expect(await registerDuePayments(repositories, { today })).toHaveLength(0);
+  });
+
+  it('omite cuentas archivadas o inexistentes', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, { id: 'rec-archived' });
+    await repositories.accounts.put({ ...created, archivedAt: '2026-11-01' });
+    await recurrence(repositories, 'missing-account', { id: 'rec-missing' });
+
+    expect(await registerDuePayments(repositories, { today })).toHaveLength(0);
+  });
+
+  it('registra hasta la fecha de fin y elimina la recurrencia', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, {
+      nextDate: '2026-10-01',
+      endDate: '2026-11-01',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements.map((movement) => movement.date)).toEqual([
+      '2026-10-01',
+      '2026-11-01',
+    ]);
+    expect(await repositories.recurrences.get('rec-auto')).toBeUndefined();
+  });
+
+  it('registra las cuotas vencidas y deja las futuras pendientes', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Portátil',
+      totalMinor: 40000,
+      installments: 4,
+      firstDueDate: '2026-09-10',
+      frequency: 'monthly',
+    });
+    // Simula un plan creado antes de los vencimientos que se van a recuperar.
+    await repositories.installments.put({
+      ...plan,
+      paidInstallments: 0,
+      createdAt: '2026-08-01T00:00:00.000Z',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements.map((movement) => movement.date)).toEqual([
+      '2026-09-10',
+      '2026-10-10',
+      '2026-11-10',
+    ]);
+    expect(movements[0]).toMatchObject({
+      amountMinor: 10000,
+      concept: 'Portátil · cuota 1/4',
+      category: 'Plazos',
+      installmentPlanId: plan.id,
+    });
+    expect(movements[0]?.id).toBe(`mov_installment_${plan.id}_1`);
+    expect((await repositories.installments.get(plan.id))?.paidInstallments).toBe(3);
+  });
+
+  it('salta las ocurrencias anteriores al alta de la recurrencia', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, {
+      nextDate: '2026-09-01',
+      createdAt: '2026-11-29T00:00:00.000Z',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements).toHaveLength(0);
+    expect((await repositories.recurrences.get('rec-auto'))?.nextDate).toBe('2026-12-01');
+  });
+
+  it('materializa la ocurrencia del mismo día del alta', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, {
+      nextDate: '2026-11-29',
+      createdAt: '2026-11-29T00:00:00.000Z',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements.map((movement) => movement.date)).toEqual(['2026-11-29']);
+    expect((await repositories.recurrences.get('rec-auto'))?.nextDate).toBe('2026-12-29');
+  });
+
+  it('recupera solo las ocurrencias posteriores al alta de la recurrencia', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id, {
+      nextDate: '2026-09-01',
+      createdAt: '2026-10-15T00:00:00.000Z',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements.map((movement) => movement.date)).toEqual(['2026-11-01']);
+    expect((await repositories.recurrences.get('rec-auto'))?.nextDate).toBe('2026-12-01');
+  });
+
+  it('avanza el progreso de un plan sin movimientos anteriores al alta', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Coche',
+      totalMinor: 40000,
+      installments: 4,
+      firstDueDate: '2026-09-10',
+      frequency: 'monthly',
+    });
+    await repositories.installments.put({
+      ...plan,
+      paidInstallments: 0,
+      createdAt: '2026-11-29T00:00:00.000Z',
+    });
+
+    const movements = await registerDuePayments(repositories, { today });
+
+    expect(movements).toHaveLength(0);
+    expect((await repositories.installments.get(plan.id))?.paidInstallments).toBe(3);
+
+    const later = await registerDuePayments(repositories, {
+      today: new Date('2026-12-10T12:00:00.000Z'),
+    });
+
+    expect(later.map((movement) => movement.date)).toEqual(['2026-12-10']);
+  });
+
+  it('crea un plan con las cuotas anteriores al alta ya pagadas', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    try {
+      const repositories = memoryRepositories();
+      const created = await account(repositories);
+      const plan = await createInstallmentPlan(repositories, {
+        accountId: created.id,
+        concept: 'Coche',
+        totalMinor: 600000,
+        installments: 60,
+        firstDueDate: '2024-11-10',
+        frequency: 'monthly',
+      });
+
+      expect(plan.paidInstallments).toBe(25);
+      expect(nextInstallment(plan)?.dueDate).toBe('2026-12-10');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('crea una recurrencia con la próxima fecha desde el alta', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    try {
+      const repositories = memoryRepositories();
+      const created = await account(repositories);
+      const recurrence = await createRecurrence(repositories, {
+        accountId: created.id,
+        type: 'expense',
+        amountMinor: 1000,
+        concept: 'Suscripción',
+        category: 'Suscripciones',
+        frequency: 'monthly',
+        nextDate: '2026-09-01',
+      });
+
+      expect(recurrence.nextDate).toBe('2026-12-01');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('rechaza una recurrencia sin ocurrencias desde el alta', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    try {
+      const repositories = memoryRepositories();
+      const created = await account(repositories);
+
+      await expect(
+        createRecurrence(repositories, {
+          accountId: created.id,
+          type: 'expense',
+          amountMinor: 1000,
+          concept: 'Antigua',
+          category: 'Suscripciones',
+          frequency: 'monthly',
+          nextDate: '2026-09-01',
+          endDate: '2026-10-01',
+        }),
+      ).rejects.toThrow(/no tiene ocurrencias/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ajusta la próxima fecha al editar una recurrencia anterior al alta', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await repositories.recurrences.put({
+      id: 'rec-edit',
+      accountId: created.id,
+      type: 'expense',
+      amountMinor: 1000,
+      currency: 'EUR',
+      concept: 'Suscripción',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-12-01',
+      createdAt: '2026-11-01T00:00:00.000Z',
+    });
+
+    const updated = await updateRecurrence(repositories, 'rec-edit', {
+      type: 'expense',
+      amountMinor: 1000,
+      concept: 'Suscripción',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-09-01',
+    });
+
+    expect(updated.nextDate).toBe('2026-11-01');
+  });
+
+  it('ajusta la repetición de un movimiento creada con fecha pasada', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    try {
+      const repositories = memoryRepositories();
+      const created = await account(repositories);
+      const movement = await recordMovement(repositories, {
+        accountId: created.id,
+        type: 'expense',
+        amountMinor: 1000,
+        date: '2026-09-15',
+        concept: 'Coche',
+        category: 'Transporte',
+        repeat: { frequency: 'monthly' },
+      });
+
+      const recurrence = movement.recurrenceId
+        ? await repositories.recurrences.get(movement.recurrenceId)
+        : undefined;
+      expect(recurrence?.nextDate).toBe('2026-12-15');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('es idempotente al repetir la comprobación', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id);
+
+    expect(await registerDuePayments(repositories, { today })).toHaveLength(1);
+    expect(await registerDuePayments(repositories, { today })).toHaveLength(0);
+    expect(await repositories.movements.list()).toHaveLength(1);
+  });
+
+  it('no duplica si el pago ya se registró a mano', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    await recurrence(repositories, created.id);
+    await payRecurrence(repositories, 'rec-auto', { date: '2026-11-29' });
+
+    expect(await registerDuePayments(repositories, { today })).toHaveLength(0);
+    expect(await repositories.movements.list()).toHaveLength(1);
   });
 });

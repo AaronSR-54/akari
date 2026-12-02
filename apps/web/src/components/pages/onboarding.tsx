@@ -248,6 +248,7 @@ export function OnboardingScreen() {
       if (markCompleted) {
         await repositories.settings.update({ onboardingCompleted: true });
       }
+      if (!cloud.user) cloud.startTemporarySession();
       clearSignupOnboarding();
       router.replace('/');
     } catch (finishError) {
@@ -291,6 +292,10 @@ export function OnboardingScreen() {
   };
 
   const startDemo = async () => {
+    if (cloud.user) {
+      toast({ title: 'Desconecta la cuenta para cargar ejemplos', tone: 'info' });
+      return;
+    }
     setBusy('demo');
     try {
       const saved = await savePreferences({
@@ -309,6 +314,7 @@ export function OnboardingScreen() {
         primaryIncomeDay: incomeDayDraft.trim() === '' ? null : Number(incomeDayDraft),
       });
       toast({ title: 'Datos de ejemplo cargados', tone: 'success' });
+      if (!cloud.user) cloud.startTemporarySession();
       router.replace('/');
     } catch (startError) {
       toast({
@@ -357,7 +363,7 @@ export function OnboardingScreen() {
                 {meta.description}
               </p>
             </div>
-            {step === 'name' ? (
+            {step === 'name' && !cloud.user ? (
               <Button
                 variant="tertiary"
                 size="sm"

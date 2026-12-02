@@ -56,6 +56,11 @@ export function NotificationsMenu({
   );
 }
 
+function HeaderBlur({ open }: { open: boolean }) {
+  if (!open) return null;
+  return <span aria-hidden="true" className="absolute inset-0 z-20 backdrop-blur-sm" />;
+}
+
 function NavLogo({ format }: { format: 'expanded' | 'initial' }) {
   return (
     <span className="inline-block origin-bottom-left scale-[0.8]">
@@ -193,11 +198,13 @@ export function Sidebar({
               </button>
             ) : null}
           </div>
-          <NavList
-            expanded={expanded}
-            accountsHref={accountsHref}
-            onNavigate={() => setHovered(false)}
-          />
+          <div className="flex min-h-0 flex-1 flex-col justify-center">
+            <NavList
+              expanded={expanded}
+              accountsHref={accountsHref}
+              onNavigate={() => setHovered(false)}
+            />
+          </div>
         </div>
         <Link
           href="/ajustes"
@@ -246,10 +253,13 @@ export function DesktopHeader({
   return (
     <header
       className={cn(
-        'fixed right-0 top-0 z-30 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 backdrop-blur-xl lg:flex',
+        'fixed right-0 top-0 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 lg:flex',
+        notificationsOpen ? 'z-50' : 'z-30',
         pinned ? 'left-[272px]' : 'left-[108px]',
       )}
     >
+      <span aria-hidden="true" className="absolute inset-0 -z-10 backdrop-blur-xl" />
+      <HeaderBlur open={notificationsOpen} />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
           {titleNode ? (
@@ -273,14 +283,16 @@ export function DesktopHeader({
           <span className="flex-1">Buscar</span>
           <kbd className="rounded border border-border-subtle px-1 text-ui-9">⌘K</kbd>
         </button>
-        <NotificationsMenu
-          open={notificationsOpen}
-          onToggle={onToggleNotifications}
-          count={notificationCount}
-          className="bg-surface-default text-text-primary"
-        >
-          {notificationsPanel}
-        </NotificationsMenu>
+        <div className="relative z-30">
+          <NotificationsMenu
+            open={notificationsOpen}
+            onToggle={onToggleNotifications}
+            count={notificationCount}
+            className="bg-surface-default text-text-primary"
+          >
+            {notificationsPanel}
+          </NotificationsMenu>
+        </div>
       </div>
     </header>
   );
@@ -305,7 +317,13 @@ export function HeaderNav({
 }) {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-30 hidden w-full bg-surface-canvas lg:-mt-4 lg:block">
+    <header
+      className={cn(
+        'sticky top-0 hidden w-full bg-surface-canvas lg:-mt-4 lg:block',
+        notificationsOpen ? 'z-50' : 'z-30',
+      )}
+    >
+      <HeaderBlur open={notificationsOpen} />
       <div className="mx-auto flex h-[72px] w-full max-w-content items-center justify-between gap-4 px-4">
         <Link
           href="/"
@@ -336,14 +354,16 @@ export function HeaderNav({
         </nav>
         <div className="flex items-center gap-3">
           <IconButton aria-label="Buscar" icon={<IconSearch size={20} />} onClick={onOpenSearch} />
-          <NotificationsMenu
-            open={notificationsOpen}
-            onToggle={onToggleNotifications}
-            count={notificationCount}
-            iconSize={20}
-          >
-            {notificationsPanel}
-          </NotificationsMenu>
+          <div className="relative z-30">
+            <NotificationsMenu
+              open={notificationsOpen}
+              onToggle={onToggleNotifications}
+              count={notificationCount}
+              iconSize={20}
+            >
+              {notificationsPanel}
+            </NotificationsMenu>
+          </div>
           <Link
             href="/ajustes"
             aria-label="Ajustes"
@@ -378,22 +398,22 @@ export function TabletHeader({
             <NavLogo format="expanded" />
           </Link>
           <nav aria-label="Navegación principal" className="flex items-center gap-1">
-            {navItemsWithHref(accountsHref).map((item) => {
-              const active = isNavItemActive(pathname, item);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 items-center rounded-full px-3.5 text-ui-11-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-                    active ? 'bg-text-primary text-text-inverse' : 'text-text-tertiary hover:text-text-primary',
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          {navItemsWithHref(accountsHref).map((item) => {
+            const active = isNavItemActive(pathname, item);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex h-11 items-center rounded-full px-3.5 text-ui-11-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+                  active ? 'bg-text-primary text-text-inverse' : 'text-text-tertiary hover:text-text-primary',
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           </nav>
         </div>
         <Link
@@ -430,10 +450,7 @@ export function MobileTopBar({
     <>
       <header
         data-mobile-top-bar
-        className={cn(
-          'sticky top-0 -mb-14 flex h-14 items-center px-5 md:hidden',
-          notificationsOpen ? 'z-50' : 'z-30',
-        )}
+        className="sticky top-0 z-30 -mb-14 flex h-14 items-center px-5 md:hidden"
       >
         <Link
           href="/"
@@ -452,26 +469,35 @@ export function MobileTopBar({
       <div
         className={cn(
           'fixed right-5 top-3 z-30 flex items-center gap-0 rounded-full px-1 py-0.5 transition-colors duration-fast md:hidden',
-          scrolled && 'bg-surface-raised/90 elevation-2 backdrop-blur-sm',
+          scrolled && 'bg-surface-raised/90 elevation-2',
           notificationsOpen && 'z-50',
         )}
       >
+        {scrolled ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 rounded-full backdrop-blur-sm"
+          />
+        ) : null}
+        <HeaderBlur open={notificationsOpen} />
         <IconButton
           aria-label="Buscar"
           icon={<IconSearch size={24} />}
           onClick={onOpenSearch}
           className="!h-12 !w-12"
         />
-        <NotificationsMenu
-          open={notificationsOpen}
-          onToggle={onToggleNotifications}
-          count={notificationCount}
-          iconSize={24}
-          size="md"
-          className="!h-12 !w-12"
-        >
-          {notificationsPanel}
-        </NotificationsMenu>
+        <div className="relative z-30">
+          <NotificationsMenu
+            open={notificationsOpen}
+            onToggle={onToggleNotifications}
+            count={notificationCount}
+            iconSize={24}
+            size="md"
+            className="!h-12 !w-12"
+          >
+            {notificationsPanel}
+          </NotificationsMenu>
+        </div>
         <Link
           href="/ajustes"
           aria-label="Ajustes"

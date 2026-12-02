@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Amount,
   Badge,
@@ -14,7 +15,7 @@ import {
   type IconName,
 } from '@akari/ui';
 import type { AppNotification, NotificationKind } from '@akari/domain';
-import { formatShortDate } from '../../lib/format';
+import { formatLongDate } from '../../lib/format';
 import { appTodayKey } from '../../lib/clock';
 
 const kindIcon: Record<NotificationKind, IconName> = {
@@ -32,23 +33,20 @@ const badgeTone: Record<AppNotification['tone'], BadgeTone> = {
 };
 
 function dateLabel(date: string): string {
-  return date === appTodayKey() ? 'Hoy' : formatShortDate(date);
+  return date === appTodayKey() ? 'Hoy' : formatLongDate(date);
 }
 
 function NotificationRow({
   notification,
-  busy,
-  onPay,
   onClose,
 }: {
   notification: AppNotification;
-  busy: boolean;
-  onPay: (notification: AppNotification) => void;
   onClose: () => void;
 }) {
-  const isInstallment = notification.action.type === 'pay-installment';
-  const isRecurrence = notification.action.type === 'pay-recurrence';
-  const icon = isInstallment
+  const isInstallment = notification.action.type === 'open-installment';
+  const isRecurrence = notification.action.type === 'open-recurrence';
+  const warning = isInstallment || notification.status === 'Vencida';
+  const icon = warning
     ? 'warning'
     : isRecurrence
       ? 'clock'
@@ -56,12 +54,11 @@ function NotificationRow({
   const className = cn(
     'flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-fast',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-    isInstallment
+    warning
       ? 'border-status-danger/30 bg-status-danger-soft hover:bg-status-danger-soft'
       : isRecurrence
         ? 'border-status-info/30 bg-status-info-soft hover:bg-status-info-soft'
         : 'border-border-subtle bg-surface-default hover:bg-surface-sunken',
-    busy && 'opacity-60',
   );
   const content = (
     <>
@@ -87,48 +84,36 @@ function NotificationRow({
     </>
   );
 
-  if (notification.href) {
+  if (!notification.href) {
     return (
       <li>
-        <Link
-          href={notification.href}
-          onClick={onClose}
-          className={className}
-          data-notification-kind={notification.kind}
-          data-tone={notification.tone}
-        >
+        <div className={className} data-notification-kind={notification.kind} data-tone={notification.tone}>
           {content}
-        </Link>
+        </div>
       </li>
     );
   }
 
   return (
     <li>
-      <button
-        type="button"
-        onClick={() => onPay(notification)}
-        disabled={busy}
+      <Link
+        href={notification.href}
+        onClick={onClose}
         className={className}
-        aria-busy={busy}
         data-notification-kind={notification.kind}
         data-tone={notification.tone}
       >
         {content}
-      </button>
+      </Link>
     </li>
   );
 }
 
 export function NotificationsPanel({
   notifications,
-  busyId,
-  onPay,
   onClose,
 }: {
   notifications: AppNotification[] | undefined;
-  busyId: string | null;
-  onPay: (notification: AppNotification) => void;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -202,13 +187,17 @@ export function NotificationsPanel({
     };
   }, []);
 
+  const backdrop = (
+    <div
+      data-notifications-backdrop
+      aria-hidden="true"
+      className="fixed inset-0 z-40 backdrop-blur-sm"
+    />
+  );
+
   return (
     <>
-      <div
-        data-notifications-backdrop
-        aria-hidden="true"
-        className="fixed inset-0 z-40 backdrop-blur-sm"
-      />
+      {typeof document === 'undefined' ? backdrop : createPortal(backdrop, document.body)}
       <div
         ref={panelRef}
         role="dialog"
@@ -252,14 +241,20 @@ export function NotificationsPanel({
                 <NotificationRow
                   key={notification.id}
                   notification={notification}
-                  busy={busyId === notification.id}
-                  onPay={onPay}
                   onClose={onClose}
                 />
               ))}
             </ul>
           )}
         </div>
+        <Link
+          href="/pagos"
+          onClick={onClose}
+          className="mt-2 flex items-center justify-between gap-2 rounded-lg border-t border-border-subtle px-2 pt-2.5 text-ui-11-strong text-accent-strong hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          <span>Ver todos los pagos</span>
+          <IconChevronLeft size={16} className="rotate-180" aria-hidden="true" />
+        </Link>
       </div>
     </div>
     </>

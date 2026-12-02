@@ -2,8 +2,17 @@
 
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import type { Account, InstallmentPlan, Recurrence } from '@akari/domain';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const state = {
   accounts: [] as Account[] | undefined,
@@ -176,6 +185,16 @@ describe('PaymentsScreen', () => {
     expect(screen.queryByText(/Ingresos recurrentes/)).toBeNull();
   });
 
+  it('muestra cero en el compromiso mensual cuando no hay pagos', () => {
+    load({ recurrences: [], plans: [] });
+
+    render(<PaymentsScreen />);
+
+    const hero = document.querySelector('[data-hero="payments"]');
+    expect(hero?.textContent?.replace(/\u00a0/g, ' ')).toContain('0,00 €');
+    expect(hero?.textContent).not.toContain('—');
+  });
+
   it('mantiene los planes finalizados en un grupo aparte sin contarlos', () => {
     load({
       recurrences: [],
@@ -186,7 +205,9 @@ describe('PaymentsScreen', () => {
     expect(screen.getByRole('heading', { name: 'Finalizados' })).not.toBeNull();
     expect(screen.getByText('Coche')).not.toBeNull();
     expect(screen.getByText('Finalizado')).not.toBeNull();
-    expect(screen.getByText('—')).not.toBeNull();
+    const hero = document.querySelector('[data-hero="payments"]');
+    expect(hero?.textContent?.replace(/\u00a0/g, ' ')).toContain('0,00 €');
+    expect(hero?.textContent).not.toContain('—');
   });
 
   it('muestra estados vacíos con su acción', () => {

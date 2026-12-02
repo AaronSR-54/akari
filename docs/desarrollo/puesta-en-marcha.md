@@ -27,6 +27,21 @@ Abre `http://localhost:3000`. La primera vez redirige a `/onboarding`.
 
 La app usa Webpack (`next dev --webpack`) porque los paquetes internos importan con extensión `.js` y necesitan `extensionAlias`; el build también usa `next build --webpack`. `allowedDevOrigins` permite abrir el servidor por `127.0.0.1`.
 
+## Modo demo de desarrollo
+
+Para arrancar con datos de ejemplo en una base local separada y sin nube, añade a `apps/web/.env.local`:
+
+```bash
+NEXT_PUBLIC_AKARI_DEMO_MODE=1
+```
+
+- Usa la IndexedDB `akari-demo`, separada de `akari`, y no toca los datos reales.
+- Desactiva Supabase aunque haya credenciales configuradas.
+- Solo se activa con `next dev`; en `next build`/`next start` y en E2E queda desactivado.
+- En worktrees, `npm run dev:worktree` y `npm run preview:worktree` arrancan en modo demo por defecto, sin depender del `.env.local`. Para apagarlo: `npm run dev:worktree -- --no-demo`.
+- En el checkout principal o en `npm run dev`, el modo se controla con `NEXT_PUBLIC_AKARI_DEMO_MODE` en `apps/web/.env.local`; `npm run dev -- --no-demo` lo fuerza a apagado.
+- La app muestra «Modo demo» en Ajustes y en la tarjeta de cuenta.
+
 ## Nube opcional (Supabase)
 
 1. Aplica los archivos de `supabase/migrations/` en un proyecto de Supabase, en orden.
@@ -73,9 +88,9 @@ Proyectos E2E:
 
 - En `/onboarding`, elige «Ver con datos de ejemplo».
 - En `/ajustes` puedes volver a cargar ejemplos o reiniciar todos los datos.
-- El mock usa una **fecha fija**: domingo 29 de noviembre de 2026 (`apps/web/src/lib/clock.ts`). Así la gráfica de saldo del mes muestra siempre la misma evolución desde la base a día 1 y la tarjeta de balance el mismo saldo total estimado, con tres meses de historial sembrados. Los formularios también arrancan con esa fecha.
-- Para cambiar la fecha sin tocar código, define `NEXT_PUBLIC_AKARI_NOW` con un ISO 8601, por ejemplo `2026-11-29T12:00:00`, y reinicia el servidor.
-- Exporta una copia antes de reiniciar: el archivo no está cifrado en esta fase.
+- El reloj usa la **fecha real del dispositivo** (`apps/web/src/lib/clock.ts`). Los datos de ejemplo se siembran relativos a ese día, con tres meses de historial, así que la gráfica de saldo del mes y la tarjeta de balance se ven coherentes cualquier día.
+- Para fijar una fecha reproducible sin tocar código, define `NEXT_PUBLIC_AKARI_NOW` con un ISO 8601, por ejemplo `2026-11-29T12:00:00`, y reinicia el servidor. El E2E la fija en `playwright.config.ts` para mantener sus expectativas estables.
+- Exporta una copia antes de reiniciar o de recargar ejemplos: el archivo no está cifrado en esta fase.
 
 ## Scripts
 

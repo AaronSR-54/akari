@@ -17,6 +17,7 @@ import {
   countPendingChanges,
   createSupabaseGateway,
   createSyncEngine,
+  discardDemoData,
   getLastSyncedAt,
   getSyncOwner,
   hasLocalData,
@@ -27,7 +28,15 @@ import {
   type SyncEngine,
 } from '@akari/data';
 import { cloudEnabled, getSupabaseClient } from '../lib/supabase';
+import { demoModeEnabled } from '../lib/demo-mode';
 import { fetchProfile, saveProfile } from '../lib/cloud-profile';
+import {
+  clearTemporarySession,
+  readTemporarySession,
+  startTemporarySession as beginTemporarySession,
+  type TemporarySession,
+} from '../lib/temporary-session';
+import { resolveProfileName } from '../lib/profile';
 
 export type CloudStatus =
   | 'disabled'
@@ -47,6 +56,7 @@ export type LocalDataChoice = 'sync' | 'discard';
 
 type CloudContextValue = {
   enabled: boolean;
+  demoMode: boolean;
   status: CloudStatus;
   user: CloudUser | null;
   lastSyncedAt: string | null;
@@ -54,6 +64,10 @@ type CloudContextValue = {
   error: string | null;
   hasLocalData: boolean;
   hasUnlinkedLocalData: boolean;
+  temporarySession: TemporarySession | null;
+  sessionReady: boolean;
+  hasUser: boolean;
+  startTemporarySession: () => void;
   signUp: (email: string, password: string, displayName: string) => Promise<AuthResult>;
   signIn: (
     email: string,
@@ -145,14 +159,21 @@ export function CloudProvider({
   subscribeLocalChanges,
   children,
 }: CloudProviderProps) {
-  const client = getSupabaseClient();
-  const [status, setStatus] = useState<CloudStatus>(cloudEnabled ? 'checking' : 'disabled');
+  const client = demoModeEnabled ? null : getSupabaseClient();
+  const [status, setStatus] = useState<CloudStatus>(
+    demoModeEnabled ? 'disabled' : cloudEnabled ? 'checking' : 'disabled',
+  );
   const [user, setUser] = useState<CloudUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingChanges, setPendingChanges] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [localData, setLocalData] = useState(false);
   const [unlinkedLocalData, setUnlinkedLocalData] = useState(false);
+  const [temporarySession, setTemporarySession] = useState<TemporarySession | null>(null);
+  const [temporaryChecked, setTemporaryChecked] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const sessionReady = temporaryChecked && authChecked;
+  const hasUser = Boolean(user || temporarySession);
 
   const engineRef = useRef<SyncEngine | null>(null);
   const connectedUserRef = useRef<string | null>(null);
@@ -185,6 +206,16 @@ export function CloudProvider({
   useEffect(() => {
     void refreshCounters();
   }, [refreshCounters]);
+
+  useEffect(() => {
+    setTemporarySession(readTemporarySession());
+    setTemporaryChecked(true);
+  }, []);
+
+  const startTemporarySession = useCallback(() => {
+    const session = beginTemporarySession();
+    setTemporarySession(session);
+  }, []);
 
   const runSync = useCallback(
     async (manual = false) => {
@@ -237,6 +268,12 @@ export function CloudProvider({
       }
 
       const adopting = owner === null;
+      const settingsBefore = await repositories.settings.get();
+      // La demo es un espacio de prueba local: al vincular una cuenta se
+      // descarta para que no se suba ni se quede como datos de la cuenta.
+      if (settingsBefore.demoLoaded) {
+        await discardDemoData(db);
+      }
       if (adopting && mode === 'download') {
         await clearSyncedData(db);
       }
@@ -252,18 +289,28 @@ export function CloudProvider({
         gateway: createSupabaseGateway(client, current.id),
       });
       connectedUserRef.current = current.id;
+      clearTemporarySession();
+      setTemporarySession(null);
 
       try {
         const settingsNow = await repositories.settings.get();
         const localProfile = {
-          displayName: settingsNow.displayName?.trim() || 'Marta',
+          displayName: resolveProfileName({
+            displayName: settingsNow.displayName,
+            demoLoaded: settingsNow.demoLoaded,
+            email: current.email,
+          }),
           currency: settingsNow.primaryCurrency ?? 'EUR',
           incomeDay: settingsNow.primaryIncomeDay ?? null,
         };
         const remote = await fetchProfile(client, current.id);
         if (remote) {
+          const remoteName = resolveProfileName({
+            displayName: remote.displayName,
+            email: current.email,
+          });
           const next = {
-            displayName: remote.displayName ?? localProfile.displayName,
+            displayName: remoteName || localProfile.displayName,
             currency: remote.currency ?? localProfile.currency,
             incomeDay: remote.incomeDay ?? localProfile.incomeDay,
           };
@@ -318,7 +365,10 @@ export function CloudProvider({
 
   // Sesión inicial y cambios de autenticación.
   useEffect(() => {
-    if (!client) return;
+    if (!client) {
+      setAuthChecked(true);
+      return;
+    }
     let active = true;
 
     const adoptSession = async (nextUser: User | null) => {
@@ -340,17 +390,27 @@ export function CloudProvider({
       await handleSession(account, mode);
     };
 
-    void client.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      if (data.session?.user) {
-        void adoptSession(data.session.user).catch(() => undefined);
-      } else {
-        setStatus('signed-out');
-      }
-    });
+    void client.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        if (data.session?.user) {
+          void adoptSession(data.session.user).catch(() => undefined);
+        } else {
+          setStatus('signed-out');
+        }
+      })
+      .catch(() => {
+        if (active) setStatus('signed-out');
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true);
+      });
 
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
+        clearTemporarySession();
+        setTemporarySession(null);
         setUser(null);
         connectedUserRef.current = null;
         engineRef.current = null;
@@ -413,7 +473,11 @@ export function CloudProvider({
   useEffect(() => {
     if (!client || !user) return;
     const profile = {
-      displayName: settings?.displayName?.trim() || 'Marta',
+      displayName: resolveProfileName({
+        displayName: settings?.displayName,
+        demoLoaded: settings?.demoLoaded,
+        email: user.email,
+      }),
       currency: settings?.primaryCurrency ?? 'EUR',
       incomeDay: settings?.primaryIncomeDay ?? null,
     };
@@ -443,7 +507,7 @@ export function CloudProvider({
         password,
         options: {
           data: {
-            display_name: displayName,
+            display_name: resolveProfileName({ displayName, email }),
             currency: settings?.primaryCurrency ?? 'EUR',
             income_day: settings?.primaryIncomeDay ?? null,
           },
@@ -536,6 +600,8 @@ export function CloudProvider({
   const signOut = useCallback(async () => {
     if (!client) return;
     await client.auth.signOut();
+    clearTemporarySession();
+    setTemporarySession(null);
     engineRef.current = null;
     connectedUserRef.current = null;
     setUser(null);
@@ -552,7 +618,8 @@ export function CloudProvider({
   return (
     <CloudContext.Provider
       value={{
-        enabled: cloudEnabled,
+        enabled: cloudEnabled && !demoModeEnabled,
+        demoMode: demoModeEnabled,
         status,
         user,
         lastSyncedAt,
@@ -560,6 +627,10 @@ export function CloudProvider({
         error,
         hasLocalData: localData,
         hasUnlinkedLocalData: unlinkedLocalData,
+        temporarySession,
+        sessionReady,
+        hasUser,
+        startTemporarySession,
         signUp,
         signIn,
         signInWithGoogle,

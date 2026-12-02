@@ -59,5 +59,16 @@ export function createSupabaseGateway(client: SupabaseClient, userId: string): C
       if (error) throw fail(`borrar ${REMOTE_TABLE[name]}`, error.message);
       return (data as CloudRow | null) ?? null;
     },
+
+    async deleteRows(name: SyncTable, ids: string[]): Promise<number> {
+      if (ids.length === 0) return 0;
+      const { error } = await table(name)
+        .delete()
+        .eq('user_id', userId)
+        .in('id', ids);
+
+      if (error) throw fail(`limpiar demo en ${REMOTE_TABLE[name]}`, error.message);
+      return ids.length;
+    },
   };
 }

@@ -18,7 +18,7 @@ import {
   Button,
   Card,
   DateField,
-  SegmentedControl,
+  TabSwitch,
   SelectField,
   Stack,
   Switch,
@@ -30,7 +30,7 @@ import { useData } from '../providers';
 import { useCategories } from '../hooks';
 import { frequencyOptions, movementCategoryOptions } from '../../lib/options';
 import { errorMessage } from '../../lib/format';
-import { appTodayKey } from '../../lib/clock';
+import { appNow, appTodayKey } from '../../lib/clock';
 import { CURRENT_USER } from '../../lib/current-user';
 
 function defaultMemberFor(account: Account | undefined): string | null {
@@ -150,7 +150,7 @@ export function MovementForm({
           note,
           memberId: members.length > 0 ? memberId : null,
           repeat: repeat ? { frequency } : null,
-        });
+        }, { today: appNow() });
       }
       toast({ title: movement ? 'Movimiento actualizado' : 'Movimiento guardado', tone: 'success' });
       if (onSaved) onSaved();
@@ -171,7 +171,7 @@ export function MovementForm({
       data-readonly={readOnly || undefined}
     >
       <Stack gap={4}>
-        <SegmentedControl
+        <TabSwitch
           ariaLabel="Tipo de movimiento"
           options={[
             { value: 'expense', label: 'Gasto' },
@@ -179,8 +179,6 @@ export function MovementForm({
           ]}
           value={type}
           onChange={setType}
-          size="lg"
-          fill
           disabled={readOnly}
         />
         <AmountField

@@ -203,6 +203,7 @@ export function QuestionsScreen() {
 
         {!hasAny ? (
           <StatePage
+            layout="panel"
             type="insufficient"
             title="Aún no hay datos suficientes"
             description="Registra algunos movimientos del mes y vuelve a estas preguntas."

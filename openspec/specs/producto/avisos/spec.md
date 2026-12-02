@@ -55,12 +55,23 @@ El panel SHALL mostrar todos los avisos en una única lista cronológica por fec
 
 ### Requirement: Avisos de pagos con cobertura de saldo
 
-El panel SHALL listar las cuotas de planes vencidas o que vencen en los 14 días siguientes y las suscripciones de gasto con próximo cargo en ese plazo. Las cuotas pendientes o vencidas SHALL mostrarse con el fondo rojo y un icono de aviso; los próximos pagos recurrentes, con el fondo azul y un icono de reloj. Ambos SHALL mostrar concepto, importe con divisa, cuenta, fecha, estado y saldo disponible de la cuenta.
+El panel SHALL listar las cuotas de planes vencidas o que vencen en los 14 días siguientes y las suscripciones de gasto vencidas o con próximo cargo en ese plazo. Las cuotas y los pagos recurrentes vencidos SHALL mostrarse con el fondo rojo y un icono de aviso; los próximos pagos recurrentes, con el fondo azul y un icono de reloj. Ambos SHALL mostrar concepto, importe con divisa, cuenta, fecha, estado y saldo disponible de la cuenta.
 
 #### Scenario: Cuota vencida
 
 - **WHEN** un plan de plazos tiene una cuota pendiente con fecha anterior a hoy
 - **THEN** su aviso lleva el fondo en rojo y el icono de aviso, se etiqueta como «Vencida» y muestra el importe, la cuenta, la fecha y el saldo disponible
+
+#### Scenario: Pago recurrente vencido
+
+- **WHEN** una suscripción de gasto tiene la próxima fecha anterior a hoy
+- **THEN** su aviso lleva el fondo en rojo y el icono de aviso, se etiqueta como «Vencida» y se titula «Pago vencido»
+- **AND** muestra el importe, la cuenta, la fecha y el saldo disponible
+
+#### Scenario: Pago vencido fuera del plazo de aviso
+
+- **WHEN** una recurrencia o cuota lleva vencida más de 14 días
+- **THEN** sigue apareciendo como vencida hasta que se registre
 
 #### Scenario: Pago próximo cubierto
 
@@ -80,21 +91,28 @@ El panel SHALL listar las cuotas de planes vencidas o que vencen en los 14 días
 #### Scenario: Orden de los pagos
 
 - **WHEN** el panel tiene varios pagos
-- **THEN** las cuotas vencidas aparecen primero y el resto se ordena por fecha ascendente
+- **THEN** las cuotas y los pagos recurrentes vencidos aparecen primero y el resto se ordena por fecha ascendente
 
 ### Requirement: Acción directa sobre un aviso
 
-Toda la fila de un aviso SHALL ser accionable, sin un botón «Pagar» separado; un aviso de pago SHALL registrar el pago correspondiente y un aviso de cuenta o liquidación SHALL abrir su destino.
+Toda la fila de un aviso SHALL ser accionable, sin un botón «Pagar» separado. Un aviso de pago SHALL abrir el detalle de su cuota o recurrencia y MUST NOT registrar el pago al pulsarlo; un aviso de cuenta o liquidación SHALL abrir su destino. El panel SHALL ofrecer además un enlace «Ver todos los pagos» que abra `/pagos`.
 
 #### Scenario: Pago de una suscripción
 
 - **WHEN** la persona pulsa un aviso de suscripción pendiente
-- **THEN** se registra el gasto en su cuenta, la próxima fecha avanza según la frecuencia y el aviso se actualiza o desaparece
+- **THEN** el panel se cierra y se abre `/recurrentes/<id>` con el detalle de la recurrencia
+- **AND** el pago no se registra al navegar y se puede registrar desde el detalle
 
 #### Scenario: Pago de una cuota
 
 - **WHEN** la persona pulsa un aviso de cuota de un plan de plazos
-- **THEN** se registra la cuota, el plan avanza y el aviso se actualiza o desaparece
+- **THEN** el panel se cierra y se abre `/cuotas/<id>` con el detalle del plan
+- **AND** el pago no se registra al navegar y se puede registrar desde el detalle
+
+#### Scenario: Salida a Pagos
+
+- **WHEN** la persona pulsa «Ver todos los pagos» en el panel de avisos
+- **THEN** el panel se cierra y se abre `/pagos`
 
 #### Scenario: Apertura del destino
 
@@ -179,7 +197,7 @@ Cuando no hay avisos, el panel SHALL mostrar un estado vacío comprensible; el l
 
 #### Scenario: Pago registrado desde el panel
 
-- **WHEN** se paga un aviso y su próxima fecha queda fuera del plazo
+- **WHEN** se registra un pago y su próxima fecha queda fuera del plazo
 - **THEN** el aviso desaparece del panel y el contador se actualiza sin recargar
 
 ### Requirement: Recurrencias pausadas fuera de los avisos
@@ -196,3 +214,19 @@ El panel de avisos MUST NOT listar pagos de recurrencias pausadas ni contarlas e
 
 - **WHEN** la persona reanuda una recurrencia con una próxima fecha dentro del plazo de avisos
 - **THEN** el pago vuelve a aparecer en el panel de avisos con su importe, cuenta y fecha
+
+### Requirement: Desenfoque de página completa en los avisos
+
+El fondo difuminado del panel de avisos SHALL cubrir todo el viewport, incluida la cabecera. El contenido de la cabecera SHALL quedar desenfocado junto con el resto de la página, salvo el botón de avisos y el propio panel, que SHALL seguir nítidos y operables.
+
+#### Scenario: Avisos con la variante sidebar
+
+- **WHEN** se abre el panel de avisos con la cabecera superior difuminada
+- **THEN** el desenfoque cubre toda la página, incluidos el título, el buscador y el resto de la cabecera
+- **AND** el botón de avisos y el panel quedan nítidos y por encima del desenfoque
+
+#### Scenario: Avisos en móvil tras hacer scroll
+
+- **WHEN** se abre el panel de avisos en móvil con la barra superior ya difuminada
+- **THEN** el panel se ancla al borde inferior del viewport y el desenfoque cubre toda la pantalla
+- **AND** el logo, el buscador y el acceso a ajustes quedan desenfocados, mientras la campana y el panel siguen nítidos

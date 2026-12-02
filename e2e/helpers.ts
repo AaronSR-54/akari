@@ -1,5 +1,17 @@
 import { expect, type Page } from '@playwright/test';
 
+export const TEMPORARY_SESSION_KEY = 'akari:temporary-session';
+
+/**
+ * Deja el navegador como un dispositivo nuevo: borra la sesión temporal y
+ * abre la ruta indicada para que la compuerta de acceso decida.
+ */
+export async function startSignedOut(page: Page, path = '/') {
+  await page.goto('/entrar');
+  await page.evaluate((key) => window.localStorage.removeItem(key), TEMPORARY_SESSION_KEY);
+  if (path !== '/entrar') await page.goto(path);
+}
+
 export async function seedDemo(page: Page) {
   await page.goto('/onboarding');
   await page.getByRole('button', { name: 'Ver con datos de ejemplo' }).click();

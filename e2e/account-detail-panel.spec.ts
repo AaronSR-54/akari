@@ -237,6 +237,7 @@ test.describe('panel de cuenta', () => {
     await expect(planDialog).toBeVisible();
     await planDialog.getByLabel('Concepto').fill('Portátil de prueba');
     await planDialog.getByLabel('Importe total').fill('300');
+    await planDialog.getByLabel('Número de cuotas').fill('3');
     await planDialog.getByRole('button', { name: 'Crear plan' }).click();
     await expect(page.getByText('Plan de plazos creado')).toBeVisible();
     await expect(

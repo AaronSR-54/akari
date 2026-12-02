@@ -113,7 +113,7 @@ export function Modal({
 
   if (!open) return null;
 
-  const isSheet = placement !== 'center';
+  const bottom = placement === 'bottom';
   const sheetHeight = 'h-[90dvh] max-h-[90dvh] md:h-auto md:max-h-[90vh]';
   const panelShape =
     placement === 'responsive'
@@ -146,7 +146,6 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={isSheet ? { paddingBottom: 'env(safe-area-inset-bottom)' } : undefined}
         className={cn(
           'flex w-full flex-col overflow-hidden bg-surface-raised elevation-3',
           panelShape,
@@ -168,28 +167,51 @@ export function Modal({
           </Button>
         </div>
         <div
-          className={cn(
-            'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 md:px-6',
-            compactSpacing ? 'pb-2 md:pb-2' : 'pb-5 md:pb-6',
-          )}
+          data-modal-scroll
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
         >
-          <div className={cn('text-ui-13 text-text-secondary', bodyClassName)}>{children}</div>
-        </div>
-        {footer ? (
           <div
+            data-modal-body
+            style={
+              bottom && !footer
+                ? { paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }
+                : undefined
+            }
             className={cn(
-              'flex shrink-0 flex-col gap-2 bg-surface-raised px-5 md:flex-row md:justify-end md:px-6 md:py-6',
-              compactSpacing ? 'py-2' : 'py-3',
+              'px-6 text-ui-13 text-text-secondary',
+              footer ? 'pb-0' : 'pb-6',
+              bodyClassName,
             )}
           >
-            {footer}
+            {children}
           </div>
-        ) : null}
+          {footer ? (
+            <div
+              data-modal-footer
+              style={
+                bottom
+                  ? { paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }
+                  : undefined
+              }
+              className={cn(
+                'sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col justify-end gap-2 bg-surface-raised/80 px-6 backdrop-blur-md md:flex-row md:flex-wrap md:items-center md:px-6',
+                compactSpacing ? 'pb-2 pt-2 md:py-2' : 'pb-6 pt-6 md:py-6',
+              )}
+            >
+              {footer}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );
 
   return typeof document === 'undefined' ? content : createPortal(content, document.body);
+}
+
+/** Hoja inferior; conserva el nombre histórico sobre el `Modal` unificado. */
+export function BottomSheet(props: ModalProps) {
+  return <Modal {...props} placement="bottom" />;
 }
 
 export type ToastTone = 'success' | 'error' | 'info' | 'neutral';

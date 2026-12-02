@@ -251,17 +251,23 @@ La aplicación SHALL listar los movimientos con concepto, categoría e importe, 
 
 ### Requirement: Suscripciones e ingresos periódicos
 
-La aplicación SHALL identificar suscripciones y ingresos recurrentes, mostrar su próxima fecha e importe y avisar de los pagos próximos.
+La aplicación SHALL identificar suscripciones e ingresos recurrentes, mostrar su próxima fecha e importe y avisar de los pagos próximos o vencidos. Con el registro automático activo, SHALL registrar cada ocurrencia en su fecha sin exigir una acción manual.
 
 #### Scenario: Próximo pago
 
-- **WHEN** una suscripción o ingreso periódico tiene una fecha próxima
+- **WHEN** una suscripción o ingreso periódico tiene una fecha próxima o ya vencida
 - **THEN** aparece en el resumen y en los avisos con importe, cuenta y acción para revisarlo
 
 #### Scenario: Pago registrado
 
-- **WHEN** se registra el pago de una suscripción
-- **THEN** el movimiento se añade a la cuenta y la próxima fecha avanza según su frecuencia
+- **WHEN** llega la fecha de una suscripción o ingreso recurrente y el registro automático está activo
+- **THEN** el movimiento se añade a la cuenta con la fecha de vencimiento y la próxima fecha avanza según su frecuencia
+- **AND** el aviso de ese pago desaparece
+
+#### Scenario: Pago anticipado desde el aviso
+
+- **WHEN** la persona pulsa el aviso de un pago próximo antes de su fecha
+- **THEN** el movimiento se registra con la fecha del día y la próxima fecha avanza según su frecuencia
 
 ### Requirement: Pagos a plazos
 
@@ -269,17 +275,17 @@ La aplicación SHALL representar pagos a plazos con número de cuotas, importe p
 
 #### Scenario: Cuota vencida
 
-- **WHEN** una cuota está vencida
+- **WHEN** una cuota sigue vencida porque el registro automático está desactivado
 - **THEN** se muestra como atrasada con texto y color en la tarjeta «Próximas cuotas»
 - **AND** no aparece una segunda tarjeta ni un banner duplicado con la misma cuota en el resumen
-- **AND** el registro de la cuota se realiza desde el detalle de la cuenta
+- **AND** el registro de la cuota se realiza desde los avisos de pago
 
 #### Scenario: Próximo pago sin vencer
 
 - **WHEN** existe un próximo pago no vencido y ninguna cuota vencida
 - **THEN** la tarjeta muestra su importe, etiqueta y fecha
 - **AND** no se renderiza un aviso adicional del mismo plan en otra sección del resumen
-- **AND** el registro se mantiene en el detalle de la cuenta, no en el resumen
+- **AND** la cuota se registra automáticamente al llegar su fecha o, con el registro automático desactivado, desde los avisos
 
 #### Scenario: Progreso del plazo
 
@@ -303,12 +309,12 @@ La aplicación SHALL representar pagos a plazos con número de cuotas, importe p
 #### Scenario: Detalle de cuenta
 
 - **WHEN** se consulta el detalle de una cuenta con planes de plazos
-- **THEN** se mantiene el progreso de cada plan con su próxima cuota y la acción de registrar
+- **THEN** se mantiene el progreso de cada plan y su próxima cuota, sin acciones de registro manual
 - **AND** el resumen y el detalle usan los mismos cálculos de progreso y estado
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base, la acción de registrar la siguiente cuota mientras quede pendiente —con confirmación previa de importe y fecha— y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -346,9 +352,12 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 #### Scenario: Registro desde el detalle
 
-- **WHEN** la persona consulta el detalle de un plan
-- **THEN** no se ofrece registrar cuotas manualmente desde ahí
-- **AND** el registro se gestiona desde los avisos de pago cuando llega la fecha
+- **WHEN** la persona consulta el detalle de un plan con cuotas pendientes
+- **THEN** el bloque de la próxima cuota ofrece «Registrar cuota»
+- **AND** al pulsarlo se abre una confirmación con el importe y la fecha de esa cuota antes de registrar nada
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha de vencimiento de la cuota
+- **AND** al confirmar se registra la siguiente cuota con la fecha elegida, avanza el progreso y se actualizan el calendario y la próxima cuota
+- **AND** el registro automático sigue creando los movimientos de las fechas vencidas sin duplicar los ya registrados
 
 #### Scenario: Plan finalizado
 
@@ -491,56 +500,62 @@ La aplicación SHALL mostrar un dashboard con métricas del mes y accesos que re
 
 ### Requirement: Detalle de movimiento
 
-La aplicación SHALL mostrar el detalle de un movimiento con su concepto, tipo, importe con signo, divisa, fecha, categoría, cuenta y nota, y SHALL permitir editarlo y eliminarlo solo desde ahí.
+La aplicación SHALL abrir el detalle de un movimiento en una página propia en `/movimientos/<id>` con su concepto, tipo, importe con signo, divisa, fecha, categoría, cuenta, nota, saldo de la cuenta después del movimiento y el calendario del mes de la cuenta con el día del movimiento seleccionado. La página SHALL permitir eliminarlo desde la propia pantalla y editarlo en la modal del formulario de movimiento, sin volver a la modal de detalle.
 
 #### Scenario: Acceso desde una lista
 
 - **WHEN** se selecciona un movimiento en el listado de movimientos, en los últimos movimientos del resumen o en los de una cuenta
-- **THEN** se abre el detalle de ese movimiento en una modal sobre el listado y se cierra sin perder la vista
+- **THEN** se navega a `/movimientos/<id>` y el listado conserva su estado al volver
 
 #### Scenario: Datos completos
 
 - **WHEN** se consulta el detalle de un movimiento
-- **THEN** se ven concepto, tipo (gasto o ingreso), importe con signo y divisa, fecha, categoría, cuenta asociada y nota cuando exista
+- **THEN** se ven concepto, tipo (gasto o ingreso), importe con signo y divisa, fecha completa, categoría, cuenta asociada, saldo de la cuenta antes y después del movimiento y nota cuando exista
+
+#### Scenario: Calendario del movimiento
+
+- **WHEN** se consulta el detalle de un movimiento
+- **THEN** la columna lateral muestra el calendario del mes con el día del movimiento seleccionado; solo los movimientos vinculados a una recurrencia o a un plan marcan además los días con movimientos de la cuenta
+
+#### Scenario: Saldo tras el movimiento
+
+- **WHEN** se consulta un movimiento de una cuenta con otros movimientos del mismo día
+- **THEN** el saldo mostrado incluye los movimientos anteriores por fecha y, a igual fecha, por orden de creación, y el propio movimiento
+
+#### Scenario: Contexto del día
+
+- **WHEN** la cuenta tiene más movimientos en la misma fecha
+- **THEN** el detalle los lista con su importe y muestra el neto del día
+
+#### Scenario: Contexto del mes
+
+- **WHEN** el movimiento es un gasto
+- **THEN** el detalle muestra el gasto de su categoría en ese mes, su porcentaje sobre el gasto total del mes y, si existe y es el mes en curso, el presupuesto de la categoría con lo que queda
 
 #### Scenario: Vínculos del movimiento
 
 - **WHEN** el movimiento está enlazado a una recurrencia, a un plan de plazos o a un gasto grupal
-- **THEN** el detalle lo indica y permite ir al elemento enlazado
+- **THEN** el detalle lo indica, permite ir al elemento enlazado y añade su contexto: próximo cobro y frecuencia en la recurrencia, cuota y pendiente en el plan, y pagador y parte propia en el gasto grupal
 
 #### Scenario: Edición desde el detalle
 
-- **WHEN** se pulsa «Editar» en el detalle y se guardan los cambios
-- **THEN** el detalle muestra los datos actualizados, el saldo de la cuenta se recalcula y se confirma la acción
+- **WHEN** se pulsa «Editar» en la página del detalle
+- **THEN** se abre la modal de edición del movimiento sobre la página y, al guardar, el detalle muestra los datos actualizados, el saldo de la cuenta se recalcula y se confirma la acción
+
+#### Scenario: Cerrar la edición sin guardar
+
+- **WHEN** se cierra la modal de edición con «Cancelar», con `Escape` o con un toque fuera
+- **THEN** el movimiento conserva sus datos anteriores y la página sigue en la vista de detalle
 
 #### Scenario: Eliminación desde el detalle
 
-- **WHEN** se pulsa «Eliminar» en el detalle y se confirma
-- **THEN** el movimiento desaparece de las listas, el saldo se recalcula y se ofrece deshacer
+- **WHEN** se pulsa «Eliminar» en el detalle y se confirma en la propia página
+- **THEN** el movimiento desaparece de las listas, el saldo se recalcula, se ofrece deshacer y se vuelve al listado
 
 #### Scenario: Movimiento desaparecido
 
 - **WHEN** el movimiento deja de existir mientras su detalle está abierto
-- **THEN** la modal se cierra y el listado refleja su ausencia, sin dejar una pantalla bloqueada
-
-### Requirement: Edición de movimiento en modal
-
-La aplicación SHALL editar un movimiento en un modal con el mismo formulario completo del alta —tipo, importe, cuenta, concepto, fecha, categoría y nota—, SHALL conservar el contexto desde el que se abre y SHALL ofrecer eliminarlo con opción de deshacer.
-
-#### Scenario: Edición completa
-
-- **WHEN** se abre la edición de un movimiento y se cambian el tipo, la cuenta, el importe, la fecha, la categoría o la nota
-- **THEN** el movimiento y el saldo de las cuentas afectadas se actualizan y se confirma la acción
-
-#### Scenario: Cerrar sin guardar
-
-- **WHEN** se cierra el modal de edición con «Cancelar», con `Escape` o con un toque fuera
-- **THEN** el movimiento conserva sus datos anteriores
-
-#### Scenario: Eliminar desde el modal
-
-- **WHEN** se pulsa «Eliminar» en el modal de edición
-- **THEN** el movimiento desaparece de las listas, el saldo se recalcula y se ofrece deshacer
+- **THEN** la página muestra un estado de movimiento no encontrado con enlace al listado, sin dejar una pantalla bloqueada
 
 ### Requirement: Barra de filtros unificada de movimientos
 
@@ -687,9 +702,112 @@ El detalle de un movimiento SHALL mostrar los mismos campos del formulario de ed
 - **WHEN** se cierra el detalle en modo lectura
 - **THEN** el movimiento conserva sus datos anteriores
 
+### Requirement: Reparto personalizado con entrada y pago final
+
+Un plan de plazos SHALL permitir que la primera cuota (entrada) y la última cuota (pago final) tengan importes distintos al resto, repartiendo el importe restante a partes iguales entre las cuotas intermedias. La entrada y el pago final MUST formar parte del importe total y del número de cuotas, y MUST ser importes positivos que dejen un importe positivo para las cuotas restantes.
+
+#### Scenario: Reparto equitativo por defecto
+
+- **WHEN** se crea un plan sin entrada ni pago final
+- **THEN** todas las cuotas tienen el mismo importe salvo el ajuste de céntimos
+- **AND** la suma de las cuotas es exactamente el importe total
+
+#### Scenario: Entrada distinta
+
+- **WHEN** un plan de 1.200 € en 6 cuotas indica una entrada de 300 €
+- **THEN** la primera cuota es de 300 €
+- **AND** las cinco cuotas restantes se reparten los 900 € restantes
+
+#### Scenario: Pago final distinto
+
+- **WHEN** un plan de 1.200 € en 6 cuotas indica un pago final de 400 €
+- **THEN** las cinco primeras cuotas se reparten 800 €
+- **AND** la última cuota es de 400 €
+
+#### Scenario: Entrada y pago final a la vez
+
+- **WHEN** un plan de 1.200 € en 6 cuotas indica 300 € de entrada y 400 € de pago final
+- **THEN** la primera cuota es de 300 €, la última de 400 € y las cuatro intermedias se reparten 500 €
+- **AND** la suma de todas las cuotas sigue siendo 1.200 €
+
+#### Scenario: Ajuste de céntimos
+
+- **WHEN** el importe restante no se divide en céntimos exactos entre las cuotas intermedias
+- **THEN** el sobrante se reparte en unidades menores entre esas cuotas
+- **AND** no se pierde ni se inventa dinero respecto al importe total
+
+#### Scenario: Plan de dos cuotas
+
+- **WHEN** un plan tiene exactamente dos cuotas y se indica entrada, pago final o ambos
+- **THEN** la suma de la entrada y el pago final debe ser igual al importe total
+- **AND** no se admiten importes intermedios negativos
+
+#### Scenario: Importes personalizados inválidos
+
+- **WHEN** la entrada o el pago final no son positivos, o su suma no deja importe positivo para el resto de cuotas
+- **THEN** se muestra un error en el campo correspondiente
+- **AND** el plan no se crea ni se modifica
+
+#### Scenario: Detalle con importes reales
+
+- **WHEN** un plan tiene entrada o pago final distintos
+- **THEN** la próxima cuota, el progreso, el importe pendiente y el calendario usan el importe real de cada cuota
+- **AND** el importe pagado es la suma de las cuotas ya pagadas, no una media
+- **AND** al registrar una cuota se crea el movimiento con su importe real
+
+### Requirement: Intereses del plan de plazos
+
+Un plan SHALL permitir indicar el capital financiado sin intereses y SHALL mostrar los intereses totales como la diferencia entre el importe total y el capital, junto con su porcentaje sobre el capital. Si no se indica capital, el plan MUST NOT inventar intereses ni mostrarlos.
+
+#### Scenario: Intereses con capital indicado
+
+- **WHEN** un plan tiene un importe total de 1.200 € y un capital financiado de 1.000 €
+- **THEN** se muestran 200 € de intereses
+- **AND** se indica que suponen un 20 % sobre el capital
+
+#### Scenario: Sin capital
+
+- **WHEN** el plan no indica capital financiado
+- **THEN** no se muestran intereses
+- **AND** el plan conserva el importe total y las cuotas calculadas
+
+#### Scenario: Capital inválido
+
+- **WHEN** el capital no es positivo o supera el importe total
+- **THEN** se muestra un error en el campo del capital
+- **AND** el plan no se crea ni se modifica
+
+#### Scenario: Edición del capital
+
+- **WHEN** se edita el capital de un plan existente o se deja vacío
+- **THEN** los intereses se recalculan o desaparecen en el resumen y el detalle
+- **AND** el progreso y las cuotas ya pagadas se conservan
+
+### Requirement: Última cuota en una fecha explícita
+
+Un plan SHALL permitir que la fecha de la última cuota no coincida con la cadencia de la frecuencia. En ese caso, la fecha indicada MUST contar como una cuota final más, sin desplazar las cuotas anteriores.
+
+#### Scenario: Fecha de fin fuera de cadencia
+
+- **WHEN** un plan mensual empieza el 29 de noviembre y termina el 10 de febrero
+- **THEN** se cuentan 4 cuotas: 29 de noviembre, 29 de diciembre, 29 de enero y 10 de febrero
+- **AND** la última cuota usa el importe que le corresponda y la fecha del 10 de febrero
+
+#### Scenario: Fecha de fin en cadencia
+
+- **WHEN** la fecha de fin coincide con un vencimiento mensual
+- **THEN** no se añade una cuota extra
+- **AND** la última cuota conserva esa fecha
+
+#### Scenario: Cuotas explícitas frente a fecha de fin
+
+- **WHEN** la persona indica un número de cuotas que no coincide con la fecha de fin
+- **THEN** manda el número de cuotas y la última fecha se calcula desde la primera
+- **AND** no se guarda una fecha final incoherente
+
 ### Requirement: Alta de un plan de plazos
 
-La aplicación SHALL permitir crear un plan de plazos desde el panel de la cuenta con concepto, importe total, número de cuotas, fecha de la primera cuota y frecuencia, y SHALL calcular la cuota a partir del importe total sin registrar ningún movimiento hasta que se registre una cuota.
+La aplicación SHALL permitir crear un plan de plazos con concepto, fecha de la primera cuota, frecuencia y los datos que la persona recuerde del importe total, cuotas, fecha de fin o importe habitual. SHALL ofrecer reparto equitativo o personalizado con entrada y pago final, admitir un capital financiado opcional para calcular intereses y resumir cuotas, intereses y total sin registrar movimientos hasta pagar una cuota.
 
 #### Scenario: Validación del plan
 
@@ -702,6 +820,49 @@ La aplicación SHALL permitir crear un plan de plazos desde el panel de la cuent
 - **THEN** el plan aparece en el panel de plazos con su progreso «0 de N» y su próxima cuota
 - **AND** no se crea ningún movimiento hasta registrar la primera cuota
 - **AND** la divisa del plan es la de la cuenta
+
+#### Scenario: Formulario único
+
+- **WHEN** la persona abre el alta o la edición de un plan
+- **THEN** ve a la vez las fechas, el número de cuotas, las cuotas ya pagadas, el importe total, el importe de cada cuota, el capital financiado y la frecuencia
+- **AND** las fechas, el número de cuotas y las cuotas ya pagadas aparecen antes que los importes y los campos relacionados están alineados en parejas
+- **AND** una nota de ayuda indica que, con al menos dos de los campos, el resto se calcula automáticamente
+- **AND** no tiene que elegir qué datos recuerda antes de rellenar el formulario
+
+#### Scenario: Selector de reparto
+
+- **WHEN** la persona crea o edita un plan
+- **THEN** puede elegir entre reparto equitativo y personalizado mediante pestañas en la parte superior del formulario
+- **AND** el reparto equitativo es el valor por defecto
+- **AND** al pasar el ratón por cada pestaña aparece una explicación del reparto
+
+#### Scenario: Reparto personalizado en el formulario
+
+- **WHEN** la persona elige reparto personalizado
+- **THEN** puede indicar la entrada (primera cuota) y el pago final (última cuota), dejando cualquiera de los dos vacío
+- **AND** el resumen muestra el importe habitual de las cuotas intermedias, la última fecha y el total
+- **AND** la entrada y el pago final se combinan con los demás importes y fechas sin pedir información duplicada
+
+#### Scenario: Relleno automático de campos
+
+- **WHEN** la persona cambia el importe de cada cuota, el número de cuotas, la primera fecha o la fecha de la última cuota
+- **THEN** el importe total, el número de cuotas y la última fecha se completan con el resultado del cálculo
+- **AND** si hay primera y última fecha, se calcula el número de cuotas; si hay número de cuotas, se ajusta la última fecha
+- **AND** al cambiar el capital se actualizan los intereses
+- **AND** el campo que la persona está editando no se sobrescribe
+
+#### Scenario: Capital e intereses en el formulario
+
+- **WHEN** la persona indica el capital financiado
+- **THEN** el formulario muestra los intereses calculados y su porcentaje sobre el capital
+- **AND** el resumen incluye los intereses junto al total
+- **AND** si deja el capital vacío, no se muestran intereses
+
+#### Scenario: Edición de importes personalizados
+
+- **WHEN** se edita un plan que ya tiene entrada o pago final
+- **THEN** el formulario muestra sus importes actuales
+- **AND** se pueden mantener, cambiar o quitar sin perder el progreso ni el número de cuotas ya pagadas
 
 ### Requirement: Alta de una recurrencia
 
@@ -850,14 +1011,23 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 
 ### Requirement: Detalle de una recurrencia
 
-La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de editar, pausar o reanudar y finalizar, además del calendario de pagos.
+La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de registrar el siguiente pago —con confirmación previa de importe y fecha—, editar, pausar o reanudar y finalizar, además del calendario de pagos.
 
 #### Scenario: Ver el detalle
 
 - **WHEN** la persona abre una recurrencia existente
 - **THEN** ve sus datos, su estado (activa o pausada), su próximo pago y un enlace a su cuenta
-- **AND** las acciones de editar, pausar o reanudar y finalizar están disponibles en la página
+- **AND** las acciones de registrar el pago, editar, pausar o reanudar y finalizar están disponibles en la página
 - **AND** el calendario de pagos muestra los pagos realizados y los próximos
+
+#### Scenario: Registrar el pago desde el detalle
+
+- **WHEN** la persona pulsa «Registrar pago» en una recurrencia activa
+- **THEN** se abre una confirmación con el importe y la fecha de la siguiente ocurrencia antes de registrar nada
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha prevista de la ocurrencia
+- **AND** al confirmar se registra la ocurrencia con la fecha elegida, importe, concepto y categoría
+- **AND** la próxima fecha avanza según la frecuencia y se actualizan el calendario y los totales
+- **AND** una recurrencia pausada no ofrece registrar el pago
 
 #### Scenario: Editar desde el detalle
 
@@ -997,7 +1167,8 @@ La aplicación SHALL permitir marcar un plan de cuotas como finalizado sin borra
 
 - **WHEN** la persona consulta el detalle de un plan
 - **THEN** no se ofrece registrar cuotas manualmente desde ahí
-- **AND** el registro se gestiona desde los avisos de pago cuando llega la fecha
+- **AND** con el registro automático activo las cuotas se registran solas al llegar su fecha
+- **AND** con el registro automático desactivado el registro se gestiona desde los avisos de pago
 
 #### Scenario: Plan finalizado no registra cuotas
 
@@ -1045,6 +1216,148 @@ La aplicación SHALL permitir eliminar un plan de cuotas desde su detalle, con u
 
 - **WHEN** la persona cancela la confirmación de eliminar
 - **THEN** el plan conserva su progreso y su próxima cuota
+
+### Requirement: Saldo del listado sin importes
+
+La tarjeta de saldo del listado de movimientos SHALL mostrar `0,00 €` en la divisa principal del perfil, sin el guion largo, cuando ya se han cargado los datos y no hay cuentas incluidas en el total o la cuenta filtrada no existe.
+
+#### Scenario: Listado sin cuentas incluidas
+
+- **WHEN** se abre el listado de movimientos con los datos cargados y ninguna cuenta activa aporta al total
+- **THEN** la tarjeta muestra `0,00 €` en la divisa principal en lugar de `—`
+
+#### Scenario: Cuenta filtrada inexistente
+
+- **WHEN** el filtro de cuenta apunta a una cuenta que ya no existe
+- **THEN** la tarjeta muestra `0,00 €` en la divisa principal en lugar de quedar vacía
+
+#### Scenario: Carga en curso
+
+- **WHEN** las cuentas o los movimientos todavía no han llegado de IndexedDB
+- **THEN** la tarjeta puede mostrar el guion mientras dura la carga, sin presentar un cero prematuro
+
+### Requirement: Compromiso mensual sin pagos
+
+La cabecera «Compromiso mensual» de Pagos SHALL mostrar `0,00 €` en la divisa principal del perfil cuando no haya pagos programados, en lugar del guion largo.
+
+#### Scenario: Sin pagos programados
+
+- **WHEN** se abre Pagos sin recurrencias ni planes de cuotas
+- **THEN** el compromiso mensual muestra `0,00 €` en la divisa principal
+- **AND** el estado vacío de la derecha sigue invitando a añadir un pago
+
+### Requirement: Registro automático de pagos periódicos
+
+Con el registro automático activo, la aplicación SHALL convertir en movimientos las ocurrencias de recurrencias y las cuotas cuya fecha de vencimiento ya llegó, usando esa fecha real. SHALL ejecutarlo al abrir la app, al volver a la pestaña, tras una sincronización y al cambiar el día, sin exigir abrir la pantalla de pagos.
+
+#### Scenario: Ocurrencia de hoy
+
+- **WHEN** una recurrencia activa tiene como próxima fecha el día de hoy y el registro automático está activo
+- **THEN** se crea un movimiento en su cuenta con la fecha de hoy, el importe, el concepto y la categoría de la recurrencia
+- **AND** la próxima fecha avanza según su frecuencia
+
+#### Scenario: Cuota de hoy
+
+- **WHEN** un plan activo tiene una cuota con vencimiento hoy y el registro automático está activo
+- **THEN** se crea el movimiento de esa cuota con su importe y la etiqueta «cuota x/y»
+- **AND** el progreso del plan avanza una cuota
+
+#### Scenario: Ingreso recurrente
+
+- **WHEN** una recurrencia de ingreso llega a su fecha y el registro automático está activo
+- **THEN** se registra un movimiento de ingreso con la fecha de vencimiento
+
+#### Scenario: Fecha futura
+
+- **WHEN** la próxima ocurrencia o cuota todavía no ha llegado
+- **THEN** no se crea ningún movimiento y la próxima fecha no cambia
+
+#### Scenario: Aviso que deja de estar vencido
+
+- **WHEN** el registro automático convierte en movimiento una ocurrencia o cuota vencida
+- **THEN** deja de aparecer como vencida en los avisos y en el panel de pagos
+- **AND** el movimiento puede consultarse en la cuenta con su fecha real
+
+### Requirement: Recuperación de atrasos sin duplicados
+
+Si hay varias ocurrencias pendientes, la aplicación SHALL registrarlas todas en orden y con su fecha real. MUST NOT crear movimientos duplicados al repetir la comprobación, reabrir la app o registrar el mismo pago desde el detalle.
+
+#### Scenario: Varios periodos sin abrir la app
+
+- **WHEN** una recurrencia mensual lleva tres meses sin registrarse y la persona vuelve a abrir la app
+- **THEN** se crean tres movimientos, uno por cada fecha de vencimiento, y la próxima fecha queda en el futuro
+
+#### Scenario: Varias cuotas atrasadas
+
+- **WHEN** un plan tiene dos cuotas vencidas sin registrar
+- **THEN** se crean los dos movimientos con su número e importe correspondientes
+- **AND** el progreso avanza dos cuotas
+
+#### Scenario: Repetición sin cambios
+
+- **WHEN** la comprobación automática se ejecuta otra vez sin que haya nuevas fechas vencidas
+- **THEN** no se crea ningún movimiento adicional
+
+#### Scenario: Pago manual y automático
+
+- **WHEN** una persona registra desde el detalle el mismo pago que iba a registrar el proceso automático
+- **THEN** el movimiento resultante es único y la próxima fecha avanza una sola vez
+
+### Requirement: Exclusiones del registro automático
+
+El registro automático MUST NOT crear movimientos para recurrencias pausadas, planes finalizados o completados, ni para pagos cuya cuenta esté archivada o no exista. Al reactivar una entidad, SHALL volver a considerar sus pagos pendientes.
+
+#### Scenario: Recurrencia pausada
+
+- **WHEN** una recurrencia está pausada y su fecha ya pasó
+- **THEN** no se crea ningún movimiento mientras siga pausada
+
+#### Scenario: Reanudar una recurrencia
+
+- **WHEN** la persona reanuda una recurrencia pausada
+- **THEN** su próxima fecha se sitúa en la próxima ocurrencia futura y no se registran los periodos que estuvo pausada
+
+#### Scenario: Plan finalizado
+
+- **WHEN** un plan está finalizado y tiene cuotas con fecha pasada
+- **THEN** no se crea ningún movimiento para esas cuotas
+- **AND** al reactivarlo se registran las cuotas que vuelvan a estar vencidas
+
+#### Scenario: Plan completado
+
+- **WHEN** un plan ya tiene registradas todas sus cuotas
+- **THEN** el registro automático no crea movimientos adicionales
+
+#### Scenario: Cuenta archivada
+
+- **WHEN** la cuenta de una recurrencia o de un plan está archivada
+- **THEN** sus pagos pendientes no se registran
+- **AND** al desarchivar la cuenta se recuperan las ocurrencias que hayan vencido
+
+### Requirement: Ajuste de registro automático
+
+La aplicación SHALL ofrecer en Ajustes un interruptor «Registro automático de pagos», activo por defecto y guardado en los ajustes locales. Al desactivarlo MUST dejar de crear movimientos automáticos y SHALL conservar el registro manual desde los avisos. Al activarlo SHALL recuperar las ocurrencias pendientes.
+
+#### Scenario: Activo por defecto
+
+- **WHEN** la persona abre la app por primera vez con el ajuste sin definir
+- **THEN** el registro automático está activo y las ocurrencias vencidas se registran solas
+
+#### Scenario: Desactivar el registro automático
+
+- **WHEN** la persona desactiva el interruptor en Ajustes
+- **THEN** un pago vencido deja de registrarse solo
+- **AND** sigue apareciendo en los avisos con la acción para registrarlo a mano
+
+#### Scenario: Volver a activarlo
+
+- **WHEN** la persona vuelve a activar el interruptor
+- **THEN** se registran las ocurrencias que hayan vencido mientras estaba desactivado
+
+#### Scenario: Preferencia persistente
+
+- **WHEN** la persona recarga la app después de cambiar el interruptor
+- **THEN** el ajuste conserva el valor elegido
 
 ### Requirement: Pago de recurrencia idempotente
 

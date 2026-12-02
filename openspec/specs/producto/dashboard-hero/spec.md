@@ -38,7 +38,7 @@ El bloque de saldo del resumen SHALL replicar la composición del saldo del deta
 #### Scenario: Importe sobre la etiqueta
 
 - **WHEN** se abre el resumen con al menos una cuenta
-- **THEN** el bloque de saldo muestra primero el importe o los importes por divisa y después «Saldo total · domingo, 29 de noviembre»
+- **THEN** el bloque de saldo muestra primero el importe o los importes por divisa y después la etiqueta «Saldo total» con la fecha larga del día actual en español
 - **AND** el hueco entre el importe y la etiqueta es el mismo que en el saldo del detalle de cuenta
 
 #### Scenario: Altura y posición compartidas en escritorio
@@ -63,7 +63,7 @@ El bloque de saldo del resumen SHALL replicar la composición del saldo del deta
 
 ### Requirement: Evolución del saldo del mes
 
-La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo largo del mes, partiendo del saldo de cierre del mes anterior como base. Cada ingreso SHALL subir la línea y cada gasto bajarla; la serie SHALL terminar en el día actual y MUST NOT inventar días futuros. La gráfica SHALL permitir recorrer el cierre del mes anterior y cada día transcurrido para consultar sus movimientos y el saldo resultante. El punto más alto de la serie SHALL tocar siempre el borde superior de la gráfica.
+La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo largo del mes, partiendo del saldo de cierre del mes anterior como base. Cada ingreso SHALL subir la línea y cada gasto bajarla; la serie SHALL terminar en el día actual y MUST NOT inventar días futuros. La gráfica SHALL permitir recorrer el cierre del mes anterior y cada día transcurrido para consultar sus movimientos y el saldo resultante. El punto más alto de la serie SHALL tocar siempre el borde superior de la gráfica. Cuando el saldo sea positivo, la escala vertical SHALL partir de cero para que una variación pequeña respecto al saldo total ocupe una fracción proporcional de la altura y no todo el alto.
 
 #### Scenario: Base en el saldo de apertura
 
@@ -139,6 +139,12 @@ La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo 
 
 - **WHEN** hay al menos un día transcurrido en el mes
 - **THEN** el punto más alto de la línea toca el borde superior de la gráfica
+
+#### Scenario: Variación proporcional al saldo
+
+- **WHEN** un movimiento reduce el saldo en una cantidad pequeña respecto al saldo total
+- **THEN** la línea desciende solo la fracción proporcional de la altura
+- **AND** no cae hasta el borde inferior ni hace que el resto de la serie se comprima
 
 ### Requirement: Altura compacta de la gráfica en móvil
 
@@ -254,13 +260,18 @@ En escritorio, el hero SHALL usar el mismo hueco de 16 px que el resto de panele
 
 ### Requirement: Demo reproducible
 
-La demo SHALL usar una fecha fija y un histórico de varios meses para que el saldo, el progreso y la proyección se vean siempre iguales.
+La demo SHALL construir su histórico relativo a la fecha de carga, que por defecto es la fecha real del dispositivo y se puede fijar con `NEXT_PUBLIC_AKARI_NOW` para demos y E2E.
 
 #### Scenario: Demo con historial
 
-- **WHEN** se cargan los datos de ejemplo con la fecha fija del mock
+- **WHEN** se cargan los datos de ejemplo
 - **THEN** la demo incluye movimientos del mes en curso y de al menos dos meses anteriores
 - **AND** la gráfica muestra el saldo desde el cierre del mes anterior y la tarjeta el mismo saldo total estimado entre sesiones y recargas
+
+#### Scenario: Fecha fijada para pruebas
+
+- **WHEN** se define `NEXT_PUBLIC_AKARI_NOW` con una fecha ISO 8601
+- **THEN** la demo y el resto de la aplicación usan esa fecha como «hoy» y el resultado es reproducible
 
 ### Requirement: Sin gráficos semanales ni tarjetas duplicadas
 
@@ -288,65 +299,74 @@ El dashboard MUST NOT mostrar el gráfico semanal de movimientos ni duplicar el 
 
 ### Requirement: Tarjeta de próximas cuotas en el resumen
 
-El dashboard SHALL mostrar bajo el panel de Cuentas una tarjeta «Próximas cuotas» con los cuatro planes de plazos activos más próximos, en filas enlazadas a su detalle, ordenadas por cuotas vencidas y fecha de próximo vencimiento, con progreso, cuotas e importe pendientes e importe y fecha de la próxima cuota, y un enlace a `/pagos` para ver el resto. La tarjeta MUST NOT renderizarse sin planes activos.
+El dashboard SHALL mostrar bajo el panel de Cuentas una tarjeta «Próximos pagos» con los cuatro pagos activos más próximos, combinando planes de plazos y recurrentes de gasto, en filas enlazadas a su detalle y ordenadas por vencidos y fecha. Los planes SHALL mostrar progreso y una barra; los recurrentes, concepto, frecuencia y próxima fecha sin barra. El texto del progreso SHALL alternar entre fracción, cuotas restantes e importe pagado del total al pulsarlo. Sin pagos activos, la tarjeta SHALL mantener el acceso a `/pagos` con un estado vacío explicativo y MUST NOT mostrar cifras inventadas ni barras vacías.
 
 #### Scenario: Planes activos bajo Cuentas
 
-- **WHEN** el dashboard tiene al menos un plan de plazos con cuotas pendientes
-- **THEN** aparece una tarjeta «Próximas cuotas» directamente debajo del panel de Cuentas
-- **AND** cada plan ocupa una fila de la misma tarjeta, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
-- **AND** cada fila muestra su concepto, el progreso «x de y», las cuotas pendientes, el importe pendiente y el importe y la fecha de la próxima cuota
+- **WHEN** el dashboard tiene planes de plazos o recurrentes de gasto activos
+- **THEN** aparece una tarjeta «Próximos pagos» directamente debajo del panel de Cuentas
+- **AND** cada pago ocupa una fila de la misma tarjeta, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
+- **AND** cada plan muestra su concepto, el progreso, la fecha y el importe de la próxima cuota
+- **AND** cada recurrente muestra su concepto, frecuencia, fecha e importe del próximo pago, sin barra de progreso
 - **AND** la tarjeta ocupa el mismo ancho que el panel de Cuentas
 
 #### Scenario: Límite de cuatro planes
 
-- **WHEN** hay más de cuatro planes activos
-- **THEN** la tarjeta lista los cuatro con la próxima cuota más cercana
+- **WHEN** hay más de cuatro pagos activos entre planes y recurrentes
+- **THEN** la tarjeta lista los cuatro con la próxima fecha más cercana
 - **AND** el encabezado ofrece «Ver todos los pagos», que abre `/pagos`
-- **AND** el resto de planes sigue completo en `/pagos` y en su detalle
+- **AND** el resto de pagos sigue completo en `/pagos` y en su detalle
 
 #### Scenario: Progreso del plan
 
 - **WHEN** un plan tiene cuotas pagadas sobre el total
 - **THEN** la tarjeta muestra una barra de progreso con el tramo completado
-- **AND** el texto indica cuántas cuotas quedan y qué importe falta por pagar
+- **AND** el texto del progreso muestra la fracción «x de y» por defecto
+- **AND** la línea inferior solo muestra el importe y la fecha de la próxima cuota
+
+#### Scenario: Ciclo del progreso
+
+- **WHEN** la persona pulsa el texto del progreso de un plan
+- **THEN** alterna entre «x de y», «Quedan n cuotas» y el importe pagado sobre el total
+- **AND** el cambio no navega ni registra ningún pago
 
 #### Scenario: Orden de los planes
 
-- **WHEN** hay varios planes activos
-- **THEN** los que tienen una cuota vencida aparecen primero
-- **AND** el resto se ordena por fecha de próximo vencimiento ascendente
+- **WHEN** hay varios planes o recurrentes activos
+- **THEN** los que tienen una fecha vencida aparecen primero
+- **AND** el resto se ordena por fecha de próximo pago ascendente
 
 #### Scenario: Cuota vencida
 
-- **WHEN** la próxima cuota de un plan tiene fecha anterior a hoy
-- **THEN** el plan se marca como atrasado con texto y color de aviso
-- **AND** la barra de progreso usa el color de peligro
+- **WHEN** la próxima cuota de un plan o el próximo pago de una recurrencia tiene fecha anterior a hoy
+- **THEN** la fila se marca como atrasada con texto y color de aviso
+- **AND** la barra de progreso del plan usa el color de peligro
 
 #### Scenario: Fila con hover y enlace al detalle
 
-- **WHEN** la persona pasa el puntero sobre una fila de plan
+- **WHEN** la persona pasa el puntero sobre una fila
 - **THEN** la fila muestra un fondo de hover coherente con el resto del dashboard
-- **AND** la fila es un enlace accesible que abre `/cuotas/<id>`
+- **AND** la fila es un enlace accesible que abre `/cuotas/<id>` o `/recurrentes/<id>`
 - **AND** el foco por teclado muestra el mismo estado visual y conserva el anillo de foco
 
 #### Scenario: Sin acción de registro en el resumen
 
-- **WHEN** se revisa la tarjeta «Próximas cuotas»
-- **THEN** las filas son informativas y no incluyen un botón para registrar la cuota
-- **AND** el registro de cuotas sigue disponible en el detalle de la cuenta, junto al plan
+- **WHEN** se revisa la tarjeta «Próximos pagos»
+- **THEN** las filas son informativas y no incluyen un botón para registrar el pago
+- **AND** el registro sigue disponible en el detalle del plan o de la recurrencia
 - **AND** el resumen no crea movimientos por sí solo
 
 #### Scenario: Sin planes activos
 
-- **WHEN** no hay ningún plan con cuotas pendientes
-- **THEN** la tarjeta «Próximas cuotas» no se renderiza
+- **WHEN** no hay ningún plan ni recurrente de gasto activo
+- **THEN** la tarjeta «Próximos pagos» sigue visible con un estado vacío que explica que no hay pagos activos
+- **AND** el encabezado ofrece «Ver todos los pagos», que abre `/pagos`
 - **AND** no se muestra una barra de progreso vacía ni cifras inventadas
 
 #### Scenario: Varias divisas
 
-- **WHEN** los planes activos usan divisas distintas
-- **THEN** cada importe se muestra en la divisa de su plan
+- **WHEN** los pagos activos usan divisas distintas
+- **THEN** cada importe se muestra en la divisa de su plan o recurrencia
 - **AND** la tarjeta no convierte importes entre divisas
 
 ### Requirement: Entrada animada del hero
@@ -421,7 +441,7 @@ El resumen SHALL mostrar la fecha actual en la etiqueta del saldo, colocada deba
 #### Scenario: Fecha junto al saldo total
 
 - **WHEN** se abre el dashboard con al menos una cuenta
-- **THEN** la etiqueta bajo el importe incluye la fecha larga en español: «Saldo actual · domingo, 29 de noviembre»
+- **THEN** la etiqueta bajo el importe incluye la fecha larga en español del día actual, con el formato «Saldo actual · domingo, 29 de noviembre»
 - **AND** la etiqueta queda alineada a la izquierda, igual que el importe, en móvil y en escritorio
 - **AND** la fecha no aparece como subtítulo del saludo ni duplicada en la cabecera fija
 
@@ -437,3 +457,31 @@ El resumen SHALL mostrar la fecha actual en la etiqueta del saldo, colocada deba
 - **WHEN** se abre el dashboard sin cuentas
 - **THEN** el saludo se muestra sin subtítulo y también en móvil
 - **AND** el cuerpo del estado vacío indica que los datos se guardan en este dispositivo
+
+### Requirement: Saldo del resumen sin importes
+
+El bloque de saldo del resumen SHALL mostrar `0,00 €` en la divisa principal del perfil, sin el guion largo, cuando haya cuentas pero ninguna aporte al saldo total o cuando todavía no exista ningún importe que sumar.
+
+#### Scenario: Cuentas excluidas del total
+
+- **WHEN** todas las cuentas activas están excluidas del saldo total
+- **THEN** el bloque de saldo muestra `0,00 €` en la divisa principal en lugar de `—`
+
+#### Scenario: Perfil sin nombre ni cuentas incluidas
+
+- **WHEN** la persona acaba de crear el espacio local y todavía no hay cuentas incluidas en el total
+- **THEN** cualquier vista que muestre el saldo total usa la divisa principal del perfil y muestra cero, nunca un guion
+
+### Requirement: Últimos movimientos a altura completa
+
+La tarjeta de últimos movimientos del resumen SHALL ocupar el alto restante de la columna del hero en escritorio, aunque haya pocos o ningún movimiento, para que el bloque no se encoja ni deje un hueco entre el saldo y la tarjeta.
+
+#### Scenario: Pocos movimientos
+
+- **WHEN** el resumen tiene una o dos entradas en últimos movimientos
+- **THEN** la tarjeta conserva el alto completo de la columna y las filas se apilan desde arriba
+
+#### Scenario: Sin movimientos
+
+- **WHEN** el resumen todavía no tiene movimientos
+- **THEN** la tarjeta de últimos movimientos sigue ocupando el alto completo de la columna y muestra su estado vacío dentro

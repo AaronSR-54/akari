@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { endOfMonth, format, subMonths } from 'date-fns';
 import {
@@ -11,10 +12,10 @@ import {
 } from '@akari/domain';
 import {
   Amount,
-  Badge,
   Banner,
   Button,
   Card,
+  CategoryDot,
   InfoRow,
   MonthBalance,
   MovementRow,
@@ -27,7 +28,6 @@ import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
-import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { useMovementComposer } from '../../components/movement-composer';
 import { BankIcon } from '../../components/bank-icon';
 import { AccountMenu } from '../../components/account-menu';
@@ -38,7 +38,6 @@ import { UpcomingInstallments } from '../../components/upcoming-installments';
 import {
   formatFullDate,
   formatLongDate,
-  formatShortDate,
   formatWeekdayDate,
   formatWeekdayFullDate,
 } from '../../lib/format';
@@ -56,8 +55,8 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const overview = useOverview();
   const categoryColors = useCategoryColors();
   const recurrences = useRecurrences(accountId);
-  const [detailId, setDetailId] = useState<string | null>(null);
   const [creatingAccount, setCreatingAccount] = useState(false);
+  const router = useRouter();
   const openMovement = useMovementComposer();
   const [creatingPlan, setCreatingPlan] = useState(false);
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
@@ -193,6 +192,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   if (summary === null) {
     return (
       <StatePage
+        layout="panel"
         type="empty"
         title="La cuenta no existe"
         description="Puede que se haya eliminado o que el enlace ya no sea válido."
@@ -267,21 +267,6 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             />
           }
         />
-        {movements.length === 0 ? (
-          <Banner
-            tone="info"
-            title="Primer paso completado"
-            action={
-              <Button variant="secondary" size="sm" onClick={() => openMovement({ accountId: account.id })}>
-                Añadir primer movimiento
-              </Button>
-            }
-          >
-            Tu cuenta ya está creada. Registra tu primer gasto o ingreso para empezar a ver el
-            resumen en movimiento.
-          </Banner>
-        ) : null}
-
         {projected.minor < 0 ? (
           <Banner tone="warning" title="El saldo estimado a fin de mes es negativo">
             Revisa las cuotas y los pagos recurrentes antes de que llegue el vencimiento.
@@ -422,34 +407,22 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                   {plural(monthMovements.length, 'movimiento este mes', 'movimientos este mes')} ·{' '}
                   {comparisonLabel}
                 </p>
-                {movements.length === 0 ? (
-                  <StatePage
-                    type="empty"
-                    title="Esta cuenta no tiene movimientos"
-                    description="Añade el primero para empezar a seguir su saldo."
-                    primaryAction={
-                      <Button onClick={() => openMovement({ accountId: account.id })}>Añadir movimiento</Button>
-                    }
-                    className="border-0 bg-transparent py-6"
-                  />
-                ) : (
-                  <div className="flex flex-col">
-                    {movements.slice(0, 5).map((movement) => (
-                      <MovementRow
-                        key={movement.id}
-                        concept={movement.concept}
-                        category={movement.category}
-                        categoryColor={categoryColors[movement.category]}
-                        dateLabel={formatShortDate(movement.date)}
-                        amountMinor={movement.amountMinor}
-                        currency={movement.currency}
-                        type={movement.type}
-                        icon={null}
-                        onClick={() => setDetailId(movement.id)}
-                      />
-                    ))}
-                  </div>
-                )}
+                <div className="flex flex-col">
+                  {movements.slice(0, 5).map((movement) => (
+                    <MovementRow
+                      key={movement.id}
+                      concept={movement.concept}
+                      category={movement.category}
+                      categoryColor={categoryColors[movement.category]}
+                      dateLabel={formatLongDate(movement.date)}
+                      amountMinor={movement.amountMinor}
+                      currency={movement.currency}
+                      type={movement.type}
+                      icon={null}
+                      onClick={() => router.push(`/movimientos/${movement.id}`)}
+                    />
+                  ))}
+                </div>
                 <Button className="w-full md:hidden" onClick={() => openMovement({ accountId: account.id })}>
                   Añadir movimiento
                 </Button>
@@ -477,15 +450,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             </div>
 
             <section aria-labelledby="recurrentes" className="order-6 lg:order-none">
-              <Card padding="lg" className="flex flex-col gap-3">
+              <Card padding="md" className="flex h-full flex-col gap-2.5">
                 <SectionHeader
                   id="recurrentes"
                   title="Recurrentes"
                   action={
-                    <div className="flex items-center gap-3">
-                      {recurrences && recurrences.length > 0 ? (
-                        <Badge tone="neutral">{recurrences.length}</Badge>
-                      ) : null}
+                    <div className="flex items-center gap-2">
                       <Link
                         href="/pagos"
                         className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
@@ -493,8 +463,8 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                         Ver recurrentes
                       </Link>
                       <Button
-                        variant="secondary"
                         size="sm"
+                        className="hidden md:inline-flex"
                         onClick={() => setCreatingRecurrence(true)}
                       >
                         Añadir recurrente
@@ -502,20 +472,46 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                     </div>
                   }
                 />
+                <p className="text-ui-10 text-text-secondary">
+                  {plural(
+                    recurrences?.length ?? 0,
+                    'recurrente en esta cuenta',
+                    'recurrentes en esta cuenta',
+                  )}
+                </p>
                 {recurrences && recurrences.length > 0 ? (
-                  <div className="flex flex-col divide-y divide-border-subtle">
+                  <div className="flex flex-col">
                     {recurrences.map((recurrence) => (
-                      <div
+                      <Link
                         key={recurrence.id}
-                        className="flex items-center justify-between gap-3 py-2"
+                        href={`/recurrentes/${recurrence.id}`}
+                        className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                       >
-                        <span className="min-w-0 truncate text-ui-12 text-text-primary">
-                          {recurrence.concept}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-ui-13-strong text-text-primary">
+                            {recurrence.concept}
+                          </span>
+                          <span className="flex min-w-0 items-center gap-1.5 text-ui-11 text-text-secondary">
+                            <span className="truncate">
+                              {recurrence.paused
+                                ? 'Pausada'
+                                : formatLongDate(recurrence.nextDate)}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex min-w-0 items-center gap-1.5">
+                              {categoryColors[recurrence.category] ? (
+                                <CategoryDot color={categoryColors[recurrence.category]} />
+                              ) : null}
+                              <span className="truncate">{recurrence.category}</span>
+                            </span>
+                          </span>
                         </span>
-                        <span className="shrink-0 font-tabular text-ui-12-strong">
-                          {formatMinor(recurrence.amountMinor, recurrence.currency)}
-                        </span>
-                      </div>
+                        <Amount
+                          minor={recurrence.amountMinor}
+                          currency={recurrence.currency}
+                          className="whitespace-nowrap text-right text-ui-14-strong"
+                        />
+                      </Link>
                     ))}
                   </div>
                 ) : (
@@ -523,6 +519,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                     Sin recurrencias. Añade una suscripción, un alquiler o un ingreso periódico.
                   </p>
                 )}
+                <Button
+                  className="w-full md:hidden"
+                  onClick={() => setCreatingRecurrence(true)}
+                >
+                  Añadir recurrente
+                </Button>
               </Card>
             </section>
             </div>
@@ -545,12 +547,6 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
         account={account}
         open={creatingRecurrence}
         onClose={() => setCreatingRecurrence(false)}
-      />
-
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
       />
     </div>
   );

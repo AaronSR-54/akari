@@ -1,16 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { expectGreetingForViewport, expectHeadingForViewport, seedDemo, startEmpty } from './helpers';
+import {
+  expectGreetingForViewport,
+  expectHeadingForViewport,
+  seedDemo,
+  startEmpty,
+  startSignedOut,
+} from './helpers';
 
 test.describe('onboarding', () => {
-  test('primera apertura redirige y empezar vacío no se repite', async ({ page }) => {
-    await page.goto('/');
-    await expect(page).toHaveURL(/\/onboarding/);
+  test('primera apertura pasa por el acceso y empezar vacío no se repite', async ({ page }) => {
+    await startSignedOut(page, '/');
+    await expect(page).toHaveURL(/\/entrar$/);
+    await page.getByRole('button', { name: 'Continuar sin registrarte' }).click();
+    await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByRole('heading', { name: '¿Cómo te llamas?' })).toBeVisible();
     await page.getByRole('button', { name: 'Omitir el asistente' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expectGreetingForViewport(page);
     await expect(page.getByText('Tu resumen empieza con una cuenta')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Añadir movimiento' }).first()).toBeVisible();
+    await expect(page.getByText('Primeros pasos')).toHaveCount(0);
 
     await page.reload();
     await expect(page).toHaveURL(/\/$/);

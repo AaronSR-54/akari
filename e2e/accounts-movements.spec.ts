@@ -72,7 +72,6 @@ test.describe('cuentas y movimientos', () => {
     await dateTrigger.click();
     await page.getByRole('dialog', { name: 'Fecha' }).getByRole('button', { name: /^15 / }).click();
     const pickedDate = ((await dateTrigger.textContent()) ?? '').trim();
-    const shortDate = pickedDate.split(' ').slice(0, 2).join(' ');
     await expect(dateTrigger).toHaveAttribute('aria-expanded', 'false');
     await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
     await expect(dialog).toBeHidden();
@@ -81,7 +80,8 @@ test.describe('cuentas y movimientos', () => {
     await page.getByRole('link', { name: 'Ver todos' }).click();
     await expect(page).toHaveURL(/\/movimientos\?cuenta=/);
     await expect(visible(page, 'Cine')).toBeVisible();
-    await expect(visible(page, shortDate)).toBeVisible();
+    await visible(page, 'Cine').click();
+    await expect(page.getByText(pickedDate).first()).toBeVisible();
 
     await page.goto('/');
     await page.getByText('Ahorro').click();
@@ -195,21 +195,18 @@ test.describe('cuentas y movimientos', () => {
     await closeFilters(page);
     await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0);
     await visible(page, 'Cena con amigos').click();
-    const detail = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await expect(detail).toBeVisible();
-    await detail.getByRole('button', { name: 'Editar' }).click();
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await page.getByRole('button', { name: 'Editar' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar movimiento' });
-    await expect(dialog).toBeVisible();
     await dialog.getByLabel('Concepto').fill('Suscripción música');
     const editDateTrigger = dialog.getByRole('button', { name: 'Fecha' });
     await editDateTrigger.click();
     await page.getByRole('dialog', { name: 'Fecha' }).getByRole('button', { name: /^20 / }).click();
     const editedDate = ((await editDateTrigger.textContent()) ?? '').trim();
     await dialog.getByRole('button', { name: 'Guardar' }).click();
-    const updated = page.getByRole('dialog', { name: 'Suscripción música' });
-    await expect(updated).toBeVisible();
-    await expect(updated.getByText(editedDate)).toBeVisible();
-    await updated.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(page.getByRole('heading', { name: 'Suscripción música' })).toBeVisible();
+    await expect(page.getByText(editedDate).first()).toBeVisible();
+    await page.goto('/movimientos');
     await expect(visible(page, 'Suscripción música')).toBeVisible();
   });
 
@@ -276,7 +273,7 @@ test.describe('cuentas y movimientos', () => {
     expect(afterList?.y ?? 0).toBeLessThan((beforeList?.y ?? 0) - 100);
   });
 
-  test('alinea el estado vacío con la tarjeta de filtros y ocupa el alto restante en escritorio', async ({
+  test('alinea el estado vacío con la tarjeta de filtros y la columna izquierda en escritorio', async ({
     page,
   }) => {
     test.skip((page.viewportSize()?.width ?? 0) < 1024, 'Solo con el layout de dos columnas');
@@ -285,17 +282,20 @@ test.describe('cuentas y movimientos', () => {
     await page.getByRole('searchbox', { name: 'Buscar movimientos' }).fill('zzz');
 
     const filterBox = await page.locator('[data-filters-panel]').boundingBox();
-    const card = page
-      .getByRole('heading', { name: 'Ningún movimiento coincide' })
-      .locator('xpath=../..');
+    const asideBox = await page.locator('[data-side-panel]').boundingBox();
+    const card = page.getByRole('heading', { name: 'Ningún movimiento coincide' }).locator('xpath=../..');
     const cardBox = await card.boundingBox();
-    expect(filterBox && cardBox).toBeTruthy();
+    expect(filterBox && asideBox && cardBox).toBeTruthy();
     expect(Math.abs((cardBox?.y ?? 0) - (filterBox?.y ?? 0))).toBeLessThan(4);
     expect(cardBox?.x ?? 0).toBeGreaterThan((filterBox?.x ?? 0) + (filterBox?.width ?? 0));
-    expect(cardBox?.height ?? 0).toBeGreaterThan(600);
-    expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeGreaterThan(
-      (page.viewportSize()?.height ?? 0) - 32,
-    );
+    expect((cardBox?.height ?? 0)).toBeGreaterThan(400);
+    expect(
+      Math.abs(
+        (cardBox?.y ?? 0) +
+          (cardBox?.height ?? 0) -
+          ((asideBox?.y ?? 0) + (asideBox?.height ?? 0)),
+      ),
+    ).toBeLessThan(4);
   });
 
   test('usa una card por día con el encabezado fuera en desktop y franjas en móvil', async ({
@@ -450,6 +450,7 @@ test.describe('cuentas y movimientos', () => {
   });
 
   test('filtra por periodo desde el calendario sin encabezados ni ordenación', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-29T12:00:00'));
     await seedDemo(page);
     await page.goto('/movimientos');
     await openFilters(page);
@@ -498,9 +499,16 @@ test.describe('cuentas y movimientos', () => {
     await expect(visible(page, 'Cena con amigos')).toBeVisible();
   });
 
-  test('muestra el saldo dinámico, agrupa por día y deja exportar CSV sobre la lista', async ({
-    page,
-  }) => {
+  test('un usuario nuevo ve su saldo total a cero en lugar de un guion', async ({ page }) => {
+    await startEmpty(page);
+    await page.goto('/movimientos');
+
+    const balance = page.locator('[data-balance]').first();
+    await expect(balance).toContainText(/0,00/);
+    await expect(balance).not.toContainText('—');
+  });
+
+  test('muestra el saldo dinámico, agrupa por día y deja exportar CSV sobre la lista', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/movimientos');
 
@@ -738,7 +746,7 @@ test.describe('cuentas y movimientos', () => {
 
     await expect(page.locator('[data-bank]:visible')).toHaveCount(1);
     await expect(page.locator('[data-balance] [data-balance-icon]')).toHaveCount(0);
-    await expect(page.locator('[data-balance] [data-bank="bbva"]')).toBeVisible();
+    await expect(page.locator('[data-bank="bbva"]:visible')).toHaveCount(1);
     const cena = page.getByRole('button', { name: /Cena con amigos/ }).first();
     await expect(cena.locator('[data-bank]')).toHaveCount(0);
   });

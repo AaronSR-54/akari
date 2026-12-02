@@ -156,6 +156,7 @@ El selector SHALL ser operable solo con teclado, anunciar su etiqueta, valor y e
 
 - **WHEN** el panel está abierto y la persona escribe caracteres
 - **THEN** la opción activa salta a la siguiente opción cuya etiqueta empieza por ese texto, sin elegirla hasta confirmar
+
 ### Requirement: Fondo atenuado y difuminado en overlays
 
 Al abrir un overlay modal, la aplicación SHALL atenuar el contenido de fondo con el scrim del sistema y SHALL difuminarlo, y al cerrarlo SHALL devolver el fondo a su estado normal.
@@ -512,6 +513,87 @@ El panel de periodo del listado SHALL mostrar los atajos, el calendario y las ac
 
 - **WHEN** se abre el control de periodo del listado de movimientos
 - **THEN** se ven los atajos, el calendario y las acciones Aplicar y Limpiar sin hacer scroll dentro del panel, y no aparecen el botón Hoy ni la pista inferior
+
+### Requirement: Estados vacíos de pantalla con panel propio
+
+Las pantallas cuyo contenido principal no tiene datos SHALL mostrar un estado vacío en un panel de ancho completo con icono, título, explicación y acción, y SHALL alinear su altura con la columna de referencia de la pantalla cuando exista, sin recortarse contra el viewport.
+
+#### Scenario: Lista sin datos
+
+- **WHEN** una pantalla de lista no tiene elementos que mostrar
+- **THEN** aparece un único panel que ocupa todo el ancho de la columna de contenido, con el icono, el título, la explicación y la acción principal
+- **AND** el panel no queda reducido a una tarjeta estrecha centrada
+
+#### Scenario: Pantalla de dos columnas
+
+- **WHEN** la pantalla vacía tiene una columna izquierda con calendario o filtros
+- **THEN** el panel de la derecha termina a la misma altura que esa columna
+- **AND** el panel no se extiende más allá del borde inferior del área de contenido ni obliga a desplazarse solo para verlo
+
+#### Scenario: Pantalla de una columna
+
+- **WHEN** la pantalla vacía no tiene columna lateral
+- **THEN** el panel ocupa todo el ancho disponible y conserva una altura mínima comparable a la del calendario de referencia
+- **AND** su contenido queda centrado vertical y horizontalmente
+
+#### Scenario: Vista de móvil
+
+- **WHEN** el estado vacío se muestra en un viewport estrecho
+- **THEN** el panel ocupa el ancho de la pantalla sin desbordamiento horizontal
+- **AND** la acción principal sigue visible y alcanzable
+
+#### Scenario: Página no encontrada
+
+- **WHEN** se abre una cuenta, un grupo, una recurrencia o un pago a plazos que ya no existe
+- **THEN** el aviso usa el mismo panel de pantalla completa con su acción de vuelta
+
+#### Scenario: Estados compactos conservados
+
+- **WHEN** el vacío vive dentro de una tarjeta, un panel lateral, un desplegable o una gráfica
+- **THEN** se mantiene la variante compacta y no se convierte en un panel de pantalla completa
+
+#### Scenario: Últimos movimientos del Resumen
+
+- **WHEN** el Resumen no tiene movimientos recientes
+- **THEN** su estado vacío permanece compacto dentro de la tarjeta y no adopta el panel de pantalla
+
+### Requirement: Presentación de fechas en texto
+
+Los componentes SHALL mostrar las fechas como texto con día, mes completo y año («2 de enero de 2026»). SHALL usar formatos abreviados solo en rejillas de calendario, ejes de gráficas y etiquetas compactas donde el ancho no permite el formato completo.
+
+#### Scenario: Fecha en detalle o listado
+
+- **WHEN** una fecha aparece como dato en un detalle, una fila o un metadato
+- **THEN** se muestra con día, mes completo y año, por ejemplo «2 de enero de 2026»
+
+#### Scenario: Etiqueta compacta
+
+- **WHEN** la fecha vive en una celda de calendario, un eje de gráfica o una etiqueta con espacio limitado
+- **THEN** puede mostrarse en formato abreviado sin perder el valor accesible completo
+
+#### Scenario: Día actual
+
+- **WHEN** la fecha mostrada es hoy
+- **THEN** la etiqueta «Hoy» puede sustituir al texto completo, que sigue disponible para lectores de pantalla
+
+### Requirement: Bloque de dato en pantallas de detalle
+
+Las pantallas de detalle SHALL presentar sus datos en bloques hundidos con una etiqueta secundaria y un valor principal. SHALL distribuirlos en una rejilla de como máximo tres columnas.
+
+#### Scenario: Datos en bloques
+
+- **WHEN** se consulta un detalle con varios datos
+- **THEN** cada dato aparece en un bloque con su etiqueta y su valor, con contraste suficiente en tema claro y oscuro
+
+#### Scenario: Columnas de la rejilla
+
+- **WHEN** el detalle se muestra en escritorio
+- **THEN** los datos se reparten en como máximo tres columnas, sin desbordar el contenedor
+
+#### Scenario: Dato con enlace
+
+- **WHEN** un bloque representa una cuenta, una recurrencia, un plan o un grupo
+- **THEN** el valor es un enlace accesible al elemento enlazado
 
 ### Requirement: Modal reutilizable con forma responsive
 

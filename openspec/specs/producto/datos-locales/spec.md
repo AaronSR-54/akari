@@ -8,22 +8,29 @@ Define el almacenamiento local-first de akari para que cuentas, movimientos y gr
 
 ### Requirement: Inicialización del espacio de datos
 
-En la primera apertura, la aplicación SHALL crear un espacio de datos local y SHALL guiar a la persona con un asistente visual para configurar su nombre, divisa, día de ingreso opcional y banco. La conexión con una cuenta en la nube MUST ser opcional; la primera cuenta y el primer movimiento se guían después dentro de la app.
+En la primera apertura, la aplicación SHALL crear un espacio de datos local y SHALL mostrar el acceso antes de guiar a la persona con un asistente visual para configurar su nombre, divisa, día de ingreso opcional y banco. La conexión con una cuenta en la nube MUST ser opcional; la primera cuenta y el primer movimiento se guían después dentro de la app.
 
 #### Scenario: Primera apertura
 
 - **WHEN** la persona abre la aplicación sin datos guardados
-- **THEN** se crea el espacio local y se muestra el asistente con los pasos de nombre, divisa, día de ingreso opcional, bancos y nube
+- **THEN** se crea el espacio local y se muestra `/entrar`
+- **AND** al continuar sin cuenta se muestra el asistente con los pasos de nombre, divisa, día de ingreso opcional, bancos y nube
 
 #### Scenario: Omitir el asistente
 
 - **WHEN** la persona pulsa «Omitir el asistente»
-- **THEN** el onboarding se completa con los valores por defecto y la aplicación abre el resumen sin bloquear el uso
+- **THEN** el onboarding se completa con los valores por defecto, se crea una sesión temporal si no había usuario y la aplicación abre el resumen sin bloquear el uso
 
 #### Scenario: Aperturas posteriores
 
-- **WHEN** la persona vuelve a abrir la aplicación con datos existentes
+- **WHEN** la persona vuelve a abrir la aplicación con datos existentes y una sesión de nube o temporal
 - **THEN** se cargan sus cuentas, movimientos y grupos sin volver a preguntar por la inicialización
+
+#### Scenario: Apertura sin usuario
+
+- **WHEN** la persona vuelve a abrir la aplicación con datos existentes pero sin usuario de nube ni sesión temporal
+- **THEN** la compuerta de acceso la lleva a `/entrar`
+- **AND** sus datos locales siguen guardados en el dispositivo
 
 ### Requirement: Persistencia local-first
 
@@ -185,3 +192,57 @@ La aplicación SHALL vincular el espacio IndexedDB al usuario que conecta por pr
 
 - **WHEN** la persona desconecta y vuelve a conectar la misma cuenta
 - **THEN** el espacio local se reconoce y la sincronización continúa sin pedir una decisión nueva
+
+### Requirement: Datos de ejemplo locales
+
+La demo SHALL ser contenido de prueba del dispositivo. Sus entidades MUST NOT marcarse como cambios pendientes ni descargarse desde la nube, y SHALL descartarse al vincular el espacio a una cuenta, conservando las entidades que no pertenecen a la demo.
+
+#### Scenario: Demo cargada en local
+
+- **WHEN** se cargan los datos de ejemplo desde el onboarding o desde Ajustes
+- **THEN** la demo se crea en el espacio local
+- **AND** sus cuentas, movimientos, recurrencias, planes, grupos, gastos y transferencias no aparecen como cambios pendientes de sincronizar
+
+#### Scenario: Vinculación con demo cargada
+
+- **WHEN** un dispositivo con la demo cargada crea una cuenta o inicia sesión en una cuenta existente
+- **THEN** la demo se descarta antes de aplicar la subida o la descarga
+- **AND** las cuentas, movimientos y demás entidades propias creadas sin cuenta se conservan y se sincronizan
+
+#### Scenario: Demo recibida desde la nube
+
+- **WHEN** la nube devuelve filas con identificadores de la demo
+- **THEN** la aplicación no las inserta en el espacio local ni las muestra como datos de la cuenta
+
+### Requirement: Detección de datos propios
+
+La aplicación SHALL considerar datos propios únicamente las entidades distintas de la demo y del catálogo de categorías de fábrica, de modo que un dispositivo recién restablecido no ofrezca sincronizar contenido que no es de la persona.
+
+#### Scenario: Dispositivo solo con fábrica
+
+- **WHEN** el espacio local solo contiene la demo o las categorías de fábrica
+- **THEN** el acceso no ofrece sincronizar datos locales ni pide elegir entre los del dispositivo y los de la cuenta
+
+#### Scenario: Datos creados sin cuenta
+
+- **WHEN** se crea una cuenta o un movimiento propio sin tener cuenta en la nube
+- **THEN** el dispositivo sí se considera con datos propios y esos datos se ofrecen para sincronizar al vincular una cuenta
+
+### Requirement: Nombre del perfil fuera de la demo
+
+El nombre del perfil SHALL resolverse con el valor guardado en los ajustes locales o, si falta, con el correo de la cuenta; MUST NOT usar «Marta» como nombre por defecto de un perfil real. El seed de ejemplo SHALL fijar «Marta» solo cuando la demo esté cargada.
+
+#### Scenario: Perfil real sin nombre
+
+- **WHEN** una persona sin nombre guardado abre la aplicación
+- **THEN** el shell y el saludo usan el correo de la cuenta o quedan sin nombre, nunca «Marta»
+
+#### Scenario: Demo cargada
+
+- **WHEN** la persona carga los datos de ejemplo desde el onboarding o desde Ajustes
+- **THEN** el perfil local pasa a llamarse «Marta», igual que la demo, y el nombre se conserva tras recargar mientras la demo siga cargada
+
+#### Scenario: Nombre guardado por la persona
+
+- **WHEN** la persona escribe un nombre distinto de «Marta» en el onboarding o en Ajustes
+- **THEN** el shell, el saludo y Ajustes muestran ese nombre y se conserva tras recargar

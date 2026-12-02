@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  autoRegisterPaymentsEnabled,
   createRecurrence,
   decimalString,
   money,
@@ -24,8 +25,9 @@ import {
   useToast,
 } from '@akari/ui';
 import { useData } from '../providers';
+import { useSettings } from '../hooks';
 import { frequencyOptions, movementCategoryOptions } from '../../lib/options';
-import { appTodayKey } from '../../lib/clock';
+import { appNow, appTodayKey } from '../../lib/clock';
 import { errorMessage } from '../../lib/format';
 
 export function RecurrenceForm({
@@ -52,6 +54,7 @@ export function RecurrenceForm({
   onSavingChange?: (saving: boolean) => void;
 }) {
   const { repositories } = useData();
+  const settings = useSettings();
   const { toast } = useToast();
   const editing = Boolean(recurrence);
   const fixedAccount = recurrence
@@ -119,7 +122,7 @@ export function RecurrenceForm({
           frequency,
           nextDate,
           endDate: endDate || null,
-        });
+        }, { today: appNow() });
         toast({ title: 'Recurrencia creada', tone: 'success' });
       }
       onSaved?.();
@@ -172,7 +175,11 @@ export function RecurrenceForm({
           onChange={(event) => setAmount(event.target.value)}
           placeholder="0,00"
           error={errors.amount}
-          help="No se registrará ningún movimiento hasta que marques el pago."
+          help={
+            autoRegisterPaymentsEnabled(settings)
+              ? 'El movimiento se registrará automáticamente al llegar la próxima fecha.'
+              : 'El movimiento se registra desde el aviso cuando llega la próxima fecha.'
+          }
           required
         />
         <TextField
@@ -203,6 +210,7 @@ export function RecurrenceForm({
             value={nextDate}
             onValueChange={setNextDate}
             error={errors.nextDate}
+            help="Si es anterior a hoy, la recurrencia empieza en la primera ocurrencia desde hoy."
             required
           />
           <DateField

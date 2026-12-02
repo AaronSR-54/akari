@@ -32,11 +32,10 @@ test.describe('accesibilidad', () => {
     }
   });
 
-  test('la modal de detalle no tiene violaciones graves', async ({ page }) => {
+  test('la página de detalle no tiene violaciones graves', async ({ page }) => {
     await seedDemo(page);
-    await page.goto('/movimientos');
-    await page.getByRole('button', { name: /Cena con amigos/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Cena con amigos' })).toBeVisible();
+    await page.goto('/movimientos/demo-mov-dinner');
+    await expect(page.getByRole('heading', { name: 'Cena con amigos' })).toBeVisible();
     // Los botones animan su color al habilitarse; axe debe medir el estado estable.
     await page.evaluate(async () => {
       await Promise.all(
@@ -56,7 +55,7 @@ test.describe('accesibilidad', () => {
   test('el panel de avisos no tiene violaciones graves', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'El panel de avisos solo existe en escritorio');
     await seedDemo(page);
-    await page.getByRole('button', { name: 'Avisos, 9 pendientes' }).click();
+    await page.getByRole('button', { name: 'Avisos, 6 pendientes' }).click();
     await expect(page.getByRole('dialog', { name: 'Avisos' })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])

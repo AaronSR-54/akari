@@ -174,7 +174,8 @@ export function CloudAuthForm({
   const [localDataChoice, setLocalDataChoice] = useState<LocalDataChoice>('sync');
   const [error, setError] = useState<string | undefined>();
   const [message, setMessage] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<'submit' | 'google' | 'local-data' | null>(null);
+  const busy = pending !== null;
 
   const switchMode = (next: 'signup' | 'signin') => {
     setMode(next);
@@ -197,9 +198,9 @@ export function CloudAuthForm({
     setSwapDirection('right');
   };
 
-  const signInWithEmail = async () => {
+  const signInWithEmail = async (action: 'submit' | 'local-data' = 'submit') => {
     onAccessIntent?.('signin');
-    setBusy(true);
+    setPending(action);
     try {
       await cloud.signIn(email.trim(), password, {
         localData: cloud.hasUnlinkedLocalData ? localDataChoice : undefined,
@@ -214,7 +215,7 @@ export function CloudAuthForm({
           : 'No se ha podido completar la conexión. Inténtalo de nuevo.',
       );
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
 
@@ -247,11 +248,11 @@ export function CloudAuthForm({
         setSwapDirection('right');
         return;
       }
-      await signInWithEmail();
+      await signInWithEmail('submit');
       return;
     }
 
-    setBusy(true);
+    setPending('submit');
     try {
       const displayName = defaultName.trim() || email.trim().split('@')[0] || 'Akari';
       onAccessIntent?.('signup');
@@ -276,7 +277,7 @@ export function CloudAuthForm({
           : 'No se ha podido completar la conexión. Inténtalo de nuevo.',
       );
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
 
@@ -291,7 +292,7 @@ export function CloudAuthForm({
     }
     setError(undefined);
     setMessage(undefined);
-    setBusy(true);
+    setPending('google');
     try {
       onAccessIntent?.(next);
       await cloud.signInWithGoogle(
@@ -307,7 +308,8 @@ export function CloudAuthForm({
           ? googleError.message
           : 'No se ha podido abrir el acceso con Google.',
       );
-      setBusy(false);
+    } finally {
+      setPending(null);
     }
   };
 
@@ -345,7 +347,7 @@ export function CloudAuthForm({
       ) : null}
       <Button
         onClick={() => void submit()}
-        loading={busy}
+        loading={pending === 'submit'}
         className={submitFullWidth ? 'w-full' : undefined}
       >
         {mode === 'signup' ? 'Crear cuenta' : 'Entrar'}
@@ -359,7 +361,7 @@ export function CloudAuthForm({
       className="w-full"
       icon={<GoogleMark />}
       onClick={() => void google(mode)}
-      loading={busy}
+      loading={pending === 'google'}
     >
       {mode === 'signup' ? 'Registrarse con Google' : 'Iniciar sesión con Google'}
     </Button>
@@ -419,7 +421,7 @@ export function CloudAuthForm({
           >
             Volver
           </Button>
-          <Button onClick={() => void continueWithLocalData()} loading={busy}>
+          <Button onClick={() => void continueWithLocalData()} loading={pending === 'local-data'}>
             Continuar
           </Button>
         </Inline>
@@ -576,7 +578,13 @@ export function CloudAccountCard({
   const router = useRouter();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const info = statusInfo(cloud.status);
+  const info = cloud.demoMode
+    ? {
+        label: 'Modo demo',
+        tone: 'info' as const,
+        text: 'Los datos de ejemplo viven en una base local separada y la nube está desactivada.',
+      }
+    : statusInfo(cloud.status);
   const title = variant === 'settings' ? 'Cuenta y sincronización' : 'Guarda tus datos en la nube';
 
   const content = (
@@ -585,9 +593,18 @@ export function CloudAccountCard({
 
       {!cloud.enabled ? (
         <p className="text-ui-11 text-text-secondary">
-          La nube no está configurada en esta instalación. Define{' '}
-          <code>NEXT_PUBLIC_SUPABASE_URL</code> y <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> para
-          activarla. Mientras tanto, todo se guarda en este dispositivo.
+          {cloud.demoMode ? (
+            <>
+              Estás en modo demo: los datos de ejemplo se guardan en una base local aparte y la
+              nube está desactivada. Nada de lo que hagas aquí se sube a tu cuenta.
+            </>
+          ) : (
+            <>
+              La nube no está configurada en esta instalación. Define{' '}
+              <code>NEXT_PUBLIC_SUPABASE_URL</code> y <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{' '}
+              para activarla. Mientras tanto, todo se guarda en este dispositivo.
+            </>
+          )}
         </p>
       ) : cloud.user ? (
         <>

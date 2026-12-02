@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { updateProfilePreferences } from '@akari/domain';
+import { autoRegisterPaymentsEnabled, updateProfilePreferences } from '@akari/domain';
 import {
   backupToJson,
   exportBackup,
@@ -27,6 +27,7 @@ import {
   SelectPill,
   SettingRow,
   Stack,
+  Switch,
   TextField,
   useToast,
   useTheme,
@@ -35,7 +36,7 @@ import { useSettings } from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
-import { defaultProfile, initialsFromName } from '../../lib/profile';
+import { defaultProfile, initialsFromName, resolveProfileName } from '../../lib/profile';
 import { currencyOptions } from '../../lib/options';
 import { useData } from '../../components/providers';
 import { PageLoader } from '../../components/page-loader';
@@ -77,7 +78,12 @@ export function SettingsScreen() {
     return <PageLoader />;
   }
 
-  const profileName = settings.displayName ?? defaultProfile.displayName;
+  const profileName =
+    resolveProfileName({
+      displayName: settings.displayName,
+      demoLoaded: settings.demoLoaded,
+      email: cloud.user?.email,
+    }) || 'Sin nombre';
 
   const update = async (patch: Parameters<typeof repositories.settings.update>[0]) => {
     try {
@@ -226,6 +232,13 @@ export function SettingsScreen() {
         />
         <HeadingMeta detail="Tu perfil y los datos guardados en este dispositivo, con una copia opcional en la nube." />
 
+        {cloud.demoMode ? (
+          <Banner tone="info" title="Modo demo">
+            Estás usando una base local separada con datos de ejemplo. La nube está desactivada y
+            nada de lo que hagas aquí se sube a tu cuenta.
+          </Banner>
+        ) : null}
+
         <Banner tone="info" title="Sin cifrado de extremo a extremo">
           Los datos se guardan en este navegador y, si conectas una cuenta, en Supabase. No hay
           cifrado de extremo a extremo ni contraseña local. No uses datos reales sensibles.{' '}
@@ -327,6 +340,22 @@ export function SettingsScreen() {
                       ]}
                     />
                   </div>
+                }
+              />
+              <SettingRow
+                title="Registro automático de pagos"
+                description={
+                  autoRegisterPaymentsEnabled(settings)
+                    ? 'Los pagos periódicos y las cuotas se registran solos al llegar su fecha; las ocurrencias anteriores al alta no cuentan'
+                    : 'Los pagos se registran a mano desde los avisos cuando llega su fecha'
+                }
+                action={
+                  <Switch
+                    checked={autoRegisterPaymentsEnabled(settings)}
+                    onChange={(checked) => void update({ autoRegisterPayments: checked })}
+                    label="Registro automático de pagos"
+                    hideLabel
+                  />
                 }
               />
               <SettingRow

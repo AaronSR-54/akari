@@ -8,12 +8,12 @@ import {
   subDays,
   subMonths,
 } from 'date-fns';
-import { defaultCategories } from '@akari/domain';
+import { countInstallmentsBefore, defaultCategories } from '@akari/domain';
 import type { Account, Group, GroupExpense, InstallmentPlan, Movement, Recurrence, Transfer } from '@akari/domain';
 import type { AkariRepositories } from './repositories.js';
 
 /** Subir esta versión refresca automáticamente las demos antiguas. */
-export const DEMO_SEED_VERSION = 6;
+export const DEMO_SEED_VERSION = 8;
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd');
 const isoAt = (date: Date) => date.toISOString();
@@ -461,9 +461,8 @@ export function demoRecurrences(today = new Date()): Recurrence[] {
 
 export function demoInstallments(today = new Date()): InstallmentPlan[] {
   const createdAt = isoAt(subMonths(today, 6));
-  const nextMonth = (day: number) => dayInMonth(addMonths(today, 1), day);
   const monthAfter = (day: number) => dayInMonth(addMonths(today, 2), day);
-  return [
+  const plans: InstallmentPlan[] = [
     {
       id: 'demo-plan-laptop',
       accountId: 'demo-acc-day',
@@ -472,7 +471,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 6,
       paidInstallments: 2,
-      firstDueDate: iso(subMonths(today, 3)),
+      firstDueDate: iso(subMonths(today, 1)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 4)),
     },
@@ -484,7 +483,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 12,
       paidInstallments: 8,
-      firstDueDate: iso(subMonths(today, 10)),
+      firstDueDate: iso(subMonths(today, 7)),
       frequency: 'monthly',
       createdAt,
     },
@@ -495,7 +494,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       totalMinor: 72000,
       currency: 'EUR',
       installments: 6,
-      paidInstallments: 1,
+      paidInstallments: 2,
       firstDueDate: iso(subMonths(today, 1)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 2)),
@@ -520,7 +519,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 10,
       paidInstallments: 3,
-      firstDueDate: iso(subMonths(nextMonth(18), 3)),
+      firstDueDate: iso(subMonths(monthAfter(18), 3)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 5)),
     },
@@ -532,7 +531,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 12,
       paidInstallments: 2,
-      firstDueDate: iso(subMonths(nextMonth(20), 2)),
+      firstDueDate: iso(subMonths(monthAfter(20), 2)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 3)),
     },
@@ -544,7 +543,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 9,
       paidInstallments: 0,
-      firstDueDate: iso(nextMonth(16)),
+      firstDueDate: iso(monthAfter(16)),
       frequency: 'monthly',
       createdAt: isoAt(subDays(today, 9)),
     },
@@ -556,7 +555,7 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       currency: 'EUR',
       installments: 8,
       paidInstallments: 1,
-      firstDueDate: iso(subMonths(nextMonth(25), 1)),
+      firstDueDate: iso(subMonths(monthAfter(25), 1)),
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 2)),
     },
@@ -596,7 +595,26 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 8)),
     },
+    {
+      // Plan en curso dado de alta hoy: las cuotas anteriores al alta ya
+      // estaban pagadas y no tienen movimientos; solo las futuras cuentan.
+      id: 'demo-plan-car',
+      accountId: 'demo-acc-day',
+      concept: 'Coche',
+      totalMinor: 1200000,
+      currency: 'EUR',
+      installments: 60,
+      paidInstallments: 0,
+      firstDueDate: iso(dayInMonth(subMonths(today, 24), 20)),
+      frequency: 'monthly',
+      createdAt: isoAt(today),
+    },
   ];
+  const car = plans.find((plan) => plan.id === 'demo-plan-car');
+  if (car) {
+    car.paidInstallments = countInstallmentsBefore(car, iso(today));
+  }
+  return plans;
 }
 
 export function demoGroups(today = new Date()): Group[] {

@@ -38,6 +38,47 @@ export function calculateAccountBalance(
   return total;
 }
 
+function movementOrder(a: Movement, b: Movement): number {
+  return (
+    a.date.localeCompare(b.date) ||
+    a.createdAt.localeCompare(b.createdAt) ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+/**
+ * Saldo de la cuenta justo después de registrar un movimiento: parte del saldo
+ * inicial y aplica los movimientos de la cuenta en orden de fecha y, a igual
+ * fecha, de creación y de identificador, hasta incluir el movimiento dado.
+ */
+export function calculateAccountBalanceAfterMovement(
+  account: Account,
+  movements: Movement[],
+  movement: Movement,
+): Money {
+  const ordered = movements
+    .filter((candidate) => candidate.accountId === account.id)
+    .sort(movementOrder);
+  let total = money(account.initialBalanceMinor, account.currency);
+  for (const candidate of ordered) {
+    const amount = money(candidate.amountMinor, account.currency);
+    total = candidate.type === 'income' ? add(total, amount) : subtract(total, amount);
+    if (candidate.id === movement.id) break;
+  }
+  return total;
+}
+
+/** Saldo de la cuenta justo antes de registrar un movimiento. */
+export function calculateAccountBalanceBeforeMovement(
+  account: Account,
+  movements: Movement[],
+  movement: Movement,
+): Money {
+  const after = calculateAccountBalanceAfterMovement(account, movements, movement);
+  const amount = money(movement.amountMinor, account.currency);
+  return movement.type === 'income' ? subtract(after, amount) : add(after, amount);
+}
+
 export function aggregateBalances(
   accounts: Account[],
   movements: Movement[],
@@ -152,7 +193,7 @@ export function upcomingPayments(
   for (const recurrence of recurrences) {
     if (recurrence.type !== 'expense' || recurrence.paused) continue;
     const date = parseISO(recurrence.nextDate);
-    if (date < startOfDay(today) || date > limit) continue;
+    if (date > limit) continue;
     const account = accounts.find((candidate) => candidate.id === recurrence.accountId);
     if (!account) continue;
     entries.push({
@@ -163,7 +204,7 @@ export function upcomingPayments(
       date: recurrence.nextDate,
       accountId: recurrence.accountId,
       kind: 'recurrence',
-      overdue: false,
+      overdue: date < startOfDay(today),
     });
   }
 

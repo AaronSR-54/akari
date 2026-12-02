@@ -1,4 +1,5 @@
 export { AkariDB, openDatabase, SCHEMA_VERSION } from './db.js';
+export { DEMO_ID_PREFIX, isDemoEntityId } from './demo.js';
 export {
   createRepositories,
   runStorage,
@@ -27,6 +28,7 @@ export {
   seedDemoData,
 } from './seed.js';
 export {
+  discardDemoData,
   getStorageStatus,
   loadDemoDatabase,
   resetDatabase,
