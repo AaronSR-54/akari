@@ -22,6 +22,9 @@ vi.mock('./hooks', () => ({
 vi.mock('./category-settings-dialog', () => ({
   CategorySettingsDialog: () => null,
 }));
+vi.mock('./movement-composer', () => ({
+  useMovementComposer: () => () => {},
+}));
 
 import { CategoryBreakdown } from './category-breakdown';
 
@@ -37,7 +40,7 @@ beforeEach(() => {
 
 describe('desglose por categoría', () => {
   it('muestra el total del anillo y la leyenda con importes', () => {
-    const { container } = render(<CategoryBreakdown currency="EUR" />);
+    const { container } = render(<CategoryBreakdown currency="EUR" period="month" />);
     expect(screen.getByText('Gasto por categoría')).toBeInTheDocument();
     expect(screen.getByText(/500,00/)).toBeInTheDocument();
     expect(screen.getByText('Alimentación')).toBeInTheDocument();
@@ -47,7 +50,7 @@ describe('desglose por categoría', () => {
   });
 
   it('pinta cada arco con el color de su categoría y ofrece configurarlas', () => {
-    const { container } = render(<CategoryBreakdown currency="EUR" />);
+    const { container } = render(<CategoryBreakdown currency="EUR" period="month" />);
     const arc = container.querySelector<HTMLElement>('[data-category-arc="Alimentación"]');
     expect(arc?.style.stroke).toBe('var(--color-chart-2)');
     expect(screen.getByRole('button', { name: 'Configurar' })).toBeInTheDocument();
@@ -55,9 +58,10 @@ describe('desglose por categoría', () => {
 
   it('mantiene la configuración cuando no hay gasto', () => {
     state.totals = { totalMinor: 0, items: [] };
-    const { container } = render(<CategoryBreakdown currency="EUR" />);
+    const { container } = render(<CategoryBreakdown currency="EUR" period="month" />);
     expect(container.querySelectorAll('[data-category-arc]')).toHaveLength(0);
     expect(screen.getByText(/Aún no hay gastos/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Añadir movimiento' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Configurar' })).toBeInTheDocument();
   });
 });

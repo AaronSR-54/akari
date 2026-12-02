@@ -9,16 +9,19 @@ import {
   defaultCategories,
   getGroupSummary,
   getOverview,
-  getQuickAnswers,
+  periodRange,
   projectMonthEnd,
+  topExpenses,
   type Account,
   type CategoryBudgetStatus,
   type Group,
   type GroupExpense,
   type InstallmentPlan,
   type Movement,
+  type PeriodRange,
   type Recurrence,
   type Settings,
+  type StatsPeriod,
   type Transfer,
   type AppNotification,
 } from '@akari/domain';
@@ -226,15 +229,6 @@ export function useMarkNotificationsSeen() {
   );
 }
 
-export function useQuickAnswers() {
-  const { repositories, ready } = useData();
-  const key = appTodayKey();
-  return useLiveQuery(async () => {
-    if (!ready) return undefined;
-    return getQuickAnswers(repositories, parseDateOnly(key));
-  }, [repositories, ready, key]);
-}
-
 export function useAccountSummary(accountId: string) {
   const { repositories, ready } = useData();
   const key = appTodayKey();
@@ -263,7 +257,7 @@ export function useAccountSummary(accountId: string) {
   }, [repositories, ready, accountId, key]);
 }
 
-export function useCategoryBudgets() {
+export function useCategoryBudgets(period: StatsPeriod = 'month') {
   const { repositories, ready } = useData();
   const key = appTodayKey();
   return useLiveQuery(async () => {
@@ -275,20 +269,31 @@ export function useCategoryBudgets() {
       repositories.accounts.list(),
     ]);
     const statuses: CategoryBudgetStatus[] = budgets.map((budget) =>
-      categoryBudgetStatus(budget, movements, today),
+      categoryBudgetStatus(budget, movements, today, period),
     );
     return { budgets, statuses, accounts };
-  }, [repositories, ready, key]);
+  }, [repositories, ready, key, period]);
 }
 
-export function useCategoryTotals(currency: string) {
+export function useCategoryTotals(currency: string, period: StatsPeriod = 'month') {
   const { repositories, ready } = useData();
   const key = appTodayKey();
   return useLiveQuery(async () => {
     if (!ready) return undefined;
     const movements = await repositories.movements.list();
-    return categoryTotals(movements, currency, parseDateOnly(key));
-  }, [repositories, ready, key, currency]);
+    return categoryTotals(movements, currency, periodRange(period, parseDateOnly(key)));
+  }, [repositories, ready, key, currency, period]);
+}
+
+export function useTopExpenses(currency: string, period: StatsPeriod = 'month') {
+  const { repositories, ready } = useData();
+  const key = appTodayKey();
+  return useLiveQuery(async () => {
+    if (!ready) return undefined;
+    const movements = await repositories.movements.list();
+    const range: PeriodRange = periodRange(period, parseDateOnly(key));
+    return topExpenses(movements, currency, range);
+  }, [repositories, ready, key, currency, period]);
 }
 
 export function useCategoryColors(): Record<string, string> {

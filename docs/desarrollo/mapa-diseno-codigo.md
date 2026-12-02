@@ -14,22 +14,22 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M06` | Alta de cuenta | Modal `AccountDialog` desde el resumen y el selector; edición en `/cuentas/[id]/editar` | Implementada (alta en modal) |
 | `M07` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector de cuentas) |
 | `M08` | Movimientos | `/movimientos` con alta en modal y detalle/edición del movimiento | Implementada |
-| `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas, preguntas y barra móvil) | Implementada en modal |
+| `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas y barra móvil) | Implementada en modal |
 | `M10` | Plazos | Sección «Próximas cuotas» en `/cuentas/[id]` | Implementada (consulta y enlace al detalle del plan) |
 | `M11` | Gasto grupal | Formulario «Registrar gasto» en `/grupos/[id]` | Implementada (formulario reagrupado) |
 | `M12` | Liquidación | Sección «Liquidación» en `/grupos/[id]` | Implementada (deuda protagonista y transferencias con avatar) |
-| `M13` | Pregunta rápida | Tarjetas de `/preguntas` | Implementada |
+| `M13` | Mayores gastos | Ranking del panel de estadísticas en `/` | Implementada |
 | `M14` | Cuenta conjunta / miembros | Miembros y roles locales en `/grupos/[id]` | Parcial: sin invitaciones remotas |
 | `M15` | Avisos | Banner de próximo pago en `/` | Parcial: sin notificaciones del sistema |
 | `M16` | Widget nativo | — | Diferida a la app móvil |
 | `M17` | Ajustes | `/ajustes` | Implementada (sin sync) |
 | `M18` | Movimientos vacío | `StatePage` con `layout="panel"` en las pantallas de lista y detalle; referencia en `/movimientos` | Implementada (panel global) |
 | `M19` | Sin conexión | Local-first; estado disponible en `StatePage` | Parcial: sin cola de sincronización |
-| `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, tarjeta de balance con signo, color y saldo total estimado bajo la gráfica, próximo pago, cuentas y movimientos; sin gráfico semanal) |
+| `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, widget único de balance/movimientos, próximas cuotas en el hero, panel de cuentas en carrusel y panel de estadísticas; sin gráfico semanal) |
 | `W02` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector, balance del mes y altas de plazos y recurrentes) |
 | `W03` | Movimientos (tabla) | `/movimientos` | Implementada (chips, tabla y paginación) |
 | `W04` | Gasto grupal (web) | `/grupos/[id]` | Implementada (formulario reagrupado + liquidación) |
-| `W05` | Preguntas rápidas | `/preguntas` | Implementada |
+| `W05` | Estadísticas del resumen | Panel en `/` | Implementada |
 | `W06` | Datos y sincronización | `/ajustes` | Parcial: datos, copia y almacenamiento; sync diferida |
 | `W07` | Tablet 768 | Shell responsive | Verificada en E2E a 900 y 768 |
 | `W08` | Resumen con header | Modo `header` del shell | Implementada |
@@ -84,7 +84,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Próximas cuotas | `UpcomingInstallments`, `ProgressInstallments` | `recurrence.test.ts`, detalle de cuenta |
 | Detalle de cuenta | `AccountDetailScreen`, `AccountMenu`, `AccountCard` | E2E `accounts-movements`, `account-detail-panel` |
 | Alta de cuenta | `AccountForm`, `AccountDialog` | E2E `accounts-movements`, `account-detail-panel` |
-| Dashboard y preguntas rápidas | `DashboardScreen`, `QuestionsScreen`, `getQuickAnswers` | E2E `questions-settings`, `services.test.ts` |
+| Dashboard y estadísticas | `DashboardScreen`, `StatsPanel`, `topExpenses`, `periodRange` | E2E `dashboard`, `services.test.ts` |
 
 ### `producto/dashboard-hero`
 
@@ -93,7 +93,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Hero sin contenedor | `DashboardScreen` (bloques `data-hero`) | E2E `dashboard.spec.ts` |
 | Saldo diario del mes y base a día 1 | `currentMonthMovements`, `getOverview.month`, apertura en `getOverview` | `accounts.test.ts`, `services.test.ts`, E2E `dashboard.spec.ts` |
 | Gráfica de saldo con detalle diario | `MonthBalance` | `month-balance.test.tsx`, `accessibility.test.tsx`, axe, E2E `dashboard.spec.ts` |
-| Tarjeta de balance con saldo total estimado | `StatCard` en `data-hero="month-summary"`, `overview.projections` | `services.test.ts`, E2E `dashboard.spec.ts` |
+| Balance del mes con saldo total estimado | `BalanceMovementsWidget`, `overview.projections` | `balance-movements-widget.test.tsx`, E2E `dashboard.spec.ts` |
 | Entrada animada | `@keyframes hero-chart-emerge`, `globals.css` | E2E `dashboard.spec.ts` (movimiento reducido) |
 | Retirada del gráfico semanal | eliminación de `ChartArea` del dashboard | E2E `dashboard.spec.ts` |
 
@@ -130,7 +130,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | A · Alta de cuenta | `/ → modal «Nueva cuenta» → /cuentas/[id]` | `e2e/accounts-movements.spec.ts` |
 | B · Registro de movimiento | `/cuentas/[id]` o `/movimientos` → modal de alta → misma pantalla; detalle en modo lectura → «Editar» | `e2e/accounts-movements.spec.ts`, `e2e/movement-dialog.spec.ts` |
 | C · Gasto grupal y liquidación | `/grupos → /grupos/[id]` | `e2e/groups.spec.ts` |
-| D · Preguntas y detalle | `/ → /preguntas`, `/cuentas/[id]` | `e2e/questions-settings.spec.ts`, `e2e/shell.spec.ts` |
+| D · Estadísticas y detalle | `/ → panel de estadísticas`, `/cuentas/[id]` | `e2e/dashboard.spec.ts`, `e2e/shell.spec.ts` |
 | E · Resumen y cuentas | `/ → /cuentas/[id] → /movimientos` | `e2e/dashboard.spec.ts`, `e2e/shell.spec.ts`, `e2e/accounts-movements.spec.ts` |
 | F · Grupos y ajustes | `/grupos/[id] → /ajustes` | `e2e/groups.spec.ts`, `e2e/questions-settings.spec.ts` |
 

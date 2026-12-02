@@ -1,5 +1,7 @@
+'use client';
+
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   formatMinor,
   frequencyLabel,
@@ -9,9 +11,19 @@ import {
   type InstallmentPlan,
   type Recurrence,
 } from '@akari/domain';
-import { Badge, Card, ProgressInstallments, SectionHeader } from '@akari/ui';
+import { Badge, Card, ProgressInstallments, SectionHeader, cn } from '@akari/ui';
+import { CarouselDots } from './carousel-dots';
 import { appTodayKey } from '../lib/clock';
 import { formatLongDate, parseDateOnly } from '../lib/format';
+import { useCarousel } from '../lib/use-carousel';
+import { useFitCount } from '../lib/use-fit-count';
+import { useMinWidth } from '../lib/use-min-width';
+
+const FITTED_ROW_HEIGHT = 92;
+/** Pagos completos por página del carrusel móvil. */
+const MOBILE_PAGE_SIZE = 2;
+/** Pagos completos por página del panel del resumen en escritorio. */
+const DASHBOARD_DESKTOP_PAGE_SIZE = 3;
 
 type ProgressMode = 'fraction' | 'remaining' | 'amount';
 
@@ -109,12 +121,33 @@ function RecurrenceRow({ recurrence }: { recurrence: Recurrence }) {
   );
 }
 
+type Entry =
+  | {
+      kind: 'plan';
+      key: string;
+      concept: string;
+      date: string;
+      overdue: boolean;
+      plan: InstallmentPlan;
+    }
+  | {
+      kind: 'recurrence';
+      key: string;
+      concept: string;
+      date: string;
+      overdue: boolean;
+      recurrence: Recurrence;
+    };
+
 export function UpcomingInstallments({
   plans,
   recurrences = [],
   action,
   emptyMessage,
   limit,
+  mobileLimit,
+  fitToHeight = false,
+  hideEmptyOnMobile = false,
   title = 'Próximas cuotas',
   fill = true,
 }: {
@@ -122,38 +155,28 @@ export function UpcomingInstallments({
   recurrences?: Recurrence[];
   action?: ReactNode;
   emptyMessage?: string;
-  /** Número máximo de pagos a listar; el resto queda en `/pagos`. */
+  /** Número máximo de pagos a listar en cualquier ancho; el resto queda en `/pagos`. */
   limit?: number;
+  /** Número máximo de pagos a listar en móvil, recorribles en carrusel. */
+  mobileLimit?: number;
+  /** Limita las páginas del resumen a las filas completas del alto disponible. */
+  fitToHeight?: boolean;
+  /** Sin pagos, no renderiza el bloque en móvil; en escritorio queda el vacío compacto. */
+  hideEmptyOnMobile?: boolean;
   title?: string;
-  /** Ocupa el alto de su columna; en el resumen se ajusta al contenido. */
+  /** Ocupa el alto de su columna. */
   fill?: boolean;
 }) {
+  const isDesktop = useMinWidth('(min-width: 1024px)');
+  const listRef = useRef<HTMLDivElement>(null);
+  const fitted = useFitCount(listRef, FITTED_ROW_HEIGHT);
+  const today = appTodayKey();
+
   const activePlans = plans.filter((plan) => !plan.finishedAt && nextInstallment(plan));
   const activeRecurrences = recurrences.filter(
     (recurrence) => recurrence.type === 'expense' && !recurrence.paused,
   );
-  const totalActive = activePlans.length + activeRecurrences.length;
-  if (totalActive === 0 && !emptyMessage) return null;
-
-  const today = appTodayKey();
-  const entries: Array<
-    | {
-        kind: 'plan';
-        key: string;
-        concept: string;
-        date: string;
-        overdue: boolean;
-        plan: InstallmentPlan;
-      }
-    | {
-        kind: 'recurrence';
-        key: string;
-        concept: string;
-        date: string;
-        overdue: boolean;
-        recurrence: Recurrence;
-      }
-  > = [
+  const entries: Entry[] = [
     ...activePlans.map((plan) => {
       const next = nextInstallment(plan)!;
       return {
@@ -180,43 +203,104 @@ export function UpcomingInstallments({
       a.concept.localeCompare(b.concept, 'es') ||
       a.key.localeCompare(b.key),
   );
-  const listed = limit ? entries.slice(0, limit) : entries;
+
+  const total = entries.length;
+  if (total === 0 && !emptyMessage) return null;
+
+  const base = limit ? Math.min(limit, total) : total;
+  const mobileCap = mobileLimit ? Math.min(mobileLimit, base) : base;
+  const cap = isDesktop ? base : mobileCap;
+  const listed = entries.slice(0, cap);
+  // El panel del resumen muestra tres pagos por página en escritorio y ajusta
+  // su alto a esas tres filas; el resto de usos se adaptan al alto disponible.
+  const pageSize = isDesktop
+    ? fitToHeight
+      ? DASHBOARD_DESKTOP_PAGE_SIZE
+      : Math.max(fitted, 1)
+    : MOBILE_PAGE_SIZE;
+  const pages: Entry[][] = [];
+  for (let offset = 0; offset < listed.length; offset += pageSize) {
+    pages.push(listed.slice(offset, offset + pageSize));
+  }
+  const { index, goTo, onScroll, onKeyDown } = useCarousel(pages.length, listRef);
+
+  const empty = total === 0;
+  const hiddenOnMobile = empty && hideEmptyOnMobile;
   const countLabel = (() => {
-    const many = limit && totalActive > listed.length;
+    const many = limit !== undefined && total > listed.length;
     const noun = activeRecurrences.length > 0 ? 'pago' : 'plan';
     const plural = activeRecurrences.length > 0 ? 'pagos' : 'planes';
-    if (many) return `${listed.length} de ${totalActive} ${plural} activos`;
-    return totalActive === 1 ? `1 ${noun} activo` : `${totalActive} ${plural} activos`;
+    if (many) return `${listed.length} de ${total} ${plural} activos`;
+    if (total === 0) return `0 ${plural} activos`;
+    return total === 1 ? `1 ${noun} activo` : `${total} ${plural} activos`;
   })();
 
   return (
-    <section aria-labelledby="proximas-cuotas" className={`w-full${fill ? ' h-full' : ''}`}>
+    <section
+      aria-labelledby="proximas-cuotas"
+      className={cn('w-full', fill && 'h-full', hiddenOnMobile && 'hidden md:block')}
+    >
       <Card
-        padding="lg"
-        className={`flex flex-col${fill ? ' h-full' : ''}`}
+        padding="none"
+        className={cn('flex flex-col py-6', fill && 'h-full')}
         data-panel="installments"
       >
-        <SectionHeader
-          id="proximas-cuotas"
-          title={title}
-          action={
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              <span className="text-ui-11 text-text-secondary">{countLabel}</span>
-              {action}
-            </div>
-          }
-        />
-        {totalActive === 0 ? (
-          <p className="pt-4 text-ui-11 text-text-secondary">{emptyMessage}</p>
+        <div className="px-6">
+          <SectionHeader
+            id="proximas-cuotas"
+            title={title}
+            action={
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <span className="text-ui-11 text-text-secondary">{countLabel}</span>
+                {action}
+              </div>
+            }
+          />
+        </div>
+        {empty ? (
+          <div className="flex flex-1 flex-col items-start justify-center gap-2 px-6 pt-4">
+            <p className="text-ui-11 text-text-secondary">{emptyMessage}</p>
+          </div>
         ) : (
-          <div className="flex flex-col gap-1 pt-4">
-            {listed.map((entry) =>
-              entry.kind === 'plan' ? (
-                <PlanRow key={entry.key} plan={entry.plan} />
-              ) : (
-                <RecurrenceRow key={entry.key} recurrence={entry.recurrence} />
-              ),
-            )}
+          <div className={cn('flex flex-col pt-4', fitToHeight && 'min-h-0 flex-1')}>
+            <div
+              ref={listRef}
+              role="group"
+              aria-label="Próximos pagos en carrusel"
+              tabIndex={0}
+              onScroll={onScroll}
+              onKeyDown={onKeyDown}
+              className={cn(
+                'no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring lg:cursor-grab',
+                'lg:gap-6 lg:pb-0',
+                fitToHeight && 'lg:min-h-0 lg:flex-1',
+              )}
+            >
+              {pages.map((page, pageIndex) => (
+                <div
+                  key={pageIndex}
+                  className={cn(
+                    'flex w-full shrink-0 snap-start flex-col gap-2 lg:gap-1',
+                    fitToHeight && 'lg:justify-between',
+                  )}
+                >
+                  {page.map((entry) =>
+                    entry.kind === 'plan' ? (
+                      <PlanRow key={entry.key} plan={entry.plan} />
+                    ) : (
+                      <RecurrenceRow key={entry.key} recurrence={entry.recurrence} />
+                    ),
+                  )}
+                </div>
+              ))}
+            </div>
+            <CarouselDots
+              count={pages.length}
+              index={index}
+              onSelect={goTo}
+              label="Próximos pagos"
+              className="mt-2"
+            />
           </div>
         )}
       </Card>

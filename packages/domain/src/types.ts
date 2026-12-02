@@ -74,6 +74,16 @@ export type Recurrence = {
 export type BudgetPeriod = 'monthly' | 'weekly' | 'yearly';
 export type CategoryBudgetState = 'ok' | 'risk' | 'over';
 
+/** Periodo natural del panel de estadísticas del resumen. */
+export type StatsPeriod = 'week' | 'month' | 'year';
+
+/** Rango cerrado a hoy del periodo elegido, con su etiqueta visible. */
+export type PeriodRange = {
+  startKey: string;
+  endKey: string;
+  label: string;
+};
+
 /** Colores de categoría disponibles; cada clave apunta a un token del tema. */
 export const categoryColorKeys = ['amber', 'clay', 'olive', 'sky', 'plum', 'rose', 'sand'] as const;
 
@@ -119,6 +129,8 @@ export type CategoryBudget = {
 
 export type CategoryBudgetStatus = {
   budget: CategoryBudget;
+  /** Importe del límite normalizado al periodo elegido, en unidad menor. */
+  limitMinor: number;
   spentMinor: number;
   remainingMinor: number;
   percent: number;

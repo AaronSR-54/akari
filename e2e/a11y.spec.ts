@@ -7,7 +7,6 @@ const routes = [
   '/movimientos',
   '/grupos',
   '/pagos',
-  '/preguntas',
   '/ajustes',
   '/cuentas/demo-acc-day',
   '/recurrentes/demo-rec-netflix',

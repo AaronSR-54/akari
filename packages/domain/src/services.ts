@@ -1,8 +1,6 @@
 import {
   endOfMonth,
   format,
-  isAfter,
-  isBefore,
   parseISO,
   startOfDay,
   startOfMonth,
@@ -10,7 +8,6 @@ import {
   startOfYear,
   subMonths,
 } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   aggregateBalances,
   calculateAccountBalance,
@@ -72,8 +69,10 @@ import type {
   Movement,
   MovementInput,
   MovementType,
+  PeriodRange,
   Recurrence,
   Settings,
+  StatsPeriod,
   Transfer,
 } from './types.js';
 import { categoryColorKeys } from './types.js';
@@ -1889,149 +1888,6 @@ export async function getOverview(
   };
 }
 
-export type QuickAnswers = {
-  currency: string;
-  biggestExpense: {
-    hasData: boolean;
-    concept?: string;
-    amountMinor?: number;
-    category?: string;
-    date?: string;
-    period: string;
-  };
-  avoidable: {
-    hasData: boolean;
-    amountMinor: number;
-    items: Array<{ concept: string; amountMinor: number; reason: string }>;
-    period: string;
-  };
-  topCategory: {
-    hasData: boolean;
-    category?: string;
-    amountMinor?: number;
-    period: string;
-  };
-  weekExpense: { hasData: boolean; amountMinor: number; period: string };
-  daily: ReturnType<typeof dailyTotals>;
-  summary: {
-    monthExpenseMinor: number;
-    monthIncomeMinor: number;
-    savingsMinor: number;
-    savingsPercent: number | null;
-  };
-};
-
-export async function getQuickAnswers(
-  repositories: Repositories,
-  today = new Date(),
-): Promise<QuickAnswers> {
-  const [accounts, movements, recurrences] = await Promise.all([
-    repositories.accounts.list(),
-    repositories.movements.list(),
-    repositories.recurrences.list(),
-  ]);
-  const currency = accounts.find((account) => !account.archivedAt)?.currency ?? 'EUR';
-  const monthStart = startOfMonth(today);
-  const relevant = movements.filter(
-    (movement) =>
-      movement.currency === currency &&
-      movement.type === 'expense' &&
-      !isBefore(parseISO(movement.date), monthStart) &&
-      !isAfter(parseISO(movement.date), today),
-  );
-
-  const biggest = [...relevant].sort((a, b) => b.amountMinor - a.amountMinor)[0];
-  const byCategory = new Map<string, number>();
-  for (const movement of relevant) {
-    byCategory.set(
-      movement.category,
-      (byCategory.get(movement.category) ?? 0) + movement.amountMinor,
-    );
-  }
-  const topCategory = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
-
-  const avoidableItems: Array<{ concept: string; amountMinor: number; reason: string }> = [];
-  for (const recurrence of recurrences) {
-    if (recurrence.type !== 'expense' || recurrence.currency !== currency) continue;
-    if (recurrence.category !== 'Suscripciones') continue;
-    avoidableItems.push({
-      concept: recurrence.concept,
-      amountMinor: recurrence.amountMinor,
-      reason: 'Suscripción activa',
-    });
-  }
-  for (const movement of relevant) {
-    if (movement.category !== 'Ocio' && movement.category !== 'Compras') continue;
-    avoidableItems.push({
-      concept: movement.concept,
-      amountMinor: movement.amountMinor,
-      reason: `Categoría ${movement.category}`,
-    });
-  }
-
-  const weekStart = startOfWeek(today, { weekStartsOn: 1 });
-  const weekExpense = movements
-    .filter(
-      (movement) =>
-        movement.currency === currency &&
-        movement.type === 'expense' &&
-        !isBefore(parseISO(movement.date), weekStart) &&
-        !isAfter(parseISO(movement.date), today),
-    )
-    .reduce((sum, movement) => sum + movement.amountMinor, 0);
-
-  const monthIncome = movements
-    .filter(
-      (movement) =>
-        movement.currency === currency &&
-        movement.type === 'income' &&
-        !isBefore(parseISO(movement.date), monthStart) &&
-        !isAfter(parseISO(movement.date), today),
-    )
-    .reduce((sum, movement) => sum + movement.amountMinor, 0);
-  const monthExpenseTotal = relevant.reduce((sum, movement) => sum + movement.amountMinor, 0);
-
-  const period = format(monthStart, "LLLL 'de' yyyy", { locale: es });
-
-  return {
-    currency,
-    biggestExpense: biggest
-      ? {
-          hasData: true,
-          concept: biggest.concept,
-          amountMinor: biggest.amountMinor,
-          category: biggest.category,
-          date: biggest.date,
-          period,
-        }
-      : { hasData: false, period },
-    avoidable: {
-      hasData: avoidableItems.length > 0,
-      amountMinor: avoidableItems.reduce((sum, item) => sum + item.amountMinor, 0),
-      items: avoidableItems,
-      period,
-    },
-    topCategory: topCategory
-      ? { hasData: true, category: topCategory[0], amountMinor: topCategory[1], period }
-      : { hasData: false, period },
-    weekExpense: {
-      hasData: weekExpense > 0,
-      amountMinor: weekExpense,
-      period: `Semana del ${format(weekStart, 'd MMM', { locale: es })}`,
-    },
-    daily: dailyTotals(movements, currency, 7, today),
-    summary: {
-      monthExpenseMinor: monthExpenseTotal,
-      monthIncomeMinor: monthIncome,
-      savingsMinor: monthIncome - monthExpenseTotal,
-      savingsPercent:
-        monthIncome === 0
-          ? null
-          : Math.round(((monthIncome - monthExpenseTotal) / monthIncome) * 100),
-    },
-  };
-}
-
 export function frequencyLabel(frequency: Frequency): string {
   return frequency === 'weekly' ? 'Semanal' : frequency === 'yearly' ? 'Anual' : 'Mensual';
 }
@@ -2047,6 +1903,48 @@ export function budgetPeriodStart(period: BudgetPeriod, today = new Date()): Dat
   return startOfMonth(today);
 }
 
+const statsToBudgetPeriod: Record<StatsPeriod, BudgetPeriod> = {
+  week: 'weekly',
+  month: 'monthly',
+  year: 'yearly',
+};
+
+/** Rango cerrado a hoy del periodo elegido en el panel de estadísticas. */
+export function periodRange(period: StatsPeriod, today = new Date()): PeriodRange {
+  const budgetPeriod = statsToBudgetPeriod[period];
+  const start = budgetPeriodStart(budgetPeriod, today);
+  return {
+    startKey: format(start, 'yyyy-MM-dd'),
+    endKey: format(today, 'yyyy-MM-dd'),
+    label: budgetPeriodLabel(budgetPeriod),
+  };
+}
+
+type Rational = { numerator: number; denominator: number };
+
+/** Importe de un periodo expresado en meses: semanal ×52/12 y anual ÷12. */
+const monthlyFactor: Record<BudgetPeriod, Rational> = {
+  weekly: { numerator: 52, denominator: 12 },
+  monthly: { numerator: 1, denominator: 1 },
+  yearly: { numerator: 1, denominator: 12 },
+};
+
+/**
+ * Convierte el importe de un límite entre periodos con aritmética entera y una
+ * sola división al final. Un mensual equivale a doce anuales y a 52/12 semanales.
+ */
+export function normalizeLimitAmount(
+  amountMinor: number,
+  from: BudgetPeriod,
+  to: BudgetPeriod,
+): number {
+  const origin = monthlyFactor[from];
+  const target = monthlyFactor[to];
+  const numerator = amountMinor * origin.numerator * target.denominator;
+  const denominator = origin.denominator * target.numerator;
+  return Math.round(numerator / denominator);
+}
+
 function budgetState(percent: number): CategoryBudgetState {
   if (percent >= 100) return 'over';
   if (percent >= 80) return 'risk';
@@ -2057,22 +1955,28 @@ export function categoryBudgetStatus(
   budget: CategoryBudget,
   movements: Movement[],
   today = new Date(),
+  period: StatsPeriod = 'month',
 ): CategoryBudgetStatus {
-  const start = budgetPeriodStart(budget.period, today);
-  const todayKey = format(today, 'yyyy-MM-dd');
+  const range = periodRange(period, today);
+  const limitMinor = normalizeLimitAmount(
+    budget.amountMinor,
+    budget.period,
+    statsToBudgetPeriod[period],
+  );
   const spentMinor = movements.reduce((sum, movement) => {
     if (movement.type !== 'expense') return sum;
     if (movement.currency !== budget.currency) return sum;
     if (movement.category !== budget.category) return sum;
-    if (movement.date < format(start, 'yyyy-MM-dd') || movement.date > todayKey) return sum;
+    if (movement.date < range.startKey || movement.date > range.endKey) return sum;
     return sum + movement.amountMinor;
   }, 0);
-  const rawPercent = budget.amountMinor <= 0 ? 100 : (spentMinor / budget.amountMinor) * 100;
+  const rawPercent = limitMinor <= 0 ? 100 : (spentMinor / limitMinor) * 100;
   const percent = Math.round(rawPercent);
   return {
     budget,
+    limitMinor,
     spentMinor,
-    remainingMinor: budget.amountMinor - spentMinor,
+    remainingMinor: limitMinor - spentMinor,
     percent,
     state: budgetState(rawPercent),
   };
@@ -2088,7 +1992,7 @@ export type BudgetSummary = {
 
 /** Agrega límites del mismo periodo y divisa; no suma importes incompatibles. */
 export function budgetSummary(statuses: CategoryBudgetStatus[]): BudgetSummary {
-  const limitMinor = statuses.reduce((sum, status) => sum + status.budget.amountMinor, 0);
+  const limitMinor = statuses.reduce((sum, status) => sum + status.limitMinor, 0);
   const spentMinor = statuses.reduce((sum, status) => sum + status.spentMinor, 0);
   const rawPercent = limitMinor <= 0 ? 0 : (spentMinor / limitMinor) * 100;
   const percent = Math.round(rawPercent);
@@ -2102,22 +2006,19 @@ export function budgetSummary(statuses: CategoryBudgetStatus[]): BudgetSummary {
 }
 
 /**
- * Gasto del mes en curso por categoría, para el desglose circular.
+ * Gasto del periodo elegido por categoría, para el desglose circular.
  * Ordena de mayor a menor y agrupa la cola en «Otros» a partir de la sexta.
  */
 export function categoryTotals(
   movements: Movement[],
   currency: string,
-  today = new Date(),
+  range: PeriodRange,
 ): CategoryTotals {
-  const start = startOfMonth(today);
-  const startKey = format(start, 'yyyy-MM-dd');
-  const todayKey = format(today, 'yyyy-MM-dd');
   const byCategory = new Map<string, { amountMinor: number; count: number }>();
   for (const movement of movements) {
     if (movement.type !== 'expense') continue;
     if (movement.currency !== currency) continue;
-    if (movement.date < startKey || movement.date > todayKey) continue;
+    if (movement.date < range.startKey || movement.date > range.endKey) continue;
     const entry = byCategory.get(movement.category) ?? { amountMinor: 0, count: 0 };
     entry.amountMinor += movement.amountMinor;
     entry.count += 1;
@@ -2155,6 +2056,66 @@ export function categoryTotals(
       percent: Math.round((entry.amountMinor / totalMinor) * 100),
       count: entry.count,
     })),
+  };
+}
+
+export type TopExpenseItem = {
+  id: string;
+  concept: string;
+  category: string;
+  date: string;
+  amountMinor: number;
+  /** Peso del gasto sobre el total del periodo, redondeado. */
+  percent: number;
+};
+
+export type TopExpensesResult = {
+  hasData: boolean;
+  currency: string;
+  period: string;
+  totalMinor: number;
+  /** Número de gastos del periodo, aunque el ranking solo pinte unos pocos. */
+  count: number;
+  items: TopExpenseItem[];
+};
+
+/**
+ * Gastos del periodo en la divisa de referencia, de mayor a menor importe.
+ * Devuelve la lista completa para que la vista decida cuántas filas caben en
+ * el alto disponible sin fijar un top arbitrario.
+ */
+export function topExpenses(
+  movements: Movement[],
+  currency: string,
+  range: PeriodRange,
+): TopExpensesResult {
+  const relevant = movements.filter(
+    (movement) =>
+      movement.type === 'expense' &&
+      movement.currency === currency &&
+      movement.date >= range.startKey &&
+      movement.date <= range.endKey,
+  );
+  const totalMinor = relevant.reduce((sum, movement) => sum + movement.amountMinor, 0);
+  const items = [...relevant]
+    .sort((a, b) => b.amountMinor - a.amountMinor || b.date.localeCompare(a.date))
+    .map((movement) => ({
+      id: movement.id,
+      concept: movement.concept,
+      category: movement.category,
+      date: movement.date,
+      amountMinor: movement.amountMinor,
+      percent:
+        totalMinor > 0 ? Math.round((movement.amountMinor / totalMinor) * 100) : 0,
+    }));
+
+  return {
+    hasData: items.length > 0,
+    currency,
+    period: range.label,
+    totalMinor,
+    count: relevant.length,
+    items,
   };
 }
 

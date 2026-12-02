@@ -19,6 +19,12 @@ vi.mock('../../components/category-breakdown', () => ({
 vi.mock('../../components/category-budgets-panel', () => ({
   CategoryBudgetsPanel: () => <div data-testid="budgets" />,
 }));
+vi.mock('../../components/stats-panel', () => ({
+  StatsPanel: () => <div data-testid="stats" />,
+}));
+vi.mock('../../components/balance-movements-widget', () => ({
+  BalanceMovementsWidget: () => <div data-testid="widget" />,
+}));
 vi.mock('../../components/upcoming-installments', () => ({
   UpcomingInstallments: () => <div data-testid="installments" />,
 }));
@@ -44,6 +50,16 @@ function overview(expenseMinor: number): Overview {
         type: 'personal',
         currency: 'EUR',
         initialBalanceMinor: 100000,
+        includeInTotal: true,
+        createdAt: '2026-11-01T00:00:00.000Z',
+        updatedAt: '2026-11-01T00:00:00.000Z',
+      },
+      {
+        id: 'acc-2',
+        name: 'Conjunta',
+        type: 'joint',
+        currency: 'EUR',
+        initialBalanceMinor: 0,
         includeInTotal: true,
         createdAt: '2026-11-01T00:00:00.000Z',
         updatedAt: '2026-11-01T00:00:00.000Z',
@@ -89,12 +105,25 @@ function overview(expenseMinor: number): Overview {
     recentMovements: [],
     movementCount: 1,
     dailyExpenses: [],
-    balancesByAccount: { 'acc-1': { currency: 'EUR', minor: 100000 } },
+    balancesByAccount: {
+      'acc-1': { currency: 'EUR', minor: 100000 },
+      'acc-2': { currency: 'EUR', minor: 0 },
+    },
   };
+}
+
+function stubMatchMedia(desktop: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: desktop && query.includes('min-width: 1024px'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
 }
 
 beforeEach(() => {
   state.overview = overview(5000);
+  stubMatchMedia(true);
 });
 
 class ResizeObserverStub {
@@ -105,20 +134,95 @@ class ResizeObserverStub {
 
 vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 
-describe('sección de categorías del dashboard', () => {
-  it('coloca el desglose junto a próximas cuotas y los límites debajo', () => {
-    render(<DashboardScreen />);
-    expect(screen.getByRole('region', { name: 'Gasto por categoría y próximos pagos' })).toBeInTheDocument();
-    const breakdown = screen.getByTestId('breakdown');
-    const budgets = screen.getByTestId('budgets');
-    expect(breakdown.compareDocumentPosition(budgets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+function classesOf(element: Element | null) {
+  return element?.className ?? '';
+}
+
+describe('composición del dashboard', () => {
+  it('ordena los bloques en móvil: saldo, panel con gráfico, accesos, cuentas, cuotas y estadísticas', () => {
+    const { container } = render(<DashboardScreen />);
+    const balance = container.querySelector('[data-hero="balance"]');
+    const group = container.querySelector('[data-hero="balance-group"]');
+    const quick = container.querySelector('[data-hero="quick"]');
+    const accounts = container.querySelector('section[aria-labelledby="cuentas"]');
+    const installments = container.querySelector('[data-hero="upcoming-slot"]');
+    const stats = container.querySelector('section[aria-labelledby="estadisticas"]');
+
+    expect(classesOf(balance)).toContain('order-1');
+    expect(classesOf(group)).toContain('order-2');
+    expect(classesOf(group)).toContain('flex-col');
+    expect(classesOf(quick)).toContain('order-3');
+    expect(classesOf(quick)).toContain('max-lg:mt-5.5');
+    expect(classesOf(accounts)).toContain('order-4');
+    expect(classesOf(installments)).toContain('order-5');
+    expect(classesOf(stats)).toContain('order-6');
   });
 
-  it('mantiene el desglose sin gastos para poder configurar categorías', () => {
-    state.overview = overview(0);
+  it('coloca la gráfica arriba y al fondo, el balance encima y los accesos debajo', () => {
+    const { container } = render(<DashboardScreen />);
+    const installments = container.querySelector('[data-hero="upcoming-slot"]');
+    const chart = container.querySelector('[data-hero="month"]');
+    const widget = screen.getByTestId('widget').parentElement;
+    const group = container.querySelector('[data-hero="balance-group"]');
+    const quick = container.querySelector('[data-hero="quick"]');
+    const stats = container.querySelector('section[aria-labelledby="estadisticas"]');
+
+    expect(classesOf(group)).toContain('lg:col-start-2');
+    expect(classesOf(group)).toContain('lg:row-span-3');
+    expect(classesOf(installments)).toContain('lg:col-start-1');
+    expect(classesOf(installments)).toContain('lg:row-start-2');
+    expect(classesOf(installments)).toContain('lg:row-span-3');
+    expect(classesOf(chart)).toContain('lg:flex-1');
+    expect(classesOf(chart)).toContain('lg:min-h-0');
+    expect(classesOf(chart)).toContain('min-h-28');
+    expect(classesOf(chart)).toContain('sm:min-h-40');
+    expect(classesOf(chart)).not.toContain('lg:min-h-[200px]');
+    // La gráfica no crea contexto de apilamiento: su detalle debe superar al widget.
+    expect(classesOf(chart)).not.toContain('z-0');
+    expect(classesOf(widget)).toContain('z-10');
+    expect(classesOf(quick)).toContain('order-3');
+    expect(classesOf(stats)).toContain('lg:col-start-1');
+    expect(classesOf(stats)).toContain('lg:row-start-6');
+  });
+
+  it('renderiza el widget de balance/movimientos, el panel de estadísticas y las cuentas', () => {
     render(<DashboardScreen />);
-    expect(screen.getByTestId('breakdown')).toBeInTheDocument();
-    expect(screen.getByTestId('budgets')).toBeInTheDocument();
+    expect(screen.getByTestId('widget')).toBeInTheDocument();
+    expect(screen.getByTestId('stats')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Cuentas del dispositivo' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('deja las cuentas sin contenedor, sin cabecera y sin paginado en móvil', () => {
+    stubMatchMedia(false);
+    const { container } = render(<DashboardScreen />);
+    const panel = container.querySelector('[data-panel="accounts"]');
+    expect(classesOf(panel)).toContain('lg:bg-surface-default');
+    expect(classesOf(panel)).not.toMatch(/(^|\s)bg-surface-default($|\s)/);
+
+    const heading = screen.getByRole('heading', { name: /^Cuentas/ });
+    const header = heading.closest('.hidden');
+    expect(classesOf(header)).toContain('hidden');
+    expect(classesOf(header)).toContain('lg:block');
+    expect(screen.queryByRole('group', { name: 'Cuentas en carrusel' })).toBeNull();
+
+    // El carrusel sangra hasta el borde del viewport y alinea las tarjetas con
+    // el relleno del contenido mediante scroll-padding.
+    const list = screen.getByRole('list', { name: 'Cuentas del dispositivo' });
+    expect(classesOf(list)).toContain('-mx-5');
+    expect(classesOf(list)).toContain('px-5');
+    expect(classesOf(list)).toContain('scroll-px-5');
+
+    const card = container.querySelector('a[data-account]');
+    expect(classesOf(card)).toContain('bg-surface-default');
+    expect(classesOf(card)).toContain('lg:bg-surface-sunken');
+  });
+
+  it('no incluye el acceso retirado en los accesos rápidos', () => {
+    render(<DashboardScreen />);
+    expect(screen.queryByRole('link', { name: /Preguntas/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Nueva cuenta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Importar movimientos' })).toBeInTheDocument();
   });
 
   it('ofrece importar movimientos cuando hay cuentas', () => {

@@ -81,6 +81,6 @@ El diseño visual sigue viviendo en `docs/diseno/` y `design/`; no se reescribe 
 
 ## Estado actual
 
-- Implementación web local-first: cuentas, movimientos, dashboard, preguntas rápidas, gastos grupales, liquidación y ajustes.
+- Implementación web local-first: cuentas, movimientos, dashboard con panel de estadísticas, gastos grupales, liquidación y ajustes.
 - Sin backend, autenticación, sincronización ni cifrado. Ver [desviaciones](docs/desarrollo/desviaciones.md).
 - La app móvil React Native queda para un cambio posterior reutilizando los paquetes compartidos.

@@ -5,12 +5,12 @@ test.describe('límites de gasto por categoría', () => {
   test('crea un límite desde el dashboard y lo conserva al recargar', async ({ page }) => {
     await seedDemo(page);
 
+    const stats = page.locator('[data-panel="stats"]');
+    await expect(stats.getByRole('heading', { name: 'Gasto por categoría' })).toBeVisible();
     const breakdown = page.locator('[data-panel="category-breakdown"]');
     await expect(breakdown).toBeVisible();
-    await expect(breakdown).toContainText('Gasto por categoría');
 
     const panel = page.locator('[data-panel="budgets"]');
-    await expect(panel).toContainText('Límites de gasto');
     await panel.getByRole('button', { name: 'Añadir límite' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Nuevo límite' });
@@ -20,13 +20,46 @@ test.describe('límites de gasto por categoría', () => {
 
     await expect(dialog).toBeHidden();
     await expect(panel).toContainText('Alimentación');
-    await expect(panel).toContainText('1 límite');
+    await expect(panel).toContainText('Te quedan');
 
     await page.reload();
     await expect(page.locator('[data-panel="budgets"]')).toContainText('Alimentación');
   });
 
-  test('edita y elimina un límite desde su fila', async ({ page }) => {    await seedDemo(page);
+  test('enfoca la peor categoría y cambia el detalle al pulsar un chip', async ({ page }) => {
+    await seedDemo(page);
+    const panel = page.locator('[data-panel="budgets"]');
+
+    const addLimit = async (category: string, amount: string) => {
+      await panel.getByRole('button', { name: 'Añadir límite' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Nuevo límite' });
+      await dialog.getByRole('combobox', { name: 'Categoría' }).click();
+      await page.getByRole('option', { name: category, exact: true }).click();
+      await dialog.getByLabel(/Importe del límite/).fill(amount);
+      await dialog.getByRole('button', { name: 'Crear límite' }).click();
+      await expect(dialog).toBeHidden();
+    };
+
+    await addLimit('Alimentación', '400');
+    await addLimit('Ocio', '10');
+
+    const focus = panel.locator('[data-budget-focus]');
+    const bar = panel.locator('[data-budget-category-bar]');
+    await expect(focus).toContainText('Ocio');
+    await expect(focus).toContainText(/de .* %/);
+    await expect(bar).toHaveAttribute('data-budget-category-bar', 'Ocio');
+    await expect(bar).toHaveAttribute('aria-label', /Ocio: .*superado un/);
+
+    await panel.getByRole('button', { name: /^Alimentación, dentro del límite/ }).click();
+    await expect(focus).toContainText('Alimentación');
+    await expect(focus).toContainText(/de .* %/);
+    await expect(panel.locator('[data-budget-category-bar]')).toHaveAttribute(
+      'data-budget-category-bar',
+      'Alimentación',
+    );
+  });
+
+  test('edita y elimina un límite desde su detalle', async ({ page }) => {    await seedDemo(page);
     const panel = page.locator('[data-panel="budgets"]');
     await panel.getByRole('button', { name: 'Añadir límite' }).click();
 

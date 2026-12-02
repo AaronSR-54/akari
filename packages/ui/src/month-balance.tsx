@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from './cn.js';
 
 /** Inset lateral de la capa visual (`left-2`/`right-2`). */
@@ -54,6 +54,8 @@ export function MonthBalance({
 }: MonthBalanceProps) {
   const gradientId = `month-balance-${useId().replace(/:/g, '')}`;
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const chartRef = useRef<HTMLDivElement>(null);
   const totalDays = days.length;
   const elapsed = Math.min(Math.max(elapsedDays, 0), totalDays);
   const elapsedDaysList = days.slice(0, elapsed);
@@ -129,7 +131,26 @@ export function MonthBalance({
     setActiveIndex(Math.min(Math.max(index, 0), elapsed));
   };
 
+  // Un toque deja el detalle fijo; tocar fuera lo cierra.
+  useEffect(() => {
+    if (!pinned) return;
+    const onDocumentPointerDown = (event: globalThis.PointerEvent) => {
+      if (chartRef.current && !chartRef.current.contains(event.target as Node)) {
+        setActiveIndex(null);
+        setPinned(false);
+      }
+    };
+    document.addEventListener('pointerdown', onDocumentPointerDown);
+    return () => document.removeEventListener('pointerdown', onDocumentPointerDown);
+  }, [pinned]);
+
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse') {
+      if (pinned) setPinned(false);
+    } else if (event.buttons === 0) {
+      // En táctil, moverse sin pulsar es scroll, no selección.
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     const innerWidth = rect.width - 2 * INLINE_INSET_PX;
     if (innerWidth <= 0) return;
@@ -137,6 +158,11 @@ export function MonthBalance({
     const plotWidth = ((100 - 2 * CORNER) / 100) * innerWidth;
     const ratio = Math.min(Math.max((event.clientX - plotLeft) / plotWidth, 0), 1);
     select(totalDays > 0 ? Math.round(ratio * totalDays) : 0);
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    setPinned(event.pointerType !== 'mouse');
+    onPointerMove(event);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -149,6 +175,7 @@ export function MonthBalance({
     };
     if (event.key === 'Escape') {
       setActiveIndex(null);
+      setPinned(false);
       return;
     }
     if (!(event.key in moves)) return;
@@ -159,17 +186,24 @@ export function MonthBalance({
   return (
     <div className={cn('flex h-full flex-col', className)}>
       <div
+        ref={chartRef}
         role="group"
         tabIndex={0}
         aria-label={`${ariaLabel}. Usa las flechas izquierda y derecha para recorrer los días.`}
-        onPointerDown={onPointerMove}
+        data-chart-pinned={pinned ? 'true' : undefined}
+        onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerLeave={() => setActiveIndex(null)}
+        onPointerLeave={() => {
+          if (!pinned) setActiveIndex(null);
+        }}
         onKeyDown={onKeyDown}
         onFocus={() => {
           if (activeIndex === null) setActiveIndex(Math.max(elapsed, 0));
         }}
-        onBlur={() => setActiveIndex(null)}
+        onBlur={() => {
+          setActiveIndex(null);
+          setPinned(false);
+        }}
         className="relative min-h-24 w-full flex-1 cursor-default rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <div className="absolute inset-y-0 left-2 right-2">
