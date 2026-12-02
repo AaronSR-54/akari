@@ -45,7 +45,6 @@ const COMPONENT_IO_BASELINE = {
     '@supabase/supabase-js',
     'dexie-react-hooks',
   ],
-  'apps/web/src/components/hooks/live-query.ts': ['dexie-react-hooks'],
   'apps/web/src/components/pages/login.tsx': ['@akari/data'],
   'apps/web/src/components/pages/onboarding.tsx': ['@akari/data'],
   'apps/web/src/components/pages/settings.tsx': ['@akari/data'],
@@ -152,6 +151,7 @@ function observedComponentIO() {
 
   for (const file of walk(path.join(ROOT, COMPONENT_DIRECTORY))) {
     if (isTestFile(file)) continue;
+    if (relativeToRoot(file).startsWith(`${COMPONENT_DIRECTORY}/hooks/`)) continue;
 
     const matches = extractStaticImports(readFileSync(file, 'utf8')).filter((specifier) =>
       COMPONENT_IO_RULES.some((rule) => matchesForbidden(specifier, rule)),

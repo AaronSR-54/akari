@@ -21,6 +21,7 @@ import {
   type BadgeTone,
 } from '@akari/ui';
 import { useCloud, type CloudStatus, type LocalDataChoice } from './cloud-provider';
+import { useCloudAuthForm } from './hooks/use-cloud-auth-form';
 
 function statusInfo(status: CloudStatus): { label: string; tone: BadgeTone; text: string } {
   switch (status) {
@@ -161,167 +162,31 @@ export function CloudAuthForm({
   onCancel?: () => void;
   onAccessIntent?: (intent: 'signin' | 'signup') => void;
 }) {
-  const cloud = useCloud();
-  const { toast } = useToast();
-  const [mode, setMode] = useState<'signup' | 'signin'>(initialMode);
-  const [signupStep, setSignupStep] = useState<'email' | 'password'>('email');
-  const [signinStep, setSigninStep] = useState<'credentials' | 'local-data'>('credentials');
-  const [pendingProvider, setPendingProvider] = useState<'email' | 'google'>('email');
-  const [swapDirection, setSwapDirection] = useState<'left' | 'right'>('right');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [localDataChoice, setLocalDataChoice] = useState<LocalDataChoice>('sync');
-  const [error, setError] = useState<string | undefined>();
-  const [message, setMessage] = useState<string | undefined>();
-  const [pending, setPending] = useState<'submit' | 'google' | 'local-data' | null>(null);
-  const busy = pending !== null;
-
-  const switchMode = (next: 'signup' | 'signin') => {
-    setMode(next);
-    setSignupStep('email');
-    setSigninStep('credentials');
-    setConfirmPassword('');
-    setSwapDirection(next === 'signup' ? 'right' : 'left');
-    setError(undefined);
-    setMessage(undefined);
-  };
-
-  const continueSignup = () => {
-    setError(undefined);
-    setMessage(undefined);
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Escribe un email válido.');
-      return;
-    }
-    setSignupStep('password');
-    setSwapDirection('right');
-  };
-
-  const signInWithEmail = async (action: 'submit' | 'local-data' = 'submit') => {
-    onAccessIntent?.('signin');
-    setPending(action);
-    try {
-      await cloud.signIn(email.trim(), password, {
-        localData: cloud.hasUnlinkedLocalData ? localDataChoice : undefined,
-      });
-      toast({ title: 'Sesión iniciada', description: 'Datos sincronizados.', tone: 'success' });
-      onConnected?.();
-    } catch (submitError) {
-      setSigninStep('credentials');
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : 'No se ha podido completar la conexión. Inténtalo de nuevo.',
-      );
-    } finally {
-      setPending(null);
-    }
-  };
-
-  const submit = async () => {
-    setError(undefined);
-    setMessage(undefined);
-    if (!email.trim()) {
-      setError('Escribe tu email.');
-      return;
-    }
-    if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.');
-      return;
-    }
-    if (mode === 'signup') {
-      if (!confirmPassword) {
-        setError('Repite la contraseña.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Las contraseñas no coinciden.');
-        return;
-      }
-    }
-
-    if (mode === 'signin') {
-      if (cloud.hasUnlinkedLocalData) {
-        setPendingProvider('email');
-        setSigninStep('local-data');
-        setSwapDirection('right');
-        return;
-      }
-      await signInWithEmail('submit');
-      return;
-    }
-
-    setPending('submit');
-    try {
-      const displayName = defaultName.trim() || email.trim().split('@')[0] || 'Akari';
-      onAccessIntent?.('signup');
-      const result = await cloud.signUp(email.trim(), password, displayName);
-      if (result.needsConfirmation) {
-        setMessage(
-          'Te hemos enviado un correo para confirmar la cuenta. Cuando lo confirmes, vuelve a esta pantalla.',
-        );
-        toast({ title: 'Revisa tu correo', tone: 'info' });
-        return;
-      }
-      toast({
-        title: 'Cuenta creada',
-        description: 'Tus datos se sincronizan con la nube.',
-        tone: 'success',
-      });
-      onConnected?.();
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : 'No se ha podido completar la conexión. Inténtalo de nuevo.',
-      );
-    } finally {
-      setPending(null);
-    }
-  };
-
-  const google = async (next: 'signin' | 'signup') => {
-    if (next === 'signin' && cloud.hasUnlinkedLocalData && signinStep === 'credentials') {
-      setError(undefined);
-      setMessage(undefined);
-      setPendingProvider('google');
-      setSigninStep('local-data');
-      setSwapDirection('right');
-      return;
-    }
-    setError(undefined);
-    setMessage(undefined);
-    setPending('google');
-    try {
-      onAccessIntent?.(next);
-      await cloud.signInWithGoogle(
-        next,
-        next === 'signin' && cloud.hasUnlinkedLocalData
-          ? { localData: localDataChoice }
-          : undefined,
-      );
-    } catch (googleError) {
-      if (next === 'signin') setSigninStep('credentials');
-      setError(
-        googleError instanceof Error
-          ? googleError.message
-          : 'No se ha podido abrir el acceso con Google.',
-      );
-    } finally {
-      setPending(null);
-    }
-  };
-
-  const continueWithLocalData = async () => {
-    setError(undefined);
-    setMessage(undefined);
-    if (pendingProvider === 'google') {
-      await google('signin');
-      return;
-    }
-    await signInWithEmail();
-  };
+  const {
+    mode,
+    signupStep,
+    signinStep,
+    swapDirection,
+    email,
+    password,
+    confirmPassword,
+    localDataChoice,
+    error,
+    message,
+    pending,
+    busy,
+    setEmail,
+    setPassword,
+    setConfirmPassword,
+    setLocalDataChoice,
+    switchMode,
+    continueSignup,
+    submit,
+    google,
+    continueWithLocalData,
+    backToCredentials,
+    changeSignupEmail,
+  } = useCloudAuthForm({ initialMode, defaultName, onConnected, onAccessIntent });
 
   const feedback = (
     <>
@@ -411,12 +276,7 @@ export function CloudAuthForm({
         <Inline className="mt-1 flex-wrap justify-end gap-2">
           <Button
             variant="tertiary"
-            onClick={() => {
-              setSigninStep('credentials');
-              setSwapDirection('left');
-              setError(undefined);
-              setMessage(undefined);
-            }}
+            onClick={backToCredentials}
             disabled={busy}
           >
             Volver
@@ -450,10 +310,7 @@ export function CloudAuthForm({
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={() => {
-            setSignupStep('email');
-            setSwapDirection('left');
-          }}
+          onClick={changeSignupEmail}
           className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
         >
           Cambiar email

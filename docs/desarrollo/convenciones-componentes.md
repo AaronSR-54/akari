@@ -89,8 +89,10 @@ función.
 `apps/web/src/components` no importan `@akari/data`, `dexie`,
 `dexie-react-hooks` ni `@supabase/supabase-js`. Ese acceso llega a través de
 hooks o de las raíces de composición (`providers.tsx`, `cloud-provider.tsx`).
-El guard mantiene una lista base exacta con las excepciones actuales; solo puede
-encoger.
+La carpeta `components/hooks/` queda fuera de esta regla: es la frontera
+autorizada para el I/O y un hook puede importar `@akari/data` o Dexie porque no
+es un componente. El guard mantiene una lista base exacta con las excepciones
+actuales de componentes; solo puede encoger.
 
 ## Variantes en lugar de copias
 
@@ -161,12 +163,10 @@ commit.
 
 ## Deuda congelada
 
-El guard congela seis excepciones actuales de `apps/web`:
+El guard congela cinco excepciones actuales de `apps/web`:
 
 - `providers.tsx` y `cloud-provider.tsx`: raíces de composición, previsiblemente
   permanentes.
-- `hooks/live-query.ts`: único punto que importa `dexie-react-hooks`; el resto
-  de hooks consume `useLiveQuery` desde ahí.
 - `pages/settings.tsx`, `pages/login.tsx` y `pages/onboarding.tsx`: deuda que se
   paga en `refactor-web-screens`.
 

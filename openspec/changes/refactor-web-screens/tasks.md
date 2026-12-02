@@ -32,9 +32,9 @@
 
 ## 4. Auth y nube
 
-- [ ] 4.1 `lib/cloud-auth.ts`: validación de email/contraseña, transiciones de modo y mensajes de error; pruebas unitarias.
-- [ ] 4.2 `hooks/use-cloud-auth-form.ts` + cableado de `CloudAuthForm`; conservar los `aria-*`, los pasos y el comportamiento de los botones.
-- [ ] 4.3 Dividir `cloud-provider.tsx` en hooks de estado, polling y sincronización (`hooks/use-cloud-sync.ts` y los que hagan falta) sin tocar el orden de providers, la hidratación ni el montaje de `CloudAutoSyncHost`.
+- [x] 4.1 `lib/cloud-auth.ts`: validación de email/contraseña, transiciones de modo y mensajes de error; pruebas unitarias.
+- [x] 4.2 `hooks/use-cloud-auth-form.ts` + cableado de `CloudAuthForm`; conservar los `aria-*`, los pasos y el comportamiento de los botones.
+- [x] 4.3 Dividir `cloud-provider.tsx` en hooks de estado, polling y sincronización (`hooks/use-cloud-sync.ts` y los que hagan falta) sin tocar el orden de providers, la hidratación ni el montaje de `CloudAutoSyncHost`.
 
 ## 5. Pantallas de detalle y resumen
 

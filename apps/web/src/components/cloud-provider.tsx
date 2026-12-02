@@ -14,11 +14,9 @@ import type { User } from '@supabase/supabase-js';
 import {
   bootstrapLocalState,
   clearSyncedData,
-  countPendingChanges,
   createSupabaseGateway,
   createSyncEngine,
   discardDemoData,
-  getLastSyncedAt,
   getSyncOwner,
   hasLocalData,
   setSyncOwner,
@@ -27,6 +25,9 @@ import {
   type LocalChangeListener,
   type SyncEngine,
 } from '@akari/data';
+import { useCloudCounters } from './hooks/use-cloud-counters';
+import { useCloudLocalChanges } from './hooks/use-cloud-local-changes';
+import { useCloudPolling } from './hooks/use-cloud-polling';
 import { cloudEnabled, getSupabaseClient } from '../lib/supabase';
 import { demoModeEnabled } from '../lib/demo-mode';
 import { fetchProfile, saveProfile } from '../lib/cloud-profile';
@@ -165,52 +166,37 @@ export function CloudProvider({
   );
   const [user, setUser] = useState<CloudUser | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pendingChanges, setPendingChanges] = useState(0);
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [localData, setLocalData] = useState(false);
-  const [unlinkedLocalData, setUnlinkedLocalData] = useState(false);
   const [temporarySession, setTemporarySession] = useState<TemporarySession | null>(null);
   const [temporaryChecked, setTemporaryChecked] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const sessionReady = temporaryChecked && authChecked;
   const hasUser = Boolean(user || temporarySession);
 
+  const {
+    pendingChanges,
+    localData,
+    unlinkedLocalData,
+    lastSyncedAt,
+    pendingRef,
+    refreshCounters,
+  } = useCloudCounters({ db, ready });
+
+  useEffect(() => {
+    setTemporarySession(readTemporarySession());
+    setTemporaryChecked(true);
+  }, []);
+
   const engineRef = useRef<SyncEngine | null>(null);
   const connectedUserRef = useRef<string | null>(null);
   const connectingRef = useRef<Promise<void> | null>(null);
   const syncingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRef = useRef(0);
   const lastPushedProfileRef = useRef<string | null>(null);
 
   const settings = useLiveQuery(
     async () => (ready ? repositories.settings.get() : undefined),
     [repositories, ready],
   );
-
-  const refreshCounters = useCallback(async () => {
-    if (!ready) return;
-    const [pending, hasData, owner, last] = await Promise.all([
-      countPendingChanges(db),
-      hasLocalData(db),
-      getSyncOwner(db),
-      getLastSyncedAt(db),
-    ]);
-    pendingRef.current = pending;
-    setPendingChanges(pending);
-    setLocalData(hasData);
-    setUnlinkedLocalData(hasData && owner === null);
-    setLastSyncedAt(last);
-  }, [db, ready]);
-
-  useEffect(() => {
-    void refreshCounters();
-  }, [refreshCounters]);
-
-  useEffect(() => {
-    setTemporarySession(readTemporarySession());
-    setTemporaryChecked(true);
-  }, []);
 
   const startTemporarySession = useCallback(() => {
     const session = beginTemporarySession();
@@ -429,45 +415,10 @@ export function CloudProvider({
   }, [client, db, handleSession, refreshCounters]);
 
   // Cambios locales: cuenta pendientes y sincroniza con un pequeño retardo.
-  useEffect(() => {
-    return subscribeLocalChanges(() => {
-      void refreshCounters();
-      scheduleSync();
-    });
-  }, [refreshCounters, scheduleSync, subscribeLocalChanges]);
+  useCloudLocalChanges({ subscribeLocalChanges, refreshCounters, scheduleSync });
 
   // Foco, conexión y reintento periódico.
-  useEffect(() => {
-    const onFocus = () => {
-      if (engineRef.current) void runSync();
-    };
-    const onOnline = () => {
-      if (engineRef.current) void runSync();
-    };
-    const onOffline = () => {
-      if (engineRef.current) setStatus('offline');
-    };
-    const onVisibility = () => {
-      if (!document.hidden) onFocus();
-    };
-    const interval = setInterval(() => {
-      if (engineRef.current && navigator.onLine && pendingRef.current > 0) void runSync();
-    }, 60_000);
-
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    document.addEventListener('visibilitychange', onVisibility);
-
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-      document.removeEventListener('visibilitychange', onVisibility);
-      clearInterval(interval);
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [runSync]);
+  useCloudPolling({ engineRef, pendingRef, timerRef, runSync, setStatus });
 
   // Cambios del perfil en local se reflejan en el perfil remoto.
   useEffect(() => {
