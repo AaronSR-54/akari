@@ -1,13 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import {
-  createCategory,
-  deleteCategory,
-  updateCategoryColor,
-  type Category,
-  type CategoryColor,
-} from '@akari/domain';
+import type { CategoryColor } from '@akari/domain';
 import {
   Button,
   categoryPalette,
@@ -16,11 +9,8 @@ import {
   Modal,
   SelectField,
   TextField,
-  useToast,
 } from '@akari/ui';
-import { errorMessage } from '../lib/format';
-import { useCategories, useCategoryBudgets, useMovements } from './hooks';
-import { useData } from './providers';
+import { useCategorySettings } from './hooks/use-category-settings';
 
 function colorVar(color: string): string {
   const entry = categoryPalette.find((candidate) => candidate.value === color);
@@ -78,114 +68,33 @@ export function CategorySettingsDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { repositories } = useData();
-  const { toast } = useToast();
-  const categories = useCategories();
-  const movements = useMovements();
-  const budgetData = useCategoryBudgets();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
-  const [color, setColor] = useState<CategoryColor>('amber');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [reassignTo, setReassignTo] = useState('');
-
-  const selected = categories?.find((category) => category.id === selectedId) ?? categories?.[0];
-
-  const usageFor = (category: Category) => {
-    const key = category.name.trim().toLocaleLowerCase('es');
-    return {
-      movements:
-        movements?.filter((movement) => movement.category.trim().toLocaleLowerCase('es') === key)
-          .length ?? 0,
-      budgets:
-        budgetData?.budgets.filter(
-          (budget) => budget.category.trim().toLocaleLowerCase('es') === key,
-        ).length ?? 0,
-    };
-  };
-
-  const close = () => {
-    setCreating(false);
-    setConfirming(false);
-    setName('');
-    setError(null);
-    onClose();
-  };
-
-  const select = (category: Category) => {
-    setSelectedId(category.id);
-    setCreating(false);
-    setConfirming(false);
-    setReassignTo('');
-  };
-
-  const startCreate = () => {
-    setCreating(true);
-    setConfirming(false);
-    setName('');
-    setError(null);
-  };
-
-  const add = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    if (!name.trim()) {
-      setError('Escribe un nombre para la categoría');
-      return;
-    }
-    setSaving(true);
-    try {
-      const created = await createCategory(repositories, { name, color });
-      setSelectedId(created.id);
-      setName('');
-      setCreating(false);
-      toast({ title: `Categoría ${created.name} creada`, tone: 'success' });
-    } catch (caught) {
-      setError(errorMessage(caught, 'No se ha podido crear la categoría'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const recolor = async (category: Category, nextColor: CategoryColor) => {
-    setBusy(true);
-    try {
-      await updateCategoryColor(repositories, category.id, nextColor);
-    } catch {
-      toast({ title: 'No se ha podido cambiar el color', tone: 'error' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async (category: Category) => {
-    setBusy(true);
-    try {
-      await deleteCategory(repositories, category.id, reassignTo || undefined);
-      setConfirming(false);
-      setReassignTo('');
-      setSelectedId(null);
-      toast({ title: `Categoría ${category.name} eliminada`, tone: 'success' });
-    } catch (caught) {
-      toast({
-        title: 'No se ha podido eliminar',
-        description: errorMessage(caught, 'Revisa la categoría de destino'),
-        tone: 'error',
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const usage = selected ? usageFor(selected) : { movements: 0, budgets: 0 };
-  const inUse = usage.movements + usage.budgets > 0;
-  const targetOptions = (categories ?? [])
-    .filter((category) => category.id !== selected?.id)
-    .map((category) => ({ value: category.id, label: category.name }));
+  const {
+    categories,
+    selected,
+    creating,
+    setCreating,
+    error,
+    setError,
+    name,
+    setName,
+    color,
+    setColor,
+    saving,
+    busy,
+    confirming,
+    setConfirming,
+    reassignTo,
+    setReassignTo,
+    usage,
+    inUse,
+    targetOptions,
+    close,
+    select,
+    startCreate,
+    add,
+    recolor,
+    remove,
+  } = useCategorySettings({ onClose });
 
   return (
     <Modal

@@ -11,24 +11,20 @@ import {
   SectionHeader,
   TabSwitch,
   cn,
-  type CalendarDayBadge,
 } from '@akari/ui';
 import { appTodayKey } from '../lib/clock';
 import { formatLongDate } from '../lib/format';
+import {
+  paymentCalendarInitialDate,
+  paymentCalendarPage,
+  paymentCalendarUpcoming,
+  paymentDayBadges,
+  type PaymentCalendarEntry,
+  type PaymentCalendarStatus,
+} from '../lib/payment-calendar';
 
-export type PaymentCalendarStatus = 'paid' | 'pending' | 'overdue';
-
-export type PaymentCalendarEntry = {
-  id: string;
-  date: string;
-  label: string;
-  /** Descripción corta para el resumen del día; si falta se usa `label`. */
-  concept?: string;
-  amountMinor: number;
-  currency: string;
-  status: PaymentCalendarStatus;
-  income?: boolean;
-};
+export type { PaymentCalendarEntry, PaymentCalendarStatus } from '../lib/payment-calendar';
+export { paymentDayBadges };
 
 const PAGE_SIZE = 5;
 
@@ -37,61 +33,6 @@ const statusLabel: Record<PaymentCalendarStatus, string> = {
   pending: 'Pendiente',
   overdue: 'Vencido',
 };
-
-/** Importe para la rejilla: conserva la divisa y omite los céntimos nulos. */
-function compactAmount(amountMinor: number, currency: string) {
-  return formatMinor(amountMinor, currency).replace(/,00(\u00a0?\s?[€$£¥])$/, '$1');
-}
-
-/** Marcadores por día para el calendario: importe y fondo según el estado. */
-export function paymentDayBadges(
-  entries: PaymentCalendarEntry[],
-): Record<string, CalendarDayBadge> {
-  const totals = new Map<
-    string,
-    {
-      currencies: Map<string, number>;
-      tone: CalendarDayBadge['tone'];
-      items: PaymentCalendarEntry[];
-    }
-  >();
-  for (const entry of entries) {
-    let current = totals.get(entry.date);
-    if (!current) {
-      current = { currencies: new Map(), tone: 'positive', items: [] };
-      totals.set(entry.date, current);
-    }
-    current.tone =
-      current.tone === 'danger' || entry.status === 'overdue'
-        ? 'danger'
-        : current.tone === 'accent' || entry.status === 'pending'
-          ? 'accent'
-          : 'positive';
-    current.currencies.set(
-      entry.currency,
-      (current.currencies.get(entry.currency) ?? 0) + entry.amountMinor,
-    );
-    current.items.push(entry);
-  }
-  const badges: Record<string, CalendarDayBadge> = {};
-  for (const [date, total] of totals) {
-    badges[date] = {
-      label: [...total.currencies.entries()]
-        .map(([currency, minor]) => compactAmount(minor, currency))
-        .join(' · '),
-      ariaLabel: [...total.currencies.entries()]
-        .map(([currency, minor]) => formatMinor(minor, currency))
-        .join(' · '),
-      tone: total.tone,
-      details: total.items.map((entry) => ({
-        id: entry.id,
-        label: entry.concept ?? entry.label,
-        value: formatMinor(entry.amountMinor, entry.currency),
-      })),
-    };
-  }
-  return badges;
-}
 
 export function PaymentCalendar({
   entries,
@@ -107,35 +48,20 @@ export function PaymentCalendar({
     [entries],
   );
   const today = appTodayKey();
-  const nextPayment = sorted.find((entry) => entry.status !== 'paid');
-  const initialDate = useMemo(() => {
-    const currentMonth = today.slice(0, 7);
-    const inCurrentMonth = sorted.filter((entry) => entry.date.startsWith(currentMonth));
-    if (inCurrentMonth.length > 0) {
-      const todayDay = Number(today.slice(8, 10));
-      return inCurrentMonth.reduce((closest, entry) => {
-        const distance = Math.abs(Number(entry.date.slice(8, 10)) - todayDay);
-        const closestDistance = Math.abs(Number(closest.date.slice(8, 10)) - todayDay);
-        return distance < closestDistance ? entry : closest;
-      }).date;
-    }
-    return nextPayment?.date ?? sorted.at(-1)?.date ?? today;
-  }, [sorted, today, nextPayment]);
+  const initialDate = paymentCalendarInitialDate(sorted, today);
   const [view, setView] = useState<'calendar' | 'list'>('calendar');
   const [selectedDate, setSelectedDate] = useState(initialDate);
   // La lista muestra solo lo que queda por pagar desde hoy: lo ya pasado se
   // consulta en el calendario, que conserva los pagos realizados y los vencidos.
-  const upcoming = useMemo(
-    () => sorted.filter((entry) => entry.status !== 'paid' && entry.date >= today),
-    [sorted, today],
-  );
+  const upcoming = paymentCalendarUpcoming(sorted, today);
   const [page, setPage] = useState(0);
 
   const dayEntries = sorted.filter((entry) => entry.date === selectedDate);
-  const pageCount = Math.max(1, Math.ceil(upcoming.length / PAGE_SIZE));
-  const safePage = Math.min(page, pageCount - 1);
-  const firstIndex = safePage * PAGE_SIZE;
-  const pageEntries = upcoming.slice(firstIndex, firstIndex + PAGE_SIZE);
+  const { pageCount, safePage, firstIndex, entries: pageEntries } = paymentCalendarPage(
+    upcoming,
+    page,
+    PAGE_SIZE,
+  );
 
   const dayBadges = useMemo(() => paymentDayBadges(sorted), [sorted]);
 
