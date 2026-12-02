@@ -28,7 +28,7 @@
 - [x] 3.4 `hooks/use-group-expense-form.ts` + cableado de `group-expense-form.tsx`.
 - [x] 3.5 `lib/movement-form.ts` y `hooks/use-movement-form.ts` + cableado de `movement-form.tsx`.
 - [x] 3.6 `lib/recurrence-form.ts` y `hooks/use-recurrence-form.ts` + cableado de `recurrence-form.tsx`.
-- [ ] 3.7 `lib/account-form.ts` y `hooks/use-account-form.ts` + cableado de `account-form.tsx`.
+- [x] 3.7 `lib/account-form.ts` y `hooks/use-account-form.ts` + cableado de `account-form.tsx`.
 
 ## 4. Auth y nube
 
