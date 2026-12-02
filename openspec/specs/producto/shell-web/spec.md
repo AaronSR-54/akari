@@ -58,7 +58,7 @@ La aplicación web SHALL ofrecer una navegación principal persistente en escrit
 
 #### Scenario: Cuatro destinos en todas las variantes
 
-- **WHEN** se comparan la sidebar, la cabecera superior, la cabecera de tablet y la barra inferior móvil
+- **WHEN** se comparan la sidebar, la cabecera superior y la barra inferior móvil
 - **THEN** las cuatro ofrecen exactamente Resumen, Movimientos, Grupos y Pagos
 - **AND** ninguna añade ni omite destinos respecto a las demás
 
@@ -68,7 +68,7 @@ La navegación principal MUST NOT incluir «Cuentas» como destino en ninguna de
 
 #### Scenario: Sin destino de cuentas en ninguna variante
 
-- **WHEN** se revisan la sidebar de escritorio, la cabecera superior, la cabecera de tablet y la barra inferior móvil
+- **WHEN** se revisan la sidebar de escritorio, la cabecera superior y la barra inferior móvil
 - **THEN** ninguna variante muestra un destino «Cuentas»
 - **AND** ninguna de esas variantes enlaza a `/cuentas/{id}`
 
@@ -106,7 +106,7 @@ Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» com
 
 #### Scenario: Mismo destino en todas las variantes
 
-- **WHEN** se compara el estado activo de la sidebar, la cabecera superior, la cabecera de tablet y la barra inferior móvil con una ruta de cuenta abierta
+- **WHEN** se compara el estado activo de la sidebar, la cabecera superior y la barra inferior móvil con una ruta de cuenta abierta
 - **THEN** las cuatro variantes marcan «Resumen» como activo
 
 #### Scenario: Rutas sin destino propio
@@ -126,12 +126,12 @@ La aplicación web SHALL ofrecer una variante de shell con header superior trans
 
 ### Requirement: Comportamiento responsive
 
-La aplicación web SHALL reorganizar navegación y contenido según breakpoints de escritorio, tablet y móvil sin perder funcionalidad ni contenido.
+La aplicación web SHALL reorganizar navegación y contenido según breakpoints de escritorio y móvil sin perder funcionalidad ni contenido.
 
-#### Scenario: Tablet
+#### Scenario: Escritorio
 
-- **WHEN** el ancho de la ventana está entre los breakpoints de tablet
-- **THEN** la navegación lateral se sustituye por la barra superior y el contenido pasa a dos columnas o tabla con desplazamiento
+- **WHEN** el ancho de la ventana es mayor o igual que el breakpoint de escritorio (768 px)
+- **THEN** la navegación lateral (o el header superior si el modo es `header`) se muestra y el contenido usa el layout de escritorio
 
 #### Scenario: Móvil web
 
@@ -222,7 +222,7 @@ La navegación principal SHALL permanecer en una posición fija mientras se desp
 
 ### Requirement: Cabecera con título y subtítulo en sidebar
 
-La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como único encabezado visible en escritorio, el título de la sección (`h1`) y, cuando la pantalla lo defina, su subtítulo (`meta`/`description`). Una pantalla MAY omitir el subtítulo para dejar el `h1` centrado verticalmente en la cabecera. El contenido MUST NOT repetir ninguno de los dos en escritorio; `actions` y `breadcrumbs` permanecen en el contenido. El resumen SHALL mostrar su saludo como `h1` en el cuerpo en móvil, sin subtítulo; las demás pantallas MAY ocultar su bloque de título/subtítulo en móvil cuando esa información ya esté presente en el cuerpo. En tablet el título SHALL seguir mostrándose en el contenido. La variante header MUST NOT mostrar una barra secundaria de título; `HeaderNav` SHALL seguir siendo la única barra superior.
+La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como único encabezado visible en escritorio, el título de la sección (`h1`) y, cuando la pantalla lo defina, su subtítulo (`meta`/`description`). Una pantalla MAY omitir el subtítulo para dejar el `h1` centrado verticalmente en la cabecera. El contenido MUST NOT repetir ninguno de los dos en escritorio; `actions` y `breadcrumbs` permanecen en el contenido. El resumen SHALL mostrar su saludo como `h1` en el cuerpo en móvil, sin subtítulo; las demás pantallas MAY ocultar su bloque de título/subtítulo en móvil cuando esa información ya esté presente en el cuerpo. La variante header MUST NOT mostrar una barra secundaria de título; `HeaderNav` SHALL seguir siendo la única barra superior.
 
 #### Scenario: Sidebar con título y subtítulo en la cabecera
 
@@ -247,8 +247,8 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 
 #### Scenario: Tablet y móvil sin cambios
 
-- **WHEN** la ventana está en tablet o móvil con la navegación lateral configurada
-- **THEN** en tablet el título sigue mostrándose solo en el contenido y ninguna cabecera secundaria duplica el `h1`
+- **WHEN** la ventana está en móvil con la navegación lateral configurada
+- **THEN** el título sigue mostrándose solo en el contenido y ninguna cabecera secundaria duplica el `h1`
 - **AND** en móvil el resumen muestra su saludo como `h1` en el cuerpo, sin subtítulo, porque la fecha y el número de cuentas ya están en el cuerpo
 
 #### Scenario: Páginas de navegación sin título en móvil
@@ -260,7 +260,7 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 #### Scenario: Páginas fuera de la navegación conservan el título
 
 - **WHEN** se abre una pantalla que no está en la navegación, como una cuenta, un grupo, un formulario, Preguntas rápidas o Ajustes desde el avatar
-- **THEN** el título sigue visible en móvil, tablet y escritorio
+- **THEN** el título sigue visible en móvil y escritorio
 - **AND** el contexto que antes era subtítulo de la cabecera se muestra en el cuerpo con la misma tipografía que el resumen
 
 #### Scenario: Variante header sin barra de subtítulo
@@ -275,11 +275,11 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 
 ### Requirement: Separación entre la cabecera y el contenido
 
-La cabecera superior y el primer bloque del contenido SHALL mantener una separación vertical mínima de 24 px en móvil y tablet y en las páginas de escritorio que no son de contenido a sangre. En el resumen y el detalle de cuenta, el primer bloque SHALL empezar a ras de la cabecera fija. El resumen SHALL conservar 32 px de padding inferior y llegar al borde inferior del viewport; el detalle mantiene su cierre de columnas. El marco MUST NOT recortar el desbordamiento.
+La cabecera superior y el primer bloque del contenido SHALL mantener una separación vertical mínima de 24 px en móvil y en las páginas de escritorio que no son de contenido a sangre. En el resumen y el detalle de cuenta, el primer bloque SHALL empezar a ras de la cabecera fija. El resumen SHALL conservar 32 px de padding inferior y llegar al borde inferior del viewport; el detalle mantiene su cierre de columnas. El marco MUST NOT recortar el desbordamiento.
 
 #### Scenario: Título con aire bajo la cabecera
 
-- **WHEN** se abre una página como Ajustes con la cabecera visible, en tablet o móvil
+- **WHEN** se abre una página como Ajustes con la cabecera visible, en móvil
 - **THEN** el primer bloque del contenido empieza al menos 24 px por debajo del borde inferior de la cabecera
 
 #### Scenario: Contenido a sangre bajo la cabecera en desktop
@@ -336,7 +336,7 @@ La variante de sidebar SHALL mostrar el avatar de la persona una sola vez, en el
 
 #### Scenario: Acceso a ajustes desde la identidad
 
-- **WHEN** la persona activa el avatar visible en sidebar, header, tablet o móvil
+- **WHEN** la persona activa el avatar visible en sidebar, header o móvil
 - **THEN** la aplicación abre `/ajustes` y muestra el panel con la sección de perfil
 
 ### Requirement: Tamaños unificados de la navegación
@@ -347,11 +347,6 @@ El shell SHALL usar una misma escala de tamaños para el logotipo, los ítems de
 
 - **WHEN** se compara la sidebar expandida con `HeaderNav` en escritorio
 - **THEN** ambos muestran el logotipo expandido a 32 px, los ítems de navegación con altura de 44 px y el avatar a 40 px
-
-#### Scenario: Tamaños en tablet
-
-- **WHEN** se muestra la navegación superior en el breakpoint de tablet
-- **THEN** los ítems de navegación miden 44 px de altura y el avatar mide 40 px, con el logotipo expandido a 32 px
 
 #### Scenario: Tamaños en móvil
 
@@ -473,7 +468,7 @@ En el breakpoint móvil la navegación principal SHALL mostrarse como una superf
 
 #### Scenario: Solo en móvil
 
-- **WHEN** la ventana alcanza el breakpoint de tablet
+- **WHEN** la ventana alcanza el breakpoint de escritorio (768 px)
 - **THEN** la barra inferior flotante desaparece y la navegación superior ocupa su lugar sin destinos duplicados
 
 ### Requirement: Cabecera móvil transparente con acciones

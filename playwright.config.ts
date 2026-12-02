@@ -20,10 +20,6 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
-      name: 'tablet',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 } },
-    },
-    {
       name: 'mobile-web',
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },

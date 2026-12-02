@@ -16,7 +16,6 @@ import {
   MobileNav,
   MobileTopBar,
   Sidebar,
-  TabletHeader,
 } from './sidebar';
 import { SearchDialog } from './search-dialog';
 import { NotificationsPanel } from './notifications-panel';
@@ -204,7 +203,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           {sidebarMode ? (
             <>
               <div
-                className={cn('hidden shrink-0 lg:block', sidebarPinned ? 'w-60' : 'w-[76px]')}
+                className={cn('hidden shrink-0 md:block', sidebarPinned ? 'w-60' : 'w-[76px]')}
                 aria-hidden="true"
               />
               <Sidebar
@@ -225,7 +224,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 notificationsPanel={isMobile ? null : notificationsPanel}
               />
             )}
-            <TabletHeader displayName={displayName} />
             <MobileTopBar
               onOpenSearch={() => setSearchOpen(true)}
               displayName={displayName}
@@ -261,15 +259,15 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 setContentAtEnd((current) => (current === atEnd ? current : atEnd));
               }}
               className={cn(
-                'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 md:pt-6 lg:px-8',
+                'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 lg:px-8',
                 contentAtEnd && 'content-fade-mask-end',
                 sidebarMode
                   ? flushContent
-                    ? 'lg:pt-[56px]'
-                    : 'lg:pt-[80px]'
+                    ? 'md:pt-[56px]'
+                    : 'md:pt-[80px]'
                   : flushContent
-                    ? 'lg:pt-0'
-                    : null,
+                    ? 'md:pt-0'
+                    : 'md:pt-6',
                 pathname === '/' ? 'lg:pb-8' : flushContent ? 'lg:pb-0' : null,
               )}
             >

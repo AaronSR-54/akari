@@ -385,7 +385,7 @@ export function DashboardScreen() {
       </h1>
       <div
         className={
-          settings?.shellMode === 'header' ? 'hidden md:block' : 'hidden md:block lg:hidden'
+          'hidden'
         }
       >
         <PageHeaderResponsive

@@ -124,8 +124,8 @@ El panel de estadísticas (`StatsPanel`) reúne tres vistas —desglose circular
 
 ## Shell y responsive
 
-- `≥ 1024 px`: sidebar compacta (76 px) que se expande con hover, foco o click; o header superior si el modo es `header`.
-- La navegación principal tiene cuatro destinos —Resumen, Movimientos, Grupos y Pagos—; en móvil, la barra inferior reparte dos a cada lado del botón central de alta.- `768–1023 px`: barra superior de tablet.
+- `≥ 768 px`: sidebar compacta (76 px) que se expande con hover, foco o click; o header superior si el modo es `header`.
+- La navegación principal tiene cuatro destinos —Resumen, Movimientos, Grupos y Pagos—; en móvil, la barra inferior reparte dos a cada lado del botón central de alta.
 - `< 768 px`: barra superior móvil y navegación inferior; una columna.
 - El panel expandido de la sidebar flota sobre el contenido y no desplaza el layout.
 - La navegación principal permanece fija al hacer scroll. En la variante sidebar, la sidebar se pega a 16 px y la barra de acciones (buscador y avisos) es fija, translúcida y con desenfoque de fondo: el contenido se desplaza difuminado por detrás y la columna derecha del detalle de cuenta sube hasta el borde superior. En la variante `header`, `HeaderNav` es la única barra superior y también ocupa el borde superior desde el reposo.

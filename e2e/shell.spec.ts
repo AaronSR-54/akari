@@ -2,14 +2,13 @@ import { expect, test } from '@playwright/test';
 import { chooseOption, seedDemo, startEmpty } from './helpers';
 
 test.describe('shell web', () => {
-  test('sidebar, tablet y móvil sin desbordamiento', async ({ page }) => {
+  test('sidebar y móvil sin desbordamiento', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await expect(page.locator('aside')).toBeVisible();
 
     await page.setViewportSize({ width: 900, height: 900 });
-    await expect(page.locator('aside')).toBeHidden();
-    await expect(page.getByRole('navigation', { name: 'Navegación principal' }).first()).toBeVisible();
+    await expect(page.locator('aside')).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('navigation', { name: 'Navegación principal' }).last()).toBeVisible();
@@ -518,11 +517,6 @@ test.describe('shell web', () => {
     const headerAvatar = page.locator('header.sticky.top-0:visible [role="img"][aria-label="Marta"]');
     expect(Math.round((await headerAvatar.boundingBox())?.width ?? 0)).toBe(40);
     expect(await overflow()).toBeLessThanOrEqual(1);
-
-    await page.setViewportSize({ width: 900, height: 900 });
-    await expect.poll(() => navHeight('header nav a:visible')).toBe(44);
-    const tabletAvatar = page.locator('header [role="img"][aria-label="Marta"]:visible');
-    expect(Math.round((await tabletAvatar.boundingBox())?.width ?? 0)).toBe(40);
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileAvatar = page.locator('[role="img"][aria-label="Marta"]:visible').last();
