@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import {
   formatMinor,
-  parseAmountToMinor,
   settleTransfer,
   updateGroupMemberAccount,
   updateGroupMemberIncome,
@@ -11,7 +10,6 @@ import {
   type Group,
   type Member,
   type MemberRole,
-  type Transfer,
 } from '@akari/domain';
 import {
   Amount,
@@ -40,20 +38,17 @@ import { PageLoader } from '../../components/page-loader';
 import { errorMessage, formatLongDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
 import { memberRoleOptions } from '../../lib/options';
-
-const incomeFormatter = new Intl.NumberFormat('es-ES', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  // Igual que `formatMoney`: el diseño siempre muestra el separador de miles.
-  useGrouping: 'always',
-} as unknown as Intl.NumberFormatOptions);
+import {
+  formatMemberIncomeInput,
+  isInvalidMemberIncome,
+  parseMemberIncome,
+  settledTransfersSorted,
+} from '../../lib/group-detail';
 
 function MemberIncomeField({ group, member }: { group: Group; member: Member }) {
   const { repositories } = useData();
   const { toast } = useToast();
-  const initial = member.monthlyIncomeMinor
-    ? incomeFormatter.format(member.monthlyIncomeMinor / 100)
-    : '';
+  const initial = formatMemberIncomeInput(member.monthlyIncomeMinor);
   const [value, setValue] = useState(initial);
 
   useEffect(() => {
@@ -62,8 +57,8 @@ function MemberIncomeField({ group, member }: { group: Group; member: Member }) 
 
   const commit = async () => {
     const raw = value.trim();
-    const minor = raw ? parseAmountToMinor(raw, group.currency) : null;
-    if (raw && (minor === null || minor <= 0)) {
+    const minor = parseMemberIncome(raw, group.currency);
+    if (isInvalidMemberIncome(raw, minor)) {
       toast({ title: 'Revisa el ingreso mensual', tone: 'error' });
       setValue(initial);
       return;
@@ -104,12 +99,6 @@ function MemberIncomeField({ group, member }: { group: Group; member: Member }) 
         <span className="shrink-0 text-ui-10 text-text-secondary">{group.currency}/mes</span>
       </span>
     </>
-  );
-}
-
-function settledTransfersSorted(transfers: Transfer[]) {
-  return [...transfers].sort((a, b) =>
-    (b.settledAt ?? b.createdAt).localeCompare(a.settledAt ?? a.createdAt),
   );
 }
 

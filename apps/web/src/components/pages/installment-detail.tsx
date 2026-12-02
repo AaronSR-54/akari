@@ -8,12 +8,6 @@ import {
   finishInstallmentPlan,
   formatMinor,
   frequencyLabel,
-  installmentAmounts,
-  installmentDueDate,
-  installmentInterest,
-  installmentProgress,
-  installmentStatus,
-  nextInstallment,
   registerInstallment,
   reopenInstallmentPlan,
   updateInstallmentPlanFirstDueDate,
@@ -43,8 +37,8 @@ import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { PaymentCalendar } from '../payment-calendar';
-import { planPaymentEntries } from '../../lib/payment-entries';
 import { appTodayKey } from '../../lib/clock';
+import { buildInstallmentDetailView } from '../../lib/installment-detail';
 import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
@@ -80,15 +74,17 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   }
 
   const { plan, account } = detail;
-  const progress = installmentProgress(plan);
-  const interest = installmentInterest(plan);
-  const status = installmentStatus(plan);
-  const next = nextInstallment(plan);
-  const amounts = installmentAmounts(plan);
   const today = appTodayKey();
-  const lastDueDate = installmentDueDate(plan, amounts.length - 1);
-  const heroAmount = next?.amountMinor ?? amounts[0] ?? plan.totalMinor;
-  const entries = planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt });
+  const {
+    progress,
+    interest,
+    status,
+    next,
+    amounts,
+    lastDueDate,
+    heroAmount,
+    entries,
+  } = buildInstallmentDetailView({ plan, today });
 
   const openRegister = () => {
     setPaymentDateMode('today');

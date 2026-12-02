@@ -35,9 +35,9 @@ import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { PaymentCalendar } from '../payment-calendar';
-import { recurrencePaymentEntries } from '../../lib/payment-entries';
 import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
+import { buildRecurrenceDetailView } from '../../lib/recurrence-detail';
 import { CURRENT_USER } from '../../lib/current-user';
 import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 
@@ -73,11 +73,11 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
 
   const { recurrence, account, movements } = detail;
   const today = appTodayKey();
-  const registered = movements.filter((movement) => movement.type === recurrence.type);
-  const registeredTotal = registered.reduce((sum, movement) => sum + movement.amountMinor, 0);
-  const paidWord = recurrence.type === 'income' ? 'Cobrado' : 'Pagado';
-
-  const entries = recurrencePaymentEntries(recurrence, movements, today);
+  const { registered, registeredTotal, paidWord, entries } = buildRecurrenceDetailView({
+    recurrence,
+    movements,
+    today,
+  });
 
   const openRegister = () => {
     setPaymentDateMode('today');
