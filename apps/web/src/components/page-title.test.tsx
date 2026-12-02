@@ -35,6 +35,39 @@ describe('page-title', () => {
     });
   });
 
+  it('mantiene su título por delante del metadato por defecto', async () => {
+    const fallback = document.createElement('title');
+    fallback.textContent = 'akari · finanzas tranquilas';
+    document.head.appendChild(fallback);
+    try {
+      render(
+        <PageTitleProvider>
+          <PageTitle title="Cuenta diaria" />
+        </PageTitleProvider>,
+      );
+      await waitFor(() => expect(document.title).toBe('Cuenta diaria · akari'));
+      expect([...document.head.querySelectorAll('title')].map((node) => node.textContent)).toEqual([
+        'Cuenta diaria · akari',
+        'akari · finanzas tranquilas',
+      ]);
+    } finally {
+      fallback.remove();
+    }
+  });
+
+  it('recupera su título si Next lo sobrescribe después de montar', async () => {
+    render(
+      <PageTitleProvider>
+        <PageTitle title="Cuenta diaria" />
+      </PageTitleProvider>,
+    );
+    await waitFor(() => expect(document.title).toBe('Cuenta diaria · akari'));
+
+    document.title = 'akari · finanzas tranquilas';
+
+    await waitFor(() => expect(document.title).toBe('Cuenta diaria · akari'));
+  });
+
   it('PageHeaderResponsive publica título y subtítulo en el contexto', async () => {
     render(
       <PageTitleProvider>

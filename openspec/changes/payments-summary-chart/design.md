@@ -25,12 +25,16 @@ Ver `proposal.md` — Why. Los avisos se construyen en `packages/domain/src/noti
 - **El panel de avisos añade un pie «Ver todos los pagos».** Es un `Link` a `/pagos` que cierra el panel con el mismo `onClose` que ya usan los avisos de cuenta y grupo. Así el aviso de pago lleva a su detalle y el panel conserva una salida global a Pagos.
 - **La tarjeta de cuotas se renderiza siempre.** Se elimina la bifurcación de `dashboard.tsx` y se pasa `emptyMessage` a `UpcomingInstallments`, que ya devuelve la tarjeta con el encabezado, el enlace a `/pagos` y el texto de estado vacío. Alternativa considerada: un enlace suelto a Pagos; se descarta porque el bug pide que Pagos «aparezca en el resumen» y la tarjeta es el punto de entrada existente.
 - **Escala de la gráfica anclada a cero cuando el saldo es positivo.** El rango visible se calcula con `lower = min(rawMin, 0)` y `upper = max(rawMax, 0)`, un relleno del 2 % del rango y `max = rawMax` para que el punto más alto siga tocando el borde superior. Alternativa considerada: mantener min/max y limitar el rango mínimo; se descarta porque sigue inventando una escala sin relación con el saldo. Con saldos totalmente negativos se conserva el comportamiento relativo actual, ya que no hay cero positivo al que anclar la altura.
+- **El título se renderiza como `<title>` con observer de respaldo.** React 19 lo eleva al head dentro del commit y lo coloca antes del título del layout; además se conserva un `MutationObserver` que reaplica el título si Next lo sobrescribe después del commit. Alternativa considerada: solo el `MutationObserver`; se descarta porque la carrera con la hidratación y los commits de metadatos ya provocaba fallos intermitentes. Alternativa considerada: solo `<title>`; se descarta como única defensa porque un metadato posterior podría insertarse por delante.
+- **Las pruebas fijan el reloj de la app.** `services.test.ts` usa `vi.setSystemTime` con la misma fecha que las pruebas de campos y pagos. Alternativa considerada: mover cada fecha de ejemplo al futuro; se descarta porque seguiría dependiendo del día de ejecución y obligaría a retocar decenas de aserciones. El reloj fijo solo afecta a `Date`, no a los temporizadores ni a las promesas.
 
 ## Risks / Trade-offs
 
 - **Variaciones muy pequeñas quedan casi planas** → es el comportamiento proporcional pedido; el detalle por día sigue mostrando el importe exacto al pasar el puntero o con el teclado.
 - **Un pago manual puede competir con el registro automático** → los casos de uso ya avanzan la fecha y el progreso y evitan duplicados; las pruebas de `services` y E2E cubren el registro manual y automático.
 - **Cambia una interacción usada en E2E** → se actualizan las pruebas de avisos para comprobar la navegación y el registro desde el detalle, y se añade cobertura del estado vacío de la tarjeta y de la escala de la gráfica.
+- **El `<title>` de React convive con el metadato del layout** → React lo inserta antes del título por defecto y el navegador usa el primero; una prueba de componente comprueba el orden. El registro automático y el manual no cambian.
+- **Fijar el reloj podría ocultar dependencias reales** → la fecha fijada es la misma que ya usan las pruebas de UI y E2E; los casos que necesiten otro día pueden fijarlo en su propia prueba.
 
 ## Migration Plan
 

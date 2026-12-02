@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAccount,
   createCategory,
@@ -57,6 +57,17 @@ import {
   type Account,
   type GroupExpense,
 } from './index.js';
+
+// Los casos de uso leen el reloj real para decidir qué cuotas ya vencieron.
+// Fijamos la fecha para que la suite no dependa del día en que se ejecute.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function memoryRepositories() {
   const accounts = new Map<string, Account>();

@@ -262,6 +262,7 @@ test.describe('shell web', () => {
     await expect(page.getByRole('heading', { name: 'Cuenta diaria' })).toBeVisible();
     await expect(page).toHaveTitle('Cuenta diaria · akari', { timeout: 30_000 });
     await expect(page.locator('[data-hero="balance"]')).toBeVisible();
+    await expect(page).toHaveTitle('Cuenta diaria · akari');
 
     await page.goto('/movimientos?cuenta=demo-acc-day');
     const mobile = (page.viewportSize()?.width ?? 0) < 768;

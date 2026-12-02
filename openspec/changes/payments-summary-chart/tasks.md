@@ -16,10 +16,20 @@
 - [x] 3.1 Calcular el rango de `MonthBalance` con el cero incluido cuando el saldo es positivo, manteniendo el máximo en el borde superior; cubrir con pruebas de que una bajada pequeña no llega al borde inferior y de que el máximo sigue tocando arriba.
 - [x] 3.2 Añadir al E2E del resumen un caso con saldo alto y gasto pequeño que compruebe que la línea no cae hasta el fondo.
 
-## 4. Verificación e integración
+## 4. Título de página estable
 
-- [x] 4.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm run build` y la suite de tests; los 5 fallos de `services.test.ts` son preexistentes en `main` (dependen del mes en curso) y se documentan en la entrega.
-- [x] 4.2 Revisar el diff completo, confirmar que no se tocan `docs/diseno/`, `design/` ni `openspec/specs/diseno/*`, y dejar el frontal de revisión listo.
+- [x] 4.1 Sustituir la mutación de `document.title` por un `<title>` de React 19 en `PageTitle`, con un `MutationObserver` de respaldo; cubrir con pruebas de componente que queda por delante del título por defecto y que se recupera si Next lo sobrescribe.
+- [ ] 4.2 Dejar el E2E de deep links con la doble comprobación del título de la cuenta; se ejecutará cuando la persona lo pida.
+
+## 5. Pruebas independientes del mes
+
+- [x] 5.1 Fijar el reloj en `services.test.ts` con `vi.setSystemTime` y restaurarlo después de cada prueba; verificar que la suite completa pasa en el día actual.
+- [x] 5.2 Revisar las pruebas de campos, pagos, calendario y E2E que ya fijan su fecha y confirmar que no queda ninguna dependencia del mes real.
+
+## 6. Verificación e integración
+
+- [x] 6.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` en el worktree y corregir cualquier fallo.
+- [x] 6.2 Revisar el diff completo, confirmar que no se tocan `docs/diseno/`, `design/` ni `openspec/specs/diseno/*`, y dejar el frontal de revisión listo.
 
 ## Workflow follow-up
 
