@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
     | undefined,
 }));
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/components/hooks/categories', () => ({
   useCategoryBudgets: () => state.data,
   useCategoryColors: () => ({}),
 }));

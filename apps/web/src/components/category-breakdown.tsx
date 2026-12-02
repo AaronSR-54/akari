@@ -5,13 +5,8 @@ import { Button, Card, CategoryDonut, SectionHeader } from '@akari/ui';
 import type { StatsPeriod } from '@akari/domain';
 import { CategorySettingsDialog } from './category-settings-dialog';
 import { useMovementComposer } from './movement-composer';
-import { useCategories, useCategoryTotals } from './hooks';
-
-const periodLabels: Record<StatsPeriod, string> = {
-  week: 'Esta semana',
-  month: 'Este mes',
-  year: 'Este año',
-};
+import { statsPeriodLabel } from '../lib/stats';
+import { useCategoryColors, useCategoryTotals } from './hooks';
 
 export function CategoryBreakdown({
   currency,
@@ -29,15 +24,12 @@ export function CategoryBreakdown({
   className?: string;
 }) {
   const totals = useCategoryTotals(currency, period);
-  const categories = useCategories();
+  const colors = useCategoryColors();
   const openMovement = useMovementComposer();
   const [settingsOpen, setSettingsOpen] = useState(false);
   if (!totals) return null;
   const hasSpend = totals.totalMinor > 0;
-
-  const colors = Object.fromEntries(
-    (categories ?? []).map((category) => [category.name, category.color]),
-  );
+  const periodLabel = statsPeriodLabel(period);
 
   const configure = (
     <button
@@ -66,14 +58,14 @@ export function CategoryBreakdown({
             totalMinor={totals.totalMinor}
             currency={currency}
             colors={colors}
-            periodLabel={periodLabels[period]}
+            periodLabel={periodLabel}
             action={headerless ? configure : undefined}
           />
         </div>
       ) : (
         <div className={`flex flex-col items-start gap-3 ${headerless ? '' : 'pt-4'}`}>
           <p className="text-ui-12 text-text-secondary">
-            Aún no hay gastos {periodLabels[period].toLocaleLowerCase('es')}. Cuando registres el
+            Aún no hay gastos {periodLabel.toLocaleLowerCase('es')}. Cuando registres el
             primero verás aquí su reparto y podrás ajustar tus categorías.
           </p>
           <div className="flex w-full items-center justify-between gap-3">

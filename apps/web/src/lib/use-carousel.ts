@@ -8,6 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
 } from 'react';
+import { easeInOutSmooth, wheelDelta } from './carousel';
 
 const WHEEL_THRESHOLD = 40;
 const WHEEL_COOLDOWN_MS = 420;
@@ -19,22 +20,6 @@ const SCROLL_MS_PER_PX = 0.55;
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return true;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/**
- * Curva de entrada y salida suave (smoothstep). Su velocidad máxima es 1,5
- * veces la media, así que un salto de varias páginas no arranca ni frena a
- * golpes como el desplazamiento nativo.
- */
-function easeInOutSmooth(progress: number): number {
-  return progress * progress * (3 - 2 * progress);
-}
-
-/** Normaliza el delta de la rueda a píxeles, sea línea o página. */
-function wheelDelta(event: WheelEvent): number {
-  if (event.deltaMode === 1) return event.deltaY * 16;
-  if (event.deltaMode === 2) return event.deltaY * 400;
-  return event.deltaY;
 }
 
 /** Índice del hijo cuyo borde izquierdo queda más cerca del contenedor. */
