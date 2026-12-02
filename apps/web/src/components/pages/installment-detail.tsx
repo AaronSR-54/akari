@@ -339,20 +339,17 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 consultarlos.
               </p>
             ) : next ? (
-              <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-                <p className="text-ui-10 text-text-secondary">Próxima cuota</p>
-                <p className="font-tabular text-ui-24-bold text-text-primary">
-                  {formatMinor(next.amountMinor, plan.currency)}
-                </p>
-                <p className="text-ui-11 text-text-secondary">
-                  {formatLongDate(next.dueDate)}
-                </p>
-                <Button
-                  size="sm"
-                  className="mt-2 w-full"
-                  loading={paying}
-                  onClick={() => void register()}
-                >
+              <div className="mt-auto flex items-center justify-between gap-4 rounded-xl bg-surface-sunken p-4">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="text-ui-10 text-text-secondary">Próxima cuota</p>
+                  <p className="font-tabular text-ui-24-bold text-text-primary">
+                    {formatMinor(next.amountMinor, plan.currency)}
+                  </p>
+                  <p className="text-ui-11 text-text-secondary">
+                    {formatLongDate(next.dueDate)}
+                  </p>
+                </div>
+                <Button size="sm" loading={paying} onClick={() => void register()}>
                   Registrar cuota
                 </Button>
               </div>

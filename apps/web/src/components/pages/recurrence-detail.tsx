@@ -285,23 +285,20 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               </Banner>
             ) : null}
 
-            <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-              <p className="text-ui-10 text-text-secondary">
-                {recurrence.paused ? 'En pausa' : 'Próximo pago'}
-              </p>
-              <p className="font-tabular text-ui-24-bold text-text-primary">
-                {formatMinor(recurrence.amountMinor, recurrence.currency)}
-              </p>
-              <p className="text-ui-11 text-text-secondary">
-                {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
-              </p>
+            <div className="mt-auto flex items-center justify-between gap-4 rounded-xl bg-surface-sunken p-4">
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="text-ui-10 text-text-secondary">
+                  {recurrence.paused ? 'En pausa' : 'Próximo pago'}
+                </p>
+                <p className="font-tabular text-ui-24-bold text-text-primary">
+                  {formatMinor(recurrence.amountMinor, recurrence.currency)}
+                </p>
+                <p className="text-ui-11 text-text-secondary">
+                  {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
+                </p>
+              </div>
               {recurrence.paused ? null : (
-                <Button
-                  size="sm"
-                  className="mt-2 w-full"
-                  loading={paying}
-                  onClick={() => void register()}
-                >
+                <Button size="sm" loading={paying} onClick={() => void register()}>
                   {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
                 </Button>
               )}
