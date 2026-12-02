@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   DateField,
+  FormActions,
   SelectField,
   SlidingTabs,
   Stack,
@@ -13,7 +14,7 @@ import {
 } from '@akari/ui';
 import { useInstallmentPlanForm } from '../hooks/use-installment-plan-form';
 import { splitModeOptions } from '../../lib/installment-plan-form';
-import { frequencyOptions } from '../../lib/options';
+import { accountOptions, frequencyOptions } from '../../lib/options';
 
 export function InstallmentPlanForm({
   accounts,
@@ -90,10 +91,7 @@ export function InstallmentPlanForm({
             label="Cuenta"
             value={accountId}
             onValueChange={setAccountId}
-            options={accounts.map((candidate) => ({
-              value: candidate.id,
-              label: `${candidate.name} · ${candidate.currency}`,
-            }))}
+            options={accountOptions(accounts)}
             error={errors.accountId}
             required
           />
@@ -235,14 +233,14 @@ export function InstallmentPlanForm({
           </p>
         ) : null}
         {showActions ? (
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <FormActions>
             <Button variant="tertiary" onClick={onCancel}>
               Cancelar
             </Button>
             <Button type="submit" loading={saving}>
               {plan ? 'Guardar cambios' : 'Crear plan'}
             </Button>
-          </div>
+          </FormActions>
         ) : null}
       </Stack>
     </form>

@@ -6,13 +6,14 @@ import {
   Button,
   Card,
   DateField,
+  FormActions,
   SegmentedControl,
   SelectField,
   Stack,
   TextField,
 } from '@akari/ui';
 import { useSettings } from '../hooks';
-import { frequencyOptions, movementCategoryOptions } from '../../lib/options';
+import { accountOptions, frequencyOptions, movementCategoryOptions } from '../../lib/options';
 import { useRecurrenceForm } from '../hooks/use-recurrence-form';
 
 export function RecurrenceForm({
@@ -83,10 +84,7 @@ export function RecurrenceForm({
             label="Cuenta"
             value={accountId}
             onValueChange={setAccountId}
-            options={accounts.map((candidate) => ({
-              value: candidate.id,
-              label: `${candidate.name} · ${candidate.currency}`,
-            }))}
+            options={accountOptions(accounts)}
             error={errors.accountId}
             required
           />
@@ -145,14 +143,14 @@ export function RecurrenceForm({
           />
         </div>
         {showActions ? (
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <FormActions>
             <Button variant="tertiary" onClick={onCancel}>
               Cancelar
             </Button>
             <Button type="submit" loading={saving}>
               {editing ? 'Guardar cambios' : 'Crear recurrencia'}
             </Button>
-          </div>
+          </FormActions>
         ) : null}
       </Stack>
     </form>

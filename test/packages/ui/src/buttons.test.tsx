@@ -42,8 +42,15 @@ describe('buttons', () => {
     expect(spinner?.parentElement?.className).toContain('inset-0');
   });
 
-  it('IconButton y Fab exponen nombre accesible', () => {
-    render(
+  it('la variante danger reproduce las clases del botón destructivo', () => {
+    render(<Button variant="danger">Eliminar</Button>);
+    const button = screen.getByRole('button', { name: 'Eliminar' });
+    expect(button.className).toContain('bg-status-danger');
+    expect(button.className).toContain('text-text-inverse');
+    expect(button.className).toContain('rounded-full');
+  });
+
+  it('IconButton y Fab exponen nombre accesible', () => {    render(
       <>
         <IconButton aria-label="Añadir cuenta" icon={<IconHome />} />
         <Fab aria-label="Nuevo movimiento">+</Fab>

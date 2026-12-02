@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { UI_SRC } from '@test/helpers/paths';
-import { Card, DetailColumns, DetailField, Grid, Inline, PageHeader, Stack } from '@ui/layout.js';
+import { Card, DetailColumns, DetailField, FormActions, Grid, Inline, PageHeader, Stack } from '@ui/layout.js';
 
 const here = UI_SRC;
 
@@ -54,8 +54,30 @@ describe('layout', () => {
     expect(screen.getByRole('heading', { name: 'Movimientos' }).className).not.toContain('md:hidden');
   });
 
-  it('los componentes de UI no contienen colores hexadecimales', () => {
-    const files = readdirSync(here).filter((file) => file.endsWith('.tsx'));
+  it('agrupa las acciones de formulario con el padding por defecto', () => {
+    const { container } = render(
+      <FormActions>
+        <button type="button">Cancelar</button>
+        <button type="submit">Guardar</button>
+      </FormActions>,
+    );
+    const actions = container.firstElementChild as HTMLElement;
+    expect(actions.className).toContain('flex');
+    expect(actions.className).toContain('flex-wrap');
+    expect(actions.className).toContain('justify-end');
+    expect(actions.className).toContain('gap-2');
+    expect(actions.className).toContain('pt-2');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument();
+  });
+
+  it('omite el padding superior cuando se pide', () => {
+    const { container } = render(<FormActions padded={false}>Cancelar</FormActions>);
+    const actions = container.firstElementChild as HTMLElement;
+    expect(actions.className).not.toContain('pt-2');
+    expect(actions.className).toContain('justify-end');
+  });
+
+  it('los componentes de UI no contienen colores hexadecimales', () => {    const files = readdirSync(here).filter((file) => file.endsWith('.tsx'));
     for (const file of files) {
       const source = readFileSync(path.join(here, file), 'utf8');
       expect(source, `${file} contiene un color hexadecimal`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);

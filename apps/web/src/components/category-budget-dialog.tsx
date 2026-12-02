@@ -134,9 +134,9 @@ export function CategoryBudgetDialog({
               Cancelar
             </Button>
             <Button
+              variant="danger"
               onClick={remove}
               loading={deleting}
-              className="bg-status-danger text-text-inverse"
             >
               Eliminar límite
             </Button>

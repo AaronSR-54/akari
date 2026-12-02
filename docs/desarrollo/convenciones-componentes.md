@@ -61,7 +61,7 @@ Además:
 - Ningún paquete importa desde `apps/`.
 - Se importa por la raíz pública del paquete (`@akari/domain`), nunca por una
   ruta profunda (`@akari/domain/src/...`).
-- `tests/architecture-layers.test.mjs` comprueba mecánicamente estas reglas. Si
+- `test/architecture-layers.test.mjs` comprueba mecánicamente estas reglas. Si
   una regla cambia, se actualizan el test y este documento en el mismo commit.
 
 ## Dónde va cada cosa
@@ -134,7 +134,7 @@ comportamiento y necesita su spec.
 - Los tests nuevos viven en `test/` espejando la ruta de `src` y usan los alias del proyecto; no se dejan tests junto al código.
 - `npm run lint` y `npm run build` en cada frontera de ola o cuando cambie una
   frontera servidor/cliente.
-- `tests/architecture-layers.test.mjs` es el guard de las capas; no se debilita
+- `test/architecture-layers.test.mjs` es el guard de las capas; no se debilita
   para que pase una extracción.
 - Si cambia una pantalla o un flujo, se añade o actualiza su E2E. El E2E se
   ejecuta cuando la persona lo pida, no por iniciativa del agente.

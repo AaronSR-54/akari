@@ -18,32 +18,20 @@ import { formatLongDate, parseDateOnly } from '../lib/format';
 import { useCarousel } from '../lib/use-carousel';
 import { useFitCount } from '../lib/use-fit-count';
 import { useMinWidth } from '../lib/use-min-width';
+import {
+  buildUpcomingEntries,
+  nextProgressMode,
+  planProgressLabel,
+  upcomingCountLabel,
+  type ProgressMode,
+  type UpcomingEntry,
+} from '../lib/upcoming';
 
 const FITTED_ROW_HEIGHT = 92;
 /** Pagos completos por página del carrusel móvil. */
 const MOBILE_PAGE_SIZE = 2;
 /** Pagos completos por página del panel del resumen en escritorio. */
 const DASHBOARD_DESKTOP_PAGE_SIZE = 3;
-
-type ProgressMode = 'fraction' | 'remaining' | 'amount';
-
-function planProgressLabel(plan: InstallmentPlan, mode: ProgressMode): string {
-  const progress = installmentProgress(plan);
-  if (mode === 'remaining') {
-    const remaining = progress.total - progress.paid;
-    return remaining === 1 ? 'Queda 1 cuota' : `Quedan ${remaining} cuotas`;
-  }
-  if (mode === 'amount') {
-    return `${formatMinor(progress.paidAmountMinor, plan.currency)} de ${formatMinor(plan.totalMinor, plan.currency)}`;
-  }
-  return `${progress.paid} de ${progress.total}`;
-}
-
-function nextProgressMode(mode: ProgressMode): ProgressMode {
-  if (mode === 'fraction') return 'remaining';
-  if (mode === 'remaining') return 'amount';
-  return 'fraction';
-}
 
 function PlanRow({ plan }: { plan: InstallmentPlan }) {
   const [mode, setMode] = useState<ProgressMode>('fraction');
@@ -121,24 +109,6 @@ function RecurrenceRow({ recurrence }: { recurrence: Recurrence }) {
   );
 }
 
-type Entry =
-  | {
-      kind: 'plan';
-      key: string;
-      concept: string;
-      date: string;
-      overdue: boolean;
-      plan: InstallmentPlan;
-    }
-  | {
-      kind: 'recurrence';
-      key: string;
-      concept: string;
-      date: string;
-      overdue: boolean;
-      recurrence: Recurrence;
-    };
-
 export function UpcomingInstallments({
   plans,
   recurrences = [],
@@ -171,40 +141,12 @@ export function UpcomingInstallments({
   const listRef = useRef<HTMLDivElement>(null);
   const fitted = useFitCount(listRef, FITTED_ROW_HEIGHT);
   const today = appTodayKey();
-
-  const activePlans = plans.filter((plan) => !plan.finishedAt && nextInstallment(plan));
-  const activeRecurrences = recurrences.filter(
-    (recurrence) => recurrence.type === 'expense' && !recurrence.paused,
+  const { entries, totalActive, hasRecurrences } = buildUpcomingEntries(
+    plans,
+    recurrences,
+    today,
   );
-  const entries: Entry[] = [
-    ...activePlans.map((plan) => {
-      const next = nextInstallment(plan)!;
-      return {
-        kind: 'plan' as const,
-        key: `plan-${plan.id}`,
-        concept: plan.concept,
-        date: next.dueDate,
-        overdue: next.dueDate < today,
-        plan,
-      };
-    }),
-    ...activeRecurrences.map((recurrence) => ({
-      kind: 'recurrence' as const,
-      key: `recurrence-${recurrence.id}`,
-      concept: recurrence.concept,
-      date: recurrence.nextDate,
-      overdue: recurrence.nextDate < today,
-      recurrence,
-    })),
-  ].sort(
-    (a, b) =>
-      Number(b.overdue) - Number(a.overdue) ||
-      a.date.localeCompare(b.date) ||
-      a.concept.localeCompare(b.concept, 'es') ||
-      a.key.localeCompare(b.key),
-  );
-
-  const total = entries.length;
+  const total = totalActive;
   if (total === 0 && !emptyMessage) return null;
 
   const base = limit ? Math.min(limit, total) : total;
@@ -218,7 +160,7 @@ export function UpcomingInstallments({
       ? DASHBOARD_DESKTOP_PAGE_SIZE
       : Math.max(fitted, 1)
     : MOBILE_PAGE_SIZE;
-  const pages: Entry[][] = [];
+  const pages: UpcomingEntry[][] = [];
   for (let offset = 0; offset < listed.length; offset += pageSize) {
     pages.push(listed.slice(offset, offset + pageSize));
   }
@@ -226,14 +168,12 @@ export function UpcomingInstallments({
 
   const empty = total === 0;
   const hiddenOnMobile = empty && hideEmptyOnMobile;
-  const countLabel = (() => {
-    const many = limit !== undefined && total > listed.length;
-    const noun = activeRecurrences.length > 0 ? 'pago' : 'plan';
-    const plural = activeRecurrences.length > 0 ? 'pagos' : 'planes';
-    if (many) return `${listed.length} de ${total} ${plural} activos`;
-    if (total === 0) return `0 ${plural} activos`;
-    return total === 1 ? `1 ${noun} activo` : `${total} ${plural} activos`;
-  })();
+  const countLabel = upcomingCountLabel(
+    totalActive,
+    listed.length,
+    hasRecurrences,
+    limit !== undefined,
+  );
 
   return (
     <section

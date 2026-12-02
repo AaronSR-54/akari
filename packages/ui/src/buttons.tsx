@@ -3,7 +3,7 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn.js';
 
-type Variant = 'primary' | 'secondary' | 'tertiary';
+type Variant = 'primary' | 'secondary' | 'tertiary' | 'danger';
 type Size = 'sm' | 'md';
 
 const variantClass: Record<Variant, string> = {
@@ -13,6 +13,7 @@ const variantClass: Record<Variant, string> = {
     'border border-border-subtle bg-surface-default text-text-primary hover:bg-surface-sunken disabled:border-border-subtle disabled:text-text-disabled',
   tertiary:
     'text-text-secondary hover:bg-surface-sunken hover:text-text-primary disabled:text-text-disabled',
+  danger: 'bg-status-danger text-text-inverse',
 };
 
 const sizeClass: Record<Size, string> = {

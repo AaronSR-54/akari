@@ -334,11 +334,11 @@ export function CategorySettingsDialog({
                       Cancelar
                     </Button>
                     <Button
+                      variant="danger"
                       size="sm"
                       onClick={() => void remove(selected)}
                       loading={busy}
                       disabled={busy || (inUse && !reassignTo)}
-                      className="bg-status-danger text-text-inverse"
                     >
                       {inUse ? 'Mover y eliminar' : 'Eliminar'}
                     </Button>

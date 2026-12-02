@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   DateField,
+  FormActions,
   TabSwitch,
   SelectField,
   Stack,
@@ -196,14 +197,14 @@ export function MovementForm({
           </>
         )}
         {showActions ? (
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <FormActions>
             <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
               Cancelar
             </Button>
             <Button type="submit" loading={saving}>
               {movement ? 'Guardar cambios' : 'Guardar movimiento'}
             </Button>
-          </div>
+          </FormActions>
         ) : null}
       </Stack>
     </form>
