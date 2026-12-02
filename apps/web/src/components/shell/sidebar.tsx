@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar, Icon, IconBell, IconButton, IconSearch, Logo, cn, type IconSize } from '@akari/ui';
 import { defaultProfile, initialsFromName } from '../../lib/profile';
-import { isActivePath, isNavItemActive, navItems, resolveNavHref, type NavItem } from '../nav';
+import { isActivePath, isNavItemActive, navItems, type NavItem } from '../nav';
 import { useMovementComposer } from '../movement-composer';
 
 export function NotificationsMenu({
@@ -69,23 +69,17 @@ function NavLogo({ format }: { format: 'expanded' | 'initial' }) {
   );
 }
 
-function navItemsWithHref(accountsHref: string): NavItem[] {
-  return navItems.map((item) => ({ ...item, href: resolveNavHref(item, accountsHref) }));
-}
-
 function NavList({
   expanded = true,
-  accountsHref,
   onNavigate,
 }: {
   expanded?: boolean;
-  accountsHref: string;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   return (
     <ul className="flex flex-col gap-3">
-      {navItemsWithHref(accountsHref).map((item) => {
+      {navItems.map((item) => {
         const active = isNavItemActive(pathname, item);
         return (
           <li key={item.label}>
@@ -117,12 +111,10 @@ export function Sidebar({
   pinned,
   onPinnedChange,
   displayName = defaultProfile.displayName,
-  accountsHref = '/',
 }: {
   pinned: boolean;
   onPinnedChange: (value: boolean) => void;
   displayName?: string;
-  accountsHref?: string;
 }) {
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
@@ -201,7 +193,6 @@ export function Sidebar({
           <div className="flex min-h-0 flex-1 flex-col justify-center">
             <NavList
               expanded={expanded}
-              accountsHref={accountsHref}
               onNavigate={() => setHovered(false)}
             />
           </div>
@@ -301,7 +292,6 @@ export function DesktopHeader({
 export function HeaderNav({
   onOpenSearch,
   displayName = defaultProfile.displayName,
-  accountsHref = '/',
   onToggleNotifications,
   notificationCount,
   notificationsOpen,
@@ -309,7 +299,6 @@ export function HeaderNav({
 }: {
   onOpenSearch: () => void;
   displayName?: string;
-  accountsHref?: string;
   onToggleNotifications: () => void;
   notificationCount: number;
   notificationsOpen: boolean;
@@ -333,7 +322,7 @@ export function HeaderNav({
           <NavLogo format="expanded" />
         </Link>
         <nav aria-label="Navegación principal" className="flex items-center gap-1">
-          {navItemsWithHref(accountsHref).map((item) => {
+          {navItems.map((item) => {
             const active = isNavItemActive(pathname, item);
             return (
               <Link
@@ -380,10 +369,8 @@ export function HeaderNav({
 
 export function TabletHeader({
   displayName = defaultProfile.displayName,
-  accountsHref = '/',
 }: {
   displayName?: string;
-  accountsHref?: string;
 }) {
   const pathname = usePathname();
   return (
@@ -398,22 +385,22 @@ export function TabletHeader({
             <NavLogo format="expanded" />
           </Link>
           <nav aria-label="Navegación principal" className="flex items-center gap-1">
-          {navItemsWithHref(accountsHref).map((item) => {
-            const active = isNavItemActive(pathname, item);
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex h-11 items-center rounded-full px-3.5 text-ui-11-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-                  active ? 'bg-text-primary text-text-inverse' : 'text-text-tertiary hover:text-text-primary',
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+            {navItems.map((item) => {
+              const active = isNavItemActive(pathname, item);
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex h-11 items-center rounded-full px-3.5 text-ui-11-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+                    active ? 'bg-text-primary text-text-inverse' : 'text-text-tertiary hover:text-text-primary',
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
         </div>
         <Link
@@ -511,18 +498,18 @@ export function MobileTopBar({
   );
 }
 
-export function MobileNav({ accountsHref = '/' }: { accountsHref?: string }) {
+export function MobileNav() {
   const pathname = usePathname();
   const openMovement = useMovementComposer();
-  const items = navItemsWithHref(accountsHref);
+  const items = navItems;
   const addActive = isActivePath(pathname, '/movimientos/nuevo');
   const activeIndex = items.findIndex((item) => isNavItemActive(pathname, item));
   const oculto = addActive || activeIndex < 0;
 
-  // Tres columnas: dos destinos a la izquierda, el botón central y el resto a la
-  // derecha. En cada grupo el activo reparte 2 frente a 1 de los inactivos, así que
-  // la píldora mide dos tercios del grupo de dos y la mitad del grupo de tres. La
-  // geometría es CSS puro: 88 px = padding (16) + botón central (56) + márgenes (16).
+  // Tres columnas: dos destinos a la izquierda, el botón central y dos a la derecha.
+  // En cada grupo el activo reparte 2 frente a 1 del inactivo, así que la píldora
+  // mide dos tercios del grupo en ambos lados. La geometría es CSS puro:
+  // 88 px = padding (16) + botón central (56) + márgenes (16).
   const columna = '(100% - 5.5rem)';
   const derecha = `calc(0.5rem + ${columna} / 2 + 4.5rem)`;
   const izquierda =
@@ -532,10 +519,8 @@ export function MobileNav({ accountsHref = '/' }: { accountsHref?: string }) {
         ? `calc(0.5rem + ${columna} / 6)`
         : activeIndex === 2
           ? derecha
-          : activeIndex === 3
-            ? `calc(${derecha} + ${columna} / 8)`
-            : `calc(${derecha} + ${columna} / 4)`;
-  const ancho = activeIndex <= 1 ? `calc(${columna} / 3)` : `calc(${columna} / 4)`;
+          : `calc(${derecha} + ${columna} / 6)`;
+  const ancho = `calc(${columna} / 3)`;
 
   const renderTab = (item: NavItem) => {
     const active = isNavItemActive(pathname, item);

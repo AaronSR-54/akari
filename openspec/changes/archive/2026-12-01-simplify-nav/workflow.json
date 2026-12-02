@@ -1,0 +1,12 @@
+{
+  "changeId": "simplify-nav",
+  "branch": "simplify-nav",
+  "cards": [
+    {
+      "publicId": "o2cccxh84x3p",
+      "title": "feat: simplificar la navegación y retirar Cuentas de la barra y la sidebar"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/49",
+  "claimedAt": "2026-12-01T15:48:24.644Z"
+}

@@ -5,9 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
 import { useCloud } from '../cloud-provider';
-import { useAccounts, useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
+import { useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
-import { resolveAccountsHref, routeTitles } from '../nav';
+import { routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
 import { shouldRedirectToLogin } from '../../lib/session-gate';
 import {
@@ -52,7 +52,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
       hasUser: cloud.hasUser,
     });
   const settings = useSettings();
-  const accounts = useAccounts();
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
   useAutoRegisterPayments();
@@ -137,7 +136,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
     demoLoaded: settings?.demoLoaded,
     email: cloud.user?.email,
   });
-  const accountsHref = resolveAccountsHref(accounts);
   const notificationCount = notifications?.filter((notification) => !notification.seen).length ?? 0;
   const toggleNotifications = () => {
     const willOpen = !notificationsOpen;
@@ -181,7 +179,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 pinned={sidebarPinned}
                 onPinnedChange={setSidebarPinned}
                 displayName={displayName}
-                accountsHref={accountsHref}
               />
             </>
           ) : null}
@@ -190,14 +187,13 @@ function AppShellInner({ children }: { children: ReactNode }) {
               <HeaderNav
                 onOpenSearch={() => setSearchOpen(true)}
                 displayName={displayName}
-                accountsHref={accountsHref}
                 onToggleNotifications={toggleNotifications}
                 notificationCount={notificationCount}
                 notificationsOpen={notificationsOpen}
                 notificationsPanel={isMobile ? null : notificationsPanel}
               />
             )}
-            <TabletHeader displayName={displayName} accountsHref={accountsHref} />
+            <TabletHeader displayName={displayName} />
             <MobileTopBar
               onOpenSearch={() => setSearchOpen(true)}
               displayName={displayName}
@@ -253,7 +249,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             </main>
           </div>
         </div>
-        <MobileNav accountsHref={accountsHref} />
+        <MobileNav />
         {ready ? <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} /> : null}
       </div>
       {showSplash ? (
