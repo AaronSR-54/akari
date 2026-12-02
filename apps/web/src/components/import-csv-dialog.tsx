@@ -2,27 +2,22 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
-import type { CsvDateFormat } from '@akari/domain';
 import {
   AnchoredSelectProvider,
-  Badge,
   Banner,
-  Button,
-  IconUpload,
   Modal,
-  SelectField,
   Stack,
-  TextField,
   toBusinessKey,
   useToast,
 } from '@akari/ui';
 import { useAccounts, useCategories, useCategoryColors, useMovements } from './hooks';
 import { useCsvImportFlow } from './use-csv-import';
-import { PreviewTable, ResultCount } from './import-csv-preview';
+import { ImportCsvFileStep } from './import-csv-file-step';
+import { ImportCsvFormatStep } from './import-csv-format-step';
+import { ImportCsvPreviewStep } from './import-csv-preview-step';
+import { ImportCsvResultStep } from './import-csv-result-step';
+import { ImportCsvFooter } from './import-csv-footer';
 import {
-  CSV_AMOUNT_FORMAT_OPTIONS,
-  CSV_DATE_FORMAT_OPTIONS,
-  CSV_DELIMITER_OPTIONS,
   activeCsvMapping,
   csvColumnValue,
   csvMappingWithColumn,
@@ -36,8 +31,6 @@ import {
   type ImportCsvAssociationTarget,
   type ImportCsvMatchCloseReason,
 } from './import-csv-match-popover';
-import { AccountPicker } from './account-picker';
-import { BankIcon } from './bank-icon';
 import { buildRecurrenceSuggestions } from '../lib/csv-association';
 import { appNow } from '../lib/clock';
 import { accountBalances } from '../lib/balances';
@@ -87,8 +80,7 @@ export function ImportCsvDialog({
   }));
   const optionalColumnOptions = [{ value: '', label: 'Sin columna' }, ...columnOptions];
 
-  const columnValue = (key: 'date' | 'concept' | 'amount') =>
-    csvColumnValue(activeMapping, key);
+  const columnValue = (key: 'date' | 'concept' | 'amount') => csvColumnValue(activeMapping, key);
   const optionalColumnValue = (key: 'type' | 'category' | 'currency') =>
     csvOptionalColumnValue(activeMapping, key);
   const setColumn = (key: 'date' | 'concept' | 'amount', value: string) => {
@@ -187,72 +179,8 @@ export function ImportCsvDialog({
     });
   };
 
-  const footer =
-    flow.step === 'file' ? (
-      <Button variant="secondary" onClick={onClose}>
-        Cancelar
-      </Button>
-    ) : flow.step === 'format' ? (
-      <>
-        <div className="flex justify-center md:contents">
-          <Button
-            variant="tertiary"
-            className="md:mr-auto"
-            onClick={() => fileRef.current?.click()}
-          >
-            Cambiar archivo
-          </Button>
-        </div>
-        <div className="flex gap-2 md:contents">
-          <Button variant="secondary" className="flex-1 md:flex-none" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            className="flex-1 md:flex-none"
-            onClick={flow.showPreview}
-            disabled={!isCsvMappingComplete(flow.mapping)}
-          >
-            Ver vista previa
-          </Button>
-        </div>
-      </>
-    ) : flow.step === 'preview' ? (
-      <>
-        <div className="flex justify-center md:contents">
-          <Button variant="tertiary" className="md:mr-auto" onClick={flow.editMapping}>
-            Ajustar mapeo
-          </Button>
-        </div>
-        <div className="flex gap-2 md:contents">
-          <Button variant="secondary" className="flex-1 md:flex-none" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            className="flex-1 md:flex-none"
-            onClick={() => void flow.confirm()}
-            loading={flow.busy}
-            disabled={flow.counts.ready === 0 || !flow.accountId}
-          >
-            Confirmar
-          </Button>
-        </div>
-      </>
-    ) : (
-      <div className="flex gap-2 md:contents">
-        <Button variant="secondary" className="flex-1 md:flex-none" onClick={onClose}>
-          Cerrar
-        </Button>
-        <Button
-          className="flex-1 md:flex-none"
-          onClick={() => {
-            onClose();
-            router.push('/movimientos');
-          }}
-        >
-          Ver movimientos
-        </Button>
-      </div>
-    );
+  const compactSteps = flow.step === 'format' || flow.step === 'preview';
+  const canConfirm = flow.counts.ready > 0 && Boolean(flow.accountId);
 
   return (
     <>
@@ -264,12 +192,28 @@ export function ImportCsvDialog({
         bodyClassName={
           flow.step === 'file'
             ? 'flex min-h-full flex-1 flex-col'
-            : flow.step === 'format' || flow.step === 'preview'
+            : compactSteps
               ? 'flex min-h-0 flex-1 flex-col'
               : undefined
         }
-        footer={footer}
-        spacing={flow.step === 'format' || flow.step === 'preview' ? 'compact' : 'default'}
+        footer={
+          <ImportCsvFooter
+            step={flow.step}
+            busy={flow.busy}
+            canConfirm={canConfirm}
+            onCancel={onClose}
+            onPickFile={() => fileRef.current?.click()}
+            onShowPreview={flow.showPreview}
+            onEditMapping={flow.editMapping}
+            onConfirm={() => void flow.confirm()}
+            onClose={onClose}
+            onViewMovements={() => {
+              onClose();
+              router.push('/movimientos');
+            }}
+          />
+        }
+        spacing={compactSteps ? 'compact' : 'default'}
       >
         <AnchoredSelectProvider>
           <input
@@ -286,13 +230,9 @@ export function ImportCsvDialog({
           />
 
           <Stack
-            gap={flow.step === 'format' || flow.step === 'preview' ? 2 : 4}
+            gap={compactSteps ? 2 : 4}
             className={
-              flow.step === 'file'
-                ? 'flex-1'
-                : flow.step === 'format' || flow.step === 'preview'
-                  ? 'min-h-0 flex-1'
-                  : undefined
+              flow.step === 'file' ? 'flex-1' : compactSteps ? 'min-h-0 flex-1' : undefined
             }
           >
             {flow.error ? (
@@ -302,310 +242,68 @@ export function ImportCsvDialog({
             ) : null}
 
             {flow.step === 'file' ? (
-              <>
-                {!accounts || accounts.length === 0 ? (
-                  <Banner tone="warning" title="Necesitas una cuenta">
-                    Crea una cuenta antes de importar movimientos.
-                  </Banner>
-                ) : (
-                  <AccountPicker
-                    ariaLabel="Cuenta destino"
-                    label="Cuenta destino"
-                    help="Los movimientos importados se guardarán en esta cuenta."
-                    value={flow.accountId}
-                    onChange={flow.setAccountId}
-                    accounts={accounts}
-                    balances={balances}
-                    emptyLabel="Selecciona una cuenta"
-                    allowEmpty={false}
-                    showIcon
-                    variant="field"
-                  />
-                )}
-
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-strong bg-surface-sunken px-4 py-8 text-center">
-                  <span className="grid h-12 w-12 place-items-center rounded-full bg-surface-default text-accent-strong">
-                    <IconUpload size={24} />
-                  </span>
-                  <p className="text-ui-13-strong text-text-primary">
-                    Elige el extracto que has descargado de tu banco
-                  </p>
-                  <Button
-                    variant="secondary"
-                    onClick={() => fileRef.current?.click()}
-                    loading={flow.busy}
-                    disabled={!accounts || accounts.length === 0}
-                  >
-                    Elegir archivo CSV o Excel
-                  </Button>
-                  <p className="max-w-md text-ui-11 text-text-secondary">
-                    Aceptamos CSV y Excel (.xlsx y .xls) de hasta 5 MB y 5.000 movimientos. El
-                    archivo se procesa en tu navegador y no se sube a ningún servicio.
-                  </p>
-                </div>
-              </>
+              <ImportCsvFileStep
+                accounts={accounts}
+                balances={balances}
+                accountId={flow.accountId}
+                onAccountChange={flow.setAccountId}
+                onPickFile={() => fileRef.current?.click()}
+                busy={flow.busy}
+              />
             ) : null}
 
             {flow.step === 'format' && flow.table ? (
-              <>
-                <div className="flex flex-col gap-1">
-                  <p className="text-ui-13-strong text-text-primary">
-                    {flow.preset ? `Formato de ${flow.preset.preset.name}` : 'Configura el formato'}
-                  </p>
-                  <p className="text-ui-11 text-text-secondary">
-                    {flow.preset
-                      ? 'Hemos reconocido las columnas. Revisa que todo encaje antes de continuar.'
-                      : 'No hemos reconocido la cabecera. Asigna qué columna contiene cada dato.'}
-                  </p>
-                </div>
-
-                <div
-                  data-mapping-form
-                  className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl bg-surface-sunken p-4"
-                >
-                  {flow.inference && flow.inference.matches.length > 0 ? (
-                    <SelectField
-                      label="Formato detectado"
-                      value={flow.preset?.preset.bankId ?? ''}
-                      onValueChange={(value) => {
-                        const match = flow.inference?.matches.find(
-                          (item) => item.preset.bankId === value,
-                        );
-                        if (match) flow.applyPreset(match);
-                      }}
-                      options={[
-                        { value: '', label: 'Mapeo manual' },
-                        ...flow.inference.matches.map((match) => ({
-                          value: match.preset.bankId,
-                          label: match.preset.name,
-                        })),
-                      ]}
-                    />
-                  ) : null}
-
-                  {flow.profiles.length > 0 ? (
-                    <SelectField
-                      label="Mapeos guardados"
-                      value=""
-                      onValueChange={(value) => {
-                        const profile = flow.profiles.find((item) => item.id === value);
-                        if (profile) flow.applyProfile(profile);
-                      }}
-                      options={[
-                        { value: '', label: 'Ninguno' },
-                        ...flow.profiles.map((profile) => ({
-                          value: profile.id,
-                          label: profile.label,
-                        })),
-                      ]}
-                    />
-                  ) : null}
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <SelectField
-                      label="Fecha"
-                      required
-                      value={columnValue('date')}
-                      onValueChange={(value) => setColumn('date', value)}
-                      options={columnOptions}
-                    />
-                    <SelectField
-                      label="Concepto"
-                      required
-                      value={columnValue('concept')}
-                      onValueChange={(value) => setColumn('concept', value)}
-                      options={columnOptions}
-                    />
-                    <SelectField
-                      label="Importe"
-                      required
-                      value={columnValue('amount')}
-                      onValueChange={(value) => setColumn('amount', value)}
-                      options={columnOptions}
-                    />
-                    <SelectField
-                      label="Tipo"
-                      value={optionalColumnValue('type')}
-                      onValueChange={(value) => setOptionalColumn('type', value)}
-                      options={optionalColumnOptions}
-                      help="Si no lo indicas, se deduce del signo del importe."
-                    />
-                    <SelectField
-                      label="Categoría"
-                      value={optionalColumnValue('category')}
-                      onValueChange={(value) => setOptionalColumn('category', value)}
-                      options={optionalColumnOptions}
-                    />
-                    <SelectField
-                      label="Divisa"
-                      value={optionalColumnValue('currency')}
-                      onValueChange={(value) => setOptionalColumn('currency', value)}
-                      options={optionalColumnOptions}
-                      help="Si falta, se usa la divisa de la cuenta destino."
-                    />
-                  </div>
-
-                  <div
-                    className={
-                      flow.fileKind === 'csv'
-                        ? 'grid gap-3 sm:grid-cols-3'
-                        : 'grid gap-3 sm:grid-cols-2'
-                    }
-                  >
-                    <SelectField
-                      label="Formato de fecha"
-                      value={activeMapping?.dateFormat ?? 'DD/MM/YYYY'}
-                      onValueChange={(value) => {
-                        if (!activeMapping) return;
-                        flow.updateMapping({
-                          ...activeMapping,
-                          dateFormat: value as CsvDateFormat,
-                        });
-                      }}
-                      options={CSV_DATE_FORMAT_OPTIONS}
-                    />
-                    <SelectField
-                      label="Formato de importe"
-                      value={activeMapping?.amountFormat ?? 'locale'}
-                      onValueChange={(value) => {
-                        if (!activeMapping) return;
-                        flow.updateMapping({
-                          ...activeMapping,
-                          amountFormat: value === 'plain' ? 'plain' : 'locale',
-                        });
-                      }}
-                      options={CSV_AMOUNT_FORMAT_OPTIONS}
-                    />
-                    {flow.fileKind === 'csv' ? (
-                      <SelectField
-                        label="Separador"
-                        value={activeMapping?.delimiter ?? ';'}
-                        onValueChange={(value) => {
-                          if (!activeMapping) return;
-                          flow.updateMapping({
-                            ...activeMapping,
-                            delimiter: value === ',' ? ',' : value === '\t' ? '\t' : ';',
-                          });
-                        }}
-                        options={CSV_DELIMITER_OPTIONS}
-                      />
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <TextField
-                      label="Guardar este mapeo como"
-                      placeholder={flow.preset?.preset.name ?? 'Mi banco'}
-                      value={profileName}
-                      onChange={(event) => setProfileName(event.target.value)}
-                      containerClassName="min-w-0 flex-1"
-                      help="Así la próxima importación de este banco no tendrá que mapearse otra vez."
-                    />
-                    <Button
-                      variant="secondary"
-                      onClick={() => void saveMapping()}
-                      loading={savingProfile}
-                      disabled={!isCsvMappingComplete(flow.mapping)}
-                    >
-                      Guardar mapeo
-                    </Button>
-                  </div>
-                </div>
-              </>
+              <ImportCsvFormatStep
+                fileKind={flow.fileKind}
+                inference={flow.inference}
+                preset={flow.preset}
+                profiles={flow.profiles}
+                mapping={activeMapping}
+                columnOptions={columnOptions}
+                optionalColumnOptions={optionalColumnOptions}
+                columnValue={columnValue}
+                optionalColumnValue={optionalColumnValue}
+                onColumnChange={setColumn}
+                onOptionalColumnChange={setOptionalColumn}
+                onApplyPreset={flow.applyPreset}
+                onApplyProfile={flow.applyProfile}
+                onMappingChange={flow.updateMapping}
+                profileName={profileName}
+                onProfileNameChange={setProfileName}
+                onSaveProfile={() => void saveMapping()}
+                savingProfile={savingProfile}
+                mappingComplete={isCsvMappingComplete(flow.mapping)}
+              />
             ) : null}
 
             {flow.step === 'preview' ? (
-              <>
-                {account ? (
-                  <div className="flex items-center gap-3 rounded-xl bg-surface-sunken px-3 py-2.5">
-                    <BankIcon bankId={account.bankId} size={32} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-ui-13-strong text-text-primary">{account.name}</p>
-                      <p className="text-ui-11 text-text-secondary">
-                        Los movimientos se guardarán en esta cuenta
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                <div className="flex min-w-0 items-center gap-2">
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge tone={flow.counts.ready > 0 ? 'positive' : 'neutral'}>
-                      {flow.counts.ready} {flow.counts.ready === 1 ? 'listo' : 'listos'}
-                    </Badge>
-                    {flow.counts.duplicates > 0 ? (
-                      <Badge tone="neutral">{flow.counts.duplicates} duplicados</Badge>
-                    ) : null}
-                    {flow.counts.possible > 0 ? (
-                      <Badge tone="warning">{flow.counts.possible} posibles</Badge>
-                    ) : null}
-                    {flow.counts.invalid > 0 ? (
-                      <Badge tone="warning">{flow.counts.invalid} con error</Badge>
-                    ) : null}
-                  </div>
-                  {flow.counts.ready === 0 ? (
-                    <p
-                      role="status"
-                      className="min-w-0 flex-1 truncate text-ui-11 text-text-secondary"
-                      title="No hay movimientos nuevos: duplicados, omitidos o con errores."
-                    >
-                      No hay movimientos nuevos: duplicados, omitidos o con errores.
-                    </p>
-                  ) : null}
-                </div>
-
-                {!flow.accountId ? (
-                  <Banner tone="warning" title="Elige una cuenta destino">
-                    Vuelve al paso anterior para indicar dónde guardar los movimientos.
-                  </Banner>
-                ) : null}
-
-                <PreviewTable
-                  fill
-                  rows={flow.preview}
-                  categoryColors={categoryColors}
-                  categoryOptions={categoryOptions}
-                  onCategoryChange={flow.setRowCategory}
-                  onToggleDuplicate={flow.setRowDuplicateIncluded}
-                  onAssociate={(row, anchor) => {
-                    matchAnchorRef.current = anchor;
-                    setMatchRow(row);
-                  }}
-                  onRemoveLink={(line, linkId) => void removeLink(line, linkId)}
-                  suggestions={suggestions}
-                  associationLine={matchRow?.line}
-                  onLinkSuggestion={(line, recurrenceId) => void linkSuggestion(line, recurrenceId)}
-                />
-              </>
+              <ImportCsvPreviewStep
+                account={account}
+                counts={flow.counts}
+                accountId={flow.accountId}
+                preview={flow.preview}
+                categoryColors={categoryColors}
+                categoryOptions={categoryOptions}
+                suggestions={suggestions}
+                associationLine={matchRow?.line}
+                onCategoryChange={flow.setRowCategory}
+                onToggleDuplicate={flow.setRowDuplicateIncluded}
+                onAssociate={(row, anchor) => {
+                  matchAnchorRef.current = anchor;
+                  setMatchRow(row);
+                }}
+                onRemoveLink={(line, linkId) => void removeLink(line, linkId)}
+                onLinkSuggestion={(line, recurrenceId) => void linkSuggestion(line, recurrenceId)}
+              />
             ) : null}
 
             {flow.step === 'result' && flow.summary ? (
-              <>
-                <Banner
-                  tone={flow.summary.imported > 0 ? 'success' : 'info'}
-                  title={
-                    flow.summary.imported > 0
-                      ? 'Importación completada'
-                      : 'No se ha importado ningún movimiento'
-                  }
-                >
-                  Los movimientos creados son normales: puedes editarlos o borrarlos como cualquier
-                  otro.
-                </Banner>
-                <div className="grid grid-cols-3 gap-2">
-                  <ResultCount label="Importados" value={flow.summary.imported} tone="positive" />
-                  <ResultCount label="Omitidos" value={flow.summary.skipped} tone="neutral" />
-                  <ResultCount label="Rechazados" value={flow.summary.rejected} tone="danger" />
-                </div>
-                {flow.preview.length > 0 ? (
-                  <PreviewTable
-                    rows={flow.preview}
-                    categoryColors={categoryColors}
-                    categoryOptions={categoryOptions}
-                    compact
-                  />
-                ) : null}
-              </>
+              <ImportCsvResultStep
+                summary={flow.summary}
+                preview={flow.preview}
+                categoryColors={categoryColors}
+                categoryOptions={categoryOptions}
+              />
             ) : null}
           </Stack>
 
@@ -625,4 +323,3 @@ export function ImportCsvDialog({
     </>
   );
 }
-
