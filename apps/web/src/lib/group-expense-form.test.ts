@@ -26,6 +26,7 @@ const group: Group = {
     { id: 'm3', name: 'Marta', role: 'viewer' },
   ],
   createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
 };
 
 const account: Account = {
