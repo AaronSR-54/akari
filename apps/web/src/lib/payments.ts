@@ -167,7 +167,6 @@ export function buildPaymentSchedule({
   today,
   filter,
 }: PaymentEntryInput & { filter: PaymentsFilter }): PaymentEntry[] {
-  const accountName = (id: string) => accountNames.get(id) ?? '—';
   const list: PaymentEntry[] = [];
   const horizon = format(
     endOfMonth(addMonths(parseDateOnly(today), RECURRENCE_HORIZON_MONTHS)),
@@ -177,6 +176,8 @@ export function buildPaymentSchedule({
   if (filter !== 'installments') {
     for (const recurrence of recurrences) {
       if (recurrence.paused) continue;
+      const accountName = accountNames.get(recurrence.accountId) ?? '—';
+      const meta = `${frequencyLabel(recurrence.frequency)} · ${accountName}`;
       let cursor = recurrence.nextDate;
       for (let index = 0; index < MAX_OCCURRENCES && cursor <= horizon; index += 1) {
         if (recurrence.endDate && cursor > recurrence.endDate) break;
@@ -186,12 +187,12 @@ export function buildPaymentSchedule({
           kind: 'recurrence',
           concept: recurrence.concept,
           category: recurrence.category,
-          accountName: accountName(recurrence.accountId),
+          accountName,
           amountMinor: recurrence.amountMinor,
           currency: recurrence.currency,
           date: cursor,
           status: cursor < today ? 'overdue' : 'pending',
-          meta: `${frequencyLabel(recurrence.frequency)} · ${accountName(recurrence.accountId)}`,
+          meta,
           income: recurrence.type === 'income',
         });
         cursor = addFrequency(cursor, recurrence.frequency);
@@ -202,6 +203,7 @@ export function buildPaymentSchedule({
   if (filter !== 'recurrences') {
     for (const plan of plans) {
       if (plan.finishedAt) continue;
+      const accountName = accountNames.get(plan.accountId) ?? '—';
       const amounts = installmentAmounts(plan);
       amounts.forEach((amount, position) => {
         if (position < plan.paidInstallments) return;
@@ -213,12 +215,12 @@ export function buildPaymentSchedule({
           kind: 'installment',
           concept: plan.concept,
           category: 'A plazos',
-          accountName: accountName(plan.accountId),
+          accountName,
           amountMinor: amount,
           currency: plan.currency,
           date,
           status: date < today ? 'overdue' : 'pending',
-          meta: `Cuota ${position + 1} de ${plan.installments} · ${accountName(plan.accountId)}`,
+          meta: `Cuota ${position + 1} de ${plan.installments} · ${accountName}`,
           income: false,
         });
       });
@@ -237,7 +239,9 @@ export function groupPaymentsByMonth(entries: PaymentEntry[]): PaymentMonthGroup
   const map = new Map<string, PaymentEntry[]>();
   for (const entry of entries) {
     const key = entry.date.slice(0, 7);
-    map.set(key, [...(map.get(key) ?? []), entry]);
+    const group = map.get(key);
+    if (group) group.push(entry);
+    else map.set(key, [entry]);
   }
 
   return [...map.entries()]

@@ -56,20 +56,22 @@ export function paymentDayBadges(
     }
   >();
   for (const entry of entries) {
-    const current = totals.get(entry.date);
-    const tone =
-      current?.tone === 'danger' || entry.status === 'overdue'
+    let current = totals.get(entry.date);
+    if (!current) {
+      current = { currencies: new Map(), tone: 'positive', items: [] };
+      totals.set(entry.date, current);
+    }
+    current.tone =
+      current.tone === 'danger' || entry.status === 'overdue'
         ? 'danger'
-        : current?.tone === 'accent' || entry.status === 'pending'
+        : current.tone === 'accent' || entry.status === 'pending'
           ? 'accent'
           : 'positive';
-    const currencies = new Map(current?.currencies ?? []);
-    currencies.set(entry.currency, (currencies.get(entry.currency) ?? 0) + entry.amountMinor);
-    totals.set(entry.date, {
-      currencies,
-      tone,
-      items: [...(current?.items ?? []), entry],
-    });
+    current.currencies.set(
+      entry.currency,
+      (current.currencies.get(entry.currency) ?? 0) + entry.amountMinor,
+    );
+    current.items.push(entry);
   }
   const badges: Record<string, CalendarDayBadge> = {};
   for (const [date, total] of totals) {

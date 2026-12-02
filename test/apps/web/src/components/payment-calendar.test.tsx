@@ -10,7 +10,7 @@ vi.mock('@akari/ui', async () => {
   return { ...actual, useToast: () => ({ toast: vi.fn() }) };
 });
 
-import { PaymentCalendar } from '@web/components/payment-calendar';
+import { PaymentCalendar, paymentDayBadges } from '@web/components/payment-calendar';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -47,6 +47,26 @@ function renderCalendar(overrides: Partial<Parameters<typeof PaymentCalendar>[0]
   );
   return { onChangeBaseDate };
 }
+
+describe('paymentDayBadges', () => {
+  it('acumula por divisa, conserva la precedencia de tonos y mantiene el detalle', () => {
+    const badges = paymentDayBadges([
+      { ...entry(1), status: 'paid', amountMinor: 1000, currency: 'EUR' },
+      { ...entry(1), id: 'entry-usd', status: 'pending', amountMinor: 500, currency: 'USD' },
+      { ...entry(1), id: 'entry-overdue', status: 'overdue', amountMinor: 200, currency: 'EUR' },
+    ]);
+
+    const badge = badges['2026-12-01'];
+    expect(badge?.tone).toBe('danger');
+    expect(badge?.label.replace(/\s+/g, ' ')).toBe('12 € · 5,00 US$');
+    expect(badge?.details).toHaveLength(3);
+    expect(badge?.details?.map((detail) => detail.id)).toEqual([
+      'entry-1',
+      'entry-usd',
+      'entry-overdue',
+    ]);
+  });
+});
 
 describe('PaymentCalendar', () => {
   it('abre en el calendario y resume el día con el próximo pago', () => {

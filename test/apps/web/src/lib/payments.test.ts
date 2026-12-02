@@ -220,6 +220,21 @@ describe('buildPaymentSchedule', () => {
     expect(schedule[1]?.status).toBe('pending');
   });
 
+  it('reutiliza la etiqueta resuelta en todas las ocurrencias', () => {
+    const schedule = buildPaymentSchedule({
+      recurrences: [recurrence({ id: 'rec-1', concept: 'Vídeo' })],
+      plans: [plan({ id: 'plan-1', concept: 'Portátil' })],
+      accountNames: buildAccountNames([account()]),
+      today: TODAY,
+      filter: 'all',
+    });
+
+    expect(new Set(schedule.map((item) => item.meta))).toEqual(
+      new Set(['Mensual · Cuenta', 'Cuota 1 de 3 · Cuenta', 'Cuota 2 de 3 · Cuenta', 'Cuota 3 de 3 · Cuenta']),
+    );
+    expect(new Set(schedule.map((item) => item.accountName))).toEqual(new Set(['Cuenta']));
+  });
+
   it('excluye las recurrencias pausadas', () => {
     const schedule = buildPaymentSchedule({
       recurrences: [recurrence({ paused: true })],
@@ -292,6 +307,25 @@ describe('groupPaymentsByMonth', () => {
 
   it('capitaliza el nombre del mes', () => {
     expect(paymentGroupLabel('2026-12-01')).toBe('Diciembre de 2026');
+  });
+
+  it('mantiene orden y totales con muchas entradas del mismo mes', () => {
+    const many = Array.from({ length: 60 }, (_, index) =>
+      entry({
+        id: `entry-${index}`,
+        date: '2026-12-15',
+        concept: `Pago ${String(index).padStart(2, '0')}`,
+        amountMinor: 100,
+      }),
+    );
+
+    const groups = groupPaymentsByMonth(many);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.entries.map((item) => item.id)).toEqual(
+      many.map((item) => item.id),
+    );
+    expect(groups[0]?.totals).toEqual([{ currency: 'EUR', minor: 6000 }]);
   });
 });
 

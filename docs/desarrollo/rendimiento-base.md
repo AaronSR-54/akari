@@ -151,6 +151,22 @@ pantallas no mejora el rendimiento por sí solo; para medirlo de verdad hace
 falta una sesión con la máquina quieta y, probablemente, perfilar el render
 antes de optimizar.
 
+### Después de la poda lineal de pagos (2026-12-02)
+
+`perf-payments-render` quita dos copias cuadráticas en la agrupación
+(`groupPaymentsByMonth` y `paymentDayBadges`), resuelve una vez por recurrencia
+y por plan las etiquetas de la proyección y memoriza las filas de la lista. La
+medición sigue sin ser concluyente: `/pagos` dio 474 ms de LCP y 220 ms de tarea
+larga en la primera pasada, y 566 ms y 240 ms en la segunda (base: 456/226). La
+varianza entre pasadas (±90 ms) es mayor que el efecto que se quería medir y la
+máquina seguía compartida con el servidor de desarrollo.
+
+Lo que sí es determinista: la agrupación pasa de copiar el array en cada entrada
+a hacer `push`, la proyección deja de recalcular etiquetas dentro del bucle y
+abrir un diálogo ya no vuelve a renderizar todas las filas. Para demostrar una
+mejora de LCP hace falta medir con la máquina quieta y perfilar antes de seguir
+optimizando.
+
 ### Límites
 
 Una sola máquina, caché caliente, CPU 4× y datos de ejemplo. Los números sirven
