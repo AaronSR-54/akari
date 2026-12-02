@@ -164,13 +164,12 @@ commit.
 
 ## Deuda congelada
 
-El guard congela cinco excepciones actuales de `apps/web`:
+El guard congela dos excepciones actuales de `apps/web`:
 
 - `providers.tsx` y `cloud-provider.tsx`: raíces de composición, previsiblemente
   permanentes.
-- `pages/settings.tsx`, `pages/login.tsx` y `pages/onboarding.tsx`: deuda que se
-  paga en `refactor-web-screens`.
 
 La lista es bidireccional: no puede crecer y falla si una entrada deja de ser
-necesaria. El objetivo es que `refactor-web-screens` retire las tres páginas y
-que `refactor-ui-primitives` reduzca las copias visuales.
+necesaria. El refactor retiró `pages/settings.tsx`, `pages/login.tsx` y
+`pages/onboarding.tsx` moviendo su I/O a hooks de `components/hooks/`; las
+copias visuales se redujeron en `refactor-ui-primitives`.

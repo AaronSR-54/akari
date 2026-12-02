@@ -1,19 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { autoRegisterPaymentsEnabled, updateProfilePreferences } from '@akari/domain';
-import {
-  backupToJson,
-  exportBackup,
-  getStorageStatus,
-  importBackup,
-  loadDemoDatabase,
-  resetDatabase,
-  storageErrorMessage,
-  type StorageStatus,
-} from '@akari/data';
-import { appNow } from '../../lib/clock';
+import { downloadTextFile } from '../../lib/download';
+import { DEVIATIONS_DOCS_URL } from '../../lib/external-links';
+import { formatBytes } from '../../lib/format';
+import { storageErrorMessage } from '../../lib/storage-error';
 import {
   Avatar,
   Badge,
@@ -33,6 +26,7 @@ import {
   useTheme,
 } from '@akari/ui';
 import { useSettings } from '../../components/hooks';
+import { useSettingsStorage } from '../../components/hooks/use-settings-storage';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
@@ -43,36 +37,23 @@ import { PageLoader } from '../../components/page-loader';
 import { useCloud } from '../../components/cloud-provider';
 import { CloudAccountCard } from '../../components/account-panel';
 
-const DOCS_URL = 'https://github.com/AaronSR-54/akari/blob/main/docs/desarrollo/desviaciones.md';
-
-function formatBytes(value: number | null): string {
-  if (value === null) return '—';
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
-  return `${(value / 1024 / 1024).toFixed(1)} MB`;
-}
-
 export function SettingsScreen() {
   const settings = useSettings();
-  const { db, repositories } = useData();
+  const { repositories } = useData();
   const cloud = useCloud();
   const connected = Boolean(cloud.user);
   const { toast } = useToast();
   const { preference, setPreference } = useTheme();
   const router = useRouter();
-  const [storage, setStorage] = useState<StorageStatus | null>(null);
+  const { storage, busy, setBusy, exportBackupJson, importBackupFile, loadDemo, reset } =
+    useSettingsStorage();
   const [confirm, setConfirm] = useState<'reset' | 'demo' | 'import' | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [currencyDraft, setCurrencyDraft] = useState('EUR');
   const [incomeDayDraft, setIncomeDayDraft] = useState('');
   const [nameError, setNameError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    void getStorageStatus().then(setStorage);
-  }, []);
 
   if (!settings) {
     return <PageLoader />;
@@ -120,14 +101,8 @@ export function SettingsScreen() {
 
   const exportData = async () => {
     try {
-      const backup = await exportBackup(db);
-      const blob = new Blob([backupToJson(backup)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `akari-copia-${new Date().toISOString().slice(0, 10)}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      const json = await exportBackupJson();
+      downloadTextFile(json, `akari-copia-${new Date().toISOString().slice(0, 10)}.json`);
       toast({
         title: 'Copia exportada',
         description: 'Recuerda que no está cifrada.',
@@ -150,9 +125,7 @@ export function SettingsScreen() {
     }
     setBusy(true);
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as unknown;
-      const result = await importBackup(db, parsed);
+      const result = await importBackupFile(file);
       setConfirm(null);
       toast({
         title: 'Copia importada',
@@ -171,14 +144,14 @@ export function SettingsScreen() {
     }
   };
 
-  const loadDemo = async () => {
+  const loadDemoData = async () => {
     if (connected) {
       toast({ title: 'Desconecta la cuenta para cargar ejemplos', tone: 'info' });
       return;
     }
     setBusy(true);
     try {
-      await loadDemoDatabase(db, appNow());
+      await loadDemo();
       setConfirm(null);
       toast({ title: 'Datos de ejemplo cargados', tone: 'success' });
       router.replace('/');
@@ -192,14 +165,14 @@ export function SettingsScreen() {
     }
   };
 
-  const reset = async () => {
+  const resetData = async () => {
     if (connected) {
       toast({ title: 'Desconecta la cuenta para borrar la base local', tone: 'info' });
       return;
     }
     setBusy(true);
     try {
-      await resetDatabase(db);
+      await reset();
       setConfirm(null);
       toast({ title: 'Datos eliminados', tone: 'success' });
       router.replace('/onboarding');
@@ -243,7 +216,7 @@ export function SettingsScreen() {
           Los datos se guardan en este navegador y, si conectas una cuenta, en Supabase. No hay
           cifrado de extremo a extremo ni contraseña local. No uses datos reales sensibles.{' '}
           <a
-            href={DOCS_URL}
+            href={DEVIATIONS_DOCS_URL}
             className="underline underline-offset-4"
             target="_blank"
             rel="noreferrer"
@@ -528,7 +501,7 @@ export function SettingsScreen() {
               </p>
               <Inline className="pt-1">
                 <a
-                  href={DOCS_URL}
+                  href={DEVIATIONS_DOCS_URL}
                   className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
                   target="_blank"
                   rel="noreferrer"
@@ -556,7 +529,7 @@ export function SettingsScreen() {
             <Button variant="tertiary" onClick={() => setConfirm(null)}>
               Cancelar
             </Button>
-            <Button onClick={confirm === 'demo' ? loadDemo : reset} loading={busy}>
+            <Button onClick={confirm === 'demo' ? loadDemoData : resetData} loading={busy}>
               {confirm === 'demo' ? 'Cargar ejemplos' : 'Borrar datos'}
             </Button>
           </>

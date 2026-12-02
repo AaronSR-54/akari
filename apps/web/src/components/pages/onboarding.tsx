@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { bankCatalog, updateProfilePreferences, type ProfilePreferencesInput } from '@akari/domain';
-import { loadDemoDatabase, storageErrorMessage } from '@akari/data';
 import {
   Badge,
   Banner,
@@ -21,10 +20,11 @@ import {
 } from '@akari/ui';
 import { useSettings } from '../hooks';
 import { useData } from '../providers';
+import { useDemoDataLoader } from '../hooks/use-demo-data';
+import { storageErrorMessage } from '../../lib/storage-error';
 import { CloudAccountCard } from '../account-panel';
 import { useCloud } from '../cloud-provider';
 import { BankIcon } from '../bank-icon';
-import { appNow } from '../../lib/clock';
 import { clearSignupOnboarding, hasSignupOnboarding } from '../../lib/access-intent';
 import { defaultProfile } from '../../lib/profile';
 import { currencyOptions } from '../../lib/options';
@@ -147,7 +147,8 @@ function Stepper({ step }: { step: Step }) {
 
 export function OnboardingScreen() {
   const router = useRouter();
-  const { db, repositories, ready, error } = useData();
+  const { repositories, ready, error } = useData();
+  const loadDemo = useDemoDataLoader();
   const settings = useSettings();
   const cloud = useCloud();
   const { toast } = useToast();
@@ -307,7 +308,7 @@ export function OnboardingScreen() {
         setBusy(null);
         return;
       }
-      await loadDemoDatabase(db, appNow());
+      await loadDemo();
       await updateProfilePreferences(repositories, {
         displayName: nameDraft,
         primaryCurrency: currencyDraft,

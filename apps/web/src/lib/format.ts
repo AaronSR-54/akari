@@ -78,3 +78,11 @@ export function formatUpdated(iso: string): string {
 export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
+
+/** Tamaño legible para el panel de almacenamiento. */
+export function formatBytes(value: number | null): string {
+  if (value === null) return '—';
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${(value / 1024 / 1024).toFixed(1)} MB`;
+}
