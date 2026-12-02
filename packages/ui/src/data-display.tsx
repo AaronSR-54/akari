@@ -172,6 +172,7 @@ export function MovementRow({
   type,
   accountName,
   compact = false,
+  dense = false,
   icon,
   iconTone = 'type',
   onClick,
@@ -188,6 +189,8 @@ export function MovementRow({
   type: MovementType;
   accountName?: string;
   compact?: boolean;
+  /** Sin relleno horizontal ni vertical, para listas densas dentro de un widget. */
+  dense?: boolean;
   /** Distintivo opcional (por ejemplo, el banco de la cuenta origen). `null` lo oculta. */
   icon?: ReactNode | null;
   /** `plain` deja solo el distintivo, sin el color que indica gasto o ingreso. */
@@ -243,8 +246,9 @@ export function MovementRow({
   );
 
   const classes = cn(
-    'flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left',
-    compact ? 'min-h-13' : 'min-h-14',
+    'flex items-center gap-3 rounded-lg text-left',
+    dense ? 'mx-3 px-2 py-2' : 'w-full px-2 py-2',
+    dense ? 'min-h-12' : compact ? 'min-h-13' : 'min-h-14',
     onClick && 'transition-colors duration-fast hover:bg-surface-sunken',
   );
 

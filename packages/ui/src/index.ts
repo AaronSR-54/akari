@@ -12,6 +12,7 @@ export * from './media.js';
 export * from './layout.js';
 export * from './data-display.js';
 export * from './budgets.js';
+export * from './top-expenses.js';
 export * from './categories.js';
 export * from './category-dot.js';
 export * from './month-balance.js';

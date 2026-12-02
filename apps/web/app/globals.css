@@ -92,6 +92,13 @@
         transparent 100%
       );
     }
+
+    /* Al final del scroll solo queda el desvanecido superior: el último
+       widget no se atenúa. */
+    .content-fade-mask.content-fade-mask-end {
+      mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+    }
   }
 
   .no-scrollbar::-webkit-scrollbar {
