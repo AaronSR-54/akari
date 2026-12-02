@@ -526,6 +526,10 @@ test.describe('dashboard hero', () => {
       .click();
 
     const row = trip.locator('..');
+    await page.mouse.move(0, 0);
+    await expect
+      .poll(() => row.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .toBe('rgba(0, 0, 0, 0)');
     const backgroundBefore = await row.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     );
