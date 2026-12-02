@@ -6,6 +6,7 @@ import {
   buildCsvPreviewRows,
   countCsvPreviewRows,
   csvColumnValue,
+  csvDuplicateLabel,
   csvGroupPreviewRows,
   csvImportRows,
   csvMappingWithColumn,
@@ -15,6 +16,7 @@ import {
   csvPreviewAmountLabel,
   csvPreviewDayLabel,
   csvProfileId,
+  csvRowCategoryOptions,
   csvVisiblePreviewRows,
   emptyCsvMapping,
   isCsvMappingComplete,
@@ -234,5 +236,20 @@ describe('vista previa CSV', () => {
     expect(label).toContain('12,99');
     expect(csvPreviewAmountLabel(row({ amountMinor: null }))).toBe('—');
     expect(csvPreviewAmountColumnWidth([row()])).toMatch(/^calc\(\d+ch \+ 2rem\)$/);
+  });
+
+  it('añade la categoría actual a las opciones y etiqueta los duplicados', () => {
+    const options = [{ value: 'Otros', label: 'Otros' }];
+    expect(csvRowCategoryOptions(options, 'Otros')).toBe(options);
+    expect(csvRowCategoryOptions(options, 'Ocio')).toEqual([
+      { value: 'Otros', label: 'Otros' },
+      { value: 'Ocio', label: 'Ocio' },
+    ]);
+
+    expect(csvDuplicateLabel(null)).toBe('Posible duplicado');
+    expect(csvDuplicateLabel({ kind: 'exact', reason: 'mismo importe' })).toBe('Duplicado exacto');
+    expect(csvDuplicateLabel({ kind: 'linked', reason: 'ya asociado', linkId: 'l-1' })).toBe(
+      'Asociado a un gasto',
+    );
   });
 });

@@ -284,3 +284,20 @@ export function csvPreviewDayLabel(date: string, now = appNow()): string {
   const label = format(parseISO(date), 'EEE d MMM', { locale: es });
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
+
+/** Opciones de categoría de una fila, añadiendo la actual si no está en el catálogo. */
+export function csvRowCategoryOptions(
+  options: Array<{ value: string; label: string }>,
+  currentCategory: string,
+): Array<{ value: string; label: string }> {
+  return options.some((option) => option.value === currentCategory)
+    ? options
+    : [...options, { value: currentCategory, label: currentCategory }];
+}
+
+/** Etiqueta del estado de duplicado de una fila. */
+export function csvDuplicateLabel(duplicate: CsvImportPreviewRow['duplicate']): string {
+  if (duplicate?.kind === 'linked') return 'Asociado a un gasto';
+  if (duplicate?.kind === 'exact') return 'Duplicado exacto';
+  return 'Posible duplicado';
+}
