@@ -324,6 +324,7 @@ function OverviewBody({
           recurrences={overview.recurrences}
           limit={4}
           title="Próximos pagos"
+          fill={false}
           emptyMessage="No tienes pagos activos. Añade una suscripción o un pago a plazos desde Pagos."
           action={
             <Link

@@ -75,7 +75,7 @@ function PlanRow({ plan }: { plan: InstallmentPlan }) {
         type="button"
         onClick={() => setMode((current) => nextProgressMode(current))}
         aria-label={`Progreso de ${plan.concept}: ${label}. Pulsa para cambiar el detalle.`}
-        className="absolute right-3 top-3 z-10 rounded-sm text-ui-12-strong text-text-secondary underline decoration-dotted underline-offset-4 transition-colors duration-fast hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="absolute right-3 top-3 z-10 cursor-pointer rounded-sm text-ui-12-strong text-text-secondary transition-colors duration-fast hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         {label}
       </button>
@@ -116,6 +116,7 @@ export function UpcomingInstallments({
   emptyMessage,
   limit,
   title = 'Próximas cuotas',
+  fill = true,
 }: {
   plans: InstallmentPlan[];
   recurrences?: Recurrence[];
@@ -124,6 +125,8 @@ export function UpcomingInstallments({
   /** Número máximo de pagos a listar; el resto queda en `/pagos`. */
   limit?: number;
   title?: string;
+  /** Ocupa el alto de su columna; en el resumen se ajusta al contenido. */
+  fill?: boolean;
 }) {
   const activePlans = plans.filter((plan) => !plan.finishedAt && nextInstallment(plan));
   const activeRecurrences = recurrences.filter(
@@ -187,8 +190,12 @@ export function UpcomingInstallments({
   })();
 
   return (
-    <section aria-labelledby="proximas-cuotas" className="h-full w-full">
-      <Card padding="lg" className="flex h-full flex-col" data-panel="installments">
+    <section aria-labelledby="proximas-cuotas" className={`w-full${fill ? ' h-full' : ''}`}>
+      <Card
+        padding="lg"
+        className={`flex flex-col${fill ? ' h-full' : ''}`}
+        data-panel="installments"
+      >
         <SectionHeader
           id="proximas-cuotas"
           title={title}

@@ -19,8 +19,8 @@
 ## 4. Próximos pagos con recurrentes y ciclo de progreso
 
 - [x] 4.1 Exponer las recurrentes de gasto activas en `overview.recurrences` y cubrir el filtrado y orden con una prueba de dominio.
-- [x] 4.2 Integrar planes y recurrentes en `UpcomingInstallments` bajo el título «Próximos pagos», ordenados por vencimiento y fecha, con límite común y estado vacío actualizado; cubrir con pruebas de componente.
-- [x] 4.3 Quitar el pie «Quedan n cuotas · importe» y dejar solo la próxima fecha e importe; en los planes, hacer que el texto del progreso alterne entre fracción, cuotas restantes e importe pagado del total sin anidar controles en el enlace.
+- [x] 4.2 Integrar planes y recurrentes en `UpcomingInstallments` bajo el título «Próximos pagos», ordenados por vencimiento y fecha, con límite común, estado vacío actualizado y altura ajustada al contenido en el resumen; cubrir con pruebas de componente.
+- [x] 4.3 Quitar el pie «Quedan n cuotas · importe» y dejar solo la próxima fecha e importe; en los planes, hacer que el texto del progreso alterne entre fracción, cuotas restantes e importe pagado del total sin subrayado, con cursor de puntero y sin anidar controles en el enlace.
 - [x] 4.4 Actualizar el E2E del resumen para comprobar el orden mixto, las recurrentes sin barra, el ciclo del progreso y el nuevo estado vacío.
 
 ## 5. Título de página estable
