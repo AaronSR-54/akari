@@ -38,8 +38,8 @@
 
 ## 5. Pantallas de detalle y resumen
 
-- [ ] 5.1 Detalle de cuenta: extraer datos derivados y cálculos a `lib/account-detail.ts` + `hooks/use-account-detail.ts`.
-- [ ] 5.2 Detalle de movimiento: extraer datos derivados y cálculos a `lib/movement-detail.ts` + `hooks/use-movement-detail.ts`.
+- [x] 5.1 Detalle de cuenta: extraer datos derivados y cálculos a `lib/account-detail.ts` + `hooks/use-account-detail.ts`.
+- [x] 5.2 Detalle de movimiento: extraer datos derivados y cálculos a `lib/movement-detail.ts` + `hooks/use-movement-detail.ts`.
 - [ ] 5.3 Detalle de cuota: extraer progreso, calendario y cálculos a `lib/installment-detail.ts` + `hooks/use-installment-detail.ts`.
 - [ ] 5.4 Detalle de recurrencia: extraer historial y cálculos a `lib/recurrence-detail.ts` + `hooks/use-recurrence-detail.ts`.
 - [ ] 5.5 Detalle de grupo: extraer reparto, liquidación y totales a `lib/group-detail.ts` + `hooks/use-group-detail.ts`.

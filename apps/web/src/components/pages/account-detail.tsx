@@ -3,13 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { endOfMonth, format, subMonths } from 'date-fns';
-import {
-  calculateAccountBalance,
-  currentMonthMovements,
-  formatMinor,
-  monthOverMonthExpenses,
-} from '@akari/domain';
+import { formatMinor } from '@akari/domain';
 import {
   Amount,
   Banner,
@@ -43,11 +37,9 @@ import {
 } from '../../lib/format';
 import { appNow, appTodayKey } from '../../lib/clock';
 import { accountTypeOptions } from '../../lib/options';
+import { buildAccountMonthView, plural } from '../../lib/account-detail';
 
 const typeLabel = Object.fromEntries(accountTypeOptions.map((option) => [option.value, option.label]));
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const summary = useAccountSummary(accountId);
@@ -203,50 +195,21 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
 
   const { account, movements, plans, projected } = summary;
   const activeAccounts = accounts.filter((candidate) => !candidate.archivedAt);
-  const balance = calculateAccountBalance(account, movements, appTodayKey());
-  const monthDate = appNow();
-  const previousMonthEnd = format(endOfMonth(subMonths(monthDate, 1)), 'yyyy-MM-dd');
-  const openingBalanceMinor = calculateAccountBalance(
+  const {
+    balance,
+    monthData,
+    monthDays,
+    openingBalanceMinor,
+    openingTotal,
+    balanceTone,
+    monthMovements,
+    comparisonLabel,
+  } = buildAccountMonthView({
     account,
     movements,
-    previousMonthEnd,
-  ).minor;
-  const monthData = currentMonthMovements(
-    movements,
-    account.currency,
-    monthDate,
-    openingBalanceMinor,
-  );
-  const monthDays = monthData.days.map((day) => ({
-    id: day.date,
-    label: formatWeekdayDate(day.date),
-    balanceMinor: day.balanceMinor,
-    total: formatMinor(day.balanceMinor, account.currency),
-    items: day.movements.map((movement) => ({
-      id: movement.id,
-      label: movement.concept,
-      value: formatMinor(
-        movement.type === 'income' ? movement.amountMinor : -movement.amountMinor,
-        account.currency,
-        { signed: true },
-      ),
-    })),
-    ariaLabel: `${formatWeekdayFullDate(day.date)}: saldo ${formatMinor(day.balanceMinor, account.currency)} con ${plural(day.count, 'movimiento', 'movimientos')}`,
-  }));
-  const openingTotal = formatMinor(openingBalanceMinor, account.currency);
-  const balanceTone =
-    monthData.netMinor > 0
-      ? 'text-status-positive-text'
-      : monthData.netMinor < 0
-        ? 'text-status-danger-text'
-        : 'text-text-primary';
-  const monthKey = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
-  const monthMovements = movements.filter((movement) => movement.date.startsWith(monthKey));
-  const comparison = monthOverMonthExpenses(movements, monthDate, account.currency);
-  const comparisonLabel =
-    comparison.changePct === null
-      ? 'sin comparación'
-      : `${comparison.changePct >= 0 ? '+' : ''}${comparison.changePct} % frente al anterior`;
+    now: appNow(),
+    today: appTodayKey(),
+  });
 
   return (
     <div>
