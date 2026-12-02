@@ -20,12 +20,22 @@ const state = {
   plans: [] as InstallmentPlan[] | undefined,
 };
 
-vi.mock('../hooks', () => ({
+vi.mock('../hooks/accounts', () => ({
   useAccounts: () => state.accounts,
+}));
+vi.mock('../hooks/recurrences', () => ({
   useRecurrences: () => state.recurrences,
+}));
+vi.mock('../hooks/installments', () => ({
   useInstallments: () => state.plans,
+}));
+vi.mock('../hooks/movements', () => ({
   useMovements: () => [],
+}));
+vi.mock('../hooks/categories', () => ({
   useCategoryColors: () => ({ Suscripciones: '#f97316' }),
+}));
+vi.mock('../hooks/settings', () => ({
   useSettings: () => undefined,
 }));
 vi.mock('../providers', () => ({

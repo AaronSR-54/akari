@@ -65,6 +65,7 @@ Las reglas de composición, propiedad por capa y variantes están en [Convencion
 
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` pasan.
 - [ ] El test de arquitectura pasa y no se ha ampliado la lista base de excepciones de componentes.
+- [ ] El código nuevo sigue las convenciones de componentes y nace con su prueba si contiene lógica pura.
 - [ ] La prueba de paridad de tokens pasa y `fundamentos.md` está actualizado si cambió un token.
 - [ ] `npm run e2e` pasa en los tres proyectos.
 - [ ] La pantalla nueva está en `mapa-diseno-codigo.md` con su spec y prueba.

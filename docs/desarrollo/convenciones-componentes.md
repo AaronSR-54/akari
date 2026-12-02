@@ -70,7 +70,7 @@ Además:
 | --- | --- |
 | Cálculo puro, determinista, testeable | `packages/domain/src` (dominio) o `apps/web/src/lib` (solo web) |
 | Comunicación externa: IndexedDB, Supabase, almacenamiento, red | `packages/data/src`; adaptadores web en `apps/web/src/lib` |
-| Estado, refs, efectos, ciclo de vida | `apps/web/src/components/hooks/` (destino; hoy `hooks.ts`) |
+| Estado, refs, efectos, ciclo de vida | `apps/web/src/components/hooks/` (con `index.ts` como barrel) |
 | Primitiva presentacional reutilizable | `packages/ui/src` |
 | Composición de pantalla | `apps/web/src/components/pages` |
 | Formulario de dominio | `apps/web/src/components/forms` |
@@ -138,13 +138,35 @@ comportamiento y necesita su spec.
 - Toda extracción de lógica nueva lleva su prueba: el momento de sacar una
   función pura es el momento en que se puede probar.
 
+## Código nuevo
+
+Esta regla no vale solo para el refactor: **todo archivo, función, hook o
+componente que se cree a partir de ahora nace cumpliéndola**, desde el primer
+commit.
+
+- Un componente nuevo nace presentacional. Si necesita cálculo, estado o I/O,
+  nacen con él su función pura y su hook; no se deja la lógica «para luego».
+- La lógica nueva se escribe primero como función pura en `packages/domain/src`
+  o `apps/web/src/lib`, con su prueba. El hook solo envuelve estado, refs y
+  efectos.
+- No se añaden excepciones a la lista base del guard: un import nuevo de I/O en
+  un componente se resuelve con un hook o un adaptador, nunca ampliando la
+  lista.
+- Una variante nueva de `packages/ui` cumple la regla de dos usos y la paridad
+  exacta de clases de token.
+- Los contratos (`aria-*`, `role`, `data-*`, `id`) se declaran desde el primer
+  render, no se añaden después.
+- Si el código nuevo toca una pantalla existente, la deja un poco más cerca de
+  la regla, no un poco más lejos.
+
 ## Deuda congelada
 
 El guard congela seis excepciones actuales de `apps/web`:
 
 - `providers.tsx` y `cloud-provider.tsx`: raíces de composición, previsiblemente
   permanentes.
-- `hooks.ts`: acceso a Dexie a través de `useLiveQuery`.
+- `hooks/live-query.ts`: único punto que importa `dexie-react-hooks`; el resto
+  de hooks consume `useLiveQuery` desde ahí.
 - `pages/settings.tsx`, `pages/login.tsx` y `pages/onboarding.tsx`: deuda que se
   paga en `refactor-web-screens`.
 

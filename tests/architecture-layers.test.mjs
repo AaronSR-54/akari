@@ -45,7 +45,7 @@ const COMPONENT_IO_BASELINE = {
     '@supabase/supabase-js',
     'dexie-react-hooks',
   ],
-  'apps/web/src/components/hooks.ts': ['dexie-react-hooks'],
+  'apps/web/src/components/hooks/live-query.ts': ['dexie-react-hooks'],
   'apps/web/src/components/pages/login.tsx': ['@akari/data'],
   'apps/web/src/components/pages/onboarding.tsx': ['@akari/data'],
   'apps/web/src/components/pages/settings.tsx': ['@akari/data'],
