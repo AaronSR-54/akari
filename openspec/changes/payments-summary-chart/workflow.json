@@ -13,6 +13,14 @@
     {
       "publicId": "iq7uo43i67r0",
       "title": "fix: las graficas no se actualizan de forma equitativa"
+    },
+    {
+      "publicId": "5plzzuslosii",
+      "title": "fix: estabilizar las pruebas que dependen del mes en curso"
+    },
+    {
+      "publicId": "qc3mdwfjlcwa",
+      "title": "fix: el título de la página vuelve al valor por defecto de forma intermitente"
     }
   ],
   "prUrl": null,
