@@ -16,6 +16,27 @@ const widthOf = (page: { viewportSize: () => { width: number } | null }) =>
   page.viewportSize()?.width ?? 1440;
 
 test.describe('dashboard hero', () => {
+  test('abre la importación CSV desde el resumen', async ({ page }) => {
+    await seedDemo(page);
+    const trigger = page
+      .getByRole('button', { name: 'Importar movimientos' })
+      .filter({ visible: true })
+      .first();
+    await expect(trigger).toBeVisible();
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expect(
+        page.locator('header').getByRole('button', { name: 'Importar movimientos' }),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .locator('[data-hero="quick"]')
+          .getByRole('button', { name: 'Importar movimientos' }),
+      ).toBeVisible();
+    }
+    await trigger.click();
+    await expect(page.getByRole('dialog', { name: 'Importar movimientos' })).toBeVisible();
+  });
+
   test('el saludo del resumen se adapta al breakpoint', async ({ page }) => {
     await seedDemo(page);
     await expectGreetingForViewport(page);
@@ -179,7 +200,7 @@ test.describe('dashboard hero', () => {
     const pills = [
       ...(width >= 768 ? [nuevo] : []),
       quick.getByRole('button', { name: 'Nueva cuenta' }),
-      quick.getByRole('link', { name: 'Exportar' }),
+      quick.getByRole('button', { name: 'Importar movimientos' }),
     ];
     for (const pill of pills) await expect(pill).toBeVisible();
     const tops = await Promise.all(pills.map(async (pill) => (await pill.boundingBox())?.y ?? 0));

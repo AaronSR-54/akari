@@ -177,9 +177,7 @@ describe('data display', () => {
     );
     const chart = screen.getByRole('img', { name: 'Movimientos de la semana: 30,00 €' });
     expect(chart).toHaveAttribute('aria-describedby');
-    expect(
-      screen.getByText(/Del lunes al jueves, total 30,00 €/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Del lunes al jueves, total 30,00 €/)).toBeInTheDocument();
     expect(screen.getByText('J')).toBeInTheDocument();
     const paths = document.querySelectorAll('svg path');
     expect(paths).toHaveLength(2);
@@ -219,9 +217,7 @@ describe('data display', () => {
   });
 
   it('charts tienen descripción accesible y etiquetas', () => {
-    render(
-      <ChartBars values={[10, 20, 5]} labels={['L', 'M', 'X']} ariaLabel="Gasto semanal" />,
-    );
+    render(<ChartBars values={[10, 20, 5]} labels={['L', 'M', 'X']} ariaLabel="Gasto semanal" />);
     expect(screen.getByRole('img', { name: 'Gasto semanal' })).toBeInTheDocument();
     expect(screen.getByText('X')).toBeInTheDocument();
   });
@@ -348,6 +344,33 @@ describe('MovementList', () => {
     categories.forEach((category) => expect(category).not.toHaveClass('rounded-full'));
   });
 
+  it('trunca conceptos largos sin empujar el importe fuera de la fila', () => {
+    const longConcept =
+      'Recibo Paypal Europe S.a.r.l. Et Cie S.c.a Nº Recibo 0049 5943 755 Bbjnybv Ref. Mandato 5by22255zqtd';
+    render(
+      <MovementList
+        movements={[listMovement('m-long', '2026-11-27', longConcept)]}
+        accounts={listAccounts}
+        onSelect={() => {}}
+      />,
+    );
+
+    const tables = [...document.querySelectorAll('[data-day-card] table')];
+    expect(tables).toHaveLength(2);
+    for (const table of tables) expect(table).toHaveClass('table-fixed');
+
+    for (const concept of screen.getAllByText(longConcept)) {
+      expect(concept).toHaveClass('truncate');
+      expect(concept).toHaveAttribute('title', longConcept);
+    }
+
+    const amountCells = [...document.querySelectorAll('[data-day-card] td:last-child')];
+    expect(amountCells).toHaveLength(2);
+    for (const cell of amountCells) {
+      expect(cell.getAttribute('style')).toContain('calc(');
+    }
+  });
+
   it('no repite la fecha en las filas ni muestra encabezados de columna', () => {
     render(
       <MovementList
@@ -360,11 +383,9 @@ describe('MovementList', () => {
 
     const cells = [...document.querySelectorAll('tbody tr td:first-child')];
     expect(cells).toHaveLength(6);
-    expect(cells.slice(0, 3).map((cell) => cell.querySelector('[data-concept]')?.textContent)).toEqual([
-      'Cena',
-      'Libro',
-      'Taxi',
-    ]);
+    expect(
+      cells.slice(0, 3).map((cell) => cell.querySelector('[data-concept]')?.textContent),
+    ).toEqual(['Cena', 'Libro', 'Taxi']);
     expect(document.querySelector('thead')).toBeNull();
     expect(document.querySelector('tbody th')).toBeNull();
     expect(document.querySelectorAll('[data-day-group]')).toHaveLength(4);
@@ -426,7 +447,11 @@ describe('BalanceCard', () => {
       />,
     );
 
-    expect(screen.getByTestId('icono-saldo').parentElement).toHaveClass('absolute', 'right-5', 'top-2.5');
+    expect(screen.getByTestId('icono-saldo').parentElement).toHaveClass(
+      'absolute',
+      'right-5',
+      'top-2.5',
+    );
   });
 
   it('no muestra signo explícito en el saldo positivo', () => {

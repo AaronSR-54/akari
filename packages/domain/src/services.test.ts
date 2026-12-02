@@ -14,11 +14,14 @@ import {
   categoryTotals,
   deleteCategory,
   deleteCategoryBudget,
+  deleteCsvImportLink,
+  deleteCsvImportProfile,
   deleteInstallmentPlan,
   deleteRecurrence,
   finishInstallmentPlan,
   getGroupSummary,
   getOverview,
+  importMovements,
   installmentAmounts,
   installmentProgress,
   nextInstallment,
@@ -30,6 +33,8 @@ import {
   registerDuePayments,
   registerInstallment,
   reopenInstallmentPlan,
+  saveCsvImportLink,
+  saveCsvImportProfile,
   settleTransfer,
   setRecurrencePaused,
   topExpenses,
@@ -49,6 +54,8 @@ import {
   type BankId,
   type Category,
   type CategoryBudget,
+  type CsvImportRow,
+  type CsvMapping,
   type Group,
   type InstallmentPlan,
   type Movement,
@@ -333,6 +340,40 @@ describe('services', () => {
     expect(movement.concept).toBe('Vídeo');
     expect(movement.recurrenceId).toBe('rec-1');
     const recurrence = await repositories.recurrences.get('rec-1');
+    expect(recurrence?.nextDate).toBe('2026-12-20');
+  });
+
+  it('no duplica el pago de una recurrencia para la misma fecha', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    await repositories.recurrences.put({
+      id: 'rec-idempotent',
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 999,
+      currency: 'EUR',
+      concept: 'Música',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-11-20',
+      createdAt: '2026-10-01T00:00:00.000Z',
+    });
+
+    const first = await payRecurrence(repositories, 'rec-idempotent', {
+      date: '2026-11-29',
+    });
+    const second = await payRecurrence(repositories, 'rec-idempotent', {
+      date: '2026-11-29',
+    });
+
+    expect(second.id).toBe(first.id);
+    expect(await repositories.movements.listByAccount(account.id)).toHaveLength(1);
+    const recurrence = await repositories.recurrences.get('rec-idempotent');
     expect(recurrence?.nextDate).toBe('2026-12-20');
   });
 
@@ -1208,11 +1249,7 @@ describe('altas de plazos y recurrencias', () => {
       frequency: 'monthly',
     });
 
-    const updated = await updateInstallmentPlanFirstDueDate(
-      repositories,
-      plan.id,
-      '2026-12-15',
-    );
+    const updated = await updateInstallmentPlanFirstDueDate(repositories, plan.id, '2026-12-15');
 
     expect(updated.firstDueDate).toBe('2026-12-15');
     expect(updated.paidInstallments).toBe(1);
@@ -1845,6 +1882,288 @@ describe('límites de gasto por categoría', () => {
         period: 'monthly',
       }),
     ).rejects.toThrow(/categoría es obligatoria/);
+  });
+});
+
+const csvMapping: CsvMapping = {
+  delimiter: ';',
+  columns: { date: 0, concept: 1, amount: 2, type: null, category: null, currency: null },
+  dateFormat: 'DD/MM/YYYY',
+  amountFormat: 'locale',
+};
+
+function csvRow(overrides: Partial<CsvImportRow> = {}): CsvImportRow {
+  return {
+    line: 2,
+    date: '2026-02-01',
+    concept: 'Compra',
+    amountMinor: 1250,
+    currency: 'EUR',
+    type: 'expense',
+    category: 'Otros',
+    error: null,
+    ...overrides,
+  };
+}
+
+describe('mapeos de importación CSV', () => {
+  it('guarda, actualiza y elimina un mapeo por banco', async () => {
+    const repositories = memoryRepositories();
+    const saved = await saveCsvImportProfile(repositories, {
+      id: 'bank:bbva',
+      label: 'BBVA',
+      bankId: 'bbva',
+      mapping: csvMapping,
+    });
+    expect(saved.csvImportProfiles).toHaveLength(1);
+    expect(saved.csvImportProfiles?.[0]?.label).toBe('BBVA');
+
+    const updated = await saveCsvImportProfile(repositories, {
+      id: 'bank:bbva',
+      label: 'BBVA 2026',
+      bankId: 'bbva',
+      mapping: { ...csvMapping, amountFormat: 'plain' },
+    });
+    expect(updated.csvImportProfiles).toHaveLength(1);
+    expect(updated.csvImportProfiles?.[0]?.label).toBe('BBVA 2026');
+    expect(updated.csvImportProfiles?.[0]?.mapping.amountFormat).toBe('plain');
+
+    const deleted = await deleteCsvImportProfile(repositories, 'bank:bbva');
+    expect(deleted.csvImportProfiles).toEqual([]);
+  });
+
+  it('valida el nombre y las columnas obligatorias', async () => {
+    const repositories = memoryRepositories();
+    await expect(
+      saveCsvImportProfile(repositories, { id: 'bank:bbva', label: ' ', mapping: csvMapping }),
+    ).rejects.toThrow(/nombre del mapeo/);
+    await expect(
+      saveCsvImportProfile(repositories, {
+        id: 'bank:bbva',
+        label: 'BBVA',
+        mapping: { ...csvMapping, columns: { ...csvMapping.columns, date: -1 } },
+      }),
+    ).rejects.toThrow(/columna de fecha/);
+  });
+
+  it('limita el número de mapeos guardados', async () => {
+    const repositories = memoryRepositories();
+    for (let index = 0; index < 20; index += 1) {
+      await saveCsvImportProfile(repositories, {
+        id: `bank:${index}`,
+        label: `Banco ${index}`,
+        mapping: csvMapping,
+      });
+    }
+    await expect(
+      saveCsvImportProfile(repositories, {
+        id: 'bank:extra',
+        label: 'Extra',
+        mapping: csvMapping,
+      }),
+    ).rejects.toThrow(/como máximo 20/);
+  });
+
+  it('guarda el vínculo entre una fila y un movimiento existente', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const movement = await recordMovement(repositories, {
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 1250,
+      concept: 'Compra supermercado',
+      category: 'Alimentación',
+      date: '2026-01-28',
+    });
+
+    const saved = await saveCsvImportLink(repositories, {
+      accountId: account.id,
+      movementId: movement.id,
+      concept: 'Compra Www.amazon*123, Tarjeta 5489',
+      amountMinor: 1250,
+      type: 'expense',
+      currency: 'EUR',
+    });
+
+    expect(saved.csvImportLinks).toHaveLength(1);
+    expect(saved.csvImportLinks?.[0]).toMatchObject({
+      accountId: account.id,
+      movementId: movement.id,
+      conceptKey: 'amazon',
+      amountMinor: 1250,
+      type: 'expense',
+    });
+
+    const removed = await deleteCsvImportLink(repositories, saved.csvImportLinks![0]!.id);
+    expect(removed.csvImportLinks).toEqual([]);
+  });
+
+  it('guarda un vínculo con una recurrencia e importa la fila como pago', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const recurrence = await createRecurrence(repositories, {
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 350,
+      concept: 'Simyo',
+      category: 'Vivienda',
+      frequency: 'monthly',
+      nextDate: '2026-12-01',
+    });
+
+    const saved = await saveCsvImportLink(repositories, {
+      accountId: account.id,
+      recurrenceId: recurrence.id,
+      concept: 'Recibo Simyo, Concepto: Simyo',
+      amountMinor: 350,
+      type: 'expense',
+      currency: 'EUR',
+    });
+    expect(saved.csvImportLinks?.[0]).toMatchObject({
+      recurrenceId: recurrence.id,
+    });
+
+    const result = await importMovements(repositories, {
+      accountId: account.id,
+      rows: [
+        csvRow({
+          date: '2026-12-01',
+          concept: 'Recibo Simyo, Concepto: Simyo',
+          amountMinor: 350,
+          category: 'Vivienda',
+          recurrenceId: recurrence.id,
+        }),
+      ],
+    });
+
+    expect(result).toEqual({ imported: 1, skipped: 0, rejected: 0 });
+    const movements = await repositories.movements.listByAccount(account.id);
+    expect(movements[0]?.recurrenceId).toBe(recurrence.id);
+    const updated = await repositories.recurrences.get(recurrence.id);
+    expect(updated?.nextDate).toBe('2027-01-01');
+  });
+});
+
+describe('importMovements', () => {
+  it('crea los movimientos de las filas válidas', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const result = await importMovements(repositories, {
+      accountId: account.id,
+      rows: [csvRow(), csvRow({ line: 3, concept: 'Nómina', amountMinor: 200000, type: 'income' })],
+    });
+    expect(result).toEqual({ imported: 2, skipped: 0, rejected: 0 });
+    const movements = await repositories.movements.listByAccount(account.id);
+    expect(movements).toHaveLength(2);
+    expect(movements.map((movement) => movement.concept)).toEqual(['Compra', 'Nómina']);
+    expect(movements[0]).toMatchObject({
+      type: 'expense',
+      amountMinor: 1250,
+      currency: 'EUR',
+      category: 'Otros',
+      memberId: null,
+    });
+  });
+
+  it('omite los duplicados exactos ya guardados', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    await importMovements(repositories, { accountId: account.id, rows: [csvRow()] });
+    const second = await importMovements(repositories, {
+      accountId: account.id,
+      rows: [csvRow({ concept: '  compra  ' })],
+    });
+    expect(second).toEqual({ imported: 0, skipped: 1, rejected: 0 });
+    expect(await repositories.movements.listByAccount(account.id)).toHaveLength(1);
+  });
+
+  it('permite incluir un duplicado exacto confirmado por la persona', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    await importMovements(repositories, { accountId: account.id, rows: [csvRow()] });
+    const second = await importMovements(repositories, {
+      accountId: account.id,
+      rows: [csvRow({ allowDuplicate: true })],
+    });
+    expect(second).toEqual({ imported: 1, skipped: 0, rejected: 0 });
+    expect(await repositories.movements.listByAccount(account.id)).toHaveLength(2);
+  });
+
+  it('cuenta las filas omitidas por la persona como omitidas', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const result = await importMovements(repositories, {
+      accountId: account.id,
+      rows: [csvRow({ skip: true })],
+    });
+    expect(result).toEqual({ imported: 0, skipped: 1, rejected: 0 });
+    expect(await repositories.movements.listByAccount(account.id)).toHaveLength(0);
+  });
+
+  it('omite duplicados dentro del mismo lote', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const result = await importMovements(repositories, {
+      accountId: account.id,
+      rows: [csvRow(), csvRow({ line: 3 })],
+    });
+    expect(result).toEqual({ imported: 1, skipped: 1, rejected: 0 });
+  });
+
+  it('rechaza filas con error, divisa distinta o cuenta inexistente', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const result = await importMovements(repositories, {
+      accountId: account.id,
+      rows: [
+        csvRow({ line: 2, error: 'La fecha no es válida' }),
+        csvRow({ line: 3, currency: 'USD' }),
+      ],
+    });
+    expect(result).toEqual({ imported: 0, skipped: 0, rejected: 2 });
+    await expect(
+      importMovements(repositories, { accountId: 'no-existe', rows: [csvRow()] }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 });
 

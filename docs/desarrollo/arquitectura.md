@@ -23,13 +23,13 @@ akari/
 
 ## Reglas de dependencia
 
-| Paquete | Puede importar | No puede importar |
-| --- | --- | --- |
-| `tokens` | nada de la app | React, Next, Dexie |
-| `domain` | `date-fns` | React, Next, Dexie, `data` |
-| `data` | `domain`, `dexie`, `@supabase/supabase-js` | React, Next, `ui` |
-| `ui` | `domain` (solo tipos y formato), React | `data`, Next |
-| `web` | todos los paquetes | — |
+| Paquete  | Puede importar                             | No puede importar          |
+| -------- | ------------------------------------------ | -------------------------- |
+| `tokens` | nada de la app                             | React, Next, Dexie         |
+| `domain` | `date-fns`                                 | React, Next, Dexie, `data` |
+| `data`   | `domain`, `dexie`, `@supabase/supabase-js` | React, Next, `ui`          |
+| `ui`     | `domain` (solo tipos y formato), React     | `data`, Next               |
+| `web`    | todos los paquetes                         | —                          |
 
 `packages/domain` es puro: los cálculos financieros se prueban sin navegador. `packages/data` implementa los puertos del dominio sobre Dexie. `packages/ui` no accede a datos. `apps/web` conecta todo con hooks headless.
 
@@ -46,6 +46,12 @@ Componente de pantalla
 Las mutaciones escriben con los casos de uso; `useLiveQuery` vuelve a leer y actualiza la pantalla. No hay estado global adicional: la base local es la fuente de verdad.
 
 Con una cuenta conectada, los repositorios de `Providers` registran cada cambio en `syncState` y el `CloudProvider` empuja los pendientes a Supabase y descarga los remotos. La nube es una copia de continuidad: la lectura y la escritura siguen siendo locales. El detalle está en [Nube y sincronización](./nube-supabase.md).
+
+## Importación de movimientos (CSV y Excel)
+
+`packages/domain/src/csv.ts` concentra la lógica pura: tokeniza archivos con coma, punto y coma o tabulador respetando comillas, detecta presets por cabecera (`csvPresets`) con desambiguación explícita, localiza la fila de cabecera (`findHeaderRowIndex`), propone un mapeo manual y convierte fechas e importes a `YYYY-MM-DD` y unidad menor (`normalizeCsvRows`). `apps/web/src/lib/csv-file.ts` lee el CSV en el navegador —UTF-8 con reserva Windows-1252 y límite de 5 MB/5.000 filas—; `apps/web/src/lib/spreadsheet.ts` lee la primera hoja de un `.xlsx` con `read-excel-file` y la de un `.xls` con `@e965/xlsx`, convierte las celdas (`Date` a `DD/MM/YYYY`, números a decimal) y reutiliza `findHeaderRowIndex` para saltar las filas de título. `readMovementFile` despacha entre ambos formatos y `useCsvImportFlow` orquesta detección, vista previa y confirmación con `importMovements`, que deduplica y escribe en una transacción.
+
+El flujo se abre desde «Importar» en Movimientos y en el resumen mediante un modal de cuatro pasos (archivo, formato, vista previa y resultado). Acepta CSV y Excel `.xlsx`/`.xls`; en Excel no se pide separador. El paso de formato agrupa todos los campos en un contenedor con fondo hundido, espaciado uniforme y scroll propio; el estado del formato se muestra como texto, sin tarjeta adicional, «Cambiar archivo» queda centrado bajo el formulario en móvil y a la izquierda del pie en escritorio, en la misma fila que «Cancelar» y «Ver vista previa». La cuenta destino se elige con `AccountPicker`, el desplegable de tarjetas con nombre y saldo que comparte con el detalle de cuenta y los gastos de grupo; en este flujo solo lista cuentas reales y muestra el banco en el disparador cerrado. La vista previa reproduce el listado de movimientos (cabeceras de día, una tarjeta por día, concepto, categoría e importe por fila) dentro de una caja hundida con scroll interno que ocupa el alto restante del modal; la cuenta destino se informa una sola vez sobre la lista, con su distintivo y el aviso de que los movimientos se guardarán en ella, y las filas no repiten el banco. Cada fila permite cambiar su categoría con un selector en línea. La categoría se toma de la columna del archivo y se resuelve contra el catálogo local; si no hay columna o la celda está vacía, `inferCategoryFromConcept` limpia el concepto (quita prefijos como «Compra», «Pago móvil en» o «Recibo», datos de tarjeta y ruido) y la deduce por palabras clave del concepto (supermercados, suscripciones, suministros, transporte, comercios, cine, etc.), admite plurales («Mcdonalds») y frases («Linea Directa»), usa «Ingresos» para ingresos sin coincidencia y deja «Otros» como último recurso. Las devoluciones conservan la categoría del comercio cuando se reconoce («Devolución… Cinesa» → Ocio). El tipo se toma de la columna o del signo explícito; si el extracto mezcla importes negativos, el positivo sin signo es ingreso, y si todo es positivo decide el concepto: «Nómina», «Transferencia de», «Bizum de» o «Retrocesión» se tratan como ingresos y el resto como gastos, de modo que un ingreso nunca se muestra negativo. El cambio manual de una fila prevalece en la importación. `markCsvDuplicates` marca los duplicados exactos y los posibles: compara cuenta, tipo, divisa e importe, usa palabras significativas del concepto y amplía la ventana de fechas para recurrencias y suscripciones (2 días semanal, 7 mensual, 15 anual). Cualquier fila válida se puede asociar a un movimiento existente o a una recurrencia de la misma cuenta desde un menú flotante anclado a la fila, sin sustituir la vista previa ni abrir otro diálogo; el vínculo se guarda en `Settings.csvImportLinks` con el concepto normalizado, importe, tipo y divisa. Un movimiento existente omite la fila y las próximas importaciones reconocen el patrón y lo omiten. Una recurrencia importa la fila vinculada, avanza su próxima fecha y las próximas importaciones la proponen de nuevo para importarla vinculada, aunque cambie el importe. Cualquiera de los dos vínculos se puede quitar con «Quitar vínculo». Cuando una fila nueva coincide por concepto con una única recurrencia compatible de la cuenta, tipo y divisa, la fila propone «Parece “X”» con «Vincular» y «Cambiar» para resolverlo sin abrir el selector. Cada fila marcada se omite por defecto y se puede incluir a mano; la marca de duplicado es compacta y su motivo queda disponible como ayuda, y cuando no queda ninguna fila lista la vista previa muestra los contadores y un aviso breve en la misma línea y deshabilita la importación. «Ajustar mapeo» queda centrado debajo de la lista en móvil y a la izquierda del pie en escritorio, en la misma fila que «Cancelar» y «Confirmar»; la acción principal se llama «Confirmar». `importMovements` respeta `skip`, `allowDuplicate` y `recurrenceId`, y `payRecurrence` es idempotente para la misma recurrencia y fecha. Los mapeos guardados viven en `Settings.csvImportProfiles` (máximo 20) y los vínculos en `Settings.csvImportLinks` (máximo 200); ambos son locales, no se sincronizan con Supabase y entran en la copia JSON. El paso de bancos del onboarding solo informa del atajo; no procesa archivos. Las acciones «Importar» y «Exportar» muestran siempre su etiqueta, también en móvil; el resumen no duplica «Exportar» en los accesos rápidos, porque la copia de seguridad se descarga desde Ajustes.
 
 ## Tokens
 
@@ -70,7 +76,7 @@ Los importes se guardan como enteros en la unidad menor de su divisa (`minor`). 
 - `CategoryBudget`: techo de gasto por categoría y divisa, con periodo mensual, semanal o anual; su gasto y margen se calculan al leer a partir de los movimientos.
 - `Group`, `GroupExpense`, `Transfer`: grupos, repartos y liquidaciones.
 - `Category`: catálogo editable de categorías con su color; alimenta los selectores de movimientos y límites y el anillo del gasto.
-- `Settings`: tema, shell, onboarding, datos de ejemplo y registro automático de pagos.
+- `Settings`: tema, shell, onboarding, datos de ejemplo, mapeos de importación (CSV y Excel), vínculos de importación y registro automático de pagos.
 
 El esquema Dexie está versionado en `packages/data/src/db.ts`; la versión 2 añade índices compuestos y normaliza ajustes, la versión 3 incorpora `bankId` en el índice de cuentas y el autor del movimiento, la versión 4 añade `syncState` y `syncMeta` para la nube, la versión 5 añade `categoryBudgets` y la versión 6 añade `categories`. Las migraciones conservan los datos.
 
@@ -95,6 +101,8 @@ Supabase replica las entidades en tablas PostgreSQL con `user_id`, `updated_at` 
 | `/ajustes` | `W06` | F · Datos |
 
 Las rutas de la app (el grupo `(app)`: `/`, movimientos, cuentas, grupos, pagos y ajustes) exigen un usuario de nube o una sesión temporal local. Sin ninguno, `AppShell` redirige a `/entrar`; la compuerta espera a que termine la comprobación de Supabase para no rebotar sesiones activas. `/entrar` y `/onboarding` quedan fuera de la compuerta, igual que el modo demo de desarrollo. «Continuar sin registrarte» y el final del onboarding sin cuenta crean una sesión temporal en `localStorage` (`akari:temporary-session`) que sobrevive a recargas, no se sincroniza y se descarta al conectar una cuenta. Al cerrar sesión o perder la sesión de Supabase se vuelve a `/entrar` conservando los datos locales.
+
+Todos los diálogos comparten el `Modal` de `packages/ui`. En escritorio y tablet se centra con un ancho máximo y bordes redondeados; por debajo de 768 px se convierte en una hoja inferior anclada al borde, a ancho completo, con esquinas superiores redondeadas y altura fija del 90 % del viewport (`90dvh`), aunque el contenido sea corto. La cabecera del diálogo y el pie de acciones quedan fijos; solo se desplaza el cuerpo, que ocupa el espacio restante. En móvil los botones del pie se apilan a ancho completo; en el importador las acciones secundarias comparten fila y la principal ocupa el ancho completo. El pie no lleva línea separadora. Las altas, ediciones, confirmaciones, filtros, selectores y el selector de cuenta usan este mismo componente; `BottomSheet` se conserva como alias de `Modal` con `placement="bottom"`. Los selectores de opciones no apilan otra hoja ni sustituyen el contenido del modal: usan un menú flotante anclado al campo en todos los tamaños. Se alinea con el borde izquierdo del campo, sigue al campo al hacer scroll y ajusta su altura al contenido. En escritorio el ancho se adapta al contenido, con un mínimo legible; en móvil ocupa el ancho disponible con un margen. Se abre hacia el lado donde cabe entero o, si no cabe en ninguno, hacia el que tiene más espacio, con scroll dentro; nunca se centra en la pantalla. El selector de categoría muestra cada opción con su punto de color. Se cierra al elegir, al pulsar fuera o con Escape. Mientras está abierto, un velo oscurece el contenido y el campo que lo abrió queda por encima del velo; el clic en el velo solo cierra el menú.
 
 El alta de movimientos vive en un compositor global montado en el shell: el resumen, la barra móvil, el detalle de cuenta y el listado abren el mismo modal sobre la pantalla actual, con la cuenta preseleccionada cuando el acceso lo permite. Al guardar no se cambia de URL. El detalle de un movimiento vive en `/movimientos/<id>`: reutiliza el formulario del alta dentro de la propia página al pulsar «Editar», ofrece el borrado con confirmación en la página y deshacer, y muestra el saldo de la cuenta después del movimiento. El alta sigue siendo la única modal de movimiento. El alta de cuenta (`M06`) no tiene ruta propia: se abre en un modal desde el resumen, el selector de cuentas y los avisos de «sin cuentas». No existe una ruta de listado `/cuentas` ni un destino de cuentas en la navegación: el detalle se abre desde el panel de Cuentas del resumen, el buscador global y los enlaces contextuales de movimientos, cuotas, recurrencias y avisos. El detalle de `/cuotas/[id]` y el bloque de plazos del detalle de cuenta comparten los cálculos de `installmentProgress`, `installmentStatus` y `nextInstallment`; el detalle de cuenta enlaza cada plan a `/cuotas/[id]`, donde se consulta su progreso, su calendario y se puede registrar la siguiente cuota; el registro de cuotas es automático por defecto y el registro manual vive en el detalle del plan, con una confirmación que permite fechar el movimiento hoy (por defecto) o en el vencimiento de la cuota.
 
@@ -130,11 +138,11 @@ El panel de estadísticas (`StatsPanel`) reúne tres vistas —desglose circular
 
 ## Pruebas
 
-| Capa | Herramienta | Dónde |
-| --- | --- | --- |
-| Dominio, datos y componentes | Vitest + Testing Library + jest-axe | `packages/**/*.test.ts(x)` |
-| Flujos completos, responsive y accesibilidad | Playwright + axe | `e2e/*.spec.ts` |
-| Paridad de tokens | Vitest contra `docs/diseno/fundamentos.md` | `packages/tokens/src/tokens.test.ts` |
+| Capa                                         | Herramienta                                | Dónde                                |
+| -------------------------------------------- | ------------------------------------------ | ------------------------------------ |
+| Dominio, datos y componentes                 | Vitest + Testing Library + jest-axe        | `packages/**/*.test.ts(x)`           |
+| Flujos completos, responsive y accesibilidad | Playwright + axe                           | `e2e/*.spec.ts`                      |
+| Paridad de tokens                            | Vitest contra `docs/diseno/fundamentos.md` | `packages/tokens/src/tokens.test.ts` |
 
 ## Documentos relacionados
 

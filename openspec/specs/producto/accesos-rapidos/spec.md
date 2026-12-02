@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Ofrece desde el resumen los atajos más usados (nueva cuenta, preguntas rápidas, exportar) sin obligar a navegar por el shell ni a rebuscar enlaces a pie de otros paneles. En móvil, registrar un movimiento vive como acción central de la barra de navegación.
+Ofrece desde el resumen los atajos más usados (nueva cuenta, importar) sin obligar a navegar por el shell ni a rebuscar enlaces a pie de otros paneles. En móvil, registrar un movimiento vive como acción central de la barra de navegación.
 
 ## Requirements
 
@@ -13,10 +13,10 @@ El dashboard SHALL mostrar unos «Accesos rápidos» en una fila sin caja que oc
 #### Scenario: Contenido del panel
 
 - **WHEN** se abre el resumen con al menos una cuenta
-- **THEN** en móvil la fila muestra dos píldoras con icono y etiqueta visible: `wallet` «Nueva cuenta» clara con borde y `arrows` «Exportar» clara con borde
+- **THEN** en móvil la fila muestra dos píldoras con icono y etiqueta visible: `wallet` «Nueva cuenta» clara con borde y `upload` «Importar» clara con borde
 - **AND** las dos ocupan todo el ancho del panel en una sola línea a 390 px de ancho
-- **AND** «Nueva cuenta» abre el modal de alta de cuenta sin cambiar de ruta y «Exportar» lleva a `/ajustes`
-- **AND** en viewport de 768 px o más la fila muestra tres píldoras con este orden: `add` «Nuevo movimiento» (acento), `wallet` «Nueva cuenta» y `arrows` «Exportar» (claras con borde)
+- **AND** «Nueva cuenta» abre el modal de alta de cuenta sin cambiar de ruta e «Importar» abre el modal de importación de movimientos
+- **AND** en viewport de 768 px o más la fila muestra tres píldoras con este orden: `add` «Nuevo movimiento» (acento), `wallet` «Nueva cuenta» y `upload` «Importar» (claras con borde)
 - **AND** «Nuevo movimiento» abre el modal global de alta de movimiento sin cambiar de ruta
 - **AND** cada píldora expone su nombre a lectores de pantalla
 

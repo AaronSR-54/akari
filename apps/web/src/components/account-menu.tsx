@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Account } from '@akari/domain';
-import { Button, BottomSheet, cn } from '@akari/ui';
+import { Button, Modal, cn } from '@akari/ui';
 import { AccountCard } from './account-card';
 
 function ChevronDown({ className }: { className?: string }) {
@@ -135,7 +135,7 @@ export function AccountMenu({
         ) : null}
       </span>
 
-      <BottomSheet
+      <Modal
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
         title="Cambiar de cuenta"
@@ -167,7 +167,7 @@ export function AccountMenu({
             Nueva cuenta
           </Button>
         </div>
-      </BottomSheet>
+      </Modal>
     </>
   );
 }

@@ -7,5 +7,8 @@ export * from './recurrence.js';
 export * from './group.js';
 export * from './notifications.js';
 export * from './movements-view.js';
+export * from './category-inference.js';
+export * from './csv.js';
+export * from './csv-duplicates.js';
 export * from './ports.js';
 export * from './services.js';

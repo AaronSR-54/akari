@@ -238,7 +238,10 @@ export function MovementRow({
           currency={currency}
           type={type}
           signed
-          className={cn('whitespace-nowrap text-right', compact ? 'text-ui-13' : 'text-ui-14-strong')}
+          className={cn(
+            'whitespace-nowrap text-right',
+            compact ? 'text-ui-13' : 'text-ui-14-strong',
+          )}
         />
         {action}
       </span>
@@ -260,6 +263,24 @@ export function MovementRow({
     );
   }
   return <div className={classes}>{content}</div>;
+}
+
+/**
+ * Texto del importe tal y como lo dibuja `Amount`, para reservar a la columna
+ * solo el ancho que necesita el importe más largo del día.
+ */
+function movementAmountLabel(movement: Movement): string {
+  const value =
+    movement.type === 'expense' ? -Math.abs(movement.amountMinor) : movement.amountMinor;
+  return formatMinor(value, movement.currency, { signed: true });
+}
+
+function amountColumnWidth(movements: Movement[]): string {
+  const longest = movements.reduce(
+    (max, movement) => Math.max(max, movementAmountLabel(movement).length),
+    0,
+  );
+  return `calc(${longest + 2}ch + 2rem)`;
 }
 
 /**
@@ -288,10 +309,7 @@ export function MovementList({
   /** Etiqueta de la cabecera de día; por defecto usa `formatDate`. */
   formatDayLabel?: (date: string) => string;
   /** Distintivo de la cuenta; `null` lo oculta (por ejemplo, al filtrar por cuenta). */
-  renderAccountIcon?: (
-    account: Account | undefined,
-    size?: AccountIconSize,
-  ) => ReactNode;
+  renderAccountIcon?: (account: Account | undefined, size?: AccountIconSize) => ReactNode;
   /** Colores del catálogo por nombre de categoría, para el punto de cada fila. */
   categoryColors?: Record<string, string>;
   /** Permite usar el mismo componente con conjuntos distintos por viewport. */
@@ -302,75 +320,82 @@ export function MovementList({
     () => new Map(accounts.map((account) => [account.id, account])),
     [accounts],
   );
-  const dayLabel = (date: string) => (formatDayLabel ?? formatDate ?? ((value: string) => value))(date);
+  const dayLabel = (date: string) =>
+    (formatDayLabel ?? formatDate ?? ((value: string) => value))(date);
   const iconFor = (accountId: string, size?: AccountIconSize) =>
     renderAccountIcon ? renderAccountIcon(accountById.get(accountId), size) : undefined;
 
   const renderGroups = () => (
     <Stack gap={5}>
-      {groups.map((group) => (
-        <div key={group.date}>
-          <p
-            data-day-group
-            data-date={group.date}
-            className="pb-1 pl-4 pt-3 text-left text-ui-12-strong text-text-primary"
-          >
-            <span data-day-band>{dayLabel(group.date)}</span>
-          </p>
-          <Card padding="none" data-day-card className="overflow-hidden">
-            <table className="w-full border-separate border-spacing-0 text-left">
-              <tbody>
-                {group.movements.map((movement) => (
-                  <tr
-                    key={movement.id}
-                    onClick={(event) => {
-                      if ((event.target as Element).closest('button, a')) return;
-                      onSelect(movement.id);
-                    }}
-                    className="group cursor-pointer transition-colors hover:bg-surface-sunken"
-                  >
-                    <td className="p-4 align-middle">
-                      <div className="flex h-10 items-center gap-2 text-ui-14-strong text-text-primary">
-                        {!accountFilterActive ? iconFor(movement.accountId, 32) : null}
-                        <button
-                          type="button"
-                          onClick={() => onSelect(movement.id)}
-                          className="min-w-0 flex-1 text-left"
-                        >
-                          <span data-concept className="block truncate">
-                            {movement.concept}
-                          </span>
-                          <span className="block truncate text-ui-11 font-normal text-text-secondary">
-                            {categoryColors?.[movement.category] ? (
-                              <span className="inline-flex items-center gap-1.5 align-middle text-text-secondary">
-                                <CategoryDot color={categoryColors[movement.category]} />
-                                {movement.category}
-                              </span>
-                            ) : (
-                              movement.category
-                            )}
-                          </span>
-                        </button>
-                      </div>
-                    </td>
-                    <td className="p-4 align-middle">
-                      <div className="flex h-10 items-center justify-end text-right">
-                        <Amount
-                          minor={movement.amountMinor}
-                          currency={movement.currency}
-                          type={movement.type}
-                          signed
-                          className="text-ui-14-strong"
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </div>
-      ))}
+      {groups.map((group) => {
+        const columnWidth = amountColumnWidth(group.movements);
+        return (
+          <div key={group.date}>
+            <p
+              data-day-group
+              data-date={group.date}
+              className="pb-1 pl-4 pt-3 text-left text-ui-12-strong text-text-primary"
+            >
+              <span data-day-band>{dayLabel(group.date)}</span>
+            </p>
+            <Card padding="none" data-day-card className="overflow-hidden">
+              <table className="w-full table-fixed border-separate border-spacing-0 text-left">
+                <tbody>
+                  {group.movements.map((movement) => (
+                    <tr
+                      key={movement.id}
+                      onClick={(event) => {
+                        if ((event.target as Element).closest('button, a')) return;
+                        onSelect(movement.id);
+                      }}
+                      className="group cursor-pointer transition-colors hover:bg-surface-sunken"
+                    >
+                      <td className="max-w-0 p-4 align-middle">
+                        <div className="flex h-10 items-center gap-2 text-ui-14-strong text-text-primary">
+                          {!accountFilterActive ? iconFor(movement.accountId, 32) : null}
+                          <button
+                            type="button"
+                            onClick={() => onSelect(movement.id)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <span data-concept className="block truncate" title={movement.concept}>
+                              {movement.concept}
+                            </span>
+                            <span className="block truncate text-ui-11 font-normal text-text-secondary">
+                              {categoryColors?.[movement.category] ? (
+                                <span className="inline-flex items-center gap-1.5 align-middle text-text-secondary">
+                                  <CategoryDot color={categoryColors[movement.category]} />
+                                  {movement.category}
+                                </span>
+                              ) : (
+                                movement.category
+                              )}
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                      <td
+                        className="whitespace-nowrap p-4 align-middle"
+                        style={{ width: columnWidth }}
+                      >
+                        <div className="flex h-10 items-center justify-end text-right">
+                          <Amount
+                            minor={movement.amountMinor}
+                            currency={movement.currency}
+                            type={movement.type}
+                            signed
+                            className="text-ui-14-strong"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+        );
+      })}
     </Stack>
   );
 
@@ -510,7 +535,12 @@ export function BalanceSummary({
         </div>
       )}
       {footer ? (
-        <div className={cn('text-ui-10', variant === 'alert' ? 'text-status-danger-text' : 'text-text-secondary')}>
+        <div
+          className={cn(
+            'text-ui-10',
+            variant === 'alert' ? 'text-status-danger-text' : 'text-text-secondary',
+          )}
+        >
           {footer}
         </div>
       ) : null}
@@ -582,7 +612,10 @@ export function ProgressInstallments({
         aria-valuenow={paid}
         aria-label={`${label}: ${paid} de ${total}`}
       >
-        <div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.min(100, percent)}%` }} />
+        <div
+          className={cn('h-full rounded-full', tone)}
+          style={{ width: `${Math.min(100, percent)}%` }}
+        />
       </div>
       {showFootRow ? (
         <div className="flex items-center justify-between gap-2">
@@ -634,7 +667,10 @@ export function ChartBars({
       ) : null}
       <div className={cn('flex items-end gap-2.5', compact ? 'h-12' : 'h-24')}>
         {values.map((value, index) => (
-          <div key={`${labels[index]}-${index}`} className="flex h-full flex-1 items-end justify-center">
+          <div
+            key={`${labels[index]}-${index}`}
+            className="flex h-full flex-1 items-end justify-center"
+          >
             <div
               className={cn(
                 'w-5 rounded-t-sm',
@@ -648,7 +684,10 @@ export function ChartBars({
       </div>
       <div className="flex gap-2.5">
         {labels.map((label, index) => (
-          <span key={`${label}-${index}`} className="flex-1 text-center text-ui-9 text-text-secondary">
+          <span
+            key={`${label}-${index}`}
+            className="flex-1 text-center text-ui-9 text-text-secondary"
+          >
             {label}
           </span>
         ))}
@@ -689,9 +728,7 @@ export function ChartArea({
   const line = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
   const first = points[0];
   const last = points[points.length - 1];
-  const area = first && last
-    ? `${line} L ${last.x} 38 L ${first.x} 38 Z`
-    : '';
+  const area = first && last ? `${line} L ${last.x} 38 L ${first.x} 38 Z` : '';
   const lastTop = last ? (last.y / 40) * 100 : 0;
   const tooltipAbove = lastTop > 55;
   return (
@@ -771,9 +808,14 @@ export function ChartArea({
         ) : null}
       </div>
       {showLabels ? (
-        <div className={cn('flex text-ui-9 text-text-secondary', values.length === 1 && 'justify-end')}>
+        <div
+          className={cn('flex text-ui-9 text-text-secondary', values.length === 1 && 'justify-end')}
+        >
           {labels.map((label, index) => (
-            <span key={`${label}-${index}`} className="flex-1 text-center first:text-left last:text-right">
+            <span
+              key={`${label}-${index}`}
+              className="flex-1 text-center first:text-left last:text-right"
+            >
               {label}
             </span>
           ))}
@@ -788,13 +830,7 @@ export function ChartArea({
   );
 }
 
-export function ChartSparkline({
-  values,
-  ariaLabel,
-}: {
-  values: number[];
-  ariaLabel: string;
-}) {
+export function ChartSparkline({ values, ariaLabel }: { values: number[]; ariaLabel: string }) {
   const max = Math.max(...values, 1);
   return (
     <div className="flex h-8 items-end gap-1" role="img" aria-label={ariaLabel}>

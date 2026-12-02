@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import {
   AmountField,
+  AnchoredSelectProvider,
   Checkbox,
   DateField,
   DateRangeField,
   SearchField,
   SelectField,
+  SelectInline,
   SelectPill,
   Switch,
   TextField,
@@ -135,7 +137,12 @@ describe('fields', () => {
   it('select, fecha, búsqueda, textarea y checkbox son accesibles', () => {
     render(
       <>
-        <SelectField label="Tipo" value="personal" onValueChange={() => undefined} options={typeOptions} />
+        <SelectField
+          label="Tipo"
+          value="personal"
+          onValueChange={() => undefined}
+          options={typeOptions}
+        />
         <DateField label="Fecha" value="2026-11-25" onValueChange={() => undefined} />
         <SearchField aria-label="Buscar" placeholder="Buscar" />
         <TextareaField label="Nota" />
@@ -155,7 +162,9 @@ describe('fields', () => {
       { value: 'a', label: 'Opción A', icon: <span data-testid="icono-a" /> },
       { value: 'b', label: 'Opción B', icon: <span data-testid="icono-b" /> },
     ];
-    render(<SelectField label="Banco" value="a" onValueChange={() => undefined} options={options} />);
+    render(
+      <SelectField label="Banco" value="a" onValueChange={() => undefined} options={options} />,
+    );
     const trigger = screen.getByRole('combobox', { name: 'Banco' });
     expect(trigger.querySelector('[data-testid="icono-a"]')).toBeInTheDocument();
 
@@ -323,7 +332,12 @@ describe('fields', () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
     render(
-      <SelectField label="Tipo" value="personal" onValueChange={onValueChange} options={typeOptions} />,
+      <SelectField
+        label="Tipo"
+        value="personal"
+        onValueChange={onValueChange}
+        options={typeOptions}
+      />,
     );
     const trigger = screen.getByRole('combobox', { name: 'Tipo' });
 
@@ -433,7 +447,36 @@ describe('fields', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('en móvil abre una hoja inferior con las opciones y devuelve el foco', async () => {
+  it('en móvil abre un menú flotante anclado cuando el flujo lo pide', async () => {
+    const media = stubMatchMedia(true);
+    const user = userEvent.setup();
+    try {
+      render(
+        <AnchoredSelectProvider>
+          <SelectHarness />
+        </AnchoredSelectProvider>,
+      );
+      const trigger = screen.getByRole('combobox', { name: 'Tipo' });
+
+      await user.click(trigger);
+      expect(screen.queryByRole('dialog', { name: 'Tipo' })).not.toBeInTheDocument();
+      const panel = screen.getByRole('listbox', { name: 'Tipo' });
+      expect(panel).toBeInTheDocument();
+      expect(document.querySelector('[data-floating-scrim]')).not.toBeNull();
+      expect(document.querySelector('[data-floating-scrim]')).toHaveClass('backdrop-blur-sm');
+      const options = within(panel).getAllByRole('option');
+      expect(options[0]).toHaveClass('min-h-11');
+
+      await user.click(within(panel).getByRole('option', { name: 'Depósito' }));
+      expect(screen.queryByRole('listbox', { name: 'Tipo' })).not.toBeInTheDocument();
+      expect(trigger).toHaveTextContent('Depósito');
+      expect(trigger).toHaveFocus();
+    } finally {
+      media.restore();
+    }
+  });
+
+  it('en móvil mantiene la hoja inferior fuera del menú anclado', async () => {
     const media = stubMatchMedia(true);
     const user = userEvent.setup();
     try {
@@ -443,8 +486,6 @@ describe('fields', () => {
       await user.click(trigger);
       const sheet = screen.getByRole('dialog', { name: 'Tipo' });
       expect(sheet).toHaveAttribute('aria-modal', 'true');
-      expect(sheet.className).toContain('rounded-t-xl');
-      expect(within(sheet).getByRole('listbox', { name: 'Tipo' })).toBeInTheDocument();
       expect(within(sheet).getByRole('option', { name: 'Personal' })).toHaveFocus();
 
       await user.click(within(sheet).getByRole('option', { name: 'Depósito' }));
@@ -491,6 +532,36 @@ describe('fields', () => {
     await user.click(trigger);
     await user.click(screen.getByRole('option', { name: 'Oscuro' }));
     expect(onChange).toHaveBeenCalledWith('dark');
+  });
+
+  it('acerca el punto de color a la etiqueta en un selector compacto', async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectInline
+        ariaLabel="Categoría"
+        value="food"
+        onChange={() => undefined}
+        compactIcon
+        options={[
+          {
+            value: 'food',
+            label: 'Comida',
+            icon: <span data-dot>C</span>,
+          },
+          { value: 'home', label: 'Casa', icon: <span data-dot>H</span> },
+        ]}
+      />,
+    );
+    const trigger = screen.getByRole('combobox', { name: 'Categoría' });
+    const triggerWrapper = trigger.firstElementChild;
+    expect(triggerWrapper?.className).toContain('gap-1');
+    expect(triggerWrapper?.className).not.toContain('gap-2');
+    expect(triggerWrapper?.lastElementChild).toHaveTextContent('Comida');
+
+    await user.click(trigger);
+    const option = screen.getByRole('option', { name: 'Casa' });
+    expect(option.className).toContain('gap-1');
+    expect(option.querySelector('[data-dot]')?.parentElement?.className).not.toContain('h-5');
   });
 
   it('aplica un rango personalizado y deshabilita Aplicar hasta tener ambos extremos', async () => {

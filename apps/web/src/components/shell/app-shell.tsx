@@ -24,12 +24,15 @@ import { useAutoRegisterPayments } from './use-auto-register-payments';
 import { PageLoader } from '../page-loader';
 import { LoadingScreen } from '../loading-screen';
 import { MovementComposerProvider } from '../movement-composer';
+import { ImportCsvProvider } from '../import-csv-composer';
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <PageTitleProvider>
       <MovementComposerProvider>
-        <AppShellInner>{children}</AppShellInner>
+        <ImportCsvProvider>
+          <AppShellInner>{children}</AppShellInner>
+        </ImportCsvProvider>
       </MovementComposerProvider>
     </PageTitleProvider>
   );

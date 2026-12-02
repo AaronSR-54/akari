@@ -8,7 +8,7 @@ import {
   Amount,
   Button,
   Icon,
-  IconDownload,
+  IconUpload,
   MonthBalance,
   SectionHeader,
   Stack,
@@ -21,6 +21,7 @@ import { PageHeaderResponsive } from '../page-header-responsive';
 import { ActionButton } from '../action-link';
 import { PageLoader } from '../page-loader';
 import { useMovementComposer } from '../movement-composer';
+import { useImportCsv } from '../import-csv-composer';
 import { AccountDialog } from '../account-dialog';
 import { UpcomingInstallments } from '../upcoming-installments';
 import { BalanceMovementsWidget } from '../balance-movements-widget';
@@ -115,6 +116,7 @@ function OverviewBody({
 }) {
   const router = useRouter();
   const openMovement = useMovementComposer();
+  const openImport = useImportCsv();
   const isDesktop = useMinWidth('(min-width: 1024px)');
   const openMovementDetail = (id: string) => router.push(`/movimientos/${id}`);
   const bankIdFor = (accountId: string) =>
@@ -261,14 +263,15 @@ function OverviewBody({
               <Icon name="wallet" size={20} />
               <span>Nueva cuenta</span>
             </button>
-            <Link
-              href="/ajustes"
-              aria-label="Exportar"
+            <button
+              type="button"
+              onClick={() => openImport({ accountId: overview.accounts[0]?.id })}
+              aria-label="Importar movimientos"
               className="border-border-strong bg-surface-default text-text-primary inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              <IconDownload size={20} />
-              <span>Exportar</span>
-            </Link>
+              <IconUpload size={20} />
+              <span>Importar</span>
+            </button>
           </div>
         </section>
       </div>
@@ -327,6 +330,7 @@ export function DashboardScreen() {
   const overview = useOverview();
   const settings = useSettings();
   const openMovement = useMovementComposer();
+  const openImport = useImportCsv();
   const [creatingAccount, setCreatingAccount] = useState(false);
   const profileName = resolveProfileName({
     displayName: settings?.displayName,
@@ -384,7 +388,18 @@ export function DashboardScreen() {
           settings?.shellMode === 'header' ? 'hidden md:block' : 'hidden md:block lg:hidden'
         }
       >
-        <PageHeaderResponsive title={greetingTitle} />
+        <PageHeaderResponsive
+          title={greetingTitle}
+          actions={
+            <Button
+              variant="secondary"
+              aria-label="Importar movimientos"
+              onClick={() => openImport({ accountId: overview.accounts[0]?.id })}
+            >
+              Importar
+            </Button>
+          }
+        />
       </div>
       <OverviewBody
         overview={overview}

@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -15,13 +17,50 @@ import { Button } from './buttons.js';
 import { cn } from './cn.js';
 import { Calendar } from './calendar.js';
 import { formatBusinessDateLong, formatBusinessRangeLabel, type BusinessDateRange } from './dates.js';
-import { BottomSheet } from './feedback.js';
+import { Modal } from './feedback.js';
 import { useFloatingPanel } from './floating.js';
 import { IconCalendar, IconChevronDown, IconSearch } from './icons.js';
 import { MOBILE_MEDIA_QUERY, useMediaQuery } from './media.js';
 
 const controlClass =
   'w-full rounded-lg border border-border-subtle bg-surface-default px-3.5 text-ui-14 text-text-primary placeholder:text-text-placeholder transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled';
+
+const AnchoredSelectContext = createContext(false);
+
+/**
+ * Habilita el menú flotante anclado para los selectores de su interior en
+ * móvil, en lugar de la hoja inferior. Se usa en flujos que ya viven dentro de
+ * un modal y no deben apilar otra capa.
+ */
+export function AnchoredSelectProvider({ children }: { children: ReactNode }) {
+  return <AnchoredSelectContext.Provider value>{children}</AnchoredSelectContext.Provider>;
+}
+
+export function useAnchoredSelect(): boolean {
+  return useContext(AnchoredSelectContext);
+}
+
+/**
+ * Atenúa el fondo mientras un desplegable flotante está abierto. Captura el
+ * clic para cerrar el menú sin activar el contenido que queda debajo.
+ */
+export function FloatingScrim({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-floating-scrim
+      className="fixed inset-0 z-40 bg-overlay-scrim/60 backdrop-blur-sm"
+      onPointerDown={(event) => {
+        event.stopPropagation();
+      }}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onDismiss();
+      }}
+    />
+  );
+}
 
 type FieldShellProps = {
   id: string;
@@ -260,14 +299,14 @@ export function DateField({
         </div>
       ) : null}
       {open && isMobile ? (
-        <BottomSheet open onClose={() => close()} title={label}>
+        <Modal open onClose={() => close()} title={label}>
           <Calendar
             value={value || undefined}
             onSelect={selectDate}
             onCancel={() => close()}
             labelledBy={`${fieldId}-label`}
           />
-        </BottomSheet>
+        </Modal>
       ) : null}
     </FieldShell>
   );
@@ -465,9 +504,9 @@ export function DateRangeField({
         </div>
       ) : null}
       {open && isMobile ? (
-        <BottomSheet open onClose={() => close()} title={label} footer={footer}>
+        <Modal open onClose={() => close()} title={label} footer={footer}>
           <div className="flex flex-col gap-3 text-text-primary">{panelContent}</div>
-        </BottomSheet>
+        </Modal>
       ) : null}
     </>
   );
@@ -488,6 +527,8 @@ export function DateRangeField({
 export type SelectOption = { value: string; label: string; icon?: ReactNode };
 
 const SELECT_TYPEAHEAD_TIMEOUT = 500;
+const ANCHORED_PANEL_MAX_WIDTH = 600;
+const ANCHORED_PANEL_VIEWPORT_MARGIN = 16;
 
 type SelectControlProps = {
   id: string;
@@ -501,9 +542,11 @@ type SelectControlProps = {
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
-  variant: 'field' | 'pill' | 'bare';
+  variant: 'field' | 'pill' | 'bare' | 'inline';
   /** Texto del disparador cuando se selecciona la primera opción (sin filtro). */
   placeholder?: string;
+  /** Acerca el icono a la etiqueta y lo dibuja sin caja, para puntos de color. */
+  compactIcon?: boolean;
   className?: string;
 };
 
@@ -521,6 +564,7 @@ function SelectControl({
   describedBy,
   variant,
   placeholder,
+  compactIcon,
   className,
 }: SelectControlProps) {
   const [open, setOpen] = useState(false);
@@ -530,7 +574,9 @@ function SelectControl({
   const optionRefs = useRef<Array<HTMLDivElement | null>>([]);
   const typeahead = useRef({ text: '', at: 0 });
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
-  const showPanel = open && !isMobile;
+  const anchored = useAnchoredSelect();
+  const mobileMenu = isMobile && anchored;
+  const showPanel = open && (!isMobile || anchored);
   const listboxId = `${id}-listbox`;
   const selectedIndex = options.findIndex((option) => option.value === value);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
@@ -553,7 +599,12 @@ function SelectControl({
     open: showPanel,
     anchorRef: triggerRef,
     panelRef,
-    minWidth: variant === 'pill' ? 192 : undefined,
+    minWidth: variant === 'pill' || variant === 'inline' ? 192 : undefined,
+    maxHeight: anchored ? Number.POSITIVE_INFINITY : mobileMenu ? 340 : undefined,
+    expandWidth: anchored && isMobile,
+    fitContent: anchored && !isMobile,
+    maxWidth: anchored ? ANCHORED_PANEL_MAX_WIDTH : undefined,
+    viewportMargin: anchored ? ANCHORED_PANEL_VIEWPORT_MARGIN : undefined,
     onDismiss: closePanel,
   });
 
@@ -649,6 +700,11 @@ function SelectControl({
   };
 
   const handleOptionKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, index: number) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePanel(true);
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       commit(index);
@@ -681,21 +737,28 @@ function SelectControl({
         onMouseEnter={() => setActiveIndex(index)}
         onClick={() => commit(index)}
         className={cn(
-          'flex cursor-pointer items-center gap-2 rounded-md px-3 text-ui-13 text-text-primary',
+          'flex cursor-pointer items-center rounded-md px-3 text-ui-13 text-text-primary',
+          compactIcon ? 'gap-1' : 'gap-2',
           mobile ? 'min-h-11 py-3' : 'py-2',
           index === activeIndex && 'bg-surface-sunken',
           index === selectedIndex && 'text-ui-13-strong',
         )}
       >
         {option.icon ? (
-          <span
-            aria-hidden="true"
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center"
-          >
-            {option.icon}
-          </span>
+          compactIcon ? (
+            <span aria-hidden="true" className="inline-flex shrink-0 items-center">
+              {option.icon}
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center"
+            >
+              {option.icon}
+            </span>
+          )
         ) : null}
-        <span className="truncate">{option.label}</span>
+        <span className="min-w-0 flex-1 truncate">{option.label}</span>
       </div>
     ));
 
@@ -710,9 +773,7 @@ function SelectControl({
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
         aria-haspopup="listbox"
-        aria-activedescendant={
-          open && !isMobile && activeIndex >= 0 ? optionId(activeIndex) : undefined
-        }
+        aria-activedescendant={open && activeIndex >= 0 ? optionId(activeIndex) : undefined}
         aria-required={required ? true : undefined}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy}
@@ -732,18 +793,27 @@ function SelectControl({
               )
             : variant === 'bare'
               ? 'flex items-center justify-between gap-1 text-left text-[13px] font-semibold text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
-              : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled',
+              : variant === 'inline'
+                ? 'inline-flex max-w-full items-center gap-0.5 rounded-sm text-left text-ui-11 font-normal text-text-secondary transition-colors duration-fast hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
+                : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled',
+          open && 'relative z-50',
           className,
         )}
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <span className={cn('flex min-w-0 items-center', compactIcon ? 'gap-1' : 'gap-2')}>
           {selected?.icon ? (
-            <span
-              aria-hidden="true"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center"
-            >
-              {selected.icon}
-            </span>
+            compactIcon ? (
+              <span aria-hidden="true" className="inline-flex shrink-0 items-center">
+                {selected.icon}
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center"
+              >
+                {selected.icon}
+              </span>
+            )
           ) : null}
           <span className="truncate">{selectedLabel ?? ''}</span>
         </span>
@@ -756,6 +826,7 @@ function SelectControl({
         />
       </button>
       {name ? <input type="hidden" name={name} value={value} /> : null}
+      {showPanel && anchored ? <FloatingScrim onDismiss={closePanel} /> : null}
       {showPanel ? (
         <div
           id={listboxId}
@@ -771,20 +842,13 @@ function SelectControl({
             maxHeight: position?.maxHeight,
             visibility: position ? 'visible' : 'hidden',
           }}
-          className="z-50 overflow-y-auto rounded-lg border border-border-subtle bg-surface-raised p-1 elevation-2"
+          className="z-50 overflow-y-auto overscroll-contain rounded-lg border border-border-subtle bg-surface-raised p-1 elevation-2"
         >
-          {renderOptions(false)}
+          {renderOptions(mobileMenu)}
         </div>
       ) : null}
-      {open && isMobile ? (
-        <BottomSheet
-          open
-          onClose={() => closePanel(true)}
-          title={ariaLabel ?? listboxLabel}
-          className={
-            variant === 'bare' ? 'h-[calc(100dvh-64px)] !max-h-[calc(100dvh-64px)]' : undefined
-          }
-        >
+      {open && isMobile && !anchored ? (
+        <Modal open onClose={() => closePanel(true)} title={ariaLabel ?? listboxLabel}>
           <div
             id={listboxId}
             role="listbox"
@@ -793,7 +857,7 @@ function SelectControl({
           >
             {renderOptions(true)}
           </div>
-        </BottomSheet>
+        </Modal>
       ) : null}
     </>
   );
@@ -912,6 +976,39 @@ export function SelectLabel({
       onValueChange={onChange}
       options={options}
       variant="bare"
+      className={className}
+    />
+  );
+}
+
+/** Selector compacto en línea para editar un valor dentro de una fila. */
+export function SelectInline({
+  ariaLabel,
+  value,
+  onChange,
+  options,
+  compactIcon,
+  className,
+}: {
+  ariaLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  /** Acerca el icono a la etiqueta y lo dibuja sin caja, para puntos de color. */
+  compactIcon?: boolean;
+  className?: string;
+}) {
+  const generated = useId();
+  return (
+    <SelectControl
+      id={`inline-${generated}`}
+      listboxLabel={ariaLabel}
+      ariaLabel={ariaLabel}
+      value={value}
+      onValueChange={onChange}
+      options={options}
+      variant="inline"
+      compactIcon={compactIcon}
       className={className}
     />
   );

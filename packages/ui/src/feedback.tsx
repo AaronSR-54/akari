@@ -16,7 +16,7 @@ import { cn } from './cn.js';
 import { Button } from './buttons.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
 
-export type ModalPlacement = 'center' | 'bottom';
+export type ModalPlacement = 'responsive' | 'center' | 'bottom';
 
 export type ModalProps = {
   open: boolean;
@@ -26,11 +26,25 @@ export type ModalProps = {
   footer?: ReactNode;
   width?: 'default' | 'wide';
   className?: string;
+  /**
+   * `responsive` (por defecto) centra el diálogo en escritorio y lo convierte
+   * en una hoja inferior en móvil. `center` y `bottom` fuerzan una sola forma.
+   */
   placement?: ModalPlacement;
+  /** Clases extra para el contenido que envuelve los hijos del modal. */
+  bodyClassName?: string;
+  /** Reduce el aire entre el cuerpo y el pie cuando el contenido ya es denso. */
+  spacing?: 'default' | 'compact';
 };
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
+const overlayPlacement: Record<ModalPlacement, string> = {
+  responsive: 'items-end p-0 md:items-center md:p-4',
+  center: 'items-center p-4',
+  bottom: 'items-end p-0',
+};
 
 export function Modal({
   open,
@@ -40,11 +54,14 @@ export function Modal({
   footer,
   width = 'default',
   className,
-  placement = 'center',
+  bodyClassName,
+  spacing = 'default',
+  placement = 'responsive',
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const overlayId = useId();
+  const compactSpacing = spacing === 'compact';
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -97,12 +114,27 @@ export function Modal({
   if (!open) return null;
 
   const bottom = placement === 'bottom';
+  const sheetHeight = 'h-[90dvh] max-h-[90dvh] md:h-auto md:max-h-[90vh]';
+  const panelShape =
+    placement === 'responsive'
+      ? cn(
+          'max-w-none rounded-t-xl border-t border-border-subtle',
+          sheetHeight,
+          'md:rounded-xl md:border md:border-border-subtle',
+          width === 'wide' ? 'md:max-w-2xl' : 'md:max-w-modal',
+        )
+      : placement === 'bottom'
+        ? cn('max-w-none rounded-t-xl border-t border-border-subtle', sheetHeight)
+        : cn(
+            'max-h-[90vh] rounded-xl border border-border-subtle',
+            width === 'wide' ? 'max-w-2xl' : 'max-w-modal',
+          );
 
   const content = (
     <div
       className={cn(
         'fixed inset-0 z-50 flex justify-center bg-overlay-scrim/50 backdrop-blur-sm',
-        bottom ? 'items-end p-0' : 'items-center p-4',
+        overlayPlacement[placement],
       )}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -115,17 +147,18 @@ export function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'flex w-full flex-col overflow-hidden border border-border-subtle bg-surface-raised elevation-3',
-          bottom
-            ? 'max-h-[90dvh] max-w-sheet rounded-t-xl border-x-0 border-b-0'
-            : cn(
-                'max-h-[90vh] rounded-xl',
-                width === 'wide' ? 'max-w-2xl' : 'max-w-modal',
-              ),
+          'flex w-full flex-col overflow-hidden bg-surface-raised elevation-3',
+          panelShape,
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-6">
+        {placement !== 'center' ? (
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden"
+          />
+        ) : null}
+        <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6">
           <h2 id={titleId} className="text-ui-20-bold text-text-primary">
             {title}
           </h2>
@@ -133,7 +166,10 @@ export function Modal({
             ✕
           </Button>
         </div>
-        <div data-modal-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div
+          data-modal-scroll
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+        >
           <div
             data-modal-body
             style={
@@ -144,6 +180,7 @@ export function Modal({
             className={cn(
               'px-6 text-ui-13 text-text-secondary',
               footer ? 'pb-0' : 'pb-6',
+              bodyClassName,
             )}
           >
             {children}
@@ -156,7 +193,10 @@ export function Modal({
                   ? { paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }
                   : undefined
               }
-              className="sticky bottom-0 z-10 mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 bg-surface-raised/80 px-6 pb-6 pt-6 backdrop-blur-md"
+              className={cn(
+                'sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col justify-end gap-2 bg-surface-raised/80 px-6 backdrop-blur-md md:flex-row md:flex-wrap md:items-center md:px-6',
+                compactSpacing ? 'pb-2 pt-2 md:py-2' : 'pb-6 pt-6 md:py-6',
+              )}
             >
               {footer}
             </div>
@@ -169,6 +209,7 @@ export function Modal({
   return typeof document === 'undefined' ? content : createPortal(content, document.body);
 }
 
+/** Hoja inferior; conserva el nombre histórico sobre el `Modal` unificado. */
 export function BottomSheet(props: ModalProps) {
   return <Modal {...props} placement="bottom" />;
 }
@@ -295,7 +336,13 @@ export function Banner({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-1.5 rounded-xl border px-4 py-3.5 text-ui-12', bannerTone[tone], className)}>
+    <div
+      className={cn(
+        'flex flex-col gap-1.5 rounded-xl border px-4 py-3.5 text-ui-12',
+        bannerTone[tone],
+        className,
+      )}
+    >
       <p className="text-ui-13-strong">{title}</p>
       {children ? <div className="text-ui-12">{children}</div> : null}
       {action ? <div className="pt-1">{action}</div> : null}

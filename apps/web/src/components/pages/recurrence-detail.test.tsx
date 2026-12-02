@@ -83,7 +83,7 @@ vi.mock('../providers', () => ({
         delete: remove,
       },
       accounts: { get: async () => state.detail?.account },
-      movements: { put: movementPut },
+      movements: { put: movementPut, listByAccount: async () => state.detail?.movements ?? [] },
     },
   }),
 }));

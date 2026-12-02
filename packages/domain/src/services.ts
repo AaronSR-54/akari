@@ -18,6 +18,9 @@ import {
   upcomingPayments,
 } from './accounts.js';
 import { isBankId, normalizeBankId } from './banks.js';
+import { cleanBankConcept } from './category-inference.js';
+import type { CsvImportSummary, CsvNormalizedRow } from './csv.js';
+import { movementDuplicateKey } from './csv.js';
 import { NotFoundError, ValidationError } from './errors.js';
 import {
   addFrequency,
@@ -54,6 +57,8 @@ import type {
   CategoryBudgetStatus,
   CategoryColor,
   CategoryTotals,
+  CsvImportLink,
+  CsvImportProfile,
   Frequency,
   Group,
   GroupExpense,
@@ -154,6 +159,209 @@ export async function updateProfileName(
   value: string,
 ): Promise<Settings> {
   return updateProfilePreferences(repositories, { displayName: value });
+}
+
+const MAX_CSV_IMPORT_PROFILES = 20;
+const CSV_DATE_FORMATS = ['DD/MM/YYYY', 'DD-MM-YYYY', 'DD.MM.YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD'];
+
+function validateCsvMapping(mapping: CsvImportProfile['mapping']): void {
+  const index = (value: number | null, field: string) => {
+    if (value !== null && (!Number.isInteger(value) || value < 0)) {
+      throw new ValidationError('La columna del mapeo no es válida', field);
+    }
+  };
+  if (!Number.isInteger(mapping.columns.date) || mapping.columns.date < 0) {
+    throw new ValidationError('La columna de fecha es obligatoria', 'date');
+  }
+  if (!Number.isInteger(mapping.columns.concept) || mapping.columns.concept < 0) {
+    throw new ValidationError('La columna de concepto es obligatoria', 'concept');
+  }
+  if (!Number.isInteger(mapping.columns.amount) || mapping.columns.amount < 0) {
+    throw new ValidationError('La columna de importe es obligatoria', 'amount');
+  }
+  index(mapping.columns.type, 'type');
+  index(mapping.columns.category, 'category');
+  index(mapping.columns.currency, 'currency');
+  if (![',', ';', '\t'].includes(mapping.delimiter)) {
+    throw new ValidationError('El separador no es válido', 'delimiter');
+  }
+  if (!CSV_DATE_FORMATS.includes(mapping.dateFormat)) {
+    throw new ValidationError('El formato de fecha no es válido', 'dateFormat');
+  }
+  if (!['locale', 'plain'].includes(mapping.amountFormat)) {
+    throw new ValidationError('El formato de importe no es válido', 'amountFormat');
+  }
+}
+
+export type CsvImportProfileInput = Omit<CsvImportProfile, 'updatedAt'>;
+
+export async function saveCsvImportProfile(
+  repositories: Repositories,
+  input: CsvImportProfileInput,
+): Promise<Settings> {
+  const id = input.id.trim();
+  if (!id) throw new ValidationError('El identificador del mapeo es obligatorio', 'id');
+  const label = input.label.trim();
+  if (!label) throw new ValidationError('El nombre del mapeo es obligatorio', 'label');
+  if (label.length > 60) {
+    throw new ValidationError('El nombre del mapeo no puede superar 60 caracteres', 'label');
+  }
+  validateCsvMapping(input.mapping);
+
+  const settings = await repositories.settings.get();
+  const profiles = settings.csvImportProfiles ?? [];
+  const exists = profiles.some((profile) => profile.id === id);
+  if (!exists && profiles.length >= MAX_CSV_IMPORT_PROFILES) {
+    throw new ValidationError(
+      `Puedes guardar como máximo ${MAX_CSV_IMPORT_PROFILES} mapeos`,
+      'csvImportProfiles',
+    );
+  }
+
+  const profile: CsvImportProfile = {
+    id,
+    label,
+    bankId: input.bankId,
+    mapping: input.mapping,
+    updatedAt: nowIso(),
+  };
+  const next = exists
+    ? profiles.map((item) => (item.id === id ? profile : item))
+    : [...profiles, profile];
+
+  return repositories.settings.update({ csvImportProfiles: next });
+}
+
+export async function deleteCsvImportProfile(
+  repositories: Repositories,
+  id: string,
+): Promise<Settings> {
+  const settings = await repositories.settings.get();
+  const profiles = settings.csvImportProfiles ?? [];
+  return repositories.settings.update({
+    csvImportProfiles: profiles.filter((profile) => profile.id !== id),
+  });
+}
+
+const MAX_CSV_IMPORT_LINKS = 200;
+
+function csvImportLinkConceptKey(concept: string): string {
+  const cleaned = cleanBankConcept(concept);
+  if (cleaned) return cleaned;
+  return concept
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export type CsvImportLinkInput = {
+  accountId: string;
+  /** Uno de los dos destinos: un movimiento ya registrado o una recurrencia. */
+  movementId?: string;
+  recurrenceId?: string;
+  /** Concepto del banco que se está asociando. */
+  concept: string;
+  amountMinor: number;
+  type: MovementType;
+  currency: string;
+};
+
+/**
+ * Guarda en ajustes el vínculo entre un patrón del extracto y un movimiento
+ * existente o una recurrencia. Las próximas importaciones de la misma cuenta y
+ * patrón reconocerán la fila sin volver a preguntar.
+ */
+export async function saveCsvImportLink(
+  repositories: Repositories,
+  input: CsvImportLinkInput,
+): Promise<Settings> {
+  const account = await repositories.accounts.get(input.accountId);
+  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+  const hasMovement = Boolean(input.movementId);
+  const hasRecurrence = Boolean(input.recurrenceId);
+  if (hasMovement === hasRecurrence) {
+    throw new ValidationError('Elige un movimiento o una recurrencia, pero no ambos', 'movementId');
+  }
+
+  let movement: Movement | undefined;
+  if (input.movementId) {
+    movement = await repositories.movements.get(input.movementId);
+    if (!movement || movement.accountId !== account.id) {
+      throw new ValidationError('El movimiento seleccionado no existe en la cuenta', 'movementId');
+    }
+  }
+
+  let recurrence: Recurrence | undefined;
+  if (input.recurrenceId) {
+    recurrence = await repositories.recurrences.get(input.recurrenceId);
+    if (!recurrence || recurrence.accountId !== account.id) {
+      throw new ValidationError(
+        'La recurrencia seleccionada no existe en la cuenta',
+        'recurrenceId',
+      );
+    }
+    if (recurrence.type !== input.type) {
+      throw new ValidationError('La recurrencia no coincide con el tipo de la fila', 'type');
+    }
+  }
+
+  const concept = input.concept.trim();
+  if (!concept) throw new ValidationError('El concepto es obligatorio', 'concept');
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new ValidationError('El importe debe ser mayor que cero', 'amountMinor');
+  }
+  if (input.type !== 'expense' && input.type !== 'income') {
+    throw new ValidationError('El tipo de movimiento no es válido', 'type');
+  }
+  const currency = input.currency.toUpperCase();
+  if (currency !== account.currency.toUpperCase()) {
+    throw new ValidationError('La divisa no coincide con la cuenta', 'currency');
+  }
+
+  const conceptKey = csvImportLinkConceptKey(concept);
+  const id = `link:${account.id}:${input.type}:${input.amountMinor}:${currency}:${conceptKey}`;
+  const link: CsvImportLink = {
+    id,
+    accountId: account.id,
+    ...(movement ? { movementId: movement.id } : {}),
+    ...(recurrence ? { recurrenceId: recurrence.id } : {}),
+    concept,
+    conceptKey,
+    amountMinor: input.amountMinor,
+    type: input.type,
+    currency,
+    createdAt: nowIso(),
+  };
+
+  const settings = await repositories.settings.get();
+  const links = settings.csvImportLinks ?? [];
+  // Un patrón solo puede apuntar a un destino: al cambiar de movimiento a
+  // recurrencia (o al revés) se sustituye el vínculo anterior.
+  const samePattern = (item: CsvImportLink) =>
+    item.accountId === account.id &&
+    item.type === input.type &&
+    item.currency.toUpperCase() === currency &&
+    item.conceptKey === conceptKey;
+  const remaining = links.filter((item) => !samePattern(item) || item.id === id);
+  const exists = remaining.some((item) => item.id === id);
+  const next = exists
+    ? remaining.map((item) => (item.id === id ? link : item))
+    : [...remaining, link];
+  const trimmed = next.length > MAX_CSV_IMPORT_LINKS ? next.slice(-MAX_CSV_IMPORT_LINKS) : next;
+  return repositories.settings.update({ csvImportLinks: trimmed });
+}
+
+export async function deleteCsvImportLink(
+  repositories: Repositories,
+  id: string,
+): Promise<Settings> {
+  const settings = await repositories.settings.get();
+  const links = settings.csvImportLinks ?? [];
+  return repositories.settings.update({
+    csvImportLinks: links.filter((link) => link.id !== id),
+  });
 }
 
 function validateDate(value: string): void {
@@ -259,6 +467,23 @@ export async function deleteAccount(repositories: Repositories, accountId: strin
   await repositories.accounts.delete(accountId);
 }
 
+function validateMovementValues(input: {
+  account: Account;
+  amountMinor: number;
+  concept: string;
+  date: string;
+  memberId?: string | null;
+}): void {
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new ValidationError('El importe debe ser mayor que cero', 'amountMinor');
+  }
+  if (!input.concept.trim()) throw new ValidationError('El concepto es obligatorio', 'concept');
+  validateDate(input.date);
+  if (input.memberId && !input.account.members?.some((member) => member.id === input.memberId)) {
+    throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
+  }
+}
+
 export async function recordMovement(
   repositories: Repositories,
   input: MovementInput,
@@ -267,14 +492,13 @@ export async function recordMovement(
   const work = async (): Promise<Movement> => {
     const account = await repositories.accounts.get(input.accountId);
     if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
-    if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
-      throw new ValidationError('El importe debe ser mayor que cero', 'amountMinor');
-    }
-    if (!input.concept.trim()) throw new ValidationError('El concepto es obligatorio', 'concept');
-    validateDate(input.date);
-    if (input.memberId && !account.members?.some((member) => member.id === input.memberId)) {
-      throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
-    }
+    validateMovementValues({
+      account,
+      amountMinor: input.amountMinor,
+      concept: input.concept,
+      date: input.date,
+      memberId: input.memberId,
+    });
     const now = options.today ?? new Date();
     const timestamp = now.toISOString();
 
@@ -324,6 +548,135 @@ export async function recordMovement(
     };
     await repositories.movements.put(movement);
     return movement;
+  };
+
+  return repositories.transaction ? repositories.transaction(work) : work();
+}
+
+export type CsvImportRow = CsvNormalizedRow & {
+  /** La persona confirmó importar una fila marcada como duplicada. */
+  allowDuplicate?: boolean;
+  /** La persona decidió omitir una fila marcada como duplicada. */
+  skip?: boolean;
+  /** Recurrencia a la que pertenece el pago, si se ha asociado. */
+  recurrenceId?: string | null;
+};
+
+export type ImportMovementsInput = {
+  accountId: string;
+  rows: CsvImportRow[];
+};
+
+/**
+ * Crea movimientos a partir de filas CSV ya normalizadas. Omite los duplicados
+ * exactos y rechaza las filas que no pasan la validación de movimiento.
+ */
+export async function importMovements(
+  repositories: Repositories,
+  input: ImportMovementsInput,
+): Promise<CsvImportSummary> {
+  const work = async (): Promise<CsvImportSummary> => {
+    const account = await repositories.accounts.get(input.accountId);
+    if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+
+    const existing = await repositories.movements.listByAccount(account.id);
+    const recurrences = (await repositories.recurrences.list()).filter(
+      (recurrence) => recurrence.accountId === account.id,
+    );
+    const recurrenceById = new Map(recurrences.map((recurrence) => [recurrence.id, recurrence]));
+    const linkedRecurrenceDates = new Map<string, string>();
+    const seen = new Set(existing.map((movement) => movementDuplicateKey(movement)));
+    const timestamp = nowIso();
+    let imported = 0;
+    let skipped = 0;
+    let rejected = 0;
+
+    for (const row of input.rows) {
+      if (row.error || !row.date || row.amountMinor === null || !row.type) {
+        rejected += 1;
+        continue;
+      }
+      if (row.currency.toUpperCase() !== account.currency.toUpperCase()) {
+        rejected += 1;
+        continue;
+      }
+      try {
+        validateMovementValues({
+          account,
+          amountMinor: row.amountMinor,
+          concept: row.concept,
+          date: row.date,
+        });
+      } catch {
+        rejected += 1;
+        continue;
+      }
+
+      if (row.skip) {
+        skipped += 1;
+        continue;
+      }
+
+      const recurrence = row.recurrenceId ? recurrenceById.get(row.recurrenceId) : undefined;
+      if (
+        row.recurrenceId &&
+        (!recurrence ||
+          recurrence.type !== row.type ||
+          recurrence.currency.toUpperCase() !== account.currency.toUpperCase())
+      ) {
+        rejected += 1;
+        continue;
+      }
+
+      const key = movementDuplicateKey({
+        date: row.date,
+        type: row.type,
+        amountMinor: row.amountMinor,
+        concept: row.concept,
+      });
+      if (seen.has(key) && !row.allowDuplicate) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(key);
+
+      await repositories.movements.put({
+        id: createId('mov'),
+        accountId: account.id,
+        type: row.type,
+        amountMinor: row.amountMinor,
+        currency: account.currency,
+        date: row.date,
+        concept: row.concept.trim(),
+        category: row.category || 'Otros',
+        memberId: null,
+        ...(recurrence ? { recurrenceId: recurrence.id } : {}),
+        createdAt: timestamp,
+      });
+      if (recurrence) {
+        const current = linkedRecurrenceDates.get(recurrence.id);
+        if (!current || row.date > current) linkedRecurrenceDates.set(recurrence.id, row.date);
+      }
+      imported += 1;
+    }
+
+    for (const [recurrenceId, latestDate] of linkedRecurrenceDates) {
+      const recurrence = recurrenceById.get(recurrenceId);
+      if (!recurrence) continue;
+      const nextDate = nextOccurrenceAfter(
+        recurrence.nextDate,
+        recurrence.frequency,
+        parseISO(latestDate),
+      );
+      if (nextDate === recurrence.nextDate) continue;
+      if (recurrence.endDate && nextDate > recurrence.endDate) {
+        await repositories.recurrences.delete(recurrence.id);
+      } else {
+        await repositories.recurrences.put({ ...recurrence, nextDate });
+      }
+    }
+
+    return { imported, skipped, rejected };
   };
 
   return repositories.transaction ? repositories.transaction(work) : work();
@@ -792,6 +1145,18 @@ export async function registerInstallment(
   return repositories.transaction ? repositories.transaction(work) : work();
 }
 
+async function advanceRecurrenceAfterPayment(
+  repositories: Repositories,
+  recurrence: Recurrence,
+): Promise<void> {
+  const nextDate = addFrequency(recurrence.nextDate, recurrence.frequency);
+  if (recurrence.endDate && nextDate > recurrence.endDate) {
+    await repositories.recurrences.delete(recurrence.id);
+  } else {
+    await repositories.recurrences.put({ ...recurrence, nextDate });
+  }
+}
+
 export async function payRecurrence(
   repositories: Repositories,
   recurrenceId: string,
@@ -810,8 +1175,23 @@ export async function payRecurrence(
     if (memberId && !account.members?.some((member) => member.id === memberId)) {
       throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
     }
+
+    // Idempotencia: un segundo pago de la misma recurrencia y fecha devuelve el
+    // movimiento ya creado y no vuelve a avanzar `nextDate`.
+    const alreadyPaid = (await repositories.movements.listByAccount(account.id)).find(
+      (movement) => movement.recurrenceId === recurrence.id && movement.date === input.date,
+    );
+    if (alreadyPaid) {
+      if (recurrence.nextDate <= input.date) {
+        await advanceRecurrenceAfterPayment(repositories, recurrence);
+      }
+      return alreadyPaid;
+    }
+
     const movement: Movement = {
-      id: paymentMovementId('recurrence', recurrence.id, recurrence.nextDate),
+      // Id determinista por fecha para que dos pagos concurrentes escriban el
+      // mismo registro.
+      id: paymentMovementId('recurrence', recurrence.id, input.date),
       accountId: account.id,
       type: recurrence.type,
       amountMinor: recurrence.amountMinor,
@@ -824,12 +1204,7 @@ export async function payRecurrence(
       createdAt: nowIso(),
     };
     await repositories.movements.put(movement);
-    const nextDate = addFrequency(recurrence.nextDate, recurrence.frequency);
-    if (recurrence.endDate && nextDate > recurrence.endDate) {
-      await repositories.recurrences.delete(recurrence.id);
-    } else {
-      await repositories.recurrences.put({ ...recurrence, nextDate });
-    }
+    await advanceRecurrenceAfterPayment(repositories, recurrence);
     return movement;
   };
   return repositories.transaction ? repositories.transaction(work) : work();
@@ -1649,10 +2024,7 @@ export function categoryTotals(
     entry.count += 1;
     byCategory.set(movement.category, entry);
   }
-  const totalMinor = [...byCategory.values()].reduce(
-    (sum, entry) => sum + entry.amountMinor,
-    0,
-  );
+  const totalMinor = [...byCategory.values()].reduce((sum, entry) => sum + entry.amountMinor, 0);
   if (totalMinor === 0) return { totalMinor: 0, items: [] };
 
   const sorted = [...byCategory.entries()].sort(
@@ -1974,13 +2346,16 @@ export async function deleteCategory(
     if (conflict) {
       await repositories.categoryBudgets.delete(budget.id);
     } else {
-      await repositories.categoryBudgets.put({ ...budget, category: target.name, updatedAt: nowIso() });
+      await repositories.categoryBudgets.put({
+        ...budget,
+        category: target.name,
+        updatedAt: nowIso(),
+      });
     }
   }
 
   await repositories.categories.delete(categoryId);
 }
-
 
 export function payableToLabel(
   group: Group,

@@ -1,4 +1,5 @@
 import type { BankId } from './banks.js';
+import type { CsvMapping } from './csv.js';
 
 export type AccountType = 'personal' | 'joint' | 'deposit';
 export type MovementType = 'expense' | 'income';
@@ -84,15 +85,7 @@ export type PeriodRange = {
 };
 
 /** Colores de categoría disponibles; cada clave apunta a un token del tema. */
-export const categoryColorKeys = [
-  'amber',
-  'clay',
-  'olive',
-  'sky',
-  'plum',
-  'rose',
-  'sand',
-] as const;
+export const categoryColorKeys = ['amber', 'clay', 'olive', 'sky', 'plum', 'rose', 'sand'] as const;
 
 export type CategoryColor = (typeof categoryColorKeys)[number];
 
@@ -230,6 +223,37 @@ export type Transfer = {
   createdAt: string;
 };
 
+/** Mapeo de columnas guardado para volver a importar el CSV de un banco. */
+export type CsvImportProfile = {
+  id: string;
+  label: string;
+  bankId?: BankId;
+  mapping: CsvMapping;
+  updatedAt: string;
+};
+
+/**
+ * Vínculo recordado entre un patrón del extracto y un movimiento existente.
+ * Sirve para que las próximas importaciones reconozcan la fila y no la vuelvan
+ * a proponer.
+ */
+export type CsvImportLink = {
+  id: string;
+  accountId: string;
+  /** Movimiento existente cuando la fila ya está registrada. */
+  movementId?: string;
+  /** Recurrencia cuando la fila es el pago de una suscripción o nómina. */
+  recurrenceId?: string;
+  /** Concepto original de la fila del banco que se asoció. */
+  concept: string;
+  /** Concepto normalizado (sin prefijos, tarjeta ni códigos) para comparar. */
+  conceptKey: string;
+  amountMinor: number;
+  type: MovementType;
+  currency: string;
+  createdAt: string;
+};
+
 export type Settings = {
   id: 'app';
   theme: ThemePreference;
@@ -246,6 +270,10 @@ export type Settings = {
   demoSeedVersion?: number;
   /** Identificadores de avisos ya vistos; se recorta a los más recientes. */
   seenNotificationIds?: string[];
+  /** Mapeos CSV guardados en este dispositivo. */
+  csvImportProfiles?: CsvImportProfile[];
+  /** Vínculos recordados entre filas del banco y movimientos existentes. */
+  csvImportLinks?: CsvImportLink[];
   /** Registra solos los pagos periódicos y las cuotas al llegar su fecha. */
   autoRegisterPayments?: boolean;
 };

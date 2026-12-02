@@ -8,7 +8,6 @@ import { aggregateBalances, calculateAccountBalance } from '@akari/domain';
 import {
   Amount,
   BalanceCard,
-  BottomSheet,
   Button,
   Calendar,
   Card,
@@ -16,7 +15,9 @@ import {
   cn,
   IconDownload,
   IconSliders,
+  IconUpload,
   MOBILE_MEDIA_QUERY,
+  Modal,
   MovementList,
   SearchField,
   SelectLabel,
@@ -27,11 +28,18 @@ import {
   useMediaQuery,
   type BusinessDateRange,
 } from '@akari/ui';
-import { useAccounts, useCategories, useCategoryColors, useMovements, useSettings } from '../../components/hooks';
+import {
+  useAccounts,
+  useCategories,
+  useCategoryColors,
+  useMovements,
+  useSettings,
+} from '../../components/hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { BankIcon } from '../../components/bank-icon';
 import { useMovementComposer } from '../../components/movement-composer';
+import { useImportCsv } from '../../components/import-csv-composer';
 import { PageLoader } from '../../components/page-loader';
 import { appNow } from '../../lib/clock';
 import { balanceOrZero } from '../../lib/balances';
@@ -75,6 +83,7 @@ export function MovementsScreen() {
   const [accountId, setAccountId] = useState(initialAccount);
   const router = useRouter();
   const openMovement = useMovementComposer();
+  const openImport = useImportCsv();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compactBalance, setCompactBalance] = useState(false);
   const [visibleDate, setVisibleDate] = useState<string | null>(null);
@@ -123,7 +132,9 @@ export function MovementsScreen() {
     const update = () => {
       frame = 0;
       const card = balanceRef.current;
-      const shouldCompact = Boolean(card && card.getBoundingClientRect().bottom <= MOBILE_TOP_BAR_HEIGHT);
+      const shouldCompact = Boolean(
+        card && card.getBoundingClientRect().bottom <= MOBILE_TOP_BAR_HEIGHT,
+      );
       setCompactBalance(shouldCompact);
       if (shouldCompact) {
         root.dataset.compactBalance = 'true';
@@ -138,8 +149,9 @@ export function MovementsScreen() {
         document.querySelectorAll<HTMLElement>('[data-day-group][data-date]'),
       ).filter((element) => element.getBoundingClientRect().width > 0);
       const active =
-        groups.filter((element) => element.getBoundingClientRect().top <= COMPACT_BALANCE_LINE).pop() ??
-        groups[0];
+        groups
+          .filter((element) => element.getBoundingClientRect().top <= COMPACT_BALANCE_LINE)
+          .pop() ?? groups[0];
       setVisibleDate(active?.dataset.date ?? null);
     };
     const onScroll = () => {
@@ -195,7 +207,9 @@ export function MovementsScreen() {
 
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? '—';
   const accountFilterActive = Boolean(accountId);
-  const baseBalanceLabel = accountFilterActive ? `Saldo Actual de ${accountName(accountId)}` : 'Saldo Actual';
+  const baseBalanceLabel = accountFilterActive
+    ? `Saldo Actual de ${accountName(accountId)}`
+    : 'Saldo Actual';
   const periodActive = Boolean(period.start || period.end);
 
   const hasFilters = Boolean(
@@ -216,8 +230,16 @@ export function MovementsScreen() {
 
   const actionButtons = (
     <>
-      <Button variant="secondary" size="sm" onClick={exportCsv}>
-        Exportar CSV
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label="Importar movimientos"
+        onClick={() => openImport({ accountId: accountId || undefined })}
+      >
+        Importar
+      </Button>
+      <Button variant="secondary" size="sm" aria-label="Exportar CSV" onClick={exportCsv}>
+        Exportar
       </Button>
       <Button size="sm" onClick={() => openMovement()}>
         Añadir movimiento
@@ -227,11 +249,7 @@ export function MovementsScreen() {
 
   const calendar = (
     <div data-calendar-filter className="rounded-xl border-transparent bg-surface-sunken">
-      <Calendar
-        range={period}
-        onRangeChange={changePeriod}
-        showToday={false}
-      />
+      <Calendar range={period} onRangeChange={changePeriod} showToday={false} />
     </div>
   );
 
@@ -287,10 +305,7 @@ export function MovementsScreen() {
           onChange={(value) => {
             setCategory(value);
           }}
-          options={[
-            { value: 'all', label: 'Todas las categorías' },
-            ...categoryFilterOptions,
-          ]}
+          options={[{ value: 'all', label: 'Todas las categorías' }, ...categoryFilterOptions]}
         />
       </div>
       <div className="w-full">{calendar}</div>
@@ -330,15 +345,28 @@ export function MovementsScreen() {
     <div>
       <PageTitle title="Movimientos" />
       <div className="flex flex-col">
-        <div className="mt-2 flex items-center justify-between gap-3 md:hidden">
+        <div className="mt-2 flex flex-col gap-3 md:hidden">
           <h1 className="text-ui-28-bold text-text-primary">Movimientos</h1>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label="Exportar CSV"
-            icon={<IconDownload size={18} />}
-            onClick={exportCsv}
-          />
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Importar movimientos"
+              icon={<IconUpload size={18} />}
+              onClick={() => openImport({ accountId: accountId || undefined })}
+            >
+              Importar
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Exportar CSV"
+              icon={<IconDownload size={18} />}
+              onClick={exportCsv}
+            >
+              Exportar
+            </Button>
+          </div>
         </div>
         <div className="hidden md:block">
           <PageHeaderResponsive title="Movimientos" />
@@ -350,7 +378,9 @@ export function MovementsScreen() {
                 label={baseBalanceLabel}
                 dateLabel={formatFullDate()}
                 balances={balances}
-                labelControl={compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel}
+                labelControl={
+                  compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel
+                }
                 bare
               />
             </div>
@@ -454,11 +484,10 @@ export function MovementsScreen() {
         </div>
       ) : null}
       {isMobile ? (
-        <BottomSheet
+        <Modal
           open={filtersOpen}
           onClose={() => setFiltersOpen(false)}
           title="Filtros"
-          className="h-[calc(100dvh-64px)] !max-h-[calc(100dvh-64px)]"
           footer={
             <Button className="w-full" onClick={() => setFiltersOpen(false)}>
               Ver movimientos
@@ -469,7 +498,7 @@ export function MovementsScreen() {
             {advancedFilters}
             {clearFiltersButton}
           </div>
-        </BottomSheet>
+        </Modal>
       ) : null}
     </div>
   );

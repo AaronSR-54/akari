@@ -2,8 +2,20 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Account } from '@akari/domain';
-import { BottomSheet, Button, FieldShell, IconChevronDown, cn, useFloatingPanel } from '@akari/ui';
+import {
+  Button,
+  FieldShell,
+  IconChevronDown,
+  Modal,
+  cn,
+  FloatingScrim,
+  MOBILE_MEDIA_QUERY,
+  useAnchoredSelect,
+  useFloatingPanel,
+  useMediaQuery,
+} from '@akari/ui';
 import { AccountCard } from './account-card';
+import { BankIcon } from './bank-icon';
 
 type BalanceMap = Record<string, { minor: number } | undefined>;
 
@@ -22,6 +34,8 @@ export function AccountPicker({
   balances = {},
   emptyLabel,
   emptyHint,
+  allowEmpty = true,
+  showIcon = false,
   variant = 'pill',
   className,
 }: {
@@ -34,6 +48,10 @@ export function AccountPicker({
   balances?: BalanceMap;
   emptyLabel: string;
   emptyHint?: string;
+  /** Deja elegir «sin cuenta»; desactívalo cuando la cuenta sea obligatoria. */
+  allowEmpty?: boolean;
+  /** Muestra el banco de la cuenta seleccionada en el disparador cerrado. */
+  showIcon?: boolean;
   variant?: 'pill' | 'field';
   className?: string;
 }) {
@@ -44,6 +62,8 @@ export function AccountPicker({
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const anchored = useAnchoredSelect();
+  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
 
   const selected = accounts.find((account) => account.id === value);
   const selectedLabel = selected?.name ?? emptyLabel;
@@ -53,7 +73,11 @@ export function AccountPicker({
     anchorRef: triggerRef,
     panelRef,
     minWidth: 320,
-    maxHeight: 420,
+    maxHeight: anchored ? Number.POSITIVE_INFINITY : 420,
+    expandWidth: anchored && isMobile,
+    fitContent: anchored && !isMobile,
+    maxWidth: anchored ? 600 : undefined,
+    viewportMargin: anchored ? 16 : undefined,
     onDismiss: () => setOpen(false),
   });
 
@@ -72,27 +96,24 @@ export function AccountPicker({
     if (accountId !== value) onChange(accountId);
   };
 
-  const toggle = () => {
-    if (window.matchMedia('(min-width: 768px)').matches) setOpen((current) => !current);
-    else setMobileOpen(true);
-  };
-
   const options = (
     <>
-      <button
-        type="button"
-        role="option"
-        aria-selected={value === ''}
-        onClick={() => choose('')}
-        data-account=""
-        className={cn(
-          'flex flex-col gap-1 rounded-xl bg-surface-sunken p-4 text-left transition-colors duration-fast hover:bg-surface-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-          value === '' && 'ring-2 ring-inset ring-accent-default',
-        )}
-      >
-        <span className="text-ui-13-strong text-text-primary">{emptyLabel}</span>
-        {emptyHint ? <span className="text-ui-10 text-text-secondary">{emptyHint}</span> : null}
-      </button>
+      {allowEmpty ? (
+        <button
+          type="button"
+          role="option"
+          aria-selected={value === ''}
+          onClick={() => choose('')}
+          data-account=""
+          className={cn(
+            'flex flex-col gap-1 rounded-xl bg-surface-sunken p-4 text-left transition-colors duration-fast hover:bg-surface-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+            value === '' && 'ring-2 ring-inset ring-accent-default',
+          )}
+        >
+          <span className="text-ui-13-strong text-text-primary">{emptyLabel}</span>
+          {emptyHint ? <span className="text-ui-10 text-text-secondary">{emptyHint}</span> : null}
+        </button>
+      ) : null}
       {accounts.map((account) => (
         <AccountCard
           key={account.id}
@@ -107,6 +128,14 @@ export function AccountPicker({
       ))}
     </>
   );
+
+  const toggle = () => {
+    if (window.matchMedia('(min-width: 768px)').matches || anchored) {
+      setOpen((current) => !current);
+      return;
+    }
+    setMobileOpen(true);
+  };
 
   const trigger = (
     <button
@@ -124,10 +153,16 @@ export function AccountPicker({
         variant === 'field'
           ? 'flex h-12 items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-default px-3.5 text-left text-ui-14 text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
           : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+        open && 'relative z-50',
         className,
       )}
     >
-      <span className="min-w-0 truncate">{selectedLabel}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        {showIcon && selected ? (
+          <BankIcon bankId={selected.bankId} size={variant === 'field' ? 20 : 16} />
+        ) : null}
+        <span className="min-w-0 truncate">{selectedLabel}</span>
+      </span>
       <IconChevronDown
         size={16}
         className={cn(
@@ -147,6 +182,7 @@ export function AccountPicker({
       ) : (
         trigger
       )}
+      {open && anchored ? <FloatingScrim onDismiss={() => setOpen(false)} /> : null}
       {open ? (
         <div
           id={listboxId}
@@ -167,7 +203,7 @@ export function AccountPicker({
           <div className="flex flex-col gap-2">{options}</div>
         </div>
       ) : null}
-      <BottomSheet
+      <Modal
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
         title={ariaLabel}
@@ -185,7 +221,7 @@ export function AccountPicker({
         >
           {options}
         </div>
-      </BottomSheet>
+      </Modal>
     </>
   );
 }
