@@ -86,3 +86,9 @@ export function formatBytes(value: number | null): string {
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
   return `${(value / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/** Porcentaje de cuota usada, con un mínimo visible para la barra. */
+export function storageUsagePercent(usage: number | null, quota: number | null): number {
+  if (!usage || !quota) return 0;
+  return Math.min(100, Math.round((usage / quota) * 100));
+}
