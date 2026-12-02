@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CsvFileError, MAX_CSV_BYTES, readCsvFile } from './csv-file';
+import { CsvFileError, MAX_CSV_BYTES, readCsvFile } from '@web/lib/csv-file';
 
 function fileFrom(bytes: number[], name = 'extracto.csv'): File {
   return new File([new Uint8Array(bytes)], name, { type: 'text/csv' });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readMovementFile } from './import-file';
+import { readMovementFile } from '@web/lib/import-file';
 
 const readSheetMock = vi.hoisted(() => vi.fn());
 const xlsxReadMock = vi.hoisted(() => vi.fn());

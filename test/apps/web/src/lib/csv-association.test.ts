@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Recurrence } from '@akari/domain';
-import { suggestCsvRecurrence } from './csv-association';
+import { suggestCsvRecurrence } from '@web/lib/csv-association';
 
 const baseRow = {
   concept: 'Recibo Simyo, Concepto: Simyo',

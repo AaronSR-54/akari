@@ -8,5 +8,4 @@ export * from './installments';
 export * from './settings';
 export * from './overview';
 export * from './notifications';
-export * from './quick-answers';
 export * from './categories';

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { TopExpenseList, type TopExpenseListItem } from './top-expenses.js';
+import { TopExpenseList, type TopExpenseListItem } from '@ui/top-expenses.js';
 
 const items: TopExpenseListItem[] = [
   {

@@ -1,23 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./category-breakdown', () => ({
+vi.mock('@web/components/category-breakdown', () => ({
   CategoryBreakdown: ({ period }: { period: string }) => (
     <div data-testid="categories" data-period={period} />
   ),
 }));
-vi.mock('./category-budgets-panel', () => ({
+vi.mock('@web/components/category-budgets-panel', () => ({
   CategoryBudgetsPanel: ({ period }: { period: string }) => (
     <div data-testid="budgets" data-period={period} />
   ),
 }));
-vi.mock('./top-expenses-view', () => ({
+vi.mock('@web/components/top-expenses-view', () => ({
   TopExpensesView: ({ period }: { period: string }) => (
     <div data-testid="top-expenses" data-period={period} />
   ),
 }));
 
-import { StatsPanel } from './stats-panel';
+import { StatsPanel } from '@web/components/stats-panel';
 
 describe('panel de estadísticas', () => {
   it('arranca en mes y presenta las tres vistas en un carrusel horizontal', () => {

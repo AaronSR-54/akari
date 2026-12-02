@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { conceptsLookAlike, markCsvDuplicates } from './csv-duplicates.js';
-import type { CsvNormalizedRow } from './csv.js';
-import type { CsvImportLink, Movement, Recurrence } from './types.js';
+import { conceptsLookAlike, markCsvDuplicates } from '@domain/csv-duplicates.js';
+import type { CsvNormalizedRow } from '@domain/csv.js';
+import type { CsvImportLink, Movement, Recurrence } from '@domain/types.js';
 
 function row(overrides: Partial<CsvNormalizedRow> = {}): CsvNormalizedRow {
   return {

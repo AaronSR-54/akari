@@ -7,8 +7,8 @@ import {
   sheetToCsvTable,
   spreadsheetKind,
   type SpreadsheetCell,
-} from './spreadsheet';
-import { MAX_CSV_BYTES } from './csv-file';
+} from '@web/lib/spreadsheet';
+import { MAX_CSV_BYTES } from '@web/lib/csv-file';
 
 const readSheetMock = vi.hoisted(() => vi.fn());
 const xlsxReadMock = vi.hoisted(() => vi.fn());

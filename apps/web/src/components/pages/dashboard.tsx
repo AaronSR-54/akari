@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { formatMinor, type Overview } from '@akari/domain';
+import type { Overview } from '@akari/domain';
 import {
   Amount,
   Button,

@@ -74,11 +74,11 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-vi.mock('./providers', () => ({
+vi.mock('@web/components/providers', () => ({
   useData: () => ({ repositories: state.repositories }),
 }));
 
-vi.mock('./hooks', () => ({
+vi.mock('@web/components/hooks', () => ({
   useAccounts: () => state.accounts,
   useSettings: () => state.settings,
   useCategories: () => state.categories,
@@ -90,7 +90,7 @@ vi.mock('./hooks', () => ({
 }));
 
 import { ToastProvider } from '@akari/ui';
-import { ImportCsvDialog } from './import-csv-dialog';
+import { ImportCsvDialog } from '@web/components/import-csv-dialog';
 
 function csvFile(text: string, name = 'extracto.csv'): File {
   return new File([new TextEncoder().encode(text)], name, { type: 'text/csv' });

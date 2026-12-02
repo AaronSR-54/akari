@@ -7,7 +7,7 @@ import {
   parseCsv,
   type CsvMapping,
   type CsvNormalizedRow,
-} from './csv.js';
+} from '@domain/csv.js';
 
 function firstRow(...args: Parameters<typeof normalizeCsvRows>): CsvNormalizedRow {
   return normalizeCsvRows(...args)[0]!;

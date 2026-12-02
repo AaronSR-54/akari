@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import type { Movement } from '@akari/domain';
-import { BalanceMovementsWidget } from './balance-movements-widget';
+import { BalanceMovementsWidget } from '@web/components/balance-movements-widget';
 
 class ResizeObserverStub {
   observe() {}

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCarousel } from './use-carousel';
+import { useCarousel } from '@web/lib/use-carousel';
 
 function TestCarousel({ count = 3, onClick }: { count?: number; onClick?: () => void }) {
   const { ref, index, onScroll, onKeyDown } = useCarousel(count);

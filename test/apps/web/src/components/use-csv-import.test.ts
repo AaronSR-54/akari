@@ -97,11 +97,11 @@ const state = vi.hoisted(() => {
   };
 });
 
-vi.mock('./providers', () => ({
+vi.mock('@web/components/providers', () => ({
   useData: () => ({ repositories: state.repositories }),
 }));
 
-vi.mock('./hooks', () => ({
+vi.mock('@web/components/hooks', () => ({
   useAccounts: () => state.accounts,
   useSettings: () => state.getSettings(),
   useCategories: () => state.categories,
@@ -111,7 +111,7 @@ vi.mock('./hooks', () => ({
     state.recurrences.filter((recurrence) => !accountId || recurrence.accountId === accountId),
 }));
 
-import { useCsvImportFlow } from './use-csv-import';
+import { useCsvImportFlow } from '@web/components/use-csv-import';
 
 function csvFile(text: string): File {
   return new File([new TextEncoder().encode(text)], 'extracto.csv', { type: 'text/csv' });

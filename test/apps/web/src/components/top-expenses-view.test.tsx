@@ -9,14 +9,14 @@ const state = vi.hoisted(() => ({
   select: vi.fn(),
 }));
 
-vi.mock('./hooks', () => ({
+vi.mock('@web/components/hooks', () => ({
   useTopExpenses: () => state.data,
   useCategoryColors: () => ({ Vivienda: 'plum', Alimentación: 'amber' }),
 }));
-vi.mock('./movement-composer', () => ({ useMovementComposer: () => state.open }));
-vi.mock('../lib/use-fit-count', () => ({ useFitCount: () => state.fit }));
+vi.mock('@web/components/movement-composer', () => ({ useMovementComposer: () => state.open }));
+vi.mock('@web/lib/use-fit-count', () => ({ useFitCount: () => state.fit }));
 
-import { TopExpensesView } from './top-expenses-view';
+import { TopExpensesView } from '@web/components/top-expenses-view';
 
 const items = [
   {
