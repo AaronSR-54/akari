@@ -220,7 +220,7 @@ export function UpcomingInstallments({
                 <div
                   key={pageIndex}
                   className={cn(
-                    'flex w-full shrink-0 snap-start flex-col gap-2 lg:gap-1',
+                    'flex w-full shrink-0 snap-start flex-col gap-1 px-6',
                     fitToHeight && 'lg:justify-between',
                   )}
                 >

@@ -197,6 +197,15 @@ describe('UpcomingInstallments', () => {
     expect(screen.getAllByRole('button', { name: /^Ir a/ })).toHaveLength(2);
   });
 
+  it('alinea cada página del carrusel con el padding de la tarjeta', () => {
+    render(<UpcomingInstallments plans={[plan]} recurrences={[recurrence]} />);
+
+    const carousel = screen.getByRole('group', { name: 'Próximos pagos en carrusel' });
+    const pages = Array.from(carousel.children) as HTMLElement[];
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) expect(page.className).toContain('px-6');
+  });
+
   it('en móvil limita a cuatro pagos y los recorre con un carrusel paginado', () => {
     stubMatch(false);
     render(
