@@ -31,11 +31,10 @@ test.describe('accesibilidad', () => {
     }
   });
 
-  test('la modal de detalle no tiene violaciones graves', async ({ page }) => {
+  test('la página de detalle no tiene violaciones graves', async ({ page }) => {
     await seedDemo(page);
-    await page.goto('/movimientos');
-    await page.getByRole('button', { name: /Cena con amigos/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Cena con amigos' })).toBeVisible();
+    await page.goto('/movimientos/demo-mov-dinner');
+    await expect(page.getByRole('heading', { name: 'Cena con amigos' })).toBeVisible();
     // Los botones animan su color al habilitarse; axe debe medir el estado estable.
     await page.evaluate(async () => {
       await Promise.all(

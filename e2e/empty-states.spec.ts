@@ -26,7 +26,7 @@ test.describe('estados vacíos', () => {
       const asideBottom = asideBox!.y + asideBox!.height;
       const panelBottom = panelBox!.y + panelBox!.height;
       expect(Math.abs(panelBottom - asideBottom)).toBeLessThanOrEqual(2);
-      expect(panelBox!.width).toBeGreaterThan(asideBox!.width * 2);
+      expect(panelBox!.width).toBeGreaterThan(asideBox!.width * 1.5);
       expect(panelBottom).toBeLessThanOrEqual(mainBox!.y + mainBox!.height + 1);
     }
   });

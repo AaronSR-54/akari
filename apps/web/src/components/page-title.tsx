@@ -52,16 +52,18 @@ export function usePageTitle(): PageTitleContextValue {
 }
 
 export function PageTitle({ title }: { title: string }) {
+  const expected = `${title} · akari`;
+  // React 19 eleva el <title> al head dentro del commit de la ruta. El observer
+  // cubre el caso de que Next vuelva a aplicar su metadato después del commit
+  // (hidratación o navegación lenta) sin esperar a otro render.
   useEffect(() => {
-    const expected = `${title} · akari`;
     const apply = () => {
-      // Next puede reaplicar el título por defecto al hidratar; lo corregimos.
       if (document.title !== expected) document.title = expected;
     };
     apply();
     const observer = new MutationObserver(apply);
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
-  }, [title]);
-  return null;
+  }, [expected]);
+  return <title>{expected}</title>;
 }

@@ -538,46 +538,60 @@ test.describe('dashboard hero', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
-  test('muestra las próximas cuotas en el hero o bajo Cuentas con páginas de tres', async ({
-    page,
-  }) => {
+  test('muestra los próximos pagos en el hero con páginas de tres', async ({ page }) => {
     await seedDemo(page);
 
     const panel = page.locator('[data-panel="installments"]');
-    await expect(panel.getByRole('heading', { name: 'Próximas cuotas' })).toBeVisible();
-    const plans = panel.locator('[data-installment-plan]');
-    const width = widthOf(page);
-    const count = await plans.count();
-    expect(count).toBeGreaterThanOrEqual(3);
-    if (width < 1024) expect(count).toBe(4);
-    await expect(panel.getByRole('group', { name: 'Planes de cuotas' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    await expect(panel.getByText('4 de 20 pagos activos')).toBeVisible();
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
       '/pagos',
     );
-    await expect(plans.nth(0)).toContainText('Viaje');
-    await expect(plans.nth(1)).toContainText('Portátil');
-    await expect(plans.nth(2)).toContainText('Móvil');
-    if (count === 4) await expect(plans.nth(3)).toContainText('Sofá');
-    await expect(panel.locator('[data-installment-plan="demo-plan-washer"]')).toHaveCount(0);
+    await expect(
+      panel.getByRole('group', { name: 'Próximos pagos en carrusel' }),
+    ).toBeVisible();
 
-    const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
-    await expect(laptop).toContainText('2 de 6');
-    await expect(laptop).toContainText('Quedan 4 cuotas · 600,00 €');
-    await expect(laptop).toContainText('Próxima: 150,00 € · 29 dic');
-    await expect(laptop.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
-    await expect(laptop).toHaveAttribute('href', '/cuotas/demo-plan-laptop');
-    await expect(laptop).toHaveAttribute('aria-label', 'Ver detalle de Portátil');
+    const entries = panel.locator('a[data-recurrence], a[data-installment-plan]');
+    await expect(entries).toHaveCount(4);
+    await expect(entries.nth(0)).toContainText('Alquiler');
+    await expect(entries.nth(1)).toContainText('Suscripción vídeo');
+    await expect(entries.nth(2)).toContainText('Viaje');
+    await expect(entries.nth(3)).toContainText('Clases de piano');
+    await expect(entries.nth(0).getByRole('progressbar')).toHaveCount(0);
+    await expect(entries.nth(1).getByRole('progressbar')).toHaveCount(0);
 
+    const trip = panel.locator('[data-installment-plan="demo-plan-trip"]');
+    await expect(trip).toContainText('0 de 3');
+    await expect(trip).toContainText('Próxima: 500,00 € · 11 de diciembre de 2026');
+    await expect(trip.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    await expect(trip).toHaveAttribute('href', '/cuotas/demo-plan-trip');
+    await expect(trip).toHaveAttribute('aria-label', 'Ver detalle de Viaje');
+
+    const progress = panel.getByRole('button', { name: /Progreso de Viaje: 0 de 3/ });
+    await progress.click();
+    await expect(
+      panel.getByRole('button', { name: /Progreso de Viaje: Quedan 3 cuotas/ }),
+    ).toBeVisible();
+    await panel.getByRole('button', { name: /Progreso de Viaje: Quedan 3 cuotas/ }).click();
+    await expect(
+      panel.getByRole('button', { name: /Progreso de Viaje: 0,00\s*€ de 1\.500,00\s*€/ }),
+    ).toBeVisible();
+    await panel
+      .getByRole('button', { name: /Progreso de Viaje: 0,00\s*€ de 1\.500,00\s*€/ })
+      .click();
+
+    const row = trip.locator('..');
     await page.mouse.move(0, 0);
-    const backgroundBefore = await laptop.evaluate(
+    const backgroundBefore = await row.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     );
-    await laptop.hover();
+    await trip.hover();
     await expect
-      .poll(() => laptop.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .poll(() => row.evaluate((element) => getComputedStyle(element).backgroundColor))
       .not.toBe(backgroundBefore);
 
+    const width = widthOf(page);
     const accounts = page.locator('section[aria-labelledby="cuentas"]');
     const upcomingSlot = page.locator('[data-hero="upcoming-slot"]');
     const accountsBox = await accounts.boundingBox();
@@ -595,22 +609,19 @@ test.describe('dashboard hero', () => {
     await expect(page.getByText('El próximo pago vence pronto')).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Registrar cuota' })).toHaveCount(0);
 
-    const boxes = (await Promise.all((await plans.all()).map((plan) => plan.boundingBox()))).filter(
-      (box): box is NonNullable<typeof box> => box !== null,
-    );
+    const boxes = (
+      await Promise.all((await entries.all()).map((entry) => entry.boundingBox()))
+    ).filter((box): box is NonNullable<typeof box> => box !== null);
     // Cada página apila sus filas (misma x, y creciente) y la siguiente página
-    // empieza a la derecha, tanto en móvil como en escritorio.
+    // empieza a la derecha, con tres pagos en escritorio y dos en móvil.
     const pages = new Map<number, number[]>();
     for (const box of boxes) {
       const key = Math.round(box.x);
       pages.set(key, [...(pages.get(key) ?? []), box.y]);
     }
     const columnXs = [...pages.keys()].sort((a, b) => a - b);
-    if (width >= 1024) {
-      // En escritorio cada página apila exactamente tres cuotas.
-      const firstPage = pages.get(columnXs[0]!)!;
-      expect(firstPage.length).toBe(Math.min(3, boxes.length));
-    }
+    const firstPage = pages.get(columnXs[0]!)!;
+    expect(firstPage.length).toBe(Math.min(width >= 1024 ? 3 : 2, boxes.length));
     for (const x of columnXs) {
       const ys = pages.get(x)!;
       for (let index = 1; index < ys.length; index += 1) {
@@ -622,20 +633,76 @@ test.describe('dashboard hero', () => {
     }
   });
 
+  test('mantiene Próximos pagos con estado vacío y enlace a Pagos', async ({ page }) => {
+    test.skip(widthOf(page) < 768, 'En móvil el bloque no se renderiza sin pagos');
+
+    await startEmpty(page);
+    await openNewAccount(page);
+    await page.getByLabel('Nombre de la cuenta').fill('Solo cuenta');
+    await page.getByLabel('Saldo inicial').fill('1000');
+    await page.getByRole('button', { name: 'Guardar cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    await page.goto('/');
+
+    const panel = page.locator('[data-panel="installments"]');
+    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    await expect(panel).toContainText('No tienes pagos activos');
+    await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
+      'href',
+      '/pagos',
+    );
+    await expect(panel.locator('[data-installment-plan]')).toHaveCount(0);
+  });
+
+  test('una variación pequeña no ocupa toda la altura de la gráfica', async ({ page }) => {
+    await startEmpty(page);
+    await openNewAccount(page);
+    await page.getByLabel('Nombre de la cuenta').fill('Cuenta grande');
+    await page.getByLabel('Saldo inicial').fill('1000');
+    await page.getByRole('button', { name: 'Guardar cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    await page.goto('/');
+
+    const addNavButton = page.locator(
+      'nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]',
+    );
+    if (await addNavButton.isVisible()) {
+      await addNavButton.click();
+    } else {
+      await page.getByRole('button', { name: 'Nuevo movimiento' }).first().click();
+    }
+    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Importe').fill('5');
+    await dialog.getByLabel('Concepto').fill('Café');
+    await chooseOption(page, 'Categoría', 'Ocio');
+    await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+    await expect(dialog).toBeHidden();
+
+    const line = page.locator('[data-hero="month"] svg path[fill="none"]');
+    const path = await line.getAttribute('d');
+    const points = [
+      ...(path ?? '').matchAll(/C [\d.-]+ [\d.-]+ [\d.-]+ [\d.-]+ ([\d.-]+) ([\d.-]+)/g),
+    ].map((match) => Number(match[2]));
+    const lastY = points.at(-1);
+    expect(lastY).toBeGreaterThan(0);
+    expect(lastY).toBeLessThan(2);
+  });
+
   test('abre el detalle del plan desde el resumen', async ({ page }) => {
     await seedDemo(page);
 
-    await page.locator('[data-installment-plan="demo-plan-laptop"]').click();
-    await expect(page).toHaveURL(/\/cuotas\/demo-plan-laptop$/);
-    await expect(page.getByRole('heading', { name: 'Portátil', exact: true }).first()).toBeVisible();
+    await page.locator('[data-installment-plan="demo-plan-trip"]').click();
+    await expect(page).toHaveURL(/\/cuotas\/demo-plan-trip$/);
+    await expect(page.getByRole('heading', { name: 'Viaje', exact: true }).first()).toBeVisible();
     await expect(
-      page.getByRole('progressbar', { name: 'Cuotas pagadas: 2 de 6' }),
-    ).toHaveAttribute('aria-valuenow', '2');
+      page.getByRole('progressbar', { name: 'Cuotas pagadas: 0 de 3' }),
+    ).toHaveAttribute('aria-valuenow', '0');
     await expect(page.getByText('Próxima cuota')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Calendario de pagos' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Cuenta diaria' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Cuenta conjunta' })).toHaveAttribute(
       'href',
-      '/cuentas/demo-acc-day',
+      '/cuentas/demo-acc-joint',
     );
 
     await page.getByRole('button', { name: 'Editar' }).click();
@@ -734,12 +801,10 @@ test.describe('panel de estadísticas', () => {
       expect(Math.abs(rowCount - Math.floor(rankingListBox.height / 54))).toBeLessThanOrEqual(1);
     }
 
-    // Pulsar una fila abre el detalle del movimiento.
+    // Pulsar una fila abre la página de detalle del movimiento.
     await ranking.getByRole('button', { name: /^Puesto 1: Alquiler/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'Alquiler' });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'Cerrar' }).click();
-    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/movimientos\/[^/]+$/);
+    await expect(page.getByRole('heading', { name: 'Alquiler' }).first()).toBeVisible();
   });
 
   test('en móvil el anillo manda y la leyenda ocupa su lado', async ({ page }) => {
@@ -881,7 +946,7 @@ test.describe('navegación de carruseles', () => {
     await seedDemo(page);
 
     const panel = page.locator('[data-panel="installments"]');
-    const carousel = panel.getByRole('group', { name: 'Próximas cuotas en carrusel' });
+    const carousel = panel.getByRole('group', { name: 'Próximos pagos en carrusel' });
     await carousel.scrollIntoViewIfNeeded();
     const box = await carousel.boundingBox();
     expect(box).not.toBeNull();

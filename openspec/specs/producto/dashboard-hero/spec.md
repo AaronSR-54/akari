@@ -7,19 +7,19 @@ Define la presentación editorial del resumen: el saldo total sobre el lienzo, l
 
 ### Requirement: Hero del resumen sin contenedor
 
-El dashboard SHALL presentar el saldo total y la evolución del saldo del mes sobre el lienzo, sin borde, fondo, sombra ni tarjeta, y SHALL componer el hero con saldo, gráfica, widget de balance/movimientos y próximas cuotas. Las cuentas y el panel de estadísticas SHALL quedar por debajo del hero.
+El dashboard SHALL presentar el saldo total y la evolución del saldo del mes sobre el lienzo, sin borde, fondo, sombra ni tarjeta, y SHALL componer el hero con saldo, gráfica, widget de balance/movimientos y próximos pagos. Las cuentas y el panel de estadísticas SHALL quedar por debajo del hero.
 
 #### Scenario: Hero sin caja
 
 - **WHEN** se abre el dashboard con al menos una cuenta
 - **THEN** el saldo total y la gráfica del saldo del mes aparecen sobre el lienzo sin contenedor propio
-- **AND** el hero muestra en la columna izquierda próximas cuotas y en la derecha la gráfica, el widget y los accesos
+- **AND** el hero muestra en la columna izquierda próximos pagos y en la derecha la gráfica, el widget y los accesos
 - **AND** las secciones de cuentas y estadísticas siguen visibles debajo del hero
 
 #### Scenario: Viewport estrecho
 
 - **WHEN** el ancho disponible no permite mostrar dos columnas en el hero
-- **THEN** los bloques se apilan en una columna en el orden saldo, gráfica, widget de balance/movimientos, accesos rápidos, cuentas, próximas cuotas y estadísticas
+- **THEN** los bloques se apilan en una columna en el orden saldo, gráfica, widget de balance/movimientos, accesos rápidos, cuentas, próximos pagos y estadísticas
 - **AND** el bloque de saldo se alinea a la izquierda, igual que la gráfica y el widget
 - **AND** la gráfica va unida por encima del widget de balance/movimientos dentro del mismo grupo
 - **AND** la gráfica no recupera borde ni fondo de tarjeta
@@ -62,7 +62,7 @@ El bloque de saldo del resumen SHALL replicar la composición del saldo del deta
 
 ### Requirement: Evolución del saldo del mes
 
-La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo largo del mes, partiendo del saldo de cierre del mes anterior como base. Cada ingreso SHALL subir la línea y cada gasto bajarla; la serie SHALL terminar en el día actual y MUST NOT inventar días futuros. La gráfica SHALL permitir recorrer el cierre del mes anterior y cada día transcurrido para consultar sus movimientos y el saldo resultante. El punto más alto de la serie SHALL tocar siempre el borde superior de la gráfica.
+La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo largo del mes, partiendo del saldo de cierre del mes anterior como base. Cada ingreso SHALL subir la línea y cada gasto bajarla; la serie SHALL terminar en el día actual y MUST NOT inventar días futuros. La gráfica SHALL permitir recorrer el cierre del mes anterior y cada día transcurrido para consultar sus movimientos y el saldo resultante. El punto más alto de la serie SHALL tocar siempre el borde superior de la gráfica. Cuando el saldo sea positivo, la escala vertical SHALL partir de cero para que una variación pequeña respecto al saldo total ocupe una fracción proporcional de la altura y no todo el alto.
 
 #### Scenario: Base en el saldo de apertura
 
@@ -139,6 +139,12 @@ La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo 
 - **WHEN** hay al menos un día transcurrido en el mes
 - **THEN** el punto más alto de la línea toca el borde superior de la gráfica
 
+#### Scenario: Variación proporcional al saldo
+
+- **WHEN** un movimiento reduce el saldo en una cantidad pequeña respecto al saldo total
+- **THEN** la línea desciende solo la fracción proporcional de la altura
+- **AND** no cae hasta el borde inferior ni hace que el resto de la serie se comprima
+
 ### Requirement: Altura compacta de la gráfica en móvil
 
 En viewport estrecho, la gráfica del resumen SHALL usar una altura reducida, sin el mínimo amplio reservado en escritorio para igualar columnas, y SHALL conservar espacio suficiente para dibujar la serie y consultar el detalle de cada día.
@@ -162,7 +168,7 @@ El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la
 
 ### Requirement: Unión de la gráfica y la tarjeta
 
-El hero SHALL componerse de dos columnas independientes de igual anchura: a la izquierda próximas cuotas, a la derecha la gráfica encima y al fondo, el widget de balance/movimientos delante y los accesos rápidos debajo. En desktop, la columna derecha SHALL fijar la altura del hero con el contenido de sus tres filas y próximas cuotas SHALL ocupar esa altura sin estirarla ni recortar filas a medias. En móvil, la gráfica y el widget SHALL ir juntos, con la gráfica encima y unida al widget, que conserva su tarjeta.
+El hero SHALL componerse de dos columnas independientes de igual anchura: a la izquierda próximos pagos, a la derecha la gráfica encima y al fondo, el widget de balance/movimientos delante y los accesos rápidos debajo. En desktop, la columna derecha SHALL fijar la altura del hero con el contenido de sus tres filas y próximos pagos SHALL ocupar esa altura sin estirarla ni recortar filas a medias. En móvil, la gráfica y el widget SHALL ir juntos, con la gráfica encima y unida al widget, que conserva su tarjeta.
 
 #### Scenario: Orden de la columna derecha
 
@@ -188,7 +194,7 @@ El hero SHALL componerse de dos columnas independientes de igual anchura: a la i
 - **WHEN** se abre el resumen en desktop con cualquier cantidad de planes y movimientos
 - **THEN** ambas columnas empiezan a la misma altura y terminan siempre a la misma altura
 - **AND** la columna derecha fija la altura con el widget, los accesos y la gráfica
-- **AND** próximas cuotas ocupa el alto de la columna sin recortar filas a medias
+- **AND** próximos pagos ocupa el alto de la columna sin recortar filas a medias
 
 #### Scenario: Final del área redondeado
 
@@ -235,7 +241,7 @@ En escritorio, el hero SHALL separar sus bloques con 8 px en lugar de 16 px, man
 
 - **WHEN** se abre el resumen en desktop
 - **THEN** el hueco entre las dos columnas del hero es de 8 px
-- **AND** el hueco entre el saldo y las próximas cuotas, y el de las filas del hero, es de 8 px como mínimo
+- **AND** el hueco entre el saldo y las próximos pagos, y el de las filas del hero, es de 8 px como mínimo
 - **AND** las dos columnas siguen terminando a la misma altura
 
 ### Requirement: Demo reproducible
@@ -266,7 +272,7 @@ El dashboard MUST NOT mostrar el gráfico semanal de movimientos ni duplicar el 
 #### Scenario: Cuota sin duplicar
 
 - **WHEN** existe un plan de plazos con cuotas pendientes
-- **THEN** su información aparece una sola vez, en «Próximas cuotas»
+- **THEN** su información aparece una sola vez, en «Próximos pagos»
 - **AND** el resto del resumen no muestra tarjeta ni banner duplicado de la cuota
 - **AND** el aviso de próximo pago recurrente no repite la información de los planes de plazos
 
@@ -445,20 +451,20 @@ El resumen SHALL reunir los últimos movimientos y el balance del mes en una sol
 
 ### Requirement: Orden de los bloques del resumen
 
-El resumen SHALL ordenar sus bloques según el ancho. En móvil: saludo, saldo, gráfica, widget de balance/movimientos, accesos, cuentas, próximas cuotas y estadísticas. En escritorio: saludo y saldo; dos columnas con próximas cuotas a la izquierda y gráfica arriba y por detrás, widget delante y accesos debajo en la derecha; después cuentas a todo el ancho y estadísticas a la izquierda con hueco a la derecha.
+El resumen SHALL ordenar sus bloques según el ancho. En móvil: saludo, saldo, gráfica, widget de balance/movimientos, accesos, cuentas, próximos pagos y estadísticas. En escritorio: saludo y saldo; dos columnas con próximos pagos a la izquierda y gráfica arriba y por detrás, widget delante y accesos debajo en la derecha; después cuentas a todo el ancho y estadísticas a la izquierda con hueco a la derecha.
 
 #### Scenario: Orden en móvil
 
 - **WHEN** se abre el resumen en viewport estrecho con cuentas, planes y gastos
-- **THEN** los bloques aparecen en el orden saludo, saldo, gráfica, widget de balance/movimientos, accesos rápidos, cuentas, próximas cuotas y estadísticas
+- **THEN** los bloques aparecen en el orden saludo, saldo, gráfica, widget de balance/movimientos, accesos rápidos, cuentas, próximos pagos y estadísticas
 - **AND** la gráfica queda encima del widget y unida a él, dentro del mismo grupo visual
 - **AND** ningún bloque cambia de sitio por tener más o menos datos
 
 #### Scenario: Composición en escritorio
 
 - **WHEN** se abre el resumen en escritorio
-- **THEN** próximas cuotas ocupa la columna izquierda del hero
-- **AND** próximas cuotas se alinea arriba y su alto depende de las tres filas de la página, no del alto de la columna derecha
+- **THEN** próximos pagos ocupa la columna izquierda del hero
+- **AND** próximos pagos se alinea arriba y su alto depende de las tres filas de la página, no del alto de la columna derecha
 - **AND** la columna derecha pone la gráfica arriba y por detrás, ocupando el alto sobrante de la columna, el widget de balance/movimientos delante y los accesos rápidos debajo
 - **AND** los accesos rápidos quedan solo en la columna derecha
 - **AND** el panel de cuentas ocupa todo el ancho
@@ -470,83 +476,90 @@ El resumen SHALL ordenar sus bloques según el ancho. En móvil: saludo, saldo, 
 - **THEN** queda libre, sin tarjeta ni marcador de posición
 - **AND** no rompe la alineación del panel de estadísticas
 
-### Requirement: Próximas cuotas en el hero
+### Requirement: Próximos pagos en el hero
 
-El resumen SHALL mostrar «Próximas cuotas» en la columna izquierda del hero en escritorio y después de cuentas en móvil, con los planes activos en filas enlazadas a su detalle. En escritorio SHALL mostrar tres planes completos por página y ajustar el alto del panel a esas tres filas; en móvil SHALL mostrar dos planes completos por página, hasta cuatro. Sin planes, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
+El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en escritorio y después de cuentas en móvil, combinando planes activos y recurrentes de gasto en filas enlazadas a su detalle. En escritorio SHALL mostrar tres pagos completos por página y en móvil dos, hasta cuatro. Sin pagos, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
 
-#### Scenario: Próximas cuotas en el hero
+#### Scenario: Próximos pagos en el hero
 
-- **WHEN** el dashboard tiene al menos un plan de plazos con cuotas pendientes y el ancho es de escritorio
-- **THEN** «Próximas cuotas» ocupa la columna izquierda del hero
-- **AND** cada plan ocupa una fila, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
-- **AND** cada fila muestra su concepto, el progreso «x de y», las cuotas pendientes, el importe pendiente y el importe y la fecha de la próxima cuota
+- **WHEN** el dashboard tiene planes de plazos o recurrentes de gasto activos y el ancho es de escritorio
+- **THEN** «Próximos pagos» ocupa la columna izquierda del hero
+- **AND** cada pago ocupa una fila, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
+- **AND** cada plan muestra su concepto, el progreso y el importe y la fecha de la próxima cuota
+- **AND** cada recurrente muestra su concepto, frecuencia, importe y próxima fecha, sin barra de progreso
 - **AND** el encabezado ofrece «Ver todos los pagos», que abre `/pagos`
 
-#### Scenario: Páginas de tres cuotas en escritorio
+#### Scenario: Páginas de tres pagos en escritorio
 
-- **WHEN** hay más de tres planes activos
-- **THEN** cada página muestra tres cuotas completas, con la próxima cuota más cercana primero
+- **WHEN** hay más de tres pagos activos
+- **THEN** cada página muestra tres pagos completos, con la fecha más cercana primero
 - **AND** el alto del panel se ajusta a esas tres filas y no se estira para llenar la columna derecha
-- **AND** los puntos de paginación pasan a la siguiente página de planes
+- **AND** los puntos de paginación pasan a la siguiente página de pagos
 - **AND** no se recorta una fila a medias ni aparece scroll vertical interno
 
 #### Scenario: Navegación con ratón y teclado en escritorio
 
-- **WHEN** la persona usa la rueda vertical sobre las cuotas, las arrastra con el ratón o pulsa las flechas con el carrusel enfocado
+- **WHEN** la persona usa la rueda vertical sobre los pagos, los arrastra con el ratón o pulsa las flechas con el carrusel enfocado
 - **THEN** el carrusel pasa a la página anterior o siguiente y los puntos marcan la posición
 - **AND** en la primera o la última página la rueda deja de capturarse y la página vuelve a desplazarse con normalidad
-- **AND** el arrastre termina con la página alineada y no abre por accidente el detalle de un plan
+- **AND** el arrastre termina con la página alineada y no abre por accidente el detalle de un pago
 
-#### Scenario: Carrusel de cuotas en móvil
+#### Scenario: Carrusel de pagos en móvil
 
-- **WHEN** se abre el resumen en viewport estrecho con más de dos planes activos
-- **THEN** se listan como máximo cuatro planes y cada página muestra dos planes completos, uno debajo de otro, a todo el ancho, alineados con el relleno de la tarjeta
-- **AND** los puntos de paginación pasan a la siguiente pareja de planes
-- **AND** el resto de planes sigue completo en `/pagos` y en su detalle
+- **WHEN** se abre el resumen en viewport estrecho con más de dos pagos activos
+- **THEN** se listan como máximo cuatro pagos y cada página muestra dos pagos completos, uno debajo de otro, a todo el ancho, alineados con el relleno de la tarjeta
+- **AND** los puntos de paginación pasan a la siguiente pareja de pagos
+- **AND** el resto de pagos sigue completo en `/pagos` y en su detalle
 
 #### Scenario: Progreso del plan
 
 - **WHEN** un plan tiene cuotas pagadas sobre el total
-- **THEN** la tarjeta muestra una barra de progreso con el tramo completado
-- **AND** el texto indica cuántas cuotas quedan y qué importe falta por pagar
+- **THEN** la fila muestra una barra de progreso con el tramo completado
+- **AND** el texto del progreso muestra la fracción «x de y» por defecto
+- **AND** la línea inferior solo muestra el importe y la fecha de la próxima cuota
 
-#### Scenario: Orden de los planes
+#### Scenario: Ciclo del progreso
 
-- **WHEN** hay varios planes activos
-- **THEN** los que tienen una cuota vencida aparecen primero
-- **AND** el resto se ordena por fecha de próximo vencimiento ascendente
+- **WHEN** la persona pulsa el texto del progreso de un plan
+- **THEN** alterna entre «x de y», «Quedan n cuotas» y el importe pagado sobre el total
+- **AND** el cambio no navega ni registra ningún pago
 
-#### Scenario: Cuota vencida
+#### Scenario: Orden de los pagos
 
-- **WHEN** la próxima cuota de un plan tiene fecha anterior a hoy
-- **THEN** el plan se marca como atrasado con texto y color de aviso
-- **AND** la barra de progreso usa el color de peligro
+- **WHEN** hay varios planes o recurrentes activos
+- **THEN** los que tienen una fecha vencida aparecen primero
+- **AND** el resto se ordena por fecha de próximo pago ascendente
+
+#### Scenario: Pago vencido
+
+- **WHEN** la próxima cuota de un plan o el próximo pago de una recurrencia tiene fecha anterior a hoy
+- **THEN** la fila se marca como atrasada con texto y color de aviso
+- **AND** la barra de progreso del plan usa el color de peligro
 
 #### Scenario: Fila con hover y enlace al detalle
 
-- **WHEN** la persona pasa el puntero sobre una fila de plan
+- **WHEN** la persona pasa el puntero sobre una fila
 - **THEN** la fila muestra un fondo de hover coherente con el resto del dashboard
-- **AND** la fila es un enlace accesible que abre `/cuotas/<id>`
+- **AND** la fila es un enlace accesible que abre `/cuotas/<id>` o `/recurrentes/<id>`
 - **AND** el foco por teclado muestra el mismo estado visual y conserva el anillo de foco
 
 #### Scenario: Sin acción de registro en el resumen
 
-- **WHEN** se revisa «Próximas cuotas»
-- **THEN** las filas son informativas y no incluyen un botón para registrar la cuota
-- **AND** el registro de cuotas sigue disponible en el detalle de la cuenta, junto al plan
+- **WHEN** se revisa «Próximos pagos»
+- **THEN** las filas son informativas y no incluyen un botón para registrar el pago
+- **AND** el registro sigue disponible en el detalle del plan o de la recurrencia
 - **AND** el resumen no crea movimientos por sí solo
 
-#### Scenario: Sin planes activos
+#### Scenario: Sin pagos activos
 
-- **WHEN** no hay ningún plan con cuotas pendientes y el ancho es de escritorio
-- **THEN** la columna izquierda muestra un estado vacío compacto que indica que no hay cuotas pendientes
+- **WHEN** no hay ningún plan ni recurrente de gasto activo y el ancho es de escritorio
+- **THEN** la columna izquierda muestra un estado vacío compacto con el enlace a `/pagos`
 - **AND** no se muestra una barra de progreso vacía ni cifras inventadas
-- **WHEN** no hay planes y el ancho es de móvil
+- **WHEN** no hay pagos y el ancho es de móvil
 - **THEN** el bloque no se renderiza y el resto del resumen sube
 
 #### Scenario: Varias divisas
 
-- **WHEN** los planes activos usan divisas distintas
-- **THEN** cada importe se muestra en la divisa de su plan
+- **WHEN** los pagos activos usan divisas distintas
+- **THEN** cada importe se muestra en la divisa de su plan o recurrencia
 - **AND** el bloque no convierte importes entre divisas
-

@@ -27,7 +27,7 @@ import {
 import { useData } from '../providers';
 import { useSettings } from '../hooks';
 import { frequencyOptions, movementCategoryOptions } from '../../lib/options';
-import { appTodayKey } from '../../lib/clock';
+import { appNow, appTodayKey } from '../../lib/clock';
 import { errorMessage } from '../../lib/format';
 
 export function RecurrenceForm({
@@ -122,7 +122,7 @@ export function RecurrenceForm({
           frequency,
           nextDate,
           endDate: endDate || null,
-        });
+        }, { today: appNow() });
         toast({ title: 'Recurrencia creada', tone: 'success' });
       }
       onSaved?.();
@@ -210,6 +210,7 @@ export function RecurrenceForm({
             value={nextDate}
             onValueChange={setNextDate}
             error={errors.nextDate}
+            help="Si es anterior a hoy, la recurrencia empieza en la primera ocurrencia desde hoy."
             required
           />
           <DateField

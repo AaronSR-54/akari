@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from './cn.js';
 
 export function PageContainer({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -89,6 +89,40 @@ export function Grid({
   return (
     <div className={cn('grid gap-4', map[columns], className)} {...props}>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Esquema de dos columnas para pantallas de detalle: en escritorio la columna
+ * lateral (calendario o resumen) ocupa el 35 % y el detalle el 65 %.
+ */
+export function DetailColumns({
+  aside,
+  asideRef,
+  rootRef,
+  asideClassName,
+  mainClassName,
+  className,
+  children,
+}: {
+  aside: ReactNode;
+  asideRef?: Ref<HTMLDivElement>;
+  rootRef?: Ref<HTMLDivElement>;
+  asideClassName?: string;
+  mainClassName?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      ref={rootRef}
+      className={cn('grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]', className)}
+    >
+      <div ref={asideRef} className={cn('min-w-0', asideClassName)}>
+        {aside}
+      </div>
+      <div className={cn('min-w-0', mainClassName)}>{children}</div>
     </div>
   );
 }
@@ -188,6 +222,29 @@ export function InfoRow({
     <div className={cn('flex items-center justify-between gap-3 py-1', className)}>
       <span className="text-ui-10 text-text-secondary">{label}</span>
       <span className="text-ui-10-strong text-text-primary">{value}</span>
+    </div>
+  );
+}
+
+/** Dato de un bloque de detalle, como una etiqueta y su valor sobre fondo hundido. */
+export function DetailField({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-sunken px-3 py-2.5',
+        className,
+      )}
+    >
+      <span className="text-ui-10 text-text-secondary">{label}</span>
+      <span className="truncate text-ui-12-strong text-text-primary">{value}</span>
     </div>
   );
 }

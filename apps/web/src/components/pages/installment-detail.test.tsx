@@ -1,6 +1,6 @@
 'use client';
 
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Account, InstallmentPlan } from '@akari/domain';
@@ -8,6 +8,7 @@ import type { Account, InstallmentPlan } from '@akari/domain';
 const push = vi.fn();
 const remove = vi.fn().mockResolvedValue(undefined);
 const put = vi.fn().mockResolvedValue(undefined);
+const movementPut = vi.fn().mockResolvedValue(undefined);
 
 vi.mock('../hooks', () => ({
   useInstallmentDetail: () => state.detail,
@@ -18,6 +19,7 @@ vi.mock('../providers', () => ({
   useData: () => ({
     repositories: {
       installments: { get: async () => state.detail?.plan, put, delete: remove },
+      movements: { put: movementPut },
     },
   }),
 }));
@@ -79,9 +81,57 @@ describe('InstallmentDetailScreen', () => {
     expect(screen.getByRole('heading', { name: 'Portátil' })).not.toBeNull();
     expect(screen.getAllByText('100,00 €').length).toBeGreaterThan(0);
     expect(screen.getAllByText('3 de 12').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Registrar cuota' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Registrar cuota' })).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Cuenta diaria' }).getAttribute('href')).toBe(
       '/cuentas/acc-1',
+    );
+  });
+
+  it('registra la siguiente cuota desde el detalle', async () => {
+    const user = userEvent.setup();
+    state.detail = { plan, account };
+    movementPut.mockClear();
+    put.mockClear();
+    render(<InstallmentDetailScreen planId="plan-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Registrar cuota' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Registrar cuota' });
+    expect(dialog).toHaveTextContent(/100,00 €/);
+    expect(dialog).toHaveTextContent(/15 de febrero de 2027/);
+    expect(movementPut).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar cuota' }));
+
+    await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
+    expect(movementPut).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountId: 'acc-1',
+        installmentPlanId: 'plan-1',
+        type: 'expense',
+        date: appTodayKey(),
+      }),
+    );
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'plan-1', paidInstallments: plan.paidInstallments + 1 }),
+    );
+  });
+
+  it('permite imputar la cuota a su fecha de vencimiento', async () => {
+    const user = userEvent.setup();
+    state.detail = { plan, account };
+    movementPut.mockClear();
+    put.mockClear();
+    render(<InstallmentDetailScreen planId="plan-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Registrar cuota' }));
+    const dialog = screen.getByRole('dialog', { name: 'Registrar cuota' });
+    await user.click(within(dialog).getByRole('tab', { name: /Fecha cuota/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar cuota' }));
+
+    await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
+    expect(movementPut).toHaveBeenCalledWith(
+      expect.objectContaining({ installmentPlanId: 'plan-1', date: '2027-02-15' }),
     );
   });
 

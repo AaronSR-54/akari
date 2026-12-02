@@ -27,9 +27,6 @@ vi.mock('../../components/balance-movements-widget', () => ({
 vi.mock('../../components/upcoming-installments', () => ({
   UpcomingInstallments: () => <div data-testid="installments" />,
 }));
-vi.mock('../../components/movement-detail-dialog', () => ({
-  MovementDetailDialog: () => null,
-}));
 vi.mock('../../components/movement-composer', () => ({
   useMovementComposer: () => () => {},
 }));
@@ -86,6 +83,7 @@ function overview(expenseMinor: number): Overview {
       },
     },
     upcoming: [],
+    recurrences: [],
     installments: [
       {
         id: 'plan-1',
@@ -170,13 +168,13 @@ describe('composición del dashboard', () => {
     expect(classesOf(installments)).toContain('lg:col-start-1');
     expect(classesOf(installments)).toContain('lg:row-start-2');
     expect(classesOf(installments)).toContain('lg:row-span-3');
-    expect(classesOf(installments)).toContain('lg:self-start');
     expect(classesOf(chart)).toContain('lg:flex-1');
     expect(classesOf(chart)).toContain('lg:min-h-0');
     expect(classesOf(chart)).toContain('min-h-28');
     expect(classesOf(chart)).toContain('sm:min-h-40');
     expect(classesOf(chart)).not.toContain('lg:min-h-[200px]');
-    expect(classesOf(chart)).toContain('z-0');
+    // La gráfica no crea contexto de apilamiento: su detalle debe superar al widget.
+    expect(classesOf(chart)).not.toContain('z-0');
     expect(classesOf(widget)).toContain('z-10');
     expect(classesOf(quick)).toContain('order-3');
     expect(classesOf(stats)).toContain('lg:col-start-1');
@@ -221,6 +219,12 @@ describe('composición del dashboard', () => {
     expect(screen.queryByRole('link', { name: /Preguntas/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Nueva cuenta' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Exportar' })).toBeInTheDocument();
+  });
+
+  it('mantiene la tarjeta de próximas cuotas cuando no hay planes', () => {
+    state.overview = { ...overview(5000), installments: [] };
+    render(<DashboardScreen />);
+    expect(screen.getByTestId('installments')).toBeInTheDocument();
   });
 
   it('muestra cero en la divisa principal cuando ninguna cuenta aporta al total', () => {

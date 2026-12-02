@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { Card, Grid, Inline, PageHeader, Stack } from './layout.js';
+import { Card, DetailColumns, DetailField, Grid, Inline, PageHeader, Stack } from './layout.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -24,6 +24,18 @@ describe('layout', () => {
     expect(container.querySelector('.bg-surface-raised')).toBeInTheDocument();
     expect(container.querySelector('.elevation-2')).toBeInTheDocument();
     expect(container.querySelector('.grid')).toBeInTheDocument();
+  });
+
+  it('compone el detalle en columnas y bloques de dato', () => {
+    render(
+      <DetailColumns aside={<span>Calendario</span>}>
+        <DetailField label="Fecha" value="2 de enero de 2026" />
+      </DetailColumns>,
+    );
+    expect(screen.getByText('Calendario')).toBeInTheDocument();
+    const block = screen.getByText('2 de enero de 2026').closest('div');
+    expect(block?.className).toContain('bg-surface-sunken');
+    expect(screen.getByText('Fecha').className).toContain('text-text-secondary');
   });
 
   it('oculta el h1 en lg cuando hideTitleAtLg es true y conserva meta y acciones', () => {

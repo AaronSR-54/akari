@@ -525,6 +525,8 @@ export function ProgressInstallments({
   status,
   percent,
   remainingLabel,
+  value,
+  foot,
   showStatus = false,
 }: {
   paid: number;
@@ -533,6 +535,10 @@ export function ProgressInstallments({
   status: 'on-track' | 'overdue' | 'completed' | 'finished';
   percent: number;
   remainingLabel?: string;
+  /** Sustituye el texto «paid de total»; permite un control propio. */
+  value?: ReactNode;
+  /** Sustituye el pie; `null` lo oculta. */
+  foot?: ReactNode | null;
   showStatus?: boolean;
 }) {
   const tone =
@@ -551,20 +557,22 @@ export function ProgressInstallments({
         : status === 'finished'
           ? 'Finalizado'
           : 'Al día';
-  const foot =
+  const defaultFoot =
     remainingLabel ??
     (status === 'completed'
       ? 'Completado'
       : status === 'finished'
         ? 'Finalizado'
         : `Quedan ${Math.max(0, total - paid)} cuotas`);
+  const footContent = foot === undefined ? defaultFoot : foot;
+  const showFootRow = footContent !== null || showStatus;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="text-ui-12-strong text-text-primary">{label}</p>
-        <p className="text-ui-12-strong text-text-secondary">
-          {paid} de {total}
-        </p>
+        <div className="text-ui-12-strong text-text-secondary">
+          {value ?? `${paid} de ${total}`}
+        </div>
       </div>
       <div
         className="h-2 overflow-hidden rounded-full bg-surface-sunken"
@@ -576,22 +584,24 @@ export function ProgressInstallments({
       >
         <div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.min(100, percent)}%` }} />
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-ui-11 text-text-secondary">{foot}</p>
-        {showStatus ? (
-          <Badge
-            tone={
-              status === 'overdue'
-                ? 'negative'
-                : status === 'completed'
-                  ? 'positive'
-                  : 'neutral'
-            }
-          >
-            {statusLabel}
-          </Badge>
-        ) : null}
-      </div>
+      {showFootRow ? (
+        <div className="flex items-center justify-between gap-2">
+          {footContent === null ? <span /> : <p className="text-ui-11 text-text-secondary">{footContent}</p>}
+          {showStatus ? (
+            <Badge
+              tone={
+                status === 'overdue'
+                  ? 'negative'
+                  : status === 'completed'
+                    ? 'positive'
+                    : 'neutral'
+              }
+            >
+              {statusLabel}
+            </Badge>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

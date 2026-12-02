@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   addFrequency,
+  businessDateKey,
+  countInstallmentsBefore,
+  firstOccurrenceOnOrAfter,
   installmentAmounts,
   installmentCountForEndDate,
   installmentDueDate,
@@ -49,6 +52,30 @@ describe('recurrence and installments', () => {
     expect(addFrequency('2026-11-20', 'monthly')).toBe('2026-12-20');
     expect(addFrequency('2026-11-20', 'weekly')).toBe('2026-11-27');
     expect(addFrequency('2026-11-20', 'yearly')).toBe('2027-11-20');
+  });
+
+  it('calcula la primera ocurrencia igual o posterior a una fecha', () => {
+    expect(firstOccurrenceOnOrAfter('2026-09-01', 'monthly', '2026-11-29')).toBe(
+      '2026-12-01',
+    );
+    expect(firstOccurrenceOnOrAfter('2026-11-29', 'monthly', '2026-11-29')).toBe(
+      '2026-11-29',
+    );
+    expect(firstOccurrenceOnOrAfter('2026-11-30', 'weekly', '2026-11-29')).toBe(
+      '2026-11-30',
+    );
+  });
+
+  it('cuenta las cuotas anteriores a una fecha', () => {
+    const value = plan({ firstDueDate: '2026-09-10', installments: 4 });
+    expect(countInstallmentsBefore(value, '2026-09-10')).toBe(0);
+    expect(countInstallmentsBefore(value, '2026-11-29')).toBe(3);
+    expect(countInstallmentsBefore(value, '2026-12-10')).toBe(3);
+    expect(countInstallmentsBefore(value, '2026-12-11')).toBe(4);
+  });
+
+  it('deriva la fecha de negocio de un instante local', () => {
+    expect(businessDateKey('2026-11-30T12:00:00')).toBe('2026-11-30');
   });
 
   it('reparte el total en cuotas enteras', () => {

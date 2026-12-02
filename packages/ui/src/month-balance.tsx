@@ -62,11 +62,17 @@ export function MonthBalance({
   const values = [openingBalanceMinor, ...elapsedDaysList.map((day) => day.balanceMinor)];
   const rawMin = Math.min(...values);
   const rawMax = Math.max(...values);
-  const rawRange = rawMax - rawMin;
-  const padding = rawRange === 0 ? Math.max(Math.abs(rawMax) * 0.02, 1) : rawRange * 0.15;
-  const min = rawMin - padding;
+  // El cero forma parte de la escala para que una variación pequeña respecto al
+  // saldo total no se estire hasta ocupar todo el alto. El máximo sigue siendo
+  // el valor real más alto, de modo que el punto más alto toca el borde superior.
+  const lower = Math.min(rawMin, 0);
+  const upper = Math.max(rawMax, 0);
+  const span = upper - lower;
+  const padding = span === 0 ? Math.max(Math.abs(rawMax) * 0.02, 1) : span * 0.02;
+  const min = lower - padding;
   const max = rawMax;
-  const scale = (value: number) => 34 - ((value - min) / (max - min)) * 34;
+  const range = max - min || 1;
+  const scale = (value: number) => 34 - ((value - min) / range) * 34;
   // El trazo vive entre las tangentes de las esquinas redondeadas del área:
   // arranca y termina donde empieza el radio, no en los bordes del viewBox.
   const openingPoint = { x: CORNER, y: scale(openingBalanceMinor) };

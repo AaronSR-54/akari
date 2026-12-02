@@ -8,12 +8,12 @@ import {
   subDays,
   subMonths,
 } from 'date-fns';
-import { defaultCategories } from '@akari/domain';
+import { countInstallmentsBefore, defaultCategories } from '@akari/domain';
 import type { Account, Group, GroupExpense, InstallmentPlan, Movement, Recurrence, Transfer } from '@akari/domain';
 import type { AkariRepositories } from './repositories.js';
 
 /** Subir esta versión refresca automáticamente las demos antiguas. */
-export const DEMO_SEED_VERSION = 7;
+export const DEMO_SEED_VERSION = 8;
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd');
 const isoAt = (date: Date) => date.toISOString();
@@ -462,7 +462,7 @@ export function demoRecurrences(today = new Date()): Recurrence[] {
 export function demoInstallments(today = new Date()): InstallmentPlan[] {
   const createdAt = isoAt(subMonths(today, 6));
   const monthAfter = (day: number) => dayInMonth(addMonths(today, 2), day);
-  return [
+  const plans: InstallmentPlan[] = [
     {
       id: 'demo-plan-laptop',
       accountId: 'demo-acc-day',
@@ -595,7 +595,26 @@ export function demoInstallments(today = new Date()): InstallmentPlan[] {
       frequency: 'monthly',
       createdAt: isoAt(subMonths(today, 8)),
     },
+    {
+      // Plan en curso dado de alta hoy: las cuotas anteriores al alta ya
+      // estaban pagadas y no tienen movimientos; solo las futuras cuentan.
+      id: 'demo-plan-car',
+      accountId: 'demo-acc-day',
+      concept: 'Coche',
+      totalMinor: 1200000,
+      currency: 'EUR',
+      installments: 60,
+      paidInstallments: 0,
+      firstDueDate: iso(dayInMonth(subMonths(today, 24), 20)),
+      frequency: 'monthly',
+      createdAt: isoAt(today),
+    },
   ];
+  const car = plans.find((plan) => plan.id === 'demo-plan-car');
+  if (car) {
+    car.paidInstallments = countInstallmentsBefore(car, iso(today));
+  }
+  return plans;
 }
 
 export function demoGroups(today = new Date()): Group[] {

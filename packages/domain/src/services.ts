@@ -21,6 +21,9 @@ import { isBankId, normalizeBankId } from './banks.js';
 import { NotFoundError, ValidationError } from './errors.js';
 import {
   addFrequency,
+  businessDateKey,
+  countInstallmentsBefore,
+  firstOccurrenceOnOrAfter,
   installmentAmounts,
   installmentDueDate,
   installmentDueDateFor,
@@ -259,6 +262,7 @@ export async function deleteAccount(repositories: Repositories, accountId: strin
 export async function recordMovement(
   repositories: Repositories,
   input: MovementInput,
+  options: { today?: Date } = {},
 ): Promise<Movement> {
   const work = async (): Promise<Movement> => {
     const account = await repositories.accounts.get(input.accountId);
@@ -271,24 +275,37 @@ export async function recordMovement(
     if (input.memberId && !account.members?.some((member) => member.id === input.memberId)) {
       throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
     }
+    const now = options.today ?? new Date();
+    const timestamp = now.toISOString();
 
     let recurrenceId: string | undefined;
     if (input.repeat) {
-      const recurrence = {
-        id: createId('rec'),
-        accountId: account.id,
-        type: input.type,
-        amountMinor: input.amountMinor,
-        currency: account.currency,
-        concept: input.concept.trim(),
-        category: input.category,
-        frequency: input.repeat.frequency,
-        nextDate: addFrequency(input.date, input.repeat.frequency),
-        endDate: input.repeat.endDate ?? null,
-        createdAt: nowIso(),
-      };
-      await repositories.recurrences.put(recurrence);
-      recurrenceId = recurrence.id;
+      const createdKey = format(now, 'yyyy-MM-dd');
+      // Una repetición creada hoy empieza en la próxima ocurrencia desde hoy:
+      // los periodos anteriores al alta no se convierten en movimientos.
+      const nextDate = firstOccurrenceOnOrAfter(
+        addFrequency(input.date, input.repeat.frequency),
+        input.repeat.frequency,
+        createdKey,
+      );
+      const endDate = input.repeat.endDate ?? null;
+      if (!endDate || nextDate <= endDate) {
+        const recurrence = {
+          id: createId('rec'),
+          accountId: account.id,
+          type: input.type,
+          amountMinor: input.amountMinor,
+          currency: account.currency,
+          concept: input.concept.trim(),
+          category: input.category,
+          frequency: input.repeat.frequency,
+          nextDate,
+          endDate,
+          createdAt: timestamp,
+        };
+        await repositories.recurrences.put(recurrence);
+        recurrenceId = recurrence.id;
+      }
     }
 
     const movement: Movement = {
@@ -303,7 +320,7 @@ export async function recordMovement(
       note: input.note,
       memberId: input.memberId ?? null,
       recurrenceId,
-      createdAt: nowIso(),
+      createdAt: timestamp,
     };
     await repositories.movements.put(movement);
     return movement;
@@ -393,6 +410,7 @@ function normalizePrincipal(
 export async function createInstallmentPlan(
   repositories: Repositories,
   input: InstallmentPlanInput,
+  options: { today?: Date } = {},
 ): Promise<InstallmentPlan> {
   const account = await repositories.accounts.get(input.accountId);
   if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
@@ -422,6 +440,8 @@ export async function createInstallmentPlan(
     );
   }
 
+  const now = options.today ?? new Date();
+  const timestamp = now.toISOString();
   const plan: InstallmentPlan = {
     id: createId('plan'),
     accountId: account.id,
@@ -440,10 +460,17 @@ export async function createInstallmentPlan(
       : {}),
     ...(principalMinor != null ? { principalMinor } : {}),
     ...(lastDueDate ? { lastDueDate } : {}),
-    createdAt: nowIso(),
+    createdAt: timestamp,
   };
-  await repositories.installments.put(plan);
-  return plan;
+  // Las cuotas vencidas antes del alta ya estaban pagadas: se cuentan sin
+  // crear movimientos para no restarlas otra vez del saldo.
+  const minimumPaid = countInstallmentsBefore(plan, format(now, 'yyyy-MM-dd'));
+  const saved: InstallmentPlan =
+    minimumPaid > paidInstallments
+      ? { ...plan, paidInstallments: minimumPaid }
+      : plan;
+  await repositories.installments.put(saved);
+  return saved;
 }
 
 export type RecurrenceInput = {
@@ -506,17 +533,32 @@ function normalizeRecurrenceInput(input: RecurrenceEditInput): {
 export async function createRecurrence(
   repositories: Repositories,
   input: RecurrenceInput,
+  options: { today?: Date } = {},
 ): Promise<Recurrence> {
   const account = await repositories.accounts.get(input.accountId);
   if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
   const normalized = normalizeRecurrenceInput(input);
+  const now = options.today ?? new Date();
+  const timestamp = now.toISOString();
+  const nextDate = firstOccurrenceOnOrAfter(
+    normalized.nextDate,
+    normalized.frequency,
+    format(now, 'yyyy-MM-dd'),
+  );
+  if (normalized.endDate && nextDate > normalized.endDate) {
+    throw new ValidationError(
+      'La recurrencia no tiene ocurrencias desde su fecha de alta',
+      'nextDate',
+    );
+  }
 
   const recurrence: Recurrence = {
     id: createId('rec'),
     accountId: account.id,
     ...normalized,
+    nextDate,
     currency: account.currency,
-    createdAt: nowIso(),
+    createdAt: timestamp,
   };
   await repositories.recurrences.put(recurrence);
   return recurrence;
@@ -534,9 +576,21 @@ export async function updateRecurrence(
     throw new ValidationError('La cuenta de la recurrencia no existe', 'accountId');
   }
   const normalized = normalizeRecurrenceInput(input);
+  const nextDate = firstOccurrenceOnOrAfter(
+    normalized.nextDate,
+    normalized.frequency,
+    businessDateKey(existing.createdAt),
+  );
+  if (normalized.endDate && nextDate > normalized.endDate) {
+    throw new ValidationError(
+      'La recurrencia no tiene ocurrencias desde su fecha de alta',
+      'nextDate',
+    );
+  }
   const updated: Recurrence = {
     ...existing,
     ...normalized,
+    nextDate,
     currency: account.currency,
   };
   await repositories.recurrences.put(updated);
@@ -707,6 +761,7 @@ export async function deleteInstallmentPlan(
 export async function registerInstallment(
   repositories: Repositories,
   planId: string,
+  input: { date?: string } = {},
 ): Promise<Movement> {
   const work = async (): Promise<Movement> => {
     const plan = await repositories.installments.get(planId);
@@ -714,13 +769,14 @@ export async function registerInstallment(
     if (plan.finishedAt) throw new ValidationError('El plan de plazos está finalizado');
     const next = nextInstallment(plan);
     if (!next) throw new ValidationError('El plan de plazos ya está completado');
+    if (input.date) validateDate(input.date);
     const movement: Movement = {
       id: paymentMovementId('installment', plan.id, next.number),
       accountId: plan.accountId,
       type: 'expense',
       amountMinor: next.amountMinor,
       currency: plan.currency,
-      date: next.dueDate,
+      date: input.date ?? next.dueDate,
       concept: `${plan.concept} · cuota ${next.number}/${plan.installments}`,
       category: 'Plazos',
       installmentPlanId: plan.id,
@@ -810,10 +866,22 @@ export async function registerDuePayments(
         await repositories.recurrences.delete(recurrence.id);
         continue;
       }
-      let nextDate = recurrence.nextDate;
+      const createdKey = businessDateKey(recurrence.createdAt);
+      // Las ocurrencias anteriores al alta no se convierten en movimientos:
+      // se saltan y la próxima fecha avanza sin tocar el saldo.
+      let nextDate = firstOccurrenceOnOrAfter(
+        recurrence.nextDate,
+        recurrence.frequency,
+        createdKey,
+      );
       let occurrences = 0;
       while (nextDate <= todayKey && occurrences < MAX_AUTO_RECURRENCE_OCCURRENCES) {
         if (recurrence.endDate && nextDate > recurrence.endDate) break;
+        if (nextDate < createdKey) {
+          nextDate = addFrequency(nextDate, recurrence.frequency);
+          occurrences += 1;
+          continue;
+        }
         const movement: Movement = {
           id: paymentMovementId('recurrence', recurrence.id, nextDate),
           accountId: recurrence.accountId,
@@ -844,9 +912,16 @@ export async function registerDuePayments(
       if (plan.finishedAt || !activeAccounts.has(plan.accountId)) continue;
       if (plan.paidInstallments >= plan.installments) continue;
       const amounts = installmentAmounts(plan);
+      const createdKey = businessDateKey(plan.createdAt);
       let paid = plan.paidInstallments;
       while (paid < plan.installments) {
         const dueDate = installmentDueDate(plan, paid);
+        // Las cuotas vencidas antes del alta ya estaban pagadas: avanzan el
+        // progreso sin crear un movimiento que vuelva a restar del saldo.
+        if (dueDate < createdKey) {
+          paid += 1;
+          continue;
+        }
         if (dueDate > todayKey) break;
         const number = paid + 1;
         const movement: Movement = {
@@ -1323,6 +1398,7 @@ export type Overview = {
   };
   upcoming: ReturnType<typeof upcomingPayments>;
   installments: InstallmentPlan[];
+  recurrences: Recurrence[];
   recentMovements: Movement[];
   movementCount: number;
   dailyExpenses: ReturnType<typeof dailyTotals>;
@@ -1350,6 +1426,23 @@ function activeInstallments(
       const bDue = nextInstallment(b)?.dueDate ?? '';
       return aDue.localeCompare(bDue) || a.id.localeCompare(b.id);
     });
+}
+
+function activeRecurrences(recurrences: Recurrence[], accounts: Account[]): Recurrence[] {
+  const accountIds = new Set(accounts.map((account) => account.id));
+  return recurrences
+    .filter(
+      (recurrence) =>
+        accountIds.has(recurrence.accountId) &&
+        recurrence.type === 'expense' &&
+        !recurrence.paused,
+    )
+    .sort(
+      (a, b) =>
+        a.nextDate.localeCompare(b.nextDate) ||
+        a.concept.localeCompare(b.concept, 'es') ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 export async function getOverview(
@@ -1405,6 +1498,7 @@ export async function getOverview(
     },
     upcoming: upcomingPayments(recurrences, installments, activeAccounts, today),
     installments: activeInstallments(installments, activeAccounts, today),
+    recurrences: activeRecurrences(recurrences, activeAccounts),
     recentMovements: movements
       .filter((movement) => activeAccounts.some((account) => account.id === movement.accountId))
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))

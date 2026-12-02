@@ -8,7 +8,7 @@ Define la estructura de navegación y el comportamiento responsive de la aplicac
 
 ### Requirement: Navegación principal de escritorio
 
-La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
+La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido. En la sidebar, la lista de destinos SHALL quedar centrada verticalmente en el espacio entre el logotipo y el acceso al perfil.
 
 #### Scenario: Destino activo
 
@@ -25,6 +25,11 @@ La aplicación web SHALL ofrecer una navegación principal persistente en escrit
 
 - **WHEN** la ventana está en escritorio
 - **THEN** la sidebar arranca compacta, se expande con hover o con el control dedicado y se colapsa al salir o al usar el control
+
+#### Scenario: Centrado vertical de los destinos laterales
+
+- **WHEN** la sidebar está expandida o compacta
+- **THEN** la lista de destinos queda centrada verticalmente entre el logotipo y el perfil, sin pegarse a la parte superior
 
 #### Scenario: Expansión de la sidebar sin desplazar el contenido
 
@@ -110,12 +115,18 @@ La aplicación web SHALL reorganizar navegación y contenido según breakpoints 
 
 ### Requirement: Rutas, deep links y contexto
 
-Cada pantalla principal SHALL tener una ruta estable y un título de página único, y SHALL conservar el contexto de navegación al abrir enlaces directos.
+Cada pantalla principal SHALL tener una ruta estable y un título de página único, y SHALL conservar el contexto de navegación al abrir enlaces directos. El título del documento SHALL corresponder a la pantalla visible y MUST NOT quedarse en el valor por defecto después de la hidratación, una carga lenta o una navegación profunda.
 
 #### Scenario: Enlace directo a una cuenta
 
 - **WHEN** se abre la URL de una cuenta o un gasto grupal
 - **THEN** la aplicación carga ese recurso, marca la sección correspondiente y permite volver a su listado
+
+#### Scenario: Título estable tras una carga profunda
+
+- **WHEN** se abre un enlace profundo a una cuenta y la pantalla ya muestra su nombre
+- **THEN** el título del documento muestra ese nombre seguido de «· akari»
+- **AND** no vuelve al título por defecto de la aplicación tras la hidratación o un refresco de datos
 
 #### Scenario: Ruta inexistente
 
