@@ -18,7 +18,7 @@
 
 - [x] 2.1 Crear `apps/web/src/lib/payments.ts` con los tipos y constantes de la pantalla y funciones puras: `buildPaymentEntries`, `buildPaymentSchedule`, `groupPaymentsByMonth`, `monthlyCommitment`, `filterPaymentEntries` y el reparto en pausadas/completadas/finalizadas. Añadir `payments.test.ts` con fixtures de recurrencias y planes.
 - [x] 2.2 Crear `hooks/use-sticky-column.ts` y `hooks/use-payments-screen.ts`: estado de filtro y diálogos, `accountName` resuelto con un `Map` memoizado, y todos los derivados con dependencias estables. Cablear `payments.tsx` para que solo quede JSX y props; conservar `data-hero`, `data-payments-aside`, `data-payments-calendar` y `data-month-total`.
-- [ ] 2.3 Medir `/pagos` antes y después con `npm run perf:baseline` y comparar LCP y tarea larga. Si la tarea sigue en ~226 ms, diferir la lista de meses con `useDeferredValue` o `startTransition`, sin cambiar el contenido final, y volver a medir. Anotar el resultado en `docs/desarrollo/rendimiento-base.md`.
+- [x] 2.3 Medir `/pagos` antes y después con `npm run perf:baseline` y comparar LCP y tarea larga. Si la tarea sigue en ~226 ms, diferir la lista de meses con `useDeferredValue` o `startTransition`, sin cambiar el contenido final, y volver a medir. Anotar el resultado en `docs/desarrollo/rendimiento-base.md`.
 
 ## 3. Formularios
 

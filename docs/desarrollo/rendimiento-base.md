@@ -122,6 +122,21 @@ idénticas y la tarea larga de `/pagos` se mantuvo (226 ms frente a 221 ms). Por
 eso las conclusiones se apoyan en la diferencia entre rutas y en la repetición,
 no en un único número.
 
+### Después de la ola de Pagos (2026-12-02)
+
+En `refactor-web-screens` se extrajo la lógica de `payments.tsx` a funciones
+puras y a `usePaymentsScreen`. La medición no muestra mejora de LCP: `/pagos`
+pasó de 456 ms a 468 ms y la tarea larga de 226 ms a 235 ms, dentro de la
+varianza observada. También se probó a diferir la lista de 12 meses con
+`startTransition`: LCP de 476–534 ms y tarea larga de 205–252 ms, sin ganancia
+consistente.
+
+Conclusión: el coste está en construir y pintar la lista de 12 meses y el
+calendario, no en el cálculo ni en las dependencias de los memos. La extracción
+se mantiene por mantenibilidad; la mejora de rendimiento necesita un change
+propio (virtualizar o paginar la lista, o perfilar el render con React Profiler)
+y mediciones más estables.
+
 ### Límites
 
 Una sola máquina, caché caliente, CPU 4× y datos de ejemplo. Los números sirven
