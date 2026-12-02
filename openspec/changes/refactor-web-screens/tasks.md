@@ -23,7 +23,7 @@
 ## 3. Formularios
 
 - [x] 3.1 `lib/installment-plan-form.ts`: valores iniciales, derivados (total, cuota, intereses, reparto) y validación; pruebas unitarias.
-- [ ] 3.2 `hooks/use-installment-plan-form.ts` + cableado de `installment-plan-form.tsx`; el componente conserva inputs, markup y errores.
+- [x] 3.2 `hooks/use-installment-plan-form.ts` + cableado de `installment-plan-form.tsx`; el componente conserva inputs, markup y errores.
 - [ ] 3.3 `lib/group-expense-form.ts`: borrador, reparto (`equal`/`percentage`/`fixed`/`income`) y validación; pruebas unitarias.
 - [ ] 3.4 `hooks/use-group-expense-form.ts` + cableado de `group-expense-form.tsx`.
 - [ ] 3.5 `lib/movement-form.ts` y `hooks/use-movement-form.ts` + cableado de `movement-form.tsx`.
