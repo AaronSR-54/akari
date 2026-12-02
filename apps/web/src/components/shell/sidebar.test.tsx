@@ -13,7 +13,7 @@ afterEach(() => {
   abrirComposer.mockClear();
 });
 
-import { DesktopHeader, HeaderNav, MobileNav, MobileTopBar, Sidebar, TabletHeader } from './sidebar';
+import { DesktopHeader, HeaderNav, MobileNav, MobileTopBar, Sidebar } from './sidebar';
 
 describe('DesktopHeader', () => {
   it('muestra título y subtítulo con buscador y avisos', () => {
@@ -109,15 +109,6 @@ describe('destino activo de las rutas de cuenta', () => {
     );
   });
 
-  it('la cabecera de tablet marca Resumen en el detalle', () => {
-    ruta.actual = '/cuentas/acc-1';
-    render(<TabletHeader />);
-    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    expect(within(nav).getByRole('link', { name: 'Resumen' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-  });
 });
 
 describe('acceso a ajustes desde la identidad', () => {
@@ -144,13 +135,6 @@ describe('acceso a ajustes desde la identidad', () => {
     expect(enlace.getAttribute('title')).toBe('Ajustes');
   });
 
-  it('la cabecera de tablet expone el avatar como enlace a ajustes', () => {
-    render(<TabletHeader />);
-    expect(screen.getByRole('img', { name: 'Marta' })).not.toBeNull();
-    const enlace = screen.getByRole('link', { name: 'Ajustes' });
-    expect(enlace.getAttribute('href')).toBe('/ajustes');
-    expect(enlace.getAttribute('title')).toBe('Ajustes');
-  });
 
   it('la barra móvil expone el avatar como enlace a ajustes', () => {
     render(
@@ -238,15 +222,6 @@ describe('tamaños unificados de la navegación', () => {
     expect(screen.getByRole('img', { name: 'Marta' }).className).toContain('h-10 w-10');
     fireEvent.click(screen.getByRole('button', { name: 'Avisos, 1 pendiente' }));
     expect(onOpenNotifications).toHaveBeenCalledTimes(1);
-  });
-
-  it('TabletHeader usa logotipo M, ítems h-11 y avatar md', () => {
-    render(<TabletHeader />);
-    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-
-    expect(screen.getByRole('img', { name: 'akari' }).parentElement?.className).toContain('scale-[0.8]');
-    expect(nav.querySelector('a')?.className).toContain('h-11');
-    expect(screen.getByRole('img', { name: 'Marta' }).className).toContain('h-10 w-10');
   });
 
   it('MobileTopBar usa logotipo M y avatar md', () => {

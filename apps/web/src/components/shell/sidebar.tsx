@@ -154,7 +154,7 @@ export function Sidebar({
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         className={cn(
-          'fixed left-4 top-4 z-40 hidden h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-default px-3 py-5 transition-[width] duration-base lg:flex',
+          'fixed left-4 top-4 z-40 hidden h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-default px-3 py-5 transition-[width] duration-base md:flex',
           floating ? 'elevation-3' : 'elevation-1',
           expanded ? 'w-60' : 'w-[76px]',
         )}
@@ -244,7 +244,7 @@ export function DesktopHeader({
   return (
     <header
       className={cn(
-        'fixed right-0 top-0 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 lg:flex',
+        'fixed right-0 top-0 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 md:flex',
         notificationsOpen ? 'z-50' : 'z-30',
         pinned ? 'left-[272px]' : 'left-[108px]',
       )}
@@ -308,7 +308,7 @@ export function HeaderNav({
   return (
     <header
       className={cn(
-        'sticky top-0 hidden w-full bg-surface-canvas lg:-mt-4 lg:block',
+        'sticky top-0 hidden w-full bg-surface-canvas md:-mt-4 md:block',
         notificationsOpen ? 'z-50' : 'z-30',
       )}
     >
@@ -362,55 +362,6 @@ export function HeaderNav({
             <Avatar size="md" initials={initialsFromName(displayName)} label={displayName} />
           </Link>
         </div>
-      </div>
-    </header>
-  );
-}
-
-export function TabletHeader({
-  displayName = defaultProfile.displayName,
-}: {
-  displayName?: string;
-}) {
-  const pathname = usePathname();
-  return (
-    <header className="sticky top-0 z-30 hidden border-b border-border-subtle bg-surface-default md:block lg:hidden">
-      <div className="flex h-16 items-center justify-between gap-6 px-6">
-        <div className="flex min-w-0 items-center gap-6">
-          <Link
-            href="/"
-            aria-label="akari, ir al resumen"
-            className="rounded-lg focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <NavLogo format="expanded" />
-          </Link>
-          <nav aria-label="Navegación principal" className="flex items-center gap-1">
-            {navItems.map((item) => {
-              const active = isNavItemActive(pathname, item);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 items-center rounded-full px-3.5 text-ui-11-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-                    active ? 'bg-text-primary text-text-inverse' : 'text-text-tertiary hover:text-text-primary',
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-        <Link
-          href="/ajustes"
-          aria-label="Ajustes"
-          title="Ajustes"
-          className="inline-flex rounded-full p-1 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
-        >
-          <Avatar size="md" initials={initialsFromName(displayName)} tone="strong" label={displayName} />
-        </Link>
       </div>
     </header>
   );
