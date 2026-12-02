@@ -127,6 +127,34 @@ describe('month balance', () => {
     ).toBe(true);
   });
 
+  it('escala desde cero para que una bajada pequeña no ocupe todo el alto', () => {
+    const { container } = render(
+      <MonthBalance
+        days={[
+          {
+            id: '2026-11-29',
+            label: 'dom 29 nov',
+            balanceMinor: 99500,
+            total: '995,00 €',
+            ariaLabel: 'domingo 29 de noviembre: saldo 995,00 €',
+          },
+        ]}
+        openingBalanceMinor={100000}
+        openingLabel="sáb 31 oct"
+        openingTotal="1.000,00 €"
+        openingAriaLabel="sábado 31 de octubre: saldo de cierre 1.000,00 €"
+        elapsedDays={1}
+        ariaLabel="Saldo del mes por día"
+      />,
+    );
+    const line = container.querySelector('path[fill="none"]')?.getAttribute('d') ?? '';
+    const match = line.match(/^M 3\.2 [\d.]+ L 96\.8 ([\d.]+)$/);
+    expect(match).not.toBeNull();
+    const dip = Number(match?.[1]);
+    expect(dip).toBeGreaterThan(0);
+    expect(dip).toBeLessThan(2);
+  });
+
   it('suaviza la línea continua sin salirse del viewBox', () => {
     const { container } = renderMonth();
     const line = container.querySelector('path[fill="none"]')?.getAttribute('d') ?? '';

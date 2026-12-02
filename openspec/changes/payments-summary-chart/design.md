@@ -1,0 +1,37 @@
+# Design
+
+## Context
+
+Ver `proposal.md` — Why. Los avisos se construyen en `packages/domain/src/notifications.ts` y el panel decide entre enlace o pago según `href`; los avisos de pago llegan con `href: null`. La tarjeta del resumen se monta solo si `overview.installments.length > 0` en `dashboard.tsx`, aunque `UpcomingInstallments` ya admite `emptyMessage`. La gráfica compartida por resumen y detalle de cuenta vive en `packages/ui/src/month-balance.tsx` y normaliza siempre entre el mínimo y el máximo de la serie.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Dar a cada aviso de pago un destino navegable y una salida común a `/pagos` sin perder la capacidad de registrar el pago.
+- Mantener visible la tarjeta «Próximas cuotas» en el resumen aunque no haya planes.
+- Hacer que la altura de la gráfica sea proporcional al saldo cuando este es positivo.
+
+**Non-Goals:**
+
+- Cambiar el modelo de datos, la sincronización o los casos de uso de pago.
+- Rediseñar el panel de avisos, la tarjeta de cuotas o la gráfica.
+- Añadir una nueva ruta de detalle de cuota individual: el destino es el detalle del plan.
+
+## Decisions
+
+- **El aviso de pago navega, no paga.** `buildNotifications` asigna `href` a `/cuotas/<planId>` o `/recurrentes/<recurrenceId>` y la acción pasa a `open-installment` / `open-recurrence`. El panel renderiza siempre un `Link`; se elimina el hook `useNotificationPayments` y el estado `busyId`. Alternativa considerada: mantener el pago en la fila y añadir un enlace secundario; se descarta porque obliga a meter dos controles interactivos en una fila y deja un chevron que no navega.
+- **El registro manual vive en el detalle.** El bloque «Próxima cuota» / «Próximo pago» de cada detalle añade un botón que llama a `registerInstallment` o `payRecurrence` con la fecha de hoy. Se coloca en la tarjeta y no en la cabecera para conservar la regla de «una sola acción» de la cabecera del plan. Las entidades pausadas o finalizadas no muestran la acción.
+- **El panel de avisos añade un pie «Ver todos los pagos».** Es un `Link` a `/pagos` que cierra el panel con el mismo `onClose` que ya usan los avisos de cuenta y grupo. Así el aviso de pago lleva a su detalle y el panel conserva una salida global a Pagos.
+- **La tarjeta de cuotas se renderiza siempre.** Se elimina la bifurcación de `dashboard.tsx` y se pasa `emptyMessage` a `UpcomingInstallments`, que ya devuelve la tarjeta con el encabezado, el enlace a `/pagos` y el texto de estado vacío. Alternativa considerada: un enlace suelto a Pagos; se descarta porque el bug pide que Pagos «aparezca en el resumen» y la tarjeta es el punto de entrada existente.
+- **Escala de la gráfica anclada a cero cuando el saldo es positivo.** El rango visible se calcula con `lower = min(rawMin, 0)` y `upper = max(rawMax, 0)`, un relleno del 2 % del rango y `max = rawMax` para que el punto más alto siga tocando el borde superior. Alternativa considerada: mantener min/max y limitar el rango mínimo; se descarta porque sigue inventando una escala sin relación con el saldo. Con saldos totalmente negativos se conserva el comportamiento relativo actual, ya que no hay cero positivo al que anclar la altura.
+
+## Risks / Trade-offs
+
+- **Variaciones muy pequeñas quedan casi planas** → es el comportamiento proporcional pedido; el detalle por día sigue mostrando el importe exacto al pasar el puntero o con el teclado.
+- **Un pago manual puede competir con el registro automático** → los casos de uso ya avanzan la fecha y el progreso y evitan duplicados; las pruebas de `services` y E2E cubren el registro manual y automático.
+- **Cambia una interacción usada en E2E** → se actualizan las pruebas de avisos para comprobar la navegación y el registro desde el detalle, y se añade cobertura del estado vacío de la tarjeta y de la escala de la gráfica.
+
+## Migration Plan
+
+No hay migración de datos ni cambios de esquema. El cambio es compatible con los datos locales existentes.

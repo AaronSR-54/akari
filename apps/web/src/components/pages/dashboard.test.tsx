@@ -116,6 +116,12 @@ describe('sección de categorías del dashboard', () => {
     expect(screen.getByTestId('budgets')).toBeInTheDocument();
   });
 
+  it('mantiene la tarjeta de próximas cuotas cuando no hay planes', () => {
+    state.overview = { ...overview(5000), installments: [] };
+    render(<DashboardScreen />);
+    expect(screen.getByTestId('installments')).toBeInTheDocument();
+  });
+
   it('muestra cero en la divisa principal cuando ninguna cuenta aporta al total', () => {
     const data = overview(0);
     data.totalBalances = [];

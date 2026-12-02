@@ -17,9 +17,9 @@ const notifications: AppNotification[] = [
     amountMinor: 15000,
     currency: 'EUR',
     date: '2026-11-20',
-    href: null,
+    href: '/cuotas/plan-laptop',
     seen: false,
-    action: { type: 'pay-installment', planId: 'plan-laptop' },
+    action: { type: 'open-installment', planId: 'plan-laptop' },
   },
   {
     id: 'payment:recurrence:rec-video:2026-12-04',
@@ -31,9 +31,9 @@ const notifications: AppNotification[] = [
     amountMinor: 1299,
     currency: 'EUR',
     date: '2026-12-04',
-    href: null,
+    href: '/recurrentes/rec-video',
     seen: false,
-    action: { type: 'pay-recurrence', recurrenceId: 'rec-video' },
+    action: { type: 'open-recurrence', recurrenceId: 'rec-video' },
   },
   {
     id: 'joint-activity:mov-1',
@@ -66,18 +66,11 @@ const notifications: AppNotification[] = [
 ];
 
 function renderPanel(overrides: Partial<Parameters<typeof NotificationsPanel>[0]> = {}) {
-  const onPay = vi.fn();
   const onClose = vi.fn();
   const view = render(
-    <NotificationsPanel
-      notifications={notifications}
-      busyId={null}
-      onPay={onPay}
-      onClose={onClose}
-      {...overrides}
-    />,
+    <NotificationsPanel notifications={notifications} onClose={onClose} {...overrides} />,
   );
-  return { onPay, onClose, view };
+  return { onClose, view };
 }
 
 describe('NotificationsPanel', () => {
@@ -106,21 +99,31 @@ describe('NotificationsPanel', () => {
 
   it('marca las cuotas en rojo y los próximos pagos en azul', () => {
     renderPanel();
-    const installment = screen.getByRole('button', { name: /Cuota vencida/ });
+    const installment = screen.getByRole('link', { name: /Cuota vencida/ });
     expect(installment.getAttribute('data-tone')).toBe('danger');
     expect(installment.className).toContain('bg-status-danger-soft');
     expect(installment.className).toContain('border-status-danger/30');
 
-    const recurring = screen.getByRole('button', { name: /Suscripción vídeo/ });
+    const recurring = screen.getByRole('link', { name: /Suscripción vídeo/ });
     expect(recurring.getAttribute('data-tone')).toBe('info');
     expect(recurring.className).toContain('bg-status-info-soft');
     expect(recurring.className).toContain('border-status-info/30');
   });
 
-  it('paga un aviso al pulsar toda la fila', () => {
-    const { onPay } = renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: /Cuota vencida/ }));
-    expect(onPay).toHaveBeenCalledWith(notifications[0]);
+  it('abre el detalle de la cuota al pulsar su fila', () => {
+    const { onClose } = renderPanel();
+    const link = screen.getByRole('link', { name: /Cuota vencida/ });
+    expect(link.getAttribute('href')).toBe('/cuotas/plan-laptop');
+    fireEvent.click(link);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('abre el detalle de la recurrencia al pulsar su fila', () => {
+    const { onClose } = renderPanel();
+    const link = screen.getByRole('link', { name: /Suscripción vídeo/ });
+    expect(link.getAttribute('href')).toBe('/recurrentes/rec-video');
+    fireEvent.click(link);
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('navega y cierra al pulsar un aviso de cuenta o liquidación', () => {
@@ -131,9 +134,12 @@ describe('NotificationsPanel', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('bloquea el pago mientras hay una operación en curso', () => {
-    renderPanel({ busyId: notifications[0]!.id });
-    expect(screen.getByRole('button', { name: /Cuota vencida/ })).toHaveProperty('disabled', true);
+  it('ofrece la salida a Pagos desde el pie del panel', () => {
+    const { onClose } = renderPanel();
+    const link = screen.getByRole('link', { name: 'Ver todos los pagos' });
+    expect(link.getAttribute('href')).toBe('/pagos');
+    fireEvent.click(link);
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('muestra un mensaje de carga mientras no hay datos', () => {

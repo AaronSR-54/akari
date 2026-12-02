@@ -212,9 +212,11 @@ describe('buildNotifications', () => {
     expect(payments[0]?.detail).not.toContain('cubre');
     expect(payments[0]?.tone).toBe('danger');
     expect(payments[1]?.title).toContain('Pago próximo');
-    expect(payments[1]?.action).toEqual({ type: 'pay-recurrence', recurrenceId: 'rec-video' });
+    expect(payments[1]?.href).toBe('/recurrentes/rec-video');
+    expect(payments[1]?.action).toEqual({ type: 'open-recurrence', recurrenceId: 'rec-video' });
     expect(payments[1]?.tone).toBe('info');
-    expect(payments[0]?.action).toEqual({ type: 'pay-installment', planId: 'plan-laptop' });
+    expect(payments[0]?.href).toBe('/cuotas/plan-laptop');
+    expect(payments[0]?.action).toEqual({ type: 'open-installment', planId: 'plan-laptop' });
   });
 
   it('avisa cuando el saldo no cubre el pago', () => {
@@ -237,7 +239,7 @@ describe('buildNotifications', () => {
       recurrences: [{ ...recurrence, nextDate: '2026-11-20' }],
     }).filter((item) => item.kind === 'payment');
     const overdue = payments.find(
-      (item) => item.action.type === 'pay-recurrence',
+      (item) => item.action.type === 'open-recurrence',
     );
     expect(overdue?.title).toContain('Pago vencido');
     expect(overdue?.status).toBe('Vencida');

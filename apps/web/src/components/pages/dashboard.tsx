@@ -311,34 +311,28 @@ function OverviewBody({
         </Card>
       </section>
 
-      {overview.installments.length > 0 ? (
-        <section
-          aria-label="Gasto por categoría y próximas cuotas"
-          className="grid gap-4 lg:grid-cols-2 lg:items-start"
-        >
-          <div className="flex flex-col gap-4">
-            <CategoryBreakdown currency={currency} />
-            <CategoryBudgetsPanel currency={currency} />
-          </div>
-          <UpcomingInstallments
-            plans={overview.installments}
-            limit={4}
-            action={
-              <Link
-                href="/pagos"
-                className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-              >
-                Ver todos los pagos
-              </Link>
-            }
-          />
-        </section>
-      ) : (
-        <>
+      <section
+        aria-label="Gasto por categoría y próximas cuotas"
+        className="grid gap-4 lg:grid-cols-2 lg:items-start"
+      >
+        <div className="flex flex-col gap-4">
           <CategoryBreakdown currency={currency} />
           <CategoryBudgetsPanel currency={currency} />
-        </>
-      )}
+        </div>
+        <UpcomingInstallments
+          plans={overview.installments}
+          limit={4}
+          emptyMessage="No tienes cuotas activas. Consulta tus suscripciones y pagos en Pagos."
+          action={
+            <Link
+              href="/pagos"
+              className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+            >
+              Ver todos los pagos
+            </Link>
+          }
+        />
+      </section>
 
     </Stack>
   );

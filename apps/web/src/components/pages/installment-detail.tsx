@@ -14,6 +14,7 @@ import {
   installmentProgress,
   installmentStatus,
   nextInstallment,
+  registerInstallment,
   reopenInstallmentPlan,
   updateInstallmentPlanFirstDueDate,
 } from '@akari/domain';
@@ -52,6 +53,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState('');
@@ -84,6 +86,22 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const lastDueDate = installmentDueDate(plan, amounts.length - 1);
   const heroAmount = next?.amountMinor ?? amounts[0] ?? plan.totalMinor;
   const entries = planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt });
+
+  const register = async () => {
+    setPaying(true);
+    try {
+      await registerInstallment(repositories, plan.id);
+      toast({ title: 'Cuota registrada', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido registrar la cuota',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+    } finally {
+      setPaying(false);
+    }
+  };
 
   const openDateModal = () => {
     setFirstDueDate(plan.firstDueDate);
@@ -329,6 +347,14 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 <p className="text-ui-11 text-text-secondary">
                   {formatLongDate(next.dueDate)}
                 </p>
+                <Button
+                  size="sm"
+                  className="mt-2 w-full"
+                  loading={paying}
+                  onClick={() => void register()}
+                >
+                  Registrar cuota
+                </Button>
               </div>
             ) : (
               <p className="mt-auto rounded-xl bg-status-positive-soft p-4 text-ui-12 text-status-positive-text">

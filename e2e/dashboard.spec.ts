@@ -541,6 +541,60 @@ test.describe('dashboard hero', () => {
     }
   });
 
+  test('mantiene Próximas cuotas con estado vacío y enlace a Pagos', async ({ page }) => {
+    await startEmpty(page);
+    await openNewAccount(page);
+    await page.getByLabel('Nombre de la cuenta').fill('Solo cuenta');
+    await page.getByLabel('Saldo inicial').fill('1000');
+    await page.getByRole('button', { name: 'Guardar cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    await page.goto('/');
+
+    const panel = page.locator('[data-panel="installments"]');
+    await expect(panel.getByRole('heading', { name: 'Próximas cuotas' })).toBeVisible();
+    await expect(panel).toContainText('No tienes cuotas activas');
+    await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
+      'href',
+      '/pagos',
+    );
+    await expect(panel.locator('[data-installment-plan]')).toHaveCount(0);
+  });
+
+  test('una variación pequeña no ocupa toda la altura de la gráfica', async ({ page }) => {
+    await startEmpty(page);
+    await openNewAccount(page);
+    await page.getByLabel('Nombre de la cuenta').fill('Cuenta grande');
+    await page.getByLabel('Saldo inicial').fill('1000');
+    await page.getByRole('button', { name: 'Guardar cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    await page.goto('/');
+
+    const addNavButton = page.locator(
+      'nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]',
+    );
+    if (await addNavButton.isVisible()) {
+      await addNavButton.click();
+    } else {
+      await page.getByRole('button', { name: 'Nuevo movimiento' }).first().click();
+    }
+    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Importe').fill('5');
+    await dialog.getByLabel('Concepto').fill('Café');
+    await chooseOption(page, 'Categoría', 'Ocio');
+    await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+    await expect(dialog).toBeHidden();
+
+    const line = page.locator('[data-hero="month"] svg path[fill="none"]');
+    const path = await line.getAttribute('d');
+    const points = [
+      ...(path ?? '').matchAll(/C [\d.-]+ [\d.-]+ [\d.-]+ [\d.-]+ ([\d.-]+) ([\d.-]+)/g),
+    ].map((match) => Number(match[2]));
+    const lastY = points.at(-1);
+    expect(lastY).toBeGreaterThan(0);
+    expect(lastY).toBeLessThan(2);
+  });
+
   test('abre el detalle del plan desde el resumen', async ({ page }) => {
     await seedDemo(page);
 

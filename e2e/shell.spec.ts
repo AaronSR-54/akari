@@ -339,15 +339,20 @@ test.describe('shell web', () => {
     await expect(items.nth(4)).toContainText('Suscripción vídeo');
     await expect(items.nth(5)).toContainText('Viaje · cuota');
     await expect(items.last()).toBeInViewport();
-    const payment = dialog.getByRole('button', { name: /Viaje · cuota/ });
+    const payment = dialog.getByRole('link', { name: /Viaje · cuota/ });
     await expect(payment).toHaveAttribute('data-tone', 'danger');
     await expect(payment).toHaveClass(/bg-status-danger-soft/);
+    await expect(payment).toHaveAttribute('href', '/cuotas/demo-plan-trip');
     await expect(payment).toContainText('Próxima');
-    await expect(items.nth(3).getByRole('button')).toHaveClass(/bg-status-info-soft/);
-    await expect(items.nth(4).getByRole('button')).toHaveClass(/bg-status-info-soft/);
+    await expect(items.nth(3).getByRole('link')).toHaveClass(/bg-status-info-soft/);
+    await expect(items.nth(4).getByRole('link')).toHaveClass(/bg-status-info-soft/);
     await expect(payment).toContainText('Saldo');
     await expect(payment).toContainText('Cuenta conjunta');
     await expect(dialog.getByText('Pagar')).toHaveCount(0);
+    await expect(dialog.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
+      'href',
+      '/pagos',
+    );
 
     const clearedBell = page.getByRole('button', { name: 'Avisos' });
     await expect(clearedBell).toBeVisible();
@@ -358,21 +363,37 @@ test.describe('shell web', () => {
     await expect(clearedBell).toBeFocused();
   });
 
-  test('paga una suscripción al pulsar su aviso', async ({ page }) => {
+  test('abre la suscripción desde su aviso y registra el pago en el detalle', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await page.getByRole('button', { name: 'Avisos, 6 pendientes' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Avisos' });
-    const row = dialog.getByRole('button', { name: /Suscripción vídeo/ });
+    const row = dialog.getByRole('link', { name: /Suscripción vídeo/ });
     await expect(row).toBeVisible();
     await row.click();
-    await expect(page.getByText('Pago registrado')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Suscripción vídeo/ })).toHaveCount(0);
 
-    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/recurrentes\/demo-rec-netflix$/);
+    await expect(page.getByRole('heading', { name: 'Suscripción vídeo' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Registrar pago' }).click();
+    await expect(page.getByText('Pago registrado')).toBeVisible();
+
     await page.goto('/movimientos');
     await expect(page.getByText('Suscripción vídeo').first()).toBeVisible();
+  });
+
+  test('abre el plan desde un aviso de cuota', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.getByRole('button', { name: 'Avisos, 6 pendientes' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Avisos' });
+    const row = dialog.getByRole('link', { name: /Viaje · cuota/ });
+    await expect(row).toHaveAttribute('href', '/cuotas/demo-plan-trip');
+    await row.click();
+
+    await expect(page).toHaveURL(/\/cuotas\/demo-plan-trip$/);
+    await expect(page.getByRole('heading', { name: 'Viaje' }).first()).toBeVisible();
   });
 
   test('la actividad conjunta muestra al autor y abre la cuenta', async ({ page }) => {

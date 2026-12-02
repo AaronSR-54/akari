@@ -1,6 +1,6 @@
 'use client';
 
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Account, Movement, Recurrence } from '@akari/domain';
@@ -8,6 +8,7 @@ import type { Account, Movement, Recurrence } from '@akari/domain';
 const push = vi.fn();
 const put = vi.fn().mockResolvedValue(undefined);
 const remove = vi.fn().mockResolvedValue(undefined);
+const movementPut = vi.fn().mockResolvedValue(undefined);
 
 const base = {
   currency: 'EUR',
@@ -82,6 +83,7 @@ vi.mock('../providers', () => ({
         delete: remove,
       },
       accounts: { get: async () => state.detail?.account },
+      movements: { put: movementPut },
     },
   }),
 }));
@@ -115,6 +117,35 @@ describe('RecurrenceDetailScreen', () => {
       screen.getByRole('link', { name: 'Cuenta diaria' }).getAttribute('href'),
     ).toBe('/cuentas/acc-1');
     expect(screen.getByRole('heading', { name: 'Vídeo' })).not.toBeNull();
+  });
+
+  it('registra el siguiente pago desde el detalle', async () => {
+    const user = userEvent.setup();
+    movementPut.mockClear();
+    put.mockClear();
+    render(<RecurrenceDetailScreen recurrenceId="rec-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Registrar pago' }));
+
+    await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
+    expect(movementPut).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: 'acc-1', recurrenceId: 'rec-1', type: 'expense' }),
+    );
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'rec-1', nextDate: '2027-01-01' }),
+    );
+  });
+
+  it('no ofrece registrar el pago de una recurrencia pausada', () => {
+    const original = state.detail;
+    state.detail = {
+      ...original!,
+      recurrence: { ...recurrence, paused: true },
+    };
+    render(<RecurrenceDetailScreen recurrenceId="rec-1" />);
+
+    expect(screen.queryByRole('button', { name: 'Registrar pago' })).toBeNull();
+    state.detail = original;
   });
 
   it('pausa la recurrencia desde el detalle', async () => {

@@ -7,6 +7,7 @@ import {
   deleteRecurrence,
   formatMinor,
   frequencyLabel,
+  payRecurrence,
   setRecurrencePaused,
   updateRecurrence,
 } from '@akari/domain';
@@ -36,6 +37,7 @@ import { PaymentCalendar } from '../payment-calendar';
 import { recurrencePaymentEntries } from '../../lib/payment-entries';
 import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
+import { CURRENT_USER } from '../../lib/current-user';
 import { errorMessage, formatLongDate } from '../../lib/format';
 
 export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string }) {
@@ -50,6 +52,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const [nextDate, setNextDate] = useState('');
   const [dateError, setDateError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   if (detail === undefined) return <PageLoader />;
 
@@ -72,6 +75,25 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const paidWord = recurrence.type === 'income' ? 'Cobrado' : 'Pagado';
 
   const entries = recurrencePaymentEntries(recurrence, movements, today);
+
+  const register = async () => {
+    setPaying(true);
+    try {
+      await payRecurrence(repositories, recurrence.id, {
+        date: appTodayKey(),
+        currentMemberName: CURRENT_USER.name,
+      });
+      toast({ title: 'Pago registrado', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido registrar el pago',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+    } finally {
+      setPaying(false);
+    }
+  };
 
   const openDateModal = () => {
     setNextDate(recurrence.nextDate);
@@ -273,6 +295,16 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               <p className="text-ui-11 text-text-secondary">
                 {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
               </p>
+              {recurrence.paused ? null : (
+                <Button
+                  size="sm"
+                  className="mt-2 w-full"
+                  loading={paying}
+                  onClick={() => void register()}
+                >
+                  {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+                </Button>
+              )}
             </div>
           </Card>
         </DetailColumns>
