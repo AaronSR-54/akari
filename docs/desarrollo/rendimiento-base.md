@@ -1,0 +1,153 @@
+# Rendimiento base
+
+Línea base de rendimiento de Akari, medida antes del refactor estructural con
+`npm run perf:baseline`. Sirve para ordenar `refactor-web-screens` por impacto
+real y para detectar regresiones después.
+
+## Cómo repetir
+
+```bash
+npm run perf:baseline
+npm run perf:baseline -- --keep
+npm run perf:baseline -- --no-build --keep
+npm run perf:baseline -- --mobile
+```
+
+| Flag | Efecto |
+| --- | --- |
+| `--no-build` | Reutiliza `.next-perf` sin recompilar. |
+| `--keep` | Conserva `.next-perf` al terminar. |
+| `--port <n>` | Puerto del servidor de medición (por defecto 3300). |
+| `--mobile` | Viewport `390×844` en vez de `1440×900`. |
+| `--no-throttle` | Desactiva la CPU 4× (no recomendado para comparar). |
+
+El script compila en `.next-perf`, arranca `next start`, siembra los datos de
+ejemplo (`/onboarding` → «Ver con datos de ejemplo») y mide con Playwright.
+
+## Qué se mide
+
+| Métrica | Fuente | Lectura |
+| --- | --- | --- |
+| TTFB | `PerformanceNavigationTiming.responseStart` | Primer byte del servidor. |
+| DCL / Load | `PerformanceNavigationTiming` | Estructura y recursos iniciales. |
+| LCP | `PerformanceObserver('largest-contentful-paint')` | Aparición del contenido principal. |
+| CLS | `PerformanceObserver('layout-shift')` sin `hadRecentInput` | Saltos de layout. |
+| Tareas largas | `PerformanceObserver('longtask')` | Conteo y duración total por encima de 50 ms. |
+| JS / CSS / Total | `PerformanceResourceTiming.encodedBodySize` | Peso real, independiente de la caché. |
+| IndexedDB | Envoltorio de `IDBFactory.open` y `IDBDatabase.transaction` | Aperturas y transacciones (aproximado). |
+
+## Condiciones y límites
+
+- Build de producción, datos de ejemplo y reloj fijo (`2026-11-29T12:00:00`).
+- Una sesión de navegador, caché caliente y tres pasadas por ruta: la primera se
+  descarta como calentamiento y se reporta la mediana de las dos restantes.
+- Viewport `1440×900` y CPU limitada a 4×; `--mobile` mide `390×844`.
+- Es una medición de laboratorio. Solo se compara entre ejecuciones de la misma
+  máquina, mismas flags y condiciones parecidas.
+- Los contadores de IndexedDB son aproximados: no ven consultas individuales ni
+  el detalle interno de Dexie.
+- No sustituye a React Profiler ni a una prueba en un dispositivo real.
+
+## Resultados
+
+Los datos crudos están en [`perf/baseline-desktop.json`](../../perf/baseline-desktop.json)
+y la tabla generada en [`perf/baseline-desktop.md`](../../perf/baseline-desktop.md).
+La pasada móvil, si se ejecuta, escribe `perf/baseline-mobile.{json,md}`.
+
+## Resultados
+
+Ejecución del 2 de diciembre de 2026 sobre `darwin-arm64`, Node `v26.4.0`,
+commit `4561514`, datos de ejemplo y CPU 4×.
+
+### Resumen
+
+| Ruta | LCP escritorio | LCP móvil | Tareas largas (esc. / móvil) | JS | Total | IndexedDB (open/tx) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/` | 250 ms | 226 ms | 0 / 0 | 353.0 kB | 435.0 kB | 1/50 |
+| `/cuentas/demo-acc-day` | 262 ms | 324 ms | 0,5 (26 ms) / 0 | 354.3 kB | 435.1 kB | 1/44 |
+| `/movimientos` | 234 ms | 262 ms | 0 / 0 | 347.9 kB | 424.5 kB | 1/38 |
+| `/movimientos/demo-mov-dinner` | 244 ms | 210 ms | 0 / 0 | 353.9 kB | 431.8 kB | 1/43 |
+| `/pagos` | **456 ms** | **462 ms** | **1 (226 ms) / 2 (265 ms)** | 347.9 kB | 432.8 kB | 1/39 |
+| `/cuotas/demo-plan-trip` | 238 ms | 236 ms | 0 / 0 | 351.5 kB | 430.1 kB | 1/36 |
+| `/recurrentes/demo-rec-netflix` | 228 ms | 290 ms | 0 / 0 | 352.5 kB | 430.3 kB | 1/37 |
+| `/grupos/demo-grp-flat` | 260 ms | 324 ms | 0 / 0 | 357.0 kB | 434.8 kB | 1/43 |
+| `/preguntas` | 200 ms | 220 ms | 0 / 0 | 353.0 kB | 429.5 kB | 1/36 |
+| `/ajustes` | 212 ms | 198 ms | 0 / 0 | 347.9 kB | 424.5 kB | 1/34 |
+
+Datos completos: [escritorio](../../perf/baseline-desktop.md) y
+[móvil](../../perf/baseline-mobile.md).
+
+### Lectura
+
+1. **`/pagos` es el punto caliente claro.** Duplica el LCP del resto
+   (456–462 ms frente a 200–324 ms) y concentra la única tarea larga relevante
+   (226–265 ms). La causa probable está en el cálculo síncrono que construye las
+   entradas y los grupos de mes para 12 meses de recurrencias y planes (hasta
+   400 ocurrencias) dentro del render. Es la primera candidata de
+   `refactor-web-screens`: extraer el cálculo a una función pura y un hook,
+   memoizarlo por cuentas y filtro, y medir de nuevo.
+2. **El bundle compartido manda.** Todas las rutas pesan casi lo mismo:
+   348–357 kB de JavaScript y 60 kB de CSS; la diferencia entre pantallas es de
+   unos 9 kB. El refactor por pantalla no va a reducir el bundle: eso exige
+   división de código (calendario, gráficas, formularios) y se mide aparte.
+3. **IndexedDB abre muchas transacciones.** Entre 34 y 50 por carga, con una
+   sola apertura: el resumen (50) y las pantallas de detalle de cuenta,
+   movimiento y grupo (43–44) son las más cargadas. Es una señal para revisar si
+   los repositorios agrupan lecturas o hacen una transacción por consulta. Es
+   una optimización de la capa de datos, no del componente; se decide con el
+   código delante y se mide como change aparte.
+4. **El resto de pantallas está sano.** LCP de 200–260 ms en escritorio,
+   CLS 0 y ninguna tarea larga. Esa es la línea que el refactor no debe
+   empeorar. El TTFB (2–24 ms) es local y no representa el hosting real.
+5. **Las diferencias entre escritorio y móvil son de layout y datos, no de
+   bundle.** El detalle de cuenta y el de grupo suben a ~324 ms en móvil, pero
+   siguen sin tareas largas.
+
+### Prioridad propuesta
+
+1. `payments.tsx`: extraer y memoizar la proyección; volver a medir con el mismo
+   comando.
+2. Capa de datos: confirmar y reducir el número de transacciones de IndexedDB
+   (change aparte, no dentro del refactor de componentes).
+3. Bundle: evaluar división de código de las piezas pesadas después de que
+   entren las PRs pendientes (la importación CSV/Excel añadirá peso).
+4. El resto de `refactor-web-screens` es mantenibilidad: no se justifica por
+   rendimiento con estos números.
+
+### Varianza
+
+Una segunda ejecución con `--no-build` dio un LCP entre 20 y 50 ms menor en la
+mayoría de rutas y 16 ms mayor en `/pagos`. Las transacciones de IndexedDB fueron
+idénticas y la tarea larga de `/pagos` se mantuvo (226 ms frente a 221 ms). Por
+eso las conclusiones se apoyan en la diferencia entre rutas y en la repetición,
+no en un único número.
+
+### Límites
+
+Una sola máquina, caché caliente, CPU 4× y datos de ejemplo. Los números sirven
+para comparar ejecuciones en las mismas condiciones, no como absolutos de
+producción.
+
+## React Profiler manual
+
+Para cruzar los números con lo que ocurre dentro de React:
+
+1. Abre la app en modo desarrollo y activa **React Developer Tools → Profiler**.
+2. Graba una interacción representativa en resumen, pagos y detalle de cuenta
+   (abrir la pantalla, cambiar de periodo, abrir y cerrar un modal).
+3. Anota qué componentes se re-renderizan, cuántas veces y por qué (props,
+   estado o contexto). Prioriza los que se re-renderizan sin cambiar sus props.
+4. Contrástalo con las tareas largas y el LCP de `perf/baseline.md`: si una
+   pantalla es lenta pero no tiene re-renders caros, el coste está en datos o
+   bundle; si tiene muchos re-renders, el coste está en la composición.
+
+Las conclusiones manuales se anotan aquí, no en la tabla generada.
+
+## Cómo comparar después de un cambio
+
+1. Ejecuta la base en la rama antes del cambio (`npm run perf:baseline -- --keep`).
+2. Haz el cambio.
+3. Ejecuta de nuevo con las mismas flags (`npm run perf:baseline -- --no-build`
+   solo si el build es el mismo; si cambió el código, sin `--no-build`).
+4. Compara medianas, no pasadas sueltas. Una diferencia pequeña y aislada puede
+   ser ruido; preocúpate si se repite en varias ejecuciones o en varias rutas.

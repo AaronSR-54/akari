@@ -145,10 +145,12 @@ El panel de estadísticas (`StatsPanel`) reúne tres vistas —desglose circular
 | Dominio, datos y componentes                 | Vitest + Testing Library + jest-axe        | `packages/**/*.test.ts(x)`           |
 | Flujos completos, responsive y accesibilidad | Playwright + axe                           | `e2e/*.spec.ts`                      |
 | Paridad de tokens                            | Vitest contra `docs/diseno/fundamentos.md` | `packages/tokens/src/tokens.test.ts` |
+| Rendimiento                                  | Playwright + CDP                           | `scripts/perf-baseline.mjs` (ver [Rendimiento base](./rendimiento-base.md)) |
 
 ## Documentos relacionados
 
 - [Nube y sincronización](./nube-supabase.md)
+- [Rendimiento base](./rendimiento-base.md)
 - [Iconos de bancos](./iconos-bancos.md)
 - [Puesta en marcha](./puesta-en-marcha.md)
 - [Convenciones](./convenciones.md)
