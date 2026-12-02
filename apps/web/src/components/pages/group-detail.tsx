@@ -1,16 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import {
-  formatMinor,
-  settleTransfer,
-  updateGroupMemberAccount,
-  updateGroupMemberIncome,
-  updateGroupRole,
-  type Group,
-  type Member,
-  type MemberRole,
-} from '@akari/domain';
+import { useState } from 'react';
+import { formatMinor, type MemberRole } from '@akari/domain';
 import {
   Amount,
   Avatar,
@@ -23,91 +14,33 @@ import {
   SelectPill,
   Stack,
   StatePage,
-  useToast,
 } from '@akari/ui';
 import { GroupExpenseForm } from '../../components/forms/group-expense-form';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { AccountPicker } from '../../components/account-picker';
 import { useAccounts, useGroupSummary, useOverview } from '../../components/hooks';
+import {
+  useGroupDetailActions,
+} from '../../components/hooks/use-group-detail-actions';
+import { MemberIncomeField } from '../../components/member-income-field';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
-import { useData } from '../../components/providers';
 import { ActionLink } from '../../components/action-link';
 import { GroupStatusBadge } from '../../components/group-status-badge';
 import { PageLoader } from '../../components/page-loader';
-import { errorMessage, formatLongDate } from '../../lib/format';
+import { formatLongDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
 import { memberRoleOptions } from '../../lib/options';
-import {
-  formatMemberIncomeInput,
-  isInvalidMemberIncome,
-  parseMemberIncome,
-  settledTransfersSorted,
-} from '../../lib/group-detail';
-
-function MemberIncomeField({ group, member }: { group: Group; member: Member }) {
-  const { repositories } = useData();
-  const { toast } = useToast();
-  const initial = formatMemberIncomeInput(member.monthlyIncomeMinor);
-  const [value, setValue] = useState(initial);
-
-  useEffect(() => {
-    setValue(initial);
-  }, [initial]);
-
-  const commit = async () => {
-    const raw = value.trim();
-    const minor = parseMemberIncome(raw, group.currency);
-    if (isInvalidMemberIncome(raw, minor)) {
-      toast({ title: 'Revisa el ingreso mensual', tone: 'error' });
-      setValue(initial);
-      return;
-    }
-    if ((minor ?? 0) === (member.monthlyIncomeMinor ?? 0)) return;
-    try {
-      await updateGroupMemberIncome(repositories, group.id, member.id, minor);
-      toast({ title: 'Ingreso actualizado', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido guardar el ingreso',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-      setValue(initial);
-    }
-  };
-
-  return (
-    <>
-      <span className="text-ui-10 text-text-secondary">Ingreso mensual</span>
-      <span className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-default pr-2.5 pl-3">
-        <input
-          aria-label={`Ingreso mensual de ${member.name}`}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          onBlur={() => void commit()}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              event.currentTarget.blur();
-            }
-          }}
-          inputMode="decimal"
-          placeholder="Sin ingreso"
-          className="min-w-0 flex-1 bg-transparent text-right text-ui-10-strong text-text-primary placeholder:text-text-placeholder focus:outline-none"
-        />
-        <span className="shrink-0 text-ui-10 text-text-secondary">{group.currency}/mes</span>
-      </span>
-    </>
-  );
-}
+import { settledTransfersSorted } from '../../lib/group-detail';
 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const summary = useGroupSummary(groupId);
   const accounts = useAccounts();
   const overview = useOverview();
-  const { repositories } = useData();
-  const { toast } = useToast();
+  const actions = useGroupDetailActions({
+    groupId,
+    adminId: summary?.group.members.find((member) => member.role === 'admin')?.id,
+  });
   const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
 
   if (summary === undefined || !accounts) {
@@ -128,53 +61,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
 
   const { group, expenses, pendingTotalMinor, transfers, settlement, settlementAccountName } =
     summary;
-  const admin = group.members.find((member) => member.role === 'admin');
   const settledTransfers = settledTransfersSorted(transfers);
   const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
-
-  const changeRole = async (memberId: string, role: MemberRole) => {
-    if (!admin) return;
-    try {
-      await updateGroupRole(repositories, group.id, memberId, role, admin.id);
-      toast({ title: 'Rol actualizado', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido cambiar el rol',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    }
-  };
-
-  const changeMemberAccount = async (memberId: string, accountId: string) => {
-    try {
-      await updateGroupMemberAccount(repositories, group.id, memberId, accountId || null);
-      toast({ title: 'Cuenta del miembro actualizada', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido vincular la cuenta',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    }
-  };
-
-  const markSettled = async (transfer: {
-    fromMemberId: string;
-    toMemberId: string;
-    amountMinor: number;
-  }) => {
-    try {
-      await settleTransfer(repositories, { groupId: group.id, ...transfer });
-      toast({ title: 'Transferencia saldada', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido saldar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    }
-  };
 
   return (
     <div>
@@ -284,7 +172,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                         <span className="font-tabular text-ui-14-strong text-text-primary">
                           {formatMinor(transfer.amountMinor, group.currency)}
                         </span>
-                        <Button variant="secondary" size="sm" onClick={() => markSettled(transfer)}>
+                        <Button variant="secondary" size="sm" onClick={() => void actions.markSettled(transfer)}>
                           Marcar saldada
                         </Button>
                       </div>
@@ -437,7 +325,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                     <SelectPill
                       ariaLabel={`Rol de ${member.name}`}
                       value={member.role}
-                      onChange={(value) => changeRole(member.id, value as MemberRole)}
+                      onChange={(value) => void actions.changeRole(member.id, value as MemberRole)}
                       options={memberRoleOptions}
                       className="w-full"
                     />
@@ -445,7 +333,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                     <AccountPicker
                       ariaLabel={`Cuenta de ${member.name}`}
                       value={member.accountId ?? ''}
-                      onChange={(value) => void changeMemberAccount(member.id, value)}
+                      onChange={(value) => void actions.changeMemberAccount(member.id, value)}
                       accounts={accounts}
                       balances={overview?.balancesByAccount ?? {}}
                       emptyLabel="Manual"

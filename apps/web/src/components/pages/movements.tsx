@@ -46,8 +46,7 @@ import { balanceOrZero } from '../../lib/balances';
 import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
-
-type TypeFilter = 'all' | 'expense' | 'income' | 'subscriptions';
+import { filterMovements, type MovementTypeFilter } from '../../lib/movement-filters';
 
 const MOBILE_TOP_BAR_HEIGHT = 56;
 const COMPACT_BALANCE_LINE = 164;
@@ -77,7 +76,7 @@ export function MovementsScreen() {
       : movementCategoryOptions;
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<TypeFilter>('all');
+  const [type, setType] = useState<MovementTypeFilter>('all');
   const [period, setPeriod] = useState<BusinessDateRange>({});
   const [category, setCategory] = useState('all');
   const [accountId, setAccountId] = useState(initialAccount);
@@ -89,23 +88,10 @@ export function MovementsScreen() {
   const [visibleDate, setVisibleDate] = useState<string | null>(null);
   const balanceRef = useRef<HTMLDivElement>(null);
 
-  const filtered = useMemo(() => {
-    if (!movements) return [];
-    const normalized = query.trim().toLowerCase();
-    return movements
-      .filter((movement) => {
-        if (normalized && !movement.concept.toLowerCase().includes(normalized)) return false;
-        if (type === 'expense' && movement.type !== 'expense') return false;
-        if (type === 'income' && movement.type !== 'income') return false;
-        if (type === 'subscriptions' && movement.category !== 'Suscripciones') return false;
-        if (period.start && movement.date < period.start) return false;
-        if (period.end && movement.date > period.end) return false;
-        if (category !== 'all' && movement.category !== category) return false;
-        if (accountId && movement.accountId !== accountId) return false;
-        return true;
-      })
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [movements, query, type, period, category, accountId]);
+  const filtered = useMemo(
+    () => filterMovements(movements ?? [], { query, type, period, category, accountId }),
+    [movements, query, type, period, category, accountId],
+  );
 
   const todayKey = toBusinessKey(appNow());
   const primaryCurrency = settings?.primaryCurrency ?? 'EUR';
@@ -293,7 +279,7 @@ export function MovementsScreen() {
           className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
           value={type}
           onChange={(value) => {
-            setType(value as TypeFilter);
+            setType(value as MovementTypeFilter);
           }}
           options={typeOptions}
         />

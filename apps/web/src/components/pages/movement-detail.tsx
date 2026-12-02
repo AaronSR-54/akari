@@ -2,11 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import {
-  calculateAccountBalanceAfterMovement,
-  calculateAccountBalanceBeforeMovement,
-  deleteMovement,
   formatMinor,
   frequencyLabel,
   installmentAmounts,
@@ -25,7 +22,6 @@ import {
   SectionHeader,
   Stack,
   StatePage,
-  useToast,
 } from '@akari/ui';
 import {
   useAccount,
@@ -39,7 +35,7 @@ import {
   useMovements,
   useRecurrences,
 } from '../hooks';
-import { useData } from '../providers';
+import { useMovementDetailActions } from '../hooks/use-movement-detail-actions';
 import { MovementDialog } from '../movement-dialog';
 import { ActionLink } from '../action-link';
 import { BankIcon } from '../bank-icon';
@@ -47,9 +43,9 @@ import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { appTodayKey } from '../../lib/clock';
-import { movementDayBadges } from '../../lib/movement-detail';
+import { buildMovementDetailStats, movementDayBadges } from '../../lib/movement-detail';
 import { CURRENT_USER } from '../../lib/current-user';
-import { errorMessage, formatLongDate } from '../../lib/format';
+import { formatLongDate } from '../../lib/format';
 
 const linkClass = 'text-accent-strong underline-offset-4 hover:underline';
 
@@ -69,12 +65,8 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
   const groupExpense = useGroupExpense(movement?.groupExpenseId ?? '');
   const group = useGroup(groupExpense?.groupId ?? '');
   const categoryColors = useCategoryColors();
-  const { repositories } = useData();
-  const { toast } = useToast();
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const actions = useMovementDetailActions(movement);
   const columnsRef = useRef<HTMLDivElement>(null);
 
   // Las columnas ocupan el alto disponible de la pantalla: el calendario se
@@ -98,7 +90,7 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [confirmDelete, movement?.id]);
+  }, [actions.confirmDelete, movement?.id]);
 
   if (movement === undefined || accounts === undefined) return <PageLoader />;
 
@@ -115,49 +107,27 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
   }
 
   const member = account?.members?.find((candidate) => candidate.id === movement.memberId);
-  const balanceAfter =
-    account && movements
-      ? calculateAccountBalanceAfterMovement(account, movements, movement)
-      : null;
-  const balanceBefore =
-    account && movements
-      ? calculateAccountBalanceBeforeMovement(account, movements, movement)
-      : null;
-  // Solo las recurrencias y los planes marcan el resto del calendario; un
-  // movimiento suelto se queda con su propia fecha seleccionada.
+  const {
+    balanceAfter,
+    balanceBefore,
+    dayMovements,
+    dayNetMinor,
+    monthCategoryMinor,
+    monthPercent,
+    isCurrentMonth,
+  } = buildMovementDetailStats({
+    account,
+    movements: movements ?? [],
+    movement,
+    today: appTodayKey(),
+  });
+
   const dayBadges =
     movement.recurrenceId || movement.installmentPlanId
-      ? account && movements
-        ? movementDayBadges(account.id, movements)
+      ? account
+        ? movementDayBadges(account.id, movements ?? [])
         : {}
       : undefined;
-
-  const sameAccount = account
-    ? (movements ?? []).filter(
-        (item) => item.accountId === account.id && item.currency === movement.currency,
-      )
-    : [];
-  const dayMovements = sameAccount
-    .filter((item) => item.date === movement.date)
-    .sort(
-      (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-    );
-  const dayNetMinor = dayMovements.reduce(
-    (sum, item) => sum + (item.type === 'income' ? item.amountMinor : -item.amountMinor),
-    0,
-  );
-
-  const monthKey = movement.date.slice(0, 7);
-  const monthMovements = sameAccount.filter(
-    (item) => item.type === 'expense' && item.date.slice(0, 7) === monthKey,
-  );
-  const monthCategoryMinor = monthMovements
-    .filter((item) => item.category === movement.category)
-    .reduce((sum, item) => sum + item.amountMinor, 0);
-  const monthExpenseMinor = monthMovements.reduce((sum, item) => sum + item.amountMinor, 0);
-  const monthPercent =
-    monthExpenseMinor > 0 ? Math.round((monthCategoryMinor / monthExpenseMinor) * 100) : null;
-  const isCurrentMonth = appTodayKey().slice(0, 7) === monthKey;
 
   const recurrence = recurrences?.find((item) => item.id === movement.recurrenceId);
   const plan = plans?.find((item) => item.id === movement.installmentPlanId);
@@ -241,30 +211,6 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
 
   const hasContext = contextFields.length > 0;
 
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await deleteMovement(repositories, movement.id);
-      toast({
-        title: 'Movimiento eliminado',
-        tone: 'success',
-        actionLabel: 'Deshacer',
-        onAction: () => {
-          void repositories.movements.put(movement);
-        },
-      });
-      router.push('/movimientos');
-    } catch (error) {
-      toast({
-        title: 'No se ha podido eliminar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-      setBusy(false);
-      setConfirmDelete(false);
-    }
-  };
-
   return (
     <div>
       <PageTitle title={movement.concept} />
@@ -296,19 +242,19 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
             </p>
           </div>
 
-          {confirmDelete ? null : (
+          {actions.confirmDelete ? null : (
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+              <Button size="sm" variant="secondary" onClick={() => actions.setEditing(true)}>
                 Editar
               </Button>
-              <Button size="sm" variant="tertiary" onClick={() => setConfirmDelete(true)}>
+              <Button size="sm" variant="tertiary" onClick={() => actions.setConfirmDelete(true)}>
                 Eliminar
               </Button>
             </div>
           )}
         </section>
 
-        {confirmDelete ? (
+        {actions.confirmDelete ? (
           <Card padding="md" className="flex flex-col gap-3">
             <SectionHeader title="Eliminar movimiento" />
             <p className="text-ui-12 text-text-secondary">
@@ -316,10 +262,10 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
               después.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="tertiary" onClick={() => setConfirmDelete(false)}>
+              <Button variant="tertiary" onClick={() => actions.setConfirmDelete(false)}>
                 Cancelar
               </Button>
-              <Button onClick={remove} loading={busy}>
+              <Button onClick={() => void actions.remove()} loading={actions.busy}>
                 Eliminar movimiento
               </Button>
             </div>
@@ -486,8 +432,8 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
       <MovementDialog
         accounts={accounts}
         movement={movement}
-        open={editing}
-        onClose={() => setEditing(false)}
+        open={actions.editing}
+        onClose={() => actions.setEditing(false)}
       />
     </div>
   );

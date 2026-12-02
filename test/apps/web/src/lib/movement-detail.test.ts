@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Movement } from '@akari/domain';
-import { compactAmount, movementDayBadges } from '@web/lib/movement-detail';
+import type { Account, Movement } from '@akari/domain';
+import {
+  buildMovementDetailStats,
+  compactAmount,
+  movementDayBadges,
+} from '@web/lib/movement-detail';
 
 function movement(overrides: Partial<Movement>): Movement {
   return {
@@ -54,5 +58,65 @@ describe('movementDayBadges', () => {
       movement({ id: 'other', accountId: 'acc-2' }),
     ]);
     expect(badges).toEqual({});
+  });
+});
+
+const account: Account = {
+  id: 'acc-1',
+  name: 'Cuenta diaria',
+  type: 'personal',
+  currency: 'EUR',
+  initialBalanceMinor: 10000,
+  includeInTotal: true,
+  createdAt: '2026-10-01T00:00:00.000Z',
+  updatedAt: '2026-10-01T00:00:00.000Z',
+};
+
+describe('buildMovementDetailStats', () => {
+  it('calcula saldos, neto del día y peso de la categoría en el mes', () => {
+    const target = movement({
+      id: 'target',
+      amountMinor: 1200,
+      createdAt: '2026-11-05T10:00:00.000Z',
+    });
+    const stats = buildMovementDetailStats({
+      account,
+      movement: target,
+      today: '2026-11-20',
+      movements: [
+        movement({ id: 'income', type: 'income', amountMinor: 5000, createdAt: '2026-11-05T09:00:00.000Z' }),
+        target,
+        movement({
+          id: 'ocio',
+          amountMinor: 800,
+          category: 'Ocio',
+          date: '2026-11-06',
+          createdAt: '2026-11-06T09:00:00.000Z',
+        }),
+      ],
+    });
+
+    expect(stats.balanceAfter?.minor).toBe(13800);
+    expect(stats.balanceBefore?.minor).toBe(15000);
+    expect(stats.dayNetMinor).toBe(3800);
+    expect(stats.dayMovements.map((item) => item.id)).toEqual(['income', 'target']);
+    expect(stats.monthExpenseMinor).toBe(2000);
+    expect(stats.monthCategoryMinor).toBe(1200);
+    expect(stats.monthPercent).toBe(60);
+    expect(stats.isCurrentMonth).toBe(true);
+  });
+
+  it('devuelve saldos nulos y listas vacías sin cuenta', () => {
+    const stats = buildMovementDetailStats({
+      account: null,
+      movement: movement({}),
+      today: '2026-11-20',
+      movements: [movement({})],
+    });
+
+    expect(stats.balanceAfter).toBeNull();
+    expect(stats.balanceBefore).toBeNull();
+    expect(stats.dayMovements).toEqual([]);
+    expect(stats.monthPercent).toBeNull();
   });
 });

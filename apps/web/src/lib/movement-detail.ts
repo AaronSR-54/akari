@@ -1,4 +1,10 @@
-import { formatMinor, type Movement } from '@akari/domain';
+import {
+  calculateAccountBalanceAfterMovement,
+  calculateAccountBalanceBeforeMovement,
+  formatMinor,
+  type Account,
+  type Movement,
+} from '@akari/domain';
 import type { CalendarDayBadge } from '@akari/ui';
 
 /** Importe compacto para la rejilla: conserva la divisa y omite los céntimos nulos. */
@@ -42,4 +48,60 @@ export function movementDayBadges(
     };
   }
   return badges;
+}
+
+/** Saldos, actividad del día y peso del mes que rodean a un movimiento. */
+export function buildMovementDetailStats({
+  account,
+  movements,
+  movement,
+  today,
+}: {
+  account: Account | null | undefined;
+  movements: Movement[];
+  movement: Movement;
+  today: string;
+}) {
+  const balanceAfter = account
+    ? calculateAccountBalanceAfterMovement(account, movements, movement)
+    : null;
+  const balanceBefore = account
+    ? calculateAccountBalanceBeforeMovement(account, movements, movement)
+    : null;
+  const sameAccount = account
+    ? movements.filter(
+        (item) => item.accountId === account.id && item.currency === movement.currency,
+      )
+    : [];
+  const dayMovements = sameAccount
+    .filter((item) => item.date === movement.date)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const dayNetMinor = dayMovements.reduce(
+    (sum, item) => sum + (item.type === 'income' ? item.amountMinor : -item.amountMinor),
+    0,
+  );
+  const monthKey = movement.date.slice(0, 7);
+  const monthMovements = sameAccount.filter(
+    (item) => item.type === 'expense' && item.date.slice(0, 7) === monthKey,
+  );
+  const monthCategoryMinor = monthMovements
+    .filter((item) => item.category === movement.category)
+    .reduce((sum, item) => sum + item.amountMinor, 0);
+  const monthExpenseMinor = monthMovements.reduce((sum, item) => sum + item.amountMinor, 0);
+  const monthPercent =
+    monthExpenseMinor > 0 ? Math.round((monthCategoryMinor / monthExpenseMinor) * 100) : null;
+
+  return {
+    balanceAfter,
+    balanceBefore,
+    sameAccount,
+    dayMovements,
+    dayNetMinor,
+    monthKey,
+    monthMovements,
+    monthCategoryMinor,
+    monthExpenseMinor,
+    monthPercent,
+    isCurrentMonth: today.slice(0, 7) === monthKey,
+  };
 }
