@@ -6,7 +6,7 @@ export type AvatarSize = 'xs' | 'sm' | 'md';
 export type AvatarTone = 'soft' | 'strong' | 'sunken';
 
 const sizeClass: Record<AvatarSize, string> = {
-  xs: 'h-[30px] w-[30px] text-ui-9-strong',
+  xs: 'h-avatar-xs w-avatar-xs text-ui-9-strong',
   sm: 'h-9 w-9 text-ui-11-strong',
   md: 'h-10 w-10 text-ui-12-strong',
 };

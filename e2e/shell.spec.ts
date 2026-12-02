@@ -113,7 +113,7 @@ test.describe('shell web', () => {
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 
     const aside = page.locator('aside');
-    const header = page.locator('header.h-\\[72px\\]');
+    const header = page.locator('header.h-header');
     await expect(header).toBeVisible();
     await expect(header).toContainText('Ajustes');
     await expect(header).not.toContainText('Tu perfil y los datos guardados en este dispositivo');
@@ -151,7 +151,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
 
-    const header = page.locator('header.h-\\[72px\\]');
+    const header = page.locator('header.h-header');
     await expect(header.getByRole('heading', { name: /Buen[oa]s/ })).toBeVisible();
     await expect(header).not.toContainText('domingo, 29 de noviembre');
     await expect(page.locator('[data-hero="balance"]')).toContainText(
@@ -200,7 +200,7 @@ test.describe('shell web', () => {
 
     const nav = page.locator('header.sticky.top-0:visible');
     await expect(nav).toBeVisible();
-    await expect(page.locator('header.h-\\[72px\\]')).toHaveCount(0);
+    await expect(page.locator('header.h-header')).toHaveCount(0);
     expect((await nav.boundingBox())?.y).toBe(0);
 
     const scroller = page.locator('main');
@@ -494,7 +494,7 @@ test.describe('shell web', () => {
 
     await aside.getByRole('link', { name: 'Movimientos' }).focus();
     await expect(aside).toHaveAttribute('data-expanded', 'true');
-    await page.locator('header.h-\\[72px\\]').getByRole('heading', { level: 1 }).click();
+    await page.locator('header.h-header').getByRole('heading', { level: 1 }).click();
     await expect(aside).toHaveAttribute('data-expanded', 'false');
   });
 
@@ -625,7 +625,7 @@ test.describe('shell web', () => {
 
     await aside.hover();
     await aside.getByRole('button', { name: 'Colapsar navegación' }).click();
-    await page.locator('header.h-\\[72px\\]').getByRole('heading', { level: 1 }).click();
+    await page.locator('header.h-header').getByRole('heading', { level: 1 }).click();
     await page.mouse.move(700, 500);
     await expect(aside).toHaveAttribute('data-expanded', 'false');
     await expect.poll(async () => Math.round((await main.boundingBox())?.x ?? 0)).toBe(Math.round(compactMain?.x ?? 0));

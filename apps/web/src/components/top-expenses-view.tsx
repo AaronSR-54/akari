@@ -74,7 +74,7 @@ export function TopExpensesView({
         data-top-expenses-list
         className={cn(
           'relative flex-1',
-          items.length >= 3 ? 'min-h-[162px]' : 'min-h-0',
+          items.length >= 3 ? 'min-h-top-expense-min' : 'min-h-0',
         )}
       >
         <TopExpenseList

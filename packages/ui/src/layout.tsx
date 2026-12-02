@@ -265,7 +265,7 @@ export function SettingRow({
   return (
     <div
       className={cn(
-        'flex min-h-[72px] items-center gap-3 border-b border-border-subtle last:border-0',
+        'flex min-h-18 items-center gap-3 border-b border-border-subtle last:border-0',
         className,
       )}
     >

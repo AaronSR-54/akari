@@ -325,7 +325,7 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
               currency={movement.currency}
               type={movement.type}
               signed
-              className="text-[40px] font-bold leading-none xl:text-[52px]"
+              className="text-ui-40-bold-tight xl:text-ui-52-bold-tight"
             />
             <p className="text-ui-13-strong text-text-primary">
               <span className="font-bold">

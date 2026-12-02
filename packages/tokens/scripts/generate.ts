@@ -3,12 +3,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   borders,
+  brandSizes,
   elevations,
   fontFamily,
+  fontSizeUtilities,
   grids,
+  letterSpacing,
   motion,
   primitiveColors,
   radius,
+  screens,
   semanticColors,
   sizes,
   space,
@@ -77,6 +81,30 @@ function baseBlock() {
 
   for (const [name, value] of Object.entries(motion)) {
     lines.push(`  --${kebab(name)}: ${value}ms;`);
+  }
+
+  for (const [name, value] of Object.entries(letterSpacing)) {
+    lines.push(`  --${kebab(name)}: ${value};`);
+  }
+
+  for (const [name, value] of Object.entries(screens)) {
+    lines.push(`  --${kebab(name)}: ${value}px;`);
+  }
+
+  for (const [key, value] of Object.entries(brandSizes.logo.text)) {
+    lines.push(`  --brand-logo-text-${kebab(key)}: ${value}px;`);
+  }
+
+  for (const [key, value] of Object.entries(brandSizes.logo.circle)) {
+    lines.push(`  --brand-logo-circle-${kebab(key)}: ${value}px;`);
+  }
+
+  for (const [key, value] of Object.entries(brandSizes.logo.gap)) {
+    lines.push(`  --brand-logo-gap-${kebab(key)}: ${value}px;`);
+  }
+
+  for (const [key, value] of Object.entries(brandSizes.logo.box)) {
+    lines.push(`  --brand-logo-box-${kebab(key)}: ${value}px;`);
   }
 
   for (const [name, entry] of Object.entries(elevations)) {
@@ -184,7 +212,7 @@ function nestedSemanticColors() {
 // Escala de 4 px usada por los diseños W01–W08. Incluye los medios pasos que
 // Figma emplea (10, 14, 22 px) para no perder utilidades al compilar Tailwind.
 const SPACING_STEPS = [
-  0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 11,
+  0, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 11,
   12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64,
   72, 80, 96,
 ];
@@ -197,6 +225,33 @@ function buildPreset() {
   // Los tokens documentados mandan sobre la escala derivada.
   for (const [name, value] of Object.entries(space)) {
     spacing[name.replace('space/', '')] = `${value}px`;
+  }
+  // Tamaños semánticos (avatar, control, layout) usables como h-*/w-*/min-h-*.
+  for (const [name, value] of Object.entries(sizes)) {
+    spacing[name.replace('size/', '')] = `${value}px`;
+  }
+
+  const letterSpacingTheme: Record<string, string> = {};
+  for (const [name, value] of Object.entries(letterSpacing)) {
+    letterSpacingTheme[name.replace('tracking/', '')] = value;
+  }
+
+  const screensTheme: Record<string, string> = {};
+  for (const [name, value] of Object.entries(screens)) {
+    screensTheme[name.replace('screen/', '')] = `${value}px`;
+  }
+
+  const fontSizeTheme: Record<string, string> = {};
+  for (const [key, value] of Object.entries(brandSizes.logo.text)) {
+    fontSizeTheme[`brand-logo-${kebab(key)}`] = `${value}px`;
+  }
+
+  const fontSizeUtilitiesTheme: Record<string, [string, { lineHeight: string; fontWeight: string }]> = {};
+  for (const [key, value] of Object.entries(fontSizeUtilities)) {
+    fontSizeUtilitiesTheme[key] = [
+      `${value.size}px`,
+      { lineHeight: String(value.lineHeight), fontWeight: String(value.weight) },
+    ];
   }
 
   const borderRadius: Record<string, string> = {};
@@ -236,6 +291,9 @@ function buildPreset() {
       extend: {
         spacing,
         boxShadow,
+        letterSpacing: letterSpacingTheme,
+        screens: screensTheme,
+        fontSize: { ...fontSizeTheme, ...fontSizeUtilitiesTheme },
         maxWidth: {
           content: '1296px',
           state: '420px',

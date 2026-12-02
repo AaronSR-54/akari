@@ -111,7 +111,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
         clearMask();
         return;
       }
-      const mask = `linear-gradient(to bottom, #000 ${visibleBottom - bottomBand}px, transparent ${visibleBottom}px)`;
+      const mask = `linear-gradient(to bottom, var(--color-overlay-scrim) ${visibleBottom - bottomBand}px, transparent ${visibleBottom}px)`;
       right.style.maskImage = mask;
       right.style.setProperty('-webkit-mask-image', mask);
     };

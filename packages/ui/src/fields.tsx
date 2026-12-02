@@ -792,7 +792,7 @@ function SelectControl({
                 invalid && 'border-status-danger',
               )
             : variant === 'bare'
-              ? 'flex items-center justify-between gap-1 text-left text-[13px] font-semibold text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
+              ? 'flex items-center justify-between gap-1 text-left text-ui-13-semibold-tall text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
               : variant === 'inline'
                 ? 'inline-flex max-w-full items-center gap-0.5 rounded-sm text-left text-ui-11 font-normal text-text-secondary transition-colors duration-fast hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
                 : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled',
@@ -1153,7 +1153,7 @@ export function Switch({
         <span
           aria-hidden="true"
           className={cn(
-            'inline-block h-[22px] w-[22px] rounded-full bg-surface-default shadow transition-transform duration-fast',
+            'inline-block h-5.5 w-5.5 rounded-full bg-surface-default shadow transition-transform duration-fast',
             checked ? 'translate-x-5' : 'translate-x-0',
           )}
         />

@@ -310,3 +310,11 @@ Quedan fuera, además de las superficies nativas: la creación de planes de plaz
 - **Motivo:** auditoría completa de la UI para establecer una fuente única y legible por agentes.
 - **Consecuencia:** la deuda visual queda registrada; su corrección se hará en cambios acotados posteriores.
 - **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `diseno/design-system` y `producto/componentes`. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
+
+## 41. Tokenización de dimensiones y tipografía (change `tokenize-ui-dimensions`)
+
+- **Diseño:** la referencia histórica no incluía tokens semánticos para header, sidebar, avatar, segmented, filas de gasto, tracking ni breakpoints de 360/390 px; la UI usaba valores arbitrarios de Tailwind.
+- **Implementación:** se añaden a `packages/tokens` los grupos `sizes` (avatar, control, header, sidebar, offsets, filas), `letterSpacing`, `screens`, `brandSizes` y utilidades de tipografía con `line-height` exacto (`text-ui-40-bold-tight`, `text-ui-52-bold-tight`, `text-ui-13-*`). Se sustituyen los valores que ya equivalían a la escala y los nuevos tokens; las máscaras usan `overlay/scrim` y el desplazamiento inline usa `space/5`. Un guard (`no-arbitrary`) impide introducir `-[Npx]`, `#hex` o `rgb()` sin justificar.
+- **Motivo:** eliminar la deuda de tokenización detectada en la auditoría y hacer que el design system sea la única fuente también para dimensiones y tipografía.
+- **Consecuencia:** quedan como excepciones documentadas en la allowlist los hex de marca de Google y los ajustes ópticos de 1 px (`translate-y-[1px]`, `rounded-[1px]`) y las alineaciones `mt-[23/31/41px]` del listado de movimientos.
+- **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/fundaciones-ui` y `docs/desarrollo/ui-design-system.md`. No se han modificado FigCraft, `design/` ni `docs/diseno/`.

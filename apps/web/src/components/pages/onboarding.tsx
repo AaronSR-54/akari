@@ -119,7 +119,7 @@ function Stepper({ step }: { step: Step }) {
 
       <div className="flex items-center justify-between gap-3 sm:hidden">
         <div>
-          <p className="text-ui-10 uppercase tracking-[0.14em] text-text-tertiary">
+          <p className="text-ui-10 uppercase tracking-overline text-text-tertiary">
             Paso {current + 1} de {STEPS.length}
           </p>
           <p className="text-ui-12-strong text-text-primary">{STEP_META[step].title}</p>
@@ -347,7 +347,7 @@ export function OnboardingScreen() {
                 <Icon name={meta.icon} size={20} />
               </span>
               <div className="min-w-0 lg:mt-5">
-                <p className="text-ui-10 uppercase tracking-[0.16em] text-accent-strong">
+                <p className="text-ui-10 uppercase tracking-overline-wide text-accent-strong">
                   Paso {stepIndex + 1} de {STEPS.length}
                 </p>
                 <h1 className="text-ui-20-bold text-text-primary lg:text-ui-32-bold">
@@ -526,7 +526,7 @@ export function OnboardingScreen() {
                         .filter((bank) => bank.icon === 'app')
                         .map((bank) => (
                           <li key={bank.id} title={bank.name} aria-label={bank.name} role="img">
-                            <span className="grid h-16 w-16 place-items-center rounded-full border border-border-subtle bg-surface-default p-1 shadow-sm sm:h-[72px] sm:w-[72px]">
+                            <span className="grid h-16 w-16 place-items-center rounded-full border border-border-subtle bg-surface-default p-1 shadow-sm sm:h-18 sm:w-18">
                               <BankIcon bankId={bank.id} size={64} />
                             </span>
                           </li>

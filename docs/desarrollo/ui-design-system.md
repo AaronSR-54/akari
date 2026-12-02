@@ -20,6 +20,8 @@ Relacionado: `docs/desarrollo/mapa-diseno-codigo.md` (mapa pantalla → código)
 
 Fuente única: `packages/tokens/src/tokens.ts`. Generados (no editar a mano): `packages/tokens/generated/tokens.css`, `packages/tokens/generated/tailwind-preset.cjs`, `packages/tokens/generated/catalog.json`. Consumo en código vía clases de Tailwind generadas y variables CSS; nunca valores literales en componentes ni pantallas.
 
+> **Regla de oro:** si un color, espacio, tamaño, radio, sombra, tracking o breakpoint no está en tokens, se añade a `tokens.ts` y se regenera. No se escribe el valor a mano en el componente. `packages/tokens/src/no-arbitrary.test.ts` falla ante un `-[Npx]`, `#hex` o `rgb()` no justificado.
+
 ### 2.1 Colores
 
 - **Primitivos**: `color/paper-*`, `color/ink-*`, `color/amber-*`, `color/positive-*`, `color/danger-*`, `color/info-*`, `color/night-*`, `color/dark-*` (ver `primitiveColors`).
@@ -29,16 +31,18 @@ Regla: la UI consume **semánticos**, no primitivos, salvo componentes base del 
 
 ### 2.2 Espaciado, radios, tamaños, bordes
 
-- `space/*`: escala de 4 px (`space/1`=4 … `space/24`=96).
+- `space/*`: escala de 4 px (`space/1`=4 … `space/24`=96). Admite medios pasos (`0.75`=3, `4.5`=18, `5.5`=22).
 - `radius/*`: `none` 0, `sm` 6, `md` 10, `lg` 14, `xl` 20, `full` 999.
-- `size/*`: `icon-sm` 16, `icon-md` 20, `icon-lg` 24, `touch-min` 44, `control-sm` 36, `control-md` 44, `control-lg` 52.
+- `size/*`: `icon-sm` 16, `icon-md` 20, `icon-lg` 24, `touch-min` 44, `control-sm` 36, `control-md` 44, `control-lg` 52, `control-xs` 34, `control-tight` 38, `avatar-xs` 30, `hairline` 5, `row-relaxed` 54, `top-expense-min` 162, `sidebar-collapsed` 76, `sidebar-expanded` 240, `header` 72, `content-offset` 108, `content-offset-expanded` 272.
+- Utilidades semánticas: `h-header`, `w-sidebar-collapsed`, `w-sidebar-expanded`, `h-avatar-xs`, `h-control-xs`, `h-control-tight`, `h-hairline`, `h-row-relaxed`, `min-h-top-expense-min`, `left-content-offset`, `left-content-offset-expanded`.
 - `border/width-*`: 1, 2.
 
 ### 2.3 Tipografía
 
 - Familia: `fontFamily` = `'Inter Variable', Inter, system-ui, -apple-system, sans-serif`.
 - Dos escalas: editorial (`Display/*`, `Heading/*`, `Body/*`, `Label/*`, `Caption`, `Numeric/*`) y UI compacta (`UI/8` … `UI/52 Bold`). Importes monetarios usan `Numeric/*` con cifras tabulares.
-- Regla: no usar tamaños sueltos; siempre un estilo de `textStyles`.
+- Utilidades de tamaño con `line-height`/peso exactos: `text-ui-13-semibold-tall`, `text-ui-13-bold-tall`, `text-ui-40-bold-tight`, `text-ui-52-bold-tight`, `text-ui-40-bold-tall`, `text-ui-52-bold-tall`; escala del logo: `text-brand-logo-s|m|l|xl|xxl`.
+- Regla: no usar tamaños sueltos; siempre un estilo de `textStyles` o una utilidad publicada.
 
 ### 2.4 Movimiento
 
@@ -50,11 +54,14 @@ Regla: la UI consume **semánticos**, no primitivos, salvo componentes base del 
 - `Elevation/1` (reposo), `Elevation/2` (activa/popover), `Elevation/3` (modal/sheet/menú).
 - Iconos: set de trazo coherente en `packages/ui/src/icons.tsx` en tamaños tokenizados (16/20/24). Iconos con significado requieren etiqueta textual o `aria-label`.
 
-### 2.6 Grids
+### 2.6 Grids, tracking y breakpoints
 
 - `Grid/Mobile 4col`: 4 columnas, gutter 16, margin 24.
 - `Grid/Web 12col`: 12 columnas, gutter 24, margin 72.
 - Contenido de escritorio centrado con ancho máximo; no estirar más allá.
+- `tracking/overline` 0.14em → `tracking-overline`; `tracking/overline-wide` 0.16em → `tracking-overline-wide`.
+- `screen/xs` 360 px → `xs:`; `screen/xxs` 390 px → `xxs:`.
+- Escala de marca: `brandSizes.logo` (texto, círculo, gap y caja) para no repartir números en `logo.tsx`.
 
 ---
 
@@ -226,6 +233,8 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 Antes de mergear un cambio que toque UI:
 
 - [ ] ¿Los colores/espaciados/radios/sombras/tamaños provienen de tokens?
+- [ ] ¿Usaste utilidades semánticas (`h-header`, `w-sidebar-collapsed`, `h-avatar-xs`, `h-control-xs`, `h-hairline`, `h-row-relaxed`, `min-h-top-expense-min`, `tracking-overline`, `xs:`/`xxs:`, `text-ui-*`, `text-brand-logo-*`) en lugar de `-[Npx]`?
+- [ ] ¿Pasa `packages/tokens/src/no-arbitrary.test.ts` sin nuevas excepciones, o están justificadas en `ALLOWLIST`?
 - [ ] ¿El componente tiene nivel asignado y está en el catálogo (sección 4)?
 - [ ] ¿Se compone a partir de niveles iguales o inferiores sin redibujar primitivos?
 - [ ] ¿Los importes usan `Amount`/`Numeric/*` con cifras tabulares?
@@ -243,6 +252,7 @@ Antes de mergear un cambio que toque UI:
 - Este archivo se actualiza en el mismo cambio que introduce o modifica un token, componente o decisión.
 - Los cambios de UI deben referenciar este documento y pasar el checklist de la sección 9.
 - `packages/ui/src/catalog.test.ts` falla si un componente exportado de `packages/ui` no aparece documentado aquí.
+- `packages/tokens/src/no-arbitrary.test.ts` falla si aparece un `-[Npx]`, `#hex` o `rgb()` no justificado; la allowlist vive en ese mismo test con su motivo.
 - Las divergencias respecto al diseño histórico se registran en `docs/desarrollo/desviaciones.md`.
 - El mapa pantalla → código vive en `docs/desarrollo/mapa-diseno-codigo.md`.
 - Revisión periódica: auditar de nuevo cuando se añadan ≥5 componentes nuevos o cambie el design system.

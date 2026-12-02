@@ -463,7 +463,7 @@ export function BalanceCard({
             <p
               className={cn(
                 'text-ui-11 text-text-secondary',
-                bare && 'text-[13px] font-semibold leading-normal text-text-primary',
+                bare && 'text-ui-13-semibold-tall text-text-primary',
               )}
             >
               <span className={cn(bare && 'font-bold')}>{label}</span>
@@ -473,7 +473,7 @@ export function BalanceCard({
             </p>
           )}
           {balances.length === 0 ? (
-            <p className="text-[40px] font-bold text-text-tertiary xl:text-[52px]">—</p>
+            <p className="text-ui-40-bold-tall text-text-tertiary xl:text-ui-52-bold-tall">—</p>
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {balances.map((balance) => (
@@ -481,7 +481,7 @@ export function BalanceCard({
                   key={balance.currency}
                   minor={balance.minor}
                   currency={balance.currency}
-                  className="text-[40px] font-bold xl:text-[52px]"
+                  className="text-ui-40-bold-tall xl:text-ui-52-bold-tall"
                 />
               ))}
             </div>

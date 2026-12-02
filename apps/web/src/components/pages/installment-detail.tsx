@@ -205,7 +205,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6"
         >
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]">
+            <p className="font-tabular text-ui-40-bold-tight text-text-primary xl:text-ui-52-bold-tight">
               {formatMinor(heroAmount, plan.currency)}
             </p>
             <p className="text-ui-13-strong text-text-primary">

@@ -156,7 +156,7 @@ export function Sidebar({
         className={cn(
           'fixed left-4 top-4 z-40 hidden h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-default px-3 py-5 transition-[width] duration-base md:flex',
           floating ? 'elevation-3' : 'elevation-1',
-          expanded ? 'w-60' : 'w-[76px]',
+          expanded ? 'w-sidebar-expanded' : 'w-sidebar-collapsed',
         )}
       >
         <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -244,9 +244,9 @@ export function DesktopHeader({
   return (
     <header
       className={cn(
-        'fixed right-0 top-0 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 md:flex',
+        'fixed right-0 top-0 hidden h-header items-center justify-between gap-6 bg-surface-canvas/70 px-8 md:flex',
         notificationsOpen ? 'z-50' : 'z-30',
-        pinned ? 'left-[272px]' : 'left-[108px]',
+        pinned ? 'left-content-offset-expanded' : 'left-content-offset',
       )}
     >
       <span aria-hidden="true" className="absolute inset-0 -z-10 backdrop-blur-xl" />
@@ -313,7 +313,7 @@ export function HeaderNav({
       )}
     >
       <HeaderBlur open={notificationsOpen} />
-      <div className="mx-auto flex h-[72px] w-full max-w-content items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-header w-full max-w-content items-center justify-between gap-4 px-4">
         <Link
           href="/"
           aria-label="akari, ir al resumen"

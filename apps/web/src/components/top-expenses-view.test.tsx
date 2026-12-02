@@ -100,7 +100,7 @@ describe('vista de mayores gastos', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.queryByText('Gasolina')).toBeNull();
     expect(container.querySelector('[data-top-expenses-list]')?.className).toContain(
-      'min-h-[162px]',
+      'min-h-top-expense-min',
     );
     expect(screen.queryByRole('link')).toBeNull();
   });
