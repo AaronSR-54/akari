@@ -361,6 +361,7 @@ export function PaymentsScreen() {
 
         <DetailColumns
           className="lg:items-start"
+          asideClassName="lg:self-stretch"
           mainClassName="lg:flex lg:flex-col lg:self-stretch"
           aside={
             <div

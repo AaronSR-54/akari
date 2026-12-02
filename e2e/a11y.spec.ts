@@ -20,7 +20,9 @@ test.describe('accesibilidad', () => {
     await seedDemo(page);
     for (const route of routes) {
       await page.goto(route);
-      await page.waitForTimeout(250);
+      // La pantalla de carga se desvanece con el logo aún en el DOM; esperamos
+      // a que termine para no medir un estado transitorio de bajo contraste.
+      await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa'])
         .exclude('nextjs-portal')
