@@ -2,36 +2,35 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
-import { format, parseISO, subDays } from 'date-fns';
-import { es } from 'date-fns/locale';
+import type { CsvDateFormat } from '@akari/domain';
 import {
-  calculateAccountBalance,
-  formatMinor,
-  type CsvDateFormat,
-  type CsvMapping,
-  type Recurrence,
-} from '@akari/domain';
-import {
-  Amount,
   AnchoredSelectProvider,
   Badge,
   Banner,
   Button,
-  Card,
-  CategoryDot,
-  cn,
   IconUpload,
-  IconWarning,
   Modal,
   SelectField,
-  SelectInline,
   Stack,
   TextField,
   toBusinessKey,
   useToast,
 } from '@akari/ui';
 import { useAccounts, useCategories, useCategoryColors, useMovements } from './hooks';
-import { isCsvMappingComplete, useCsvImportFlow, type CsvImportPreviewRow } from './use-csv-import';
+import { useCsvImportFlow } from './use-csv-import';
+import { PreviewTable, ResultCount } from './import-csv-preview';
+import {
+  CSV_AMOUNT_FORMAT_OPTIONS,
+  CSV_DATE_FORMAT_OPTIONS,
+  CSV_DELIMITER_OPTIONS,
+  activeCsvMapping,
+  csvColumnValue,
+  csvMappingWithColumn,
+  csvMappingWithOptionalColumn,
+  csvOptionalColumnValue,
+  isCsvMappingComplete,
+  type CsvImportPreviewRow,
+} from '../lib/csv-import';
 import {
   ImportCsvMatchPopover,
   type ImportCsvAssociationTarget,
@@ -39,25 +38,9 @@ import {
 } from './import-csv-match-popover';
 import { AccountPicker } from './account-picker';
 import { BankIcon } from './bank-icon';
-import { suggestCsvRecurrence } from '../lib/csv-association';
+import { buildRecurrenceSuggestions } from '../lib/csv-association';
 import { appNow } from '../lib/clock';
-
-const DATE_FORMAT_OPTIONS: { value: CsvDateFormat; label: string }[] = [
-  { value: 'DD/MM/YYYY', label: 'DD/MM/AAAA' },
-  { value: 'DD-MM-YYYY', label: 'DD-MM-AAAA' },
-  { value: 'DD.MM.YYYY', label: 'DD.MM.AAAA' },
-  { value: 'YYYY-MM-DD', label: 'AAAA-MM-DD' },
-  { value: 'YYYY/MM/DD', label: 'AAAA/MM/DD' },
-];
-
-function emptyMapping(delimiter: CsvMapping['delimiter']): CsvMapping {
-  return {
-    delimiter,
-    columns: { date: -1, concept: -1, amount: -1, type: null, category: null, currency: null },
-    dateFormat: 'DD/MM/YYYY',
-    amountFormat: 'locale',
-  };
-}
+import { accountBalances } from '../lib/balances';
 
 export function ImportCsvDialog({
   open,
@@ -78,15 +61,10 @@ export function ImportCsvDialog({
     () => (categories ?? []).map((category) => ({ value: category.name, label: category.name })),
     [categories],
   );
-  const balances = useMemo(() => {
-    const todayKey = toBusinessKey(appNow());
-    return (accounts ?? []).reduce<Record<string, { minor: number }>>((result, item) => {
-      result[item.id] = {
-        minor: calculateAccountBalance(item, movements ?? [], todayKey).minor,
-      };
-      return result;
-    }, {});
-  }, [accounts, movements]);
+  const balances = useMemo(
+    () => accountBalances(accounts ?? [], movements ?? [], toBusinessKey(appNow())),
+    [accounts, movements],
+  );
   const flow = useCsvImportFlow(defaultAccountId ?? '');
   const fileRef = useRef<HTMLInputElement>(null);
   const [profileName, setProfileName] = useState('');
@@ -96,19 +74,12 @@ export function ImportCsvDialog({
 
   const account = accounts?.find((item) => item.id === flow.accountId);
 
-  const suggestions = useMemo(() => {
-    const next = new Map<number, Recurrence>();
-    for (const row of flow.preview) {
-      const recurrence = suggestCsvRecurrence(row, flow.recurrences, flow.accountId);
-      if (recurrence) next.set(row.line, recurrence);
-    }
-    return next;
-  }, [flow.preview, flow.recurrences, flow.accountId]);
+  const suggestions = useMemo(
+    () => buildRecurrenceSuggestions(flow.preview, flow.recurrences, flow.accountId),
+    [flow.preview, flow.recurrences, flow.accountId],
+  );
 
-  const activeMapping = useMemo<CsvMapping | null>(() => {
-    if (!flow.table) return null;
-    return flow.mapping ?? emptyMapping(flow.table.delimiter);
-  }, [flow.mapping, flow.table]);
+  const activeMapping = activeCsvMapping(flow.mapping, flow.table);
 
   const columnOptions = (flow.table?.header ?? []).map((name, index) => ({
     value: String(index),
@@ -116,27 +87,17 @@ export function ImportCsvDialog({
   }));
   const optionalColumnOptions = [{ value: '', label: 'Sin columna' }, ...columnOptions];
 
-  const columnValue = (key: 'date' | 'concept' | 'amount') => {
-    const value = activeMapping?.columns[key] ?? -1;
-    return value >= 0 ? String(value) : '';
-  };
-  const optionalColumnValue = (key: 'type' | 'category' | 'currency') => {
-    const value = activeMapping?.columns[key];
-    return value === null || value === undefined ? '' : String(value);
-  };
+  const columnValue = (key: 'date' | 'concept' | 'amount') =>
+    csvColumnValue(activeMapping, key);
+  const optionalColumnValue = (key: 'type' | 'category' | 'currency') =>
+    csvOptionalColumnValue(activeMapping, key);
   const setColumn = (key: 'date' | 'concept' | 'amount', value: string) => {
     if (!activeMapping) return;
-    flow.updateMapping({
-      ...activeMapping,
-      columns: { ...activeMapping.columns, [key]: value === '' ? -1 : Number(value) },
-    });
+    flow.updateMapping(csvMappingWithColumn(activeMapping, key, value));
   };
   const setOptionalColumn = (key: 'type' | 'category' | 'currency', value: string) => {
     if (!activeMapping) return;
-    flow.updateMapping({
-      ...activeMapping,
-      columns: { ...activeMapping.columns, [key]: value === '' ? null : Number(value) },
-    });
+    flow.updateMapping(csvMappingWithOptionalColumn(activeMapping, key, value));
   };
 
   const saveMapping = async () => {
@@ -501,7 +462,7 @@ export function ImportCsvDialog({
                           dateFormat: value as CsvDateFormat,
                         });
                       }}
-                      options={DATE_FORMAT_OPTIONS}
+                      options={CSV_DATE_FORMAT_OPTIONS}
                     />
                     <SelectField
                       label="Formato de importe"
@@ -513,10 +474,7 @@ export function ImportCsvDialog({
                           amountFormat: value === 'plain' ? 'plain' : 'locale',
                         });
                       }}
-                      options={[
-                        { value: 'locale', label: '1.234,56 (español)' },
-                        { value: 'plain', label: '1,234.56 (inglés)' },
-                      ]}
+                      options={CSV_AMOUNT_FORMAT_OPTIONS}
                     />
                     {flow.fileKind === 'csv' ? (
                       <SelectField
@@ -529,11 +487,7 @@ export function ImportCsvDialog({
                             delimiter: value === ',' ? ',' : value === '\t' ? '\t' : ';',
                           });
                         }}
-                        options={[
-                          { value: ';', label: 'Punto y coma (;)' },
-                          { value: ',', label: 'Coma (,)' },
-                          { value: '\t', label: 'Tabulador' },
-                        ]}
+                        options={CSV_DELIMITER_OPTIONS}
                       />
                     ) : null}
                   </div>
@@ -672,400 +626,3 @@ export function ImportCsvDialog({
   );
 }
 
-function ResultCount({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: 'positive' | 'neutral' | 'danger';
-}) {
-  const color =
-    tone === 'positive'
-      ? 'text-status-positive-text'
-      : tone === 'danger'
-        ? 'text-status-danger-text'
-        : 'text-text-primary';
-  return (
-    <div className="rounded-xl bg-surface-sunken px-3 py-3 text-center">
-      <p className={`font-tabular text-ui-20-bold ${color}`}>{value}</p>
-      <p className="text-ui-10 text-text-secondary">{label}</p>
-    </div>
-  );
-}
-
-function PreviewTable({
-  rows,
-  categoryColors,
-  categoryOptions,
-  onCategoryChange,
-  onToggleDuplicate,
-  onAssociate,
-  onRemoveLink,
-  onLinkSuggestion,
-  suggestions,
-  associationLine,
-  compact = false,
-  fill = false,
-}: {
-  rows: CsvImportPreviewRow[];
-  categoryColors: Record<string, string>;
-  categoryOptions: { value: string; label: string }[];
-  onCategoryChange?: (line: number, category: string) => void;
-  onToggleDuplicate?: (line: number, include: boolean) => void;
-  onAssociate?: (row: CsvImportPreviewRow, anchor: HTMLElement) => void;
-  onRemoveLink?: (line: number, linkId?: string) => void;
-  onLinkSuggestion?: (line: number, recurrenceId: string) => void;
-  suggestions?: Map<number, Recurrence>;
-  associationLine?: number;
-  compact?: boolean;
-  /** Ocupa el alto restante del modal y desplaza la lista por dentro. */
-  fill?: boolean;
-}) {
-  const visible = useMemo(() => {
-    const limit = compact ? 20 : 500;
-    return [...rows]
-      .sort((a, b) => {
-        if (a.date === b.date) return 0;
-        if (!a.date) return 1;
-        if (!b.date) return -1;
-        return b.date.localeCompare(a.date);
-      })
-      .slice(0, limit);
-  }, [rows, compact]);
-
-  const groups = useMemo(() => {
-    const byDate = new Map<string, CsvImportPreviewRow[]>();
-    for (const row of visible) {
-      const key = row.date ?? '';
-      const group = byDate.get(key);
-      if (group) {
-        group.push(row);
-      } else {
-        byDate.set(key, [row]);
-      }
-    }
-    return [...byDate.entries()];
-  }, [visible]);
-
-  const todayKey = toBusinessKey(appNow());
-  const yesterdayKey = toBusinessKey(subDays(appNow(), 1));
-  const dayLabel = (date: string) => {
-    if (!date) return 'Sin fecha';
-    if (date === todayKey) return 'Hoy';
-    if (date === yesterdayKey) return 'Ayer';
-    const label = format(parseISO(date), 'EEE d MMM', { locale: es });
-    return label.charAt(0).toUpperCase() + label.slice(1);
-  };
-
-  return (
-    <div className={cn('flex flex-col gap-2', fill && 'min-h-0 flex-1')}>
-      <Card
-        variant="sunken"
-        padding="none"
-        className={cn(
-          'overflow-y-auto overscroll-contain',
-          fill ? 'min-h-0 flex-1' : 'max-h-80 sm:max-h-96',
-        )}
-        data-preview-scroll
-      >
-        <div className="px-3 pb-3">
-          <Stack gap={5}>
-            {groups.map(([date, groupRows]) => {
-              const amountWidth = previewAmountColumnWidth(groupRows);
-              return (
-                <div key={date || 'sin-fecha'}>
-                  <p
-                    data-day-group
-                    data-date={date || undefined}
-                    className="pb-1 pl-1 pt-3 text-left text-ui-12-strong text-text-primary"
-                  >
-                    <span data-day-band>{dayLabel(date)}</span>
-                  </p>
-                  <Card padding="none" data-day-card className="overflow-hidden">
-                    <table className="w-full table-fixed border-separate border-spacing-0 text-left">
-                      <tbody>
-                        {groupRows.map((row) => (
-                          <PreviewRow
-                            key={`${row.line}-${row.concept}`}
-                            row={row}
-                            amountWidth={amountWidth}
-                            categoryColors={categoryColors}
-                            categoryOptions={categoryOptions}
-                            onCategoryChange={onCategoryChange}
-                            onToggleDuplicate={onToggleDuplicate}
-                            onAssociate={onAssociate}
-                            onRemoveLink={onRemoveLink}
-                            onLinkSuggestion={onLinkSuggestion}
-                            suggestedRecurrence={suggestions?.get(row.line)}
-                            associationOpen={associationLine === row.line}
-                          />
-                        ))}
-                      </tbody>
-                    </table>
-                  </Card>
-                </div>
-              );
-            })}
-          </Stack>
-        </div>
-      </Card>
-      {rows.length > visible.length ? (
-        <p className="text-ui-10 text-text-tertiary">
-          Mostrando {visible.length} de {rows.length} filas.
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function previewAmountLabel(row: CsvImportPreviewRow): string {
-  if (row.amountMinor === null) return '—';
-  const value = row.type === 'expense' ? -Math.abs(row.amountMinor) : row.amountMinor;
-  return formatMinor(value, row.currency, { signed: Boolean(row.type) });
-}
-
-/**
- * Reserva a la columna del importe solo el ancho del importe más largo del día,
- * para que el concepto pueda truncarse sin desbordar la fila.
- */
-function previewAmountColumnWidth(rows: CsvImportPreviewRow[]): string {
-  const longest = rows.reduce((max, row) => Math.max(max, previewAmountLabel(row).length), 0);
-  return `calc(${longest + 2}ch + 2rem)`;
-}
-
-function PreviewRow({
-  row,
-  amountWidth,
-  categoryColors,
-  categoryOptions,
-  onCategoryChange,
-  onToggleDuplicate,
-  onAssociate,
-  onRemoveLink,
-  onLinkSuggestion,
-  suggestedRecurrence,
-  associationOpen = false,
-}: {
-  row: CsvImportPreviewRow;
-  amountWidth: string;
-  categoryColors: Record<string, string>;
-  categoryOptions: { value: string; label: string }[];
-  onCategoryChange?: (line: number, category: string) => void;
-  onToggleDuplicate?: (line: number, include: boolean) => void;
-  onAssociate?: (row: CsvImportPreviewRow, anchor: HTMLElement) => void;
-  onRemoveLink?: (line: number, linkId?: string) => void;
-  onLinkSuggestion?: (line: number, recurrenceId: string) => void;
-  suggestedRecurrence?: Recurrence;
-  associationOpen?: boolean;
-}) {
-  const hasError = Boolean(row.error);
-  const currentCategory = row.category || 'Otros';
-  const baseOptions = categoryOptions.some((option) => option.value === currentCategory)
-    ? categoryOptions
-    : [...categoryOptions, { value: currentCategory, label: currentCategory }];
-  const options = baseOptions.map((option) => ({
-    ...option,
-    icon: categoryColors[option.value] ? (
-      <CategoryDot color={categoryColors[option.value]} />
-    ) : undefined,
-  }));
-  const duplicate = row.duplicate;
-  const linked = duplicate?.kind === 'linked';
-  const duplicateLabel = linked
-    ? 'Asociado a un gasto'
-    : duplicate?.kind === 'exact'
-      ? 'Duplicado exacto'
-      : 'Posible duplicado';
-
-  return (
-    <tr className={hasError ? 'bg-status-danger/5' : undefined}>
-      <td className="w-full max-w-0 px-4 py-3 align-middle">
-        <div className="min-w-0 text-left">
-          <span
-            data-concept
-            className="block truncate text-ui-14-strong text-text-primary"
-            title={row.concept || undefined}
-          >
-            {row.concept || 'Sin concepto'}
-          </span>
-
-          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="flex min-w-0 items-center gap-1.5 text-ui-11 text-text-secondary">
-              {hasError ? (
-                <span className="inline-flex min-w-0 items-center gap-1 text-status-danger-text">
-                  <IconWarning size={16} className="shrink-0" />
-                  <span className="truncate" title={row.error ?? undefined}>
-                    {row.error}
-                  </span>
-                </span>
-              ) : (
-                <>
-                  {onCategoryChange ? (
-                    <SelectInline
-                      ariaLabel={`Categoría de ${row.concept || 'movimiento'}`}
-                      value={currentCategory}
-                      onChange={(category) => onCategoryChange(row.line, category)}
-                      options={options}
-                      compactIcon
-                      className="max-w-full"
-                    />
-                  ) : (
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      {categoryColors[currentCategory] ? (
-                        <CategoryDot color={categoryColors[currentCategory]} />
-                      ) : null}
-                      <span className="truncate">{currentCategory}</span>
-                    </span>
-                  )}
-                </>
-              )}
-            </span>
-
-            {!hasError ? (
-              <span className="flex shrink-0 items-center gap-2 text-ui-10">
-                {duplicate ? (
-                  <>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap',
-                        linked
-                          ? 'text-status-info-text'
-                          : duplicate.kind === 'possible'
-                            ? 'text-status-warning-text'
-                            : 'text-text-secondary',
-                      )}
-                      title={duplicate.reason}
-                      aria-label={`${duplicateLabel}: ${duplicate.reason}`}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                      {duplicateLabel}
-                    </span>
-                    {linked ? (
-                      duplicate.linkId && onRemoveLink ? (
-                        <button
-                          type="button"
-                          onClick={() => onRemoveLink(row.line, duplicate.linkId!)}
-                          data-associate-row={row.line}
-                          className="text-ui-10-strong text-text-secondary underline-offset-2 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                        >
-                          Quitar vínculo
-                        </button>
-                      ) : null
-                    ) : onToggleDuplicate ? (
-                      <button
-                        type="button"
-                        onClick={() => onToggleDuplicate(row.line, !row.includeDuplicate)}
-                        className="text-ui-10-strong text-accent-strong underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                      >
-                        {row.includeDuplicate ? 'Omitir' : 'Importar igualmente'}
-                      </button>
-                    ) : null}
-                  </>
-                ) : row.recurrenceAssociation || suggestedRecurrence ? null : onAssociate ? (
-                  <button
-                    type="button"
-                    onClick={(event) => onAssociate(row, event.currentTarget)}
-                    aria-label="Asociar a gasto o recurrencia"
-                    data-associate-line={row.line}
-                    className={cn(
-                      'whitespace-nowrap text-ui-10-strong text-accent-strong underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-                      associationOpen && 'relative z-50',
-                    )}
-                  >
-                    Asociar
-                  </button>
-                ) : null}
-              </span>
-            ) : null}
-          </div>
-
-          {row.recurrenceAssociation ? (
-            <div className="mt-1 flex min-w-0 items-center gap-2 text-ui-10 text-text-secondary">
-              <span className="inline-flex shrink-0 items-center gap-1 text-status-info-text">
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                Recurrencia
-              </span>
-              <span className="min-w-0 flex-1 truncate" title={row.recurrenceAssociation.reason}>
-                se importará vinculada a «{row.recurrenceAssociation.recurrence.concept}».
-              </span>
-              {onRemoveLink ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onRemoveLink(row.line, row.recurrenceAssociation?.linkId ?? undefined)
-                  }
-                  data-associate-row={row.line}
-                  className="shrink-0 text-ui-10-strong text-text-secondary underline-offset-2 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                >
-                  Quitar vínculo
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {!hasError && suggestedRecurrence && !row.duplicate && !row.recurrenceAssociation ? (
-            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-ui-10">
-              <span className="inline-flex min-w-0 flex-1 basis-40 items-center gap-1 text-status-info-text">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-                <span
-                  className="truncate"
-                  title={`Coincide con la recurrencia «${suggestedRecurrence.concept}»`}
-                >
-                  Parece «{suggestedRecurrence.concept}»
-                </span>
-              </span>
-              <span className="ml-auto flex shrink-0 items-center gap-2">
-                {onLinkSuggestion ? (
-                  <button
-                    type="button"
-                    onClick={() => onLinkSuggestion(row.line, suggestedRecurrence.id)}
-                    aria-label={`Vincular con ${suggestedRecurrence.concept}`}
-                    className="text-ui-10-strong text-accent-strong underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  >
-                    Vincular
-                  </button>
-                ) : null}
-                {onAssociate ? (
-                  <button
-                    type="button"
-                    onClick={(event) => onAssociate(row, event.currentTarget)}
-                    aria-label={`Cambiar asociación de ${row.concept || 'movimiento'}`}
-                    data-associate-line={row.line}
-                    className={cn(
-                      'text-ui-10-strong text-text-secondary underline-offset-2 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-                      associationOpen && 'relative z-50',
-                    )}
-                  >
-                    Cambiar
-                  </button>
-                ) : null}
-              </span>
-            </div>
-          ) : null}
-        </div>
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 align-middle" style={{ width: amountWidth }}>
-        <div
-          className={cn(
-            'flex h-10 items-center justify-end text-right',
-            row.duplicate && !row.includeDuplicate && 'opacity-50',
-          )}
-        >
-          {row.amountMinor === null ? (
-            <span className="text-ui-14-strong text-text-tertiary">—</span>
-          ) : (
-            <Amount
-              minor={row.amountMinor}
-              currency={row.currency}
-              type={row.type ?? undefined}
-              signed={Boolean(row.type)}
-              className="text-ui-14-strong"
-            />
-          )}
-        </div>
-      </td>
-    </tr>
-  );
-}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Recurrence } from '@akari/domain';
-import { suggestCsvRecurrence } from '@web/lib/csv-association';
+import { buildRecurrenceSuggestions, suggestCsvRecurrence } from '@web/lib/csv-association';
 
 const baseRow = {
   concept: 'Recibo Simyo, Concepto: Simyo',
@@ -77,5 +77,18 @@ describe('suggestCsvRecurrence', () => {
     expect(
       suggestCsvRecurrence({ ...baseRow, error: 'Fecha inválida' }, [recurrence()], 'acc-1'),
     ).toBeNull();
+  });
+});
+
+describe('buildRecurrenceSuggestions', () => {
+  it('indexa por línea solo las filas con una única coincidencia', () => {
+    const rows = [
+      { ...baseRow, line: 1 },
+      { ...baseRow, line: 2, concept: 'Otra cosa' },
+    ];
+    const suggestions = buildRecurrenceSuggestions(rows, [recurrence()], 'acc-1');
+
+    expect([...suggestions.keys()]).toEqual([1]);
+    expect(suggestions.get(1)?.id).toBe('rec-simyo');
   });
 });

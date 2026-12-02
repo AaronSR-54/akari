@@ -30,3 +30,17 @@ export function suggestCsvRecurrence(
 
   return candidates.length === 1 ? (candidates[0] ?? null) : null;
 }
+
+/** Propuesta de recurrencia por línea, calculada una vez para toda la vista previa. */
+export function buildRecurrenceSuggestions(
+  rows: Array<Pick<CsvPreviewRow, 'line' | 'concept' | 'type' | 'currency' | 'amountMinor' | 'error' | 'duplicate' | 'recurrenceAssociation'>>,
+  recurrences: Recurrence[],
+  accountId: string,
+): Map<number, Recurrence> {
+  const suggestions = new Map<number, Recurrence>();
+  for (const row of rows) {
+    const recurrence = suggestCsvRecurrence(row, recurrences, accountId);
+    if (recurrence) suggestions.set(row.line, recurrence);
+  }
+  return suggestions;
+}

@@ -5,8 +5,6 @@ import {
   deleteCsvImportLink,
   importMovements,
   inferCsvMapping,
-  markCsvDuplicates,
-  normalizeCsvRows,
   saveCsvImportLink,
   saveCsvImportProfile,
   type BankId,
@@ -16,37 +14,28 @@ import {
   type CsvInference,
   type CsvMapping,
   type CsvPresetMatch,
-  type CsvPreviewRow,
-  type CsvRecurrenceAssociation,
   type CsvTable,
   type Recurrence,
 } from '@akari/domain';
+import {
+  buildCsvBasePreview,
+  buildCsvPreviewRows,
+  countCsvPreviewRows,
+  csvImportRows,
+  csvProfileId,
+  isCsvMappingComplete,
+  type CsvImportPreviewRow,
+  type CsvPreviewCounts,
+  type CsvRecurrenceOverride,
+} from '../lib/csv-import';
 import { useAccounts, useCategories, useMovements, useRecurrences, useSettings } from './hooks';
 import { readMovementFile, type MovementFileKind } from '../lib/import-file';
 import { useData } from './providers';
 
+export { isCsvMappingComplete } from '../lib/csv-import';
+export type { CsvImportPreviewRow, CsvPreviewCounts } from '../lib/csv-import';
+
 export type CsvImportStep = 'file' | 'format' | 'preview' | 'result';
-
-export function isCsvMappingComplete(mapping: CsvMapping | null): mapping is CsvMapping {
-  return Boolean(
-    mapping &&
-    mapping.columns.date >= 0 &&
-    mapping.columns.concept >= 0 &&
-    mapping.columns.amount >= 0,
-  );
-}
-
-export type CsvPreviewCounts = {
-  ready: number;
-  duplicates: number;
-  possible: number;
-  invalid: number;
-};
-
-export type CsvImportPreviewRow = CsvPreviewRow & {
-  /** Falso cuando la persona mantiene omitida una fila duplicada. */
-  includeDuplicate: boolean;
-};
 
 export type CsvImportFlow = {
   step: CsvImportStep;
@@ -101,7 +90,7 @@ export function useCsvImportFlow(defaultAccountId = ''): CsvImportFlow {
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string>>({});
   const [includedDuplicates, setIncludedDuplicates] = useState<Record<number, boolean>>({});
   const [recurrenceOverrides, setRecurrenceOverrides] = useState<
-    Record<number, { recurrenceId: string; linkId?: string } | null>
+    Record<number, CsvRecurrenceOverride>
   >({});
   const [links, setLinks] = useState<CsvImportLink[]>([]);
   const [accountId, setAccountId] = useState(defaultAccountId);
@@ -125,72 +114,41 @@ export function useCsvImportFlow(defaultAccountId = ''): CsvImportFlow {
 
   const basePreview = useMemo(() => {
     if (!mapping || !table) return [];
-    const rows = normalizeCsvRows(mapping, table.rows, { currency, categories: categoryNames });
-    if (Object.keys(categoryOverrides).length === 0) return rows;
-    return rows.map((row) => {
-      const category = categoryOverrides[row.line];
-      return category ? { ...row, category } : row;
+    return buildCsvBasePreview({
+      mapping,
+      table,
+      currency,
+      categories: categoryNames,
+      categoryOverrides,
     });
   }, [mapping, table, currency, categoryNames, categoryOverrides]);
 
-  const preview = useMemo<CsvImportPreviewRow[]>(() => {
-    const rows = markCsvDuplicates(basePreview, {
+  const preview = useMemo<CsvImportPreviewRow[]>(
+    () =>
+      buildCsvPreviewRows({
+        rows: basePreview,
+        accountId,
+        movements: movements ?? [],
+        recurrences: recurrences ?? [],
+        links,
+        includedDuplicates,
+        recurrenceOverrides,
+      }),
+    [
+      basePreview,
       accountId,
-      movements: movements ?? [],
-      recurrences: recurrences ?? [],
+      movements,
+      recurrences,
       links,
-    });
-    return rows.map((row) => {
-      const override = recurrenceOverrides[row.line];
-      let recurrenceAssociation: CsvRecurrenceAssociation | null = row.recurrenceAssociation;
-      if (override !== undefined) {
-        const recurrence = override
-          ? (recurrences ?? []).find((item) => item.id === override.recurrenceId)
-          : undefined;
-        recurrenceAssociation = recurrence
-          ? {
-              recurrence,
-              linkId: override?.linkId,
-              source: 'manual',
-              reason: `Se importará en «${recurrence.concept}».`,
-            }
-          : null;
-      }
-      return {
-        ...row,
-        recurrenceAssociation,
-        includeDuplicate: row.duplicate ? Boolean(includedDuplicates[row.line]) : true,
-      };
-    });
-  }, [
-    basePreview,
-    accountId,
-    movements,
-    recurrences,
-    links,
-    includedDuplicates,
-    recurrenceOverrides,
-  ]);
+      includedDuplicates,
+      recurrenceOverrides,
+    ],
+  );
 
-  const counts = useMemo<CsvPreviewCounts>(() => {
-    let ready = 0;
-    let duplicates = 0;
-    let possible = 0;
-    let invalid = 0;
-    for (const row of preview) {
-      if (row.error || !row.date || row.type === null || row.amountMinor === null) {
-        invalid += 1;
-        continue;
-      }
-      if (row.duplicate && !row.includeDuplicate) {
-        if (row.duplicate.kind === 'possible') possible += 1;
-        else duplicates += 1;
-        continue;
-      }
-      ready += 1;
-    }
-    return { ready, duplicates, possible, invalid };
-  }, [preview]);
+  const counts = useMemo<CsvPreviewCounts>(
+    () => countCsvPreviewRows(preview),
+    [preview],
+  );
 
   const setRowCategory = useCallback((line: number, category: string) => {
     setCategoryOverrides((current) => ({ ...current, [line]: category }));
@@ -344,13 +302,7 @@ export function useCsvImportFlow(defaultAccountId = ''): CsvImportFlow {
   const saveCurrentProfile = useCallback(
     async (label: string, bankId?: BankId) => {
       if (!mapping) throw new Error('No hay un mapeo que guardar');
-      const slug = label
-        .normalize('NFD')
-        .replace(/\p{M}/gu, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const id = bankId ? `bank:${bankId}` : `custom:${slug || 'perfil'}`;
+      const id = csvProfileId(label, bankId);
       await saveCsvImportProfile(repositories, { id, label, bankId, mapping });
       return id;
     },
@@ -369,15 +321,10 @@ export function useCsvImportFlow(defaultAccountId = ''): CsvImportFlow {
     setBusy(true);
     setError(null);
     try {
-      const rows = preview.map(
-        ({ duplicate, includeDuplicate, recurrenceAssociation, ...row }) => ({
-          ...row,
-          recurrenceId: recurrenceAssociation?.recurrence.id ?? null,
-          allowDuplicate: Boolean(duplicate) && includeDuplicate,
-          skip: Boolean(duplicate) && !includeDuplicate,
-        }),
-      );
-      const result = await importMovements(repositories, { accountId, rows });
+      const result = await importMovements(repositories, {
+        accountId,
+        rows: csvImportRows(preview),
+      });
       setSummary(result);
       setStep('result');
       return result;
