@@ -100,7 +100,7 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
     isCurrentMonth,
   } = buildMovementDetailStats({
     account,
-    movements: movements ?? [],
+    movements,
     movement,
     today: appTodayKey(),
   });

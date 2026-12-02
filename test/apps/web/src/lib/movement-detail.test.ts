@@ -106,6 +106,20 @@ describe('buildMovementDetailStats', () => {
     expect(stats.isCurrentMonth).toBe(true);
   });
 
+  it('mantiene los saldos vacíos mientras cargan los movimientos', () => {
+    const stats = buildMovementDetailStats({
+      account,
+      movement: movement({}),
+      today: '2026-11-20',
+      movements: undefined,
+    });
+
+    expect(stats.balanceAfter).toBeNull();
+    expect(stats.balanceBefore).toBeNull();
+    expect(stats.dayMovements).toEqual([]);
+    expect(stats.monthPercent).toBeNull();
+  });
+
   it('devuelve saldos nulos y listas vacías sin cuenta', () => {
     const stats = buildMovementDetailStats({
       account: null,

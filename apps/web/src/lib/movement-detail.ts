@@ -58,21 +58,24 @@ export function buildMovementDetailStats({
   today,
 }: {
   account: Account | null | undefined;
-  movements: Movement[];
+  movements: Movement[] | undefined;
   movement: Movement;
   today: string;
 }) {
-  const balanceAfter = account
-    ? calculateAccountBalanceAfterMovement(account, movements, movement)
-    : null;
-  const balanceBefore = account
-    ? calculateAccountBalanceBeforeMovement(account, movements, movement)
-    : null;
-  const sameAccount = account
-    ? movements.filter(
-        (item) => item.accountId === account.id && item.currency === movement.currency,
-      )
-    : [];
+  const balanceAfter =
+    account && movements
+      ? calculateAccountBalanceAfterMovement(account, movements, movement)
+      : null;
+  const balanceBefore =
+    account && movements
+      ? calculateAccountBalanceBeforeMovement(account, movements, movement)
+      : null;
+  const sameAccount =
+    account && movements
+      ? movements.filter(
+          (item) => item.accountId === account.id && item.currency === movement.currency,
+        )
+      : [];
   const dayMovements = sameAccount
     .filter((item) => item.date === movement.date)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
