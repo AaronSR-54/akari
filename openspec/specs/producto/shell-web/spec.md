@@ -8,7 +8,7 @@ Define la estructura de navegación y el comportamiento responsive de la aplicac
 
 ### Requirement: Navegación principal de escritorio
 
-La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido. En la sidebar, la lista de destinos SHALL quedar centrada verticalmente en el espacio entre el logotipo y el acceso al perfil.
+La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido. En la sidebar, la lista de destinos SHALL quedar centrada verticalmente en el espacio entre el logotipo y el acceso al perfil.
 
 #### Scenario: Destino activo
 
@@ -56,34 +56,64 @@ La aplicación web SHALL ofrecer una navegación principal persistente en escrit
 - **WHEN** se muestra cualquiera de las variantes de la navegación principal
 - **THEN** no aparece «Ajustes» como destino de esa navegación
 
-### Requirement: Acceso directo a cuentas desde la navegación principal
+#### Scenario: Cuatro destinos en todas las variantes
 
-La navegación principal SHALL incluir el destino «Cuentas» y, al activarlo, SHALL abrir el detalle de la primera cuenta activa en el mismo orden que usa el resumen (la más antigua por fecha de creación), sin crear ni mostrar una pantalla de listado nueva. Cuando no haya cuentas activas SHALL llevar al resumen, donde se ofrece el alta de la primera cuenta. El destino SHALL quedar marcado como activo en cualquier ruta de la sección de cuentas.
+- **WHEN** se comparan la sidebar, la cabecera superior, la cabecera de tablet y la barra inferior móvil
+- **THEN** las cuatro ofrecen exactamente Resumen, Movimientos, Grupos y Pagos
+- **AND** ninguna añade ni omite destinos respecto a las demás
 
-#### Scenario: Primera cuenta activa
+### Requirement: Acceso a las cuentas sin destino en la navegación
 
-- **WHEN** la persona activa «Cuentas» y existe al menos una cuenta activa
-- **THEN** la aplicación abre el detalle de la cuenta activa más antigua por fecha de creación
+La navegación principal MUST NOT incluir «Cuentas» como destino en ninguna de sus variantes. Las cuentas SHALL seguir siendo alcanzables desde el panel de Cuentas del resumen, el buscador global y los enlaces contextuales de movimiento, cuota, recurrencia y avisos.
 
-#### Scenario: Cuentas archivadas
+#### Scenario: Sin destino de cuentas en ninguna variante
 
-- **WHEN** la cuenta más antigua está archivada y hay otra cuenta activa
-- **THEN** «Cuentas» abre el detalle de la cuenta activa más antigua, sin detenerse en la archivada
+- **WHEN** se revisan la sidebar de escritorio, la cabecera superior, la cabecera de tablet y la barra inferior móvil
+- **THEN** ninguna variante muestra un destino «Cuentas»
+- **AND** ninguna de esas variantes enlaza a `/cuentas/{id}`
+
+#### Scenario: Las cuentas se abren desde el resumen
+
+- **WHEN** hay al menos una cuenta activa y la persona abre el resumen
+- **THEN** el panel de Cuentas lista todas las cuentas con su saldo
+- **AND** cada bloque abre el detalle de su cuenta
+
+#### Scenario: Las cuentas se encuentran por el buscador
+
+- **WHEN** la persona escribe el nombre de una cuenta en el buscador global
+- **THEN** el resultado abre el detalle de esa cuenta
 
 #### Scenario: Sin cuentas activas
 
-- **WHEN** la persona activa «Cuentas» y no hay ninguna cuenta activa
-- **THEN** la aplicación muestra el resumen con su estado vacío y la acción de añadir la primera cuenta
+- **WHEN** no hay ninguna cuenta activa y la persona abre el resumen
+- **THEN** el resumen muestra su estado vacío con la acción de añadir la primera cuenta
+- **AND** no aparece ningún destino de cuentas en la navegación
 
-#### Scenario: Sección de cuentas activa
+### Requirement: Destino activo de las rutas de cuenta
 
-- **WHEN** la persona está en el detalle o en la edición de cualquier cuenta
-- **THEN** «Cuentas» aparece como destino activo de la navegación, con el mismo tratamiento visual y accesible que el resto de destinos
+Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» como destino activo de la navegación principal en todas sus variantes, sin un destino propio de cuentas. Ningún otro destino SHALL quedar activo en esas rutas.
 
-#### Scenario: Enlace estable en todas las variantes
+#### Scenario: Detalle de una cuenta
 
-- **WHEN** se compara el destino «Cuentas» en la sidebar, el header superior, la cabecera de tablet y la barra móvil
-- **THEN** las cuatro variantes enlazan a la misma cuenta y muestran la misma etiqueta e icono
+- **WHEN** la persona abre el detalle de una cuenta
+- **THEN** «Resumen» aparece como destino activo con `aria-current`
+- **AND** no existe un destino de cuentas que pueda quedar activo
+
+#### Scenario: Edición de una cuenta
+
+- **WHEN** la persona abre la edición de una cuenta
+- **THEN** «Resumen» sigue siendo el destino activo
+
+#### Scenario: Mismo destino en todas las variantes
+
+- **WHEN** se compara el estado activo de la sidebar, la cabecera superior, la cabecera de tablet y la barra inferior móvil con una ruta de cuenta abierta
+- **THEN** las cuatro variantes marcan «Resumen» como activo
+
+#### Scenario: Rutas sin destino propio
+
+- **WHEN** la persona abre una ruta que no pertenece a ningún destino, como `/ajustes` o `/preguntas`
+- **THEN** ningún destino aparece como activo
+- **AND** la navegación sigue visible y operable
 
 ### Requirement: Header superior alternativo
 
@@ -382,7 +412,7 @@ El control de identidad del shell SHALL mostrar un cambio visual al pasar el pun
 
 ### Requirement: Barra inferior flotante en móvil
 
-En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
+En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos, Grupos y Pagos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
 
 #### Scenario: Superficie flotante
 
@@ -397,7 +427,14 @@ En el breakpoint móvil la navegación principal SHALL mostrarse como una superf
 #### Scenario: Destinos y acción central
 
 - **WHEN** la persona usa la navegación inferior flotante
-- **THEN** siguen disponibles los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y la acción «Añadir movimiento» abre la creación de movimiento
+- **THEN** siguen disponibles los destinos Resumen, Movimientos, Grupos y Pagos, y la acción «Añadir movimiento» abre la creación de movimiento
+- **AND** la acción central queda entre «Movimientos» y «Grupos»
+
+#### Scenario: Reparto en dos columnas
+
+- **WHEN** la barra inferior muestra sus cuatro destinos en móvil
+- **THEN** «Resumen» y «Movimientos» ocupan la columna izquierda y «Grupos» y «Pagos» la derecha, separadas por la acción central
+- **AND** el destino activo se expande al doble que su vecino dentro de su columna, como antes de retirar «Cuentas»
 
 #### Scenario: Capacidad para más destinos
 
