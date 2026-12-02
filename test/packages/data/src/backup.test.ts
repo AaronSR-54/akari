@@ -1,0 +1,140 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AkariDB } from '@data/db.js';
+import { backupToJson, exportBackup, importBackup, validateBackup } from '@data/backup.js';
+import { createRepositories } from '@data/repositories.js';
+import { seedDemoData } from '@data/seed.js';
+
+let db: AkariDB;
+
+beforeEach(() => {
+  db = new AkariDB(`backup-${Math.random().toString(36).slice(2)}`);
+});
+
+afterEach(async () => {
+  await db.delete();
+});
+
+describe('backup', () => {
+  it('exporta e importa una copia completa', async () => {
+    const repositories = createRepositories(db);
+    await seedDemoData(repositories, new Date('2026-11-15T12:00:00.000Z'));
+    await repositories.categoryBudgets.put({
+      id: 'budget-backup',
+      category: 'Ocio',
+      amountMinor: 40000,
+      currency: 'EUR',
+      period: 'monthly',
+      createdAt: '2026-11-15T12:00:00.000Z',
+      updatedAt: '2026-11-15T12:00:00.000Z',
+    });
+    const before = await db.accounts.count();
+    const backup = await exportBackup(db);
+    expect(backup.warning.encrypted).toBe(false);
+    expect(backup.warning.message).toMatch(/NO está cifrada/);
+    expect(backup.schemaVersion).toBe(6);
+
+    await db.accounts.clear();
+    await db.categoryBudgets.clear();
+    const result = await importBackup(db, JSON.parse(backupToJson(backup)));
+    expect(result.imported).toBeGreaterThan(0);
+    expect(await db.accounts.count()).toBe(before);
+    expect((await db.categoryBudgets.get('budget-backup'))?.amountMinor).toBe(40000);
+    const joint = await db.movements.get('demo-mov-joint-groceries');
+    expect(joint?.memberId).toBe('demo-mem-ana');
+  });
+
+  it('importa copias v2 sin autor en los movimientos', async () => {
+    const legacy = {
+      app: 'akari',
+      schemaVersion: 2,
+      exportedAt: '2026-11-20T00:00:00.000Z',
+      warning: { encrypted: false, message: 'sin cifrar' },
+      data: {
+        accounts: [],
+        movements: [
+          {
+            id: 'mov-legacy',
+            accountId: 'acc-legacy',
+            type: 'expense',
+            amountMinor: 500,
+            currency: 'EUR',
+            date: '2026-11-10',
+            concept: 'Antiguo',
+            category: 'Ocio',
+            createdAt: '2026-11-10T00:00:00.000Z',
+          },
+        ],
+        recurrences: [],
+        installments: [],
+        groups: [],
+        groupExpenses: [],
+        transfers: [],
+        settings: [],
+      },
+    };
+    await importBackup(db, legacy);
+    const movement = await db.movements.get('mov-legacy');
+    expect(movement?.concept).toBe('Antiguo');
+    expect(movement?.memberId).toBeUndefined();
+  });
+
+  it('rechaza versiones y secciones inválidas sin tocar los datos', async () => {
+    const repositories = createRepositories(db);
+    await seedDemoData(repositories, new Date('2026-11-15T12:00:00.000Z'));
+    const before = await db.accounts.count();
+
+    await expect(importBackup(db, { app: 'otra', schemaVersion: 1, data: {} })).rejects.toThrow(
+      /akari/,
+    );
+    await expect(
+      importBackup(db, { app: 'akari', schemaVersion: 99, data: {} }),
+    ).rejects.toThrow(/esquema/);
+    expect(await db.accounts.count()).toBe(before);
+  });
+
+  it('valida que todas las secciones existan', () => {
+    expect(() =>
+      validateBackup({
+        app: 'akari',
+        schemaVersion: 2,
+        data: { accounts: [] },
+      }),
+    ).toThrow(/movements/);
+  });
+
+  it('normaliza a other un bankId desconocido al importar una copia', async () => {
+    const backup = {
+      app: 'akari' as const,
+      schemaVersion: 2,
+      exportedAt: new Date().toISOString(),
+      warning: { encrypted: false as const, message: 'copia sin cifrar' },
+      data: {
+        accounts: [
+          {
+            id: 'acc-vieja',
+            name: 'Cuenta vieja',
+            type: 'personal',
+            currency: 'EUR',
+            initialBalanceMinor: 100,
+            includeInTotal: true,
+            bankId: 'banco-inventado',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        movements: [],
+        recurrences: [],
+        installments: [],
+        groups: [],
+        groupExpenses: [],
+        transfers: [],
+        settings: [],
+      },
+    };
+
+    const validated = validateBackup(backup);
+    expect((validated.data.accounts[0] as { bankId: string }).bankId).toBe('other');
+    expect((await importBackup(db, backup)).imported).toBe(1);
+    expect((await db.accounts.get('acc-vieja'))?.bankId).toBe('other');
+  });
+});

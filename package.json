@@ -22,7 +22,7 @@
     "test:coverage": "vitest run --coverage",
     "perf:baseline": "node scripts/perf-baseline.mjs",
     "lint": "eslint .",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p test/tsconfig.json --noEmit",
     "e2e": "playwright test"
   },
   "devDependencies": {

@@ -48,6 +48,7 @@ Las reglas de composición, propiedad por capa y variantes están en [Convencion
 
 ## Pruebas
 
+- Los tests viven en `test/` con la misma ruta que el código de `src` (`test/apps/web/src/...`, `test/packages/<paquete>/src/...`, `test/scripts/...`) y usan los alias `@web`, `@domain`, `@data`, `@ui`, `@tokens`, `@scripts` y `@test`. `test/tsconfig.json` los typechequea.
 - Unidad de dominio: saldos, proyecciones, reparto, liquidación, cuotas, conversión y validaciones.
 - Componentes: variantes, teclado, foco, errores y axe.
 - Datos: CRUD, integridad, migraciones, seed, copia y errores de cuota.

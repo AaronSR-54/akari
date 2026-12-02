@@ -131,6 +131,7 @@ comportamiento y necesita su spec.
 ## Verificación
 
 - `npm run typecheck` y `npm test` tras cada tarea.
+- Los tests nuevos viven en `test/` espejando la ruta de `src` y usan los alias del proyecto; no se dejan tests junto al código.
 - `npm run lint` y `npm run build` en cada frontera de ola o cuando cambie una
   frontera servidor/cliente.
 - `tests/architecture-layers.test.mjs` es el guard de las capas; no se debilita

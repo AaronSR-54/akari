@@ -4,5 +4,5 @@
     "moduleResolution": "Bundler",
     "noEmit": true
   },
-  "include": ["src", "scripts", "**/*.test.ts"]
+  "include": ["src", "scripts"]
 }

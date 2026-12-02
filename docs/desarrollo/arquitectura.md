@@ -140,12 +140,17 @@ El panel de estadísticas (`StatsPanel`) reúne tres vistas —desglose circular
 
 ## Pruebas
 
-| Capa                                         | Herramienta                                | Dónde                                |
-| -------------------------------------------- | ------------------------------------------ | ------------------------------------ |
-| Dominio, datos y componentes                 | Vitest + Testing Library + jest-axe        | `packages/**/*.test.ts(x)`           |
-| Flujos completos, responsive y accesibilidad | Playwright + axe                           | `e2e/*.spec.ts`                      |
-| Paridad de tokens                            | Vitest contra `docs/diseno/fundamentos.md` | `packages/tokens/src/tokens.test.ts` |
-| Rendimiento                                  | Playwright + CDP                           | `scripts/perf-baseline.mjs` (ver [Rendimiento base](./rendimiento-base.md)) |
+| Capa | Herramienta | Dónde |
+| --- | --- | --- |
+| Dominio, datos y componentes | Vitest + Testing Library + jest-axe | `test/**/*.test.ts(x)` |
+| Scripts y arquitectura | Vitest | `test/scripts/*.test.mjs`, `test/architecture-layers.test.mjs` |
+| Flujos completos, responsive y accesibilidad | Playwright + axe | `e2e/*.spec.ts` |
+| Paridad de tokens | Vitest contra `docs/diseno/fundamentos.md` | `test/packages/tokens/src/tokens.test.ts` |
+| Rendimiento | Playwright + CDP | `scripts/perf-baseline.mjs` (ver [Rendimiento base](./rendimiento-base.md)) |
+
+Los tests viven en `test/` con la misma ruta que el código de `src`
+(`test/apps/web/src/...`, `test/packages/<paquete>/src/...`, `test/scripts/...`).
+`test/tsconfig.json` los comprueba con `tsc` dentro del `typecheck` de la raíz.
 
 ## Documentos relacionados
 
