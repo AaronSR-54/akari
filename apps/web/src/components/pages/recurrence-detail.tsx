@@ -53,6 +53,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const [dateError, setDateError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [confirmRegister, setConfirmRegister] = useState(false);
 
   if (detail === undefined) return <PageLoader />;
 
@@ -83,6 +84,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
         date: appTodayKey(),
         currentMemberName: CURRENT_USER.name,
       });
+      setConfirmRegister(false);
       toast({ title: 'Pago registrado', tone: 'success' });
     } catch (error) {
       toast({
@@ -298,7 +300,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                 </p>
               </div>
               {recurrence.paused ? null : (
-                <Button size="sm" loading={paying} onClick={() => void register()}>
+                <Button size="sm" onClick={() => setConfirmRegister(true)}>
                   {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
                 </Button>
               )}
@@ -314,6 +316,41 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
         open={editing}
         onClose={() => setEditing(false)}
       />
+
+      {recurrence.paused ? null : (
+        <Modal
+          open={confirmRegister}
+          onClose={() => setConfirmRegister(false)}
+          title={recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+          footer={
+            <>
+              <Button
+                variant="tertiary"
+                onClick={() => setConfirmRegister(false)}
+                disabled={paying}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={() => void register()} loading={paying}>
+                {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-2">
+            <p className="text-ui-13-strong text-text-primary">
+              ¿Seguro que quieres registrar{' '}
+              {recurrence.type === 'income' ? 'el cobro' : 'el pago'} de{' '}
+              {formatMinor(recurrence.amountMinor, recurrence.currency)} correspondiente al{' '}
+              {formatLongDate(recurrence.nextDate)}?
+            </p>
+            <p className="text-ui-12 text-text-secondary">
+              Se creará un movimiento en {account?.name ?? 'la cuenta de la recurrencia'} y la
+              próxima fecha avanzará según la frecuencia.
+            </p>
+          </div>
+        </Modal>
+      )}
 
       <Modal
         open={dateOpen}

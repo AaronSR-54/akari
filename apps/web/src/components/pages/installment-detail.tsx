@@ -54,6 +54,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [confirmRegister, setConfirmRegister] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState('');
@@ -91,6 +92,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
     setPaying(true);
     try {
       await registerInstallment(repositories, plan.id);
+      setConfirmRegister(false);
       toast({ title: 'Cuota registrada', tone: 'success' });
     } catch (error) {
       toast({
@@ -349,7 +351,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                     {formatLongDate(next.dueDate)}
                   </p>
                 </div>
-                <Button size="sm" loading={paying} onClick={() => void register()}>
+                <Button size="sm" onClick={() => setConfirmRegister(true)}>
                   Registrar cuota
                 </Button>
               </div>
@@ -376,6 +378,40 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           openDelete();
         }}
       />
+
+      {next ? (
+        <Modal
+          open={confirmRegister}
+          onClose={() => setConfirmRegister(false)}
+          title="Registrar cuota"
+          footer={
+            <>
+              <Button
+                variant="tertiary"
+                onClick={() => setConfirmRegister(false)}
+                disabled={paying}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={() => void register()} loading={paying}>
+                Registrar cuota
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-2">
+            <p className="text-ui-13-strong text-text-primary">
+              ¿Seguro que quieres registrar la cuota de{' '}
+              {formatMinor(next.amountMinor, plan.currency)} correspondiente al{' '}
+              {formatLongDate(next.dueDate)}?
+            </p>
+            <p className="text-ui-12 text-text-secondary">
+              Se creará un movimiento en {account?.name ?? 'la cuenta del plan'} y el plan avanzará
+              una cuota.
+            </p>
+          </div>
+        </Modal>
+      ) : null}
 
       <Modal
         open={dateOpen}

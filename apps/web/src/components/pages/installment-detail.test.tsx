@@ -96,6 +96,13 @@ describe('InstallmentDetailScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Registrar cuota' }));
 
+    const dialog = screen.getByRole('dialog', { name: 'Registrar cuota' });
+    expect(dialog).toHaveTextContent(/100,00 €/);
+    expect(dialog).toHaveTextContent(/15 de febrero de 2027/);
+    expect(movementPut).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar cuota' }));
+
     await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
     expect(movementPut).toHaveBeenCalledWith(
       expect.objectContaining({

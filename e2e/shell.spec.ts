@@ -376,6 +376,9 @@ test.describe('shell web', () => {
     await expect(page).toHaveURL(/\/recurrentes\/demo-rec-netflix$/);
     await expect(page.getByRole('heading', { name: 'Suscripción vídeo' }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Registrar pago' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Registrar pago' });
+    await expect(confirm).toContainText('¿Seguro que quieres registrar el pago');
+    await confirm.getByRole('button', { name: 'Registrar pago' }).click();
     await expect(page.getByText('Pago registrado')).toBeVisible();
 
     await page.goto('/movimientos');

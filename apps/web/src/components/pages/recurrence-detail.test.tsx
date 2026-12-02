@@ -127,6 +127,13 @@ describe('RecurrenceDetailScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Registrar pago' }));
 
+    const dialog = screen.getByRole('dialog', { name: 'Registrar pago' });
+    expect(dialog).toHaveTextContent(/12,99 €/);
+    expect(dialog).toHaveTextContent(/1 de diciembre de 2026/);
+    expect(movementPut).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar pago' }));
+
     await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
     expect(movementPut).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: 'acc-1', recurrenceId: 'rec-1', type: 'expense' }),

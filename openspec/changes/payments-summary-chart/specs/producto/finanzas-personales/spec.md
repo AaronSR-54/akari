@@ -4,7 +4,7 @@
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base, la acción de registrar la siguiente cuota mientras quede pendiente y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base, la acción de registrar la siguiente cuota mientras quede pendiente —con confirmación previa de importe y fecha— y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -44,7 +44,8 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 - **WHEN** la persona consulta el detalle de un plan con cuotas pendientes
 - **THEN** el bloque de la próxima cuota ofrece «Registrar cuota»
-- **AND** al pulsarlo se registra la siguiente cuota, avanza el progreso y se actualizan el calendario y la próxima cuota
+- **AND** al pulsarlo se abre una confirmación con el importe y la fecha de esa cuota antes de registrar nada
+- **AND** al confirmar se registra la siguiente cuota, avanza el progreso y se actualizan el calendario y la próxima cuota
 - **AND** el registro automático sigue creando los movimientos de las fechas vencidas sin duplicar los ya registrados
 
 #### Scenario: Plan finalizado
@@ -67,7 +68,7 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 ### Requirement: Detalle de una recurrencia
 
-La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de registrar el siguiente pago, editar, pausar o reanudar y finalizar, además del calendario de pagos.
+La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de registrar el siguiente pago —con confirmación previa de importe y fecha—, editar, pausar o reanudar y finalizar, además del calendario de pagos.
 
 #### Scenario: Ver el detalle
 
@@ -79,7 +80,8 @@ La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, ti
 #### Scenario: Registrar el pago desde el detalle
 
 - **WHEN** la persona pulsa «Registrar pago» en una recurrencia activa
-- **THEN** se registra la siguiente ocurrencia con su fecha, importe, concepto y categoría
+- **THEN** se abre una confirmación con el importe y la fecha de la siguiente ocurrencia antes de registrar nada
+- **AND** al confirmar se registra la ocurrencia con su fecha, importe, concepto y categoría
 - **AND** la próxima fecha avanza según la frecuencia y se actualizan el calendario y los totales
 - **AND** una recurrencia pausada no ofrece registrar el pago
 

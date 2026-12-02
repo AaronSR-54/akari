@@ -222,6 +222,9 @@ test.describe('pagos periódicos', () => {
     const progress = page.getByRole('progressbar', { name: /Cuotas pagadas/ });
     const before = Number(await progress.getAttribute('aria-valuenow'));
     await page.getByRole('button', { name: 'Registrar cuota' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Registrar cuota' });
+    await expect(confirm).toContainText('¿Seguro que quieres registrar la cuota');
+    await confirm.getByRole('button', { name: 'Registrar cuota' }).click();
     await expect(page.getByText('Cuota registrada')).toBeVisible();
     await expect(progress).toHaveAttribute('aria-valuenow', String(before + 1));
   });

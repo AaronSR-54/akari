@@ -4,7 +4,7 @@
 
 - [x] 1.1 Asignar `href` a los avisos de cuota y recurrencia (`/cuotas/<id>`, `/recurrentes/<id>`) y ajustar sus acciones a apertura; cubrir con pruebas de `buildNotifications` que el destino es correcto y que el pago no se ejecuta al construir el aviso.
 - [x] 1.2 Convertir las filas de pago del panel en enlaces, añadir el pie «Ver todos los pagos» a `/pagos`, retirar el pago desde la fila y eliminar el hook `useNotificationPayments`; actualizar `notifications-panel.test.tsx` y `app-shell.tsx`.
-- [x] 1.3 Añadir «Registrar cuota» en el bloque de próxima cuota del detalle de plan y «Registrar pago» en el de recurrencia, sin mostrarlos en planes finalizados ni recurrencias pausadas; cubrir con pruebas de componente que el caso de uso se invoca y que el estado se actualiza.
+- [x] 1.3 Añadir «Registrar cuota» junto al importe del detalle de plan y «Registrar pago» en el de recurrencia, con una confirmación previa que muestra importe y fecha; no mostrarlos en planes finalizados ni recurrencias pausadas. Cubrir con pruebas de componente que no se registra nada hasta confirmar y que después se invoca el caso de uso.
 
 ## 2. Tarjeta de Pagos siempre en el resumen
 
