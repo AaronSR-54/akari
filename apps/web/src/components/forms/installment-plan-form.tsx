@@ -30,7 +30,7 @@ import {
 } from '@akari/ui';
 import { useData } from '../providers';
 import { frequencyOptions } from '../../lib/options';
-import { appTodayKey } from '../../lib/clock';
+import { appNow, appTodayKey } from '../../lib/clock';
 import { errorMessage, formatLongDate } from '../../lib/format';
 
 type SplitMode = 'equal' | 'custom';
@@ -363,7 +363,7 @@ export function InstallmentPlanForm({
           downPaymentMinor: split === 'custom' ? downMinor : null,
           finalPaymentMinor: split === 'custom' ? finalMinor : null,
           principalMinor,
-        });
+        }, { today: appNow() });
       }
       toast({
         title: plan ? 'Plan actualizado' : 'Plan de plazos creado',
@@ -475,7 +475,7 @@ export function InstallmentPlanForm({
               inputMode="numeric"
               onChange={(event) => setPaidInstallments(event.target.value)}
               error={errors.paidInstallments}
-              help="Déjalo en 0 si empiezas ahora. Sirve para hipotecas y préstamos en curso."
+              help="Déjalo en 0: las cuotas anteriores al alta cuentan como pagadas y no crean movimientos. Indica un número mayor si pagaste cuotas posteriores."
             />
           )}
         </div>

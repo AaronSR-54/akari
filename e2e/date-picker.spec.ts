@@ -43,9 +43,8 @@ test.describe('calendario de fecha en móvil', () => {
     await expect(visible(page, 'Cena móvil')).toBeVisible();
 
     await visible(page, 'Cena móvil').click();
-    await expect(
-      page.getByRole('dialog', { name: 'Cena móvil' }).getByText(pickedDate),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cena móvil' })).toBeVisible();
+    await expect(page.getByText(pickedDate).first()).toBeVisible();
   });
 
   test('la hoja dentro del diálogo de edición cierra solo la hoja con Escape', async ({ page }) => {
@@ -53,17 +52,16 @@ test.describe('calendario de fecha en móvil', () => {
     await seedDemo(page);
     await page.goto('/movimientos');
     await visible(page, 'Cena con amigos').click();
-    const detail = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await detail.getByRole('button', { name: 'Editar' }).click();
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await page.getByRole('button', { name: 'Editar' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar movimiento' });
     await expect(dialog).toBeVisible();
 
     const { pickedDate } = await pickDay(page, 21);
     await dialog.getByRole('button', { name: 'Guardar' }).click();
-    const updated = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await expect(updated.getByText(pickedDate)).toBeVisible();
+    await expect(page.getByText(pickedDate).first()).toBeVisible();
 
-    await updated.getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
     await dialog.getByRole('button', { name: 'Fecha' }).click();
     await expect(page.getByRole('dialog', { name: 'Fecha' })).toBeVisible();
 

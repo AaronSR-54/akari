@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { formatMinor, type Overview } from '@akari/domain';
 import {
@@ -22,7 +23,6 @@ import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { ActionButton } from '../action-link';
 import { PageLoader } from '../page-loader';
-import { MovementDetailDialog } from '../movement-detail-dialog';
 import { useMovementComposer } from '../movement-composer';
 import { AccountDialog } from '../account-dialog';
 import { UpcomingInstallments } from '../upcoming-installments';
@@ -33,7 +33,7 @@ import { balanceOrZero } from '../../lib/balances';
 import { resolveProfileName } from '../../lib/profile';
 import {
   formatFullDate,
-  formatShortDate,
+  formatLongDate,
   formatWeekdayDate,
   formatWeekdayFullDate,
 } from '../../lib/format';
@@ -54,8 +54,8 @@ function OverviewBody({
   primaryCurrency: string;
   onCreateAccount: () => void;
 }) {
+  const router = useRouter();
   const openMovement = useMovementComposer();
-  const [detailId, setDetailId] = useState<string | null>(null);
   const bankIdFor = (accountId: string) =>
     overview.accounts.find((account) => account.id === accountId)?.bankId;
   const leftRef = useRef<HTMLDivElement>(null);
@@ -198,13 +198,13 @@ function OverviewBody({
                     key={movement.id}
                     concept={movement.concept}
                     category={movement.category}
-                    dateLabel={formatShortDate(movement.date)}
+                    dateLabel={formatLongDate(movement.date)}
                     amountMinor={movement.amountMinor}
                     currency={movement.currency}
                     type={movement.type}
                     icon={<BankIcon bankId={bankIdFor(movement.accountId)} size={32} />}
                     iconTone="plain"
-                    onClick={() => setDetailId(movement.id)}
+                    onClick={() => router.push(`/movimientos/${movement.id}`)}
                   />
                 ))}
               </div>
@@ -311,40 +311,32 @@ function OverviewBody({
         </Card>
       </section>
 
-      {overview.installments.length > 0 ? (
-        <section
-          aria-label="Gasto por categoría y próximas cuotas"
-          className="grid gap-4 lg:grid-cols-2 lg:items-start"
-        >
-          <div className="flex flex-col gap-4">
-            <CategoryBreakdown currency={currency} />
-            <CategoryBudgetsPanel currency={currency} />
-          </div>
-          <UpcomingInstallments
-            plans={overview.installments}
-            limit={4}
-            action={
-              <Link
-                href="/pagos"
-                className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-              >
-                Ver todos los pagos
-              </Link>
-            }
-          />
-        </section>
-      ) : (
-        <>
+      <section
+        aria-label="Gasto por categoría y próximos pagos"
+        className="grid gap-4 lg:grid-cols-2 lg:items-start"
+      >
+        <div className="flex flex-col gap-4">
           <CategoryBreakdown currency={currency} />
           <CategoryBudgetsPanel currency={currency} />
-        </>
-      )}
+        </div>
+        <UpcomingInstallments
+          plans={overview.installments}
+          recurrences={overview.recurrences}
+          limit={4}
+          title="Próximos pagos"
+          fill={false}
+          emptyMessage="No tienes pagos activos. Añade una suscripción o un pago a plazos desde Pagos."
+          action={
+            <Link
+              href="/pagos"
+              className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+            >
+              Ver todos los pagos
+            </Link>
+          }
+        />
+      </section>
 
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
-      />
     </Stack>
   );
 }

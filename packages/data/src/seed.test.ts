@@ -13,4 +13,17 @@ describe('demoInstallments', () => {
       }
     }
   });
+
+  it('incluye un plan en curso con las cuotas anteriores al alta ya pagadas', () => {
+    const today = new Date('2026-11-29T12:00:00');
+    const car = demoInstallments(today).find((plan) => plan.id === 'demo-plan-car');
+
+    expect(car).toMatchObject({
+      concept: 'Coche',
+      installments: 60,
+      paidInstallments: 25,
+      firstDueDate: '2024-11-20',
+    });
+    expect(nextInstallment(car!)?.dueDate).toBe('2026-12-20');
+  });
 });

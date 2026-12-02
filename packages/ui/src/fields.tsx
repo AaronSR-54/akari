@@ -14,7 +14,7 @@ import {
 import { Button } from './buttons.js';
 import { cn } from './cn.js';
 import { Calendar } from './calendar.js';
-import { formatBusinessDate, formatBusinessRangeLabel, type BusinessDateRange } from './dates.js';
+import { formatBusinessDateLong, formatBusinessRangeLabel, type BusinessDateRange } from './dates.js';
 import { BottomSheet } from './feedback.js';
 import { useFloatingPanel } from './floating.js';
 import { IconCalendar, IconChevronDown, IconSearch } from './icons.js';
@@ -201,7 +201,7 @@ export function DateField({
     close();
   };
 
-  const displayValue = value ? formatBusinessDate(value) : 'Elegir fecha';
+  const displayValue = value ? formatBusinessDateLong(value) : 'Elegir fecha';
 
   return (
     <FieldShell

@@ -346,7 +346,7 @@ export function SettingsScreen() {
                 title="Registro automático de pagos"
                 description={
                   autoRegisterPaymentsEnabled(settings)
-                    ? 'Los pagos periódicos y las cuotas se registran solos al llegar su fecha'
+                    ? 'Los pagos periódicos y las cuotas se registran solos al llegar su fecha; las ocurrencias anteriores al alta no cuentan'
                     : 'Los pagos se registran a mano desde los avisos cuando llega su fecha'
                 }
                 action={

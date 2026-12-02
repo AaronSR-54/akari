@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import {
   AmountField,
   Checkbox,
@@ -16,6 +16,15 @@ import {
 } from './fields.js';
 import type { BusinessDateRange } from './dates.js';
 import { Modal } from './feedback.js';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function stubMatchMedia(matches: boolean) {
   const listeners = new Set<(event: MediaQueryListEvent) => void>();
@@ -162,7 +171,7 @@ describe('fields', () => {
     const trigger = screen.getByRole('button', { name: /Fecha/ });
 
     expect(container.querySelector('input[type="date"]')).toBeNull();
-    expect(trigger).toHaveTextContent('25 nov 2026');
+    expect(trigger).toHaveTextContent('25 de noviembre de 2026');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(trigger);
@@ -207,12 +216,12 @@ describe('fields', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
-    expect(trigger).toHaveTextContent('25 nov 2026');
+    expect(trigger).toHaveTextContent('25 de noviembre de 2026');
 
     await user.click(trigger);
     await user.click(document.body);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(trigger).toHaveTextContent('25 nov 2026');
+    expect(trigger).toHaveTextContent('25 de noviembre de 2026');
   });
 
   it('en móvil abre una hoja inferior y no el panel flotante', async () => {
@@ -230,7 +239,7 @@ describe('fields', () => {
 
       await user.click(screen.getByRole('button', { name: '28 nov 2026' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(trigger).toHaveTextContent('28 nov 2026');
+      expect(trigger).toHaveTextContent('28 de noviembre de 2026');
       expect(trigger).toHaveFocus();
     } finally {
       media.restore();

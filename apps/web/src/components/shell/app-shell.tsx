@@ -20,7 +20,6 @@ import {
 } from './sidebar';
 import { SearchDialog } from './search-dialog';
 import { NotificationsPanel } from './notifications-panel';
-import { useNotificationPayments } from './use-notification-payments';
 import { useAutoRegisterPayments } from './use-auto-register-payments';
 import { PageLoader } from '../page-loader';
 import { LoadingScreen } from '../loading-screen';
@@ -52,7 +51,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const settings = useSettings();
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
-  const { pay, busyId } = useNotificationPayments();
   useAutoRegisterPayments();
   const router = useRouter();
   const pathname = usePathname();
@@ -149,8 +147,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const notificationsPanel = notificationsOpen ? (
     <NotificationsPanel
       notifications={notifications}
-      busyId={busyId}
-      onPay={pay}
       onClose={() => setNotificationsOpen(false)}
     />
   ) : null;

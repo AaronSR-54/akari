@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   aggregateBalances,
   calculateAccountBalance,
+  calculateAccountBalanceAfterMovement,
+  calculateAccountBalanceBeforeMovement,
   currentMonthMovements,
   monthExpenseEstimate,
   monthOverMonthExpenses,
@@ -42,6 +44,49 @@ describe('accounts', () => {
       movement({ type: 'income', amountMinor: 20000, id: 'm2' }),
     ]);
     expect(balance.minor).toBe(115000);
+  });
+
+  it('calcula el saldo de la cuenta después de un movimiento', () => {
+    const before = movement({ id: 'm1', amountMinor: 2000 });
+    const target = movement({
+      id: 'm2',
+      amountMinor: 3000,
+      createdAt: '2026-11-10T09:00:00.000Z',
+    });
+    const after = movement({
+      id: 'm3',
+      amountMinor: 1000,
+      createdAt: '2026-11-10T10:00:00.000Z',
+    });
+    const balance = calculateAccountBalanceAfterMovement(account(), [after, target, before], target);
+    expect(balance.minor).toBe(95000);
+  });
+
+  it('ordena los movimientos del mismo día por creación e identificador', () => {
+    const target = movement({ id: 'm2', createdAt: '2026-11-10T09:00:00.000Z' });
+    const previous = movement({ id: 'm1', createdAt: '2026-11-10T09:00:00.000Z' });
+    const later = movement({ id: 'm3', createdAt: '2026-11-10T08:00:00.000Z' });
+    const balance = calculateAccountBalanceAfterMovement(account(), [later, target, previous], target);
+    expect(balance.minor).toBe(97000);
+  });
+
+  it('ignora los movimientos de otras cuentas al calcular el saldo tras un movimiento', () => {
+    const target = movement({ id: 'm1' });
+    const other = movement({ id: 'm2', accountId: 'a2', amountMinor: 50000 });
+    const balance = calculateAccountBalanceAfterMovement(account(), [target, other], target);
+    expect(balance.minor).toBe(99000);
+  });
+
+  it('calcula el saldo de la cuenta antes de un movimiento', () => {
+    const target = movement({ id: 'm2', amountMinor: 3000 });
+    const before = calculateAccountBalanceBeforeMovement(account(), [target], target);
+    expect(before.minor).toBe(100000);
+  });
+
+  it('calcula el saldo antes de un ingreso sumando su importe', () => {
+    const target = movement({ id: 'm2', type: 'income', amountMinor: 20000 });
+    const before = calculateAccountBalanceBeforeMovement(account(), [target], target);
+    expect(before.minor).toBe(100000);
   });
 
   it('agrega solo cuentas incluidas y agrupa por divisa', () => {

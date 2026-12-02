@@ -21,9 +21,6 @@ vi.mock('../../components/category-budgets-panel', () => ({
 vi.mock('../../components/upcoming-installments', () => ({
   UpcomingInstallments: () => <div data-testid="installments" />,
 }));
-vi.mock('../../components/movement-detail-dialog', () => ({
-  MovementDetailDialog: () => null,
-}));
 vi.mock('../../components/movement-composer', () => ({
   useMovementComposer: () => () => {},
 }));
@@ -70,6 +67,7 @@ function overview(expenseMinor: number): Overview {
       },
     },
     upcoming: [],
+    recurrences: [],
     installments: [
       {
         id: 'plan-1',
@@ -106,7 +104,7 @@ vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 describe('sección de categorías del dashboard', () => {
   it('coloca el desglose junto a próximas cuotas y los límites debajo', () => {
     render(<DashboardScreen />);
-    expect(screen.getByRole('region', { name: 'Gasto por categoría y próximas cuotas' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Gasto por categoría y próximos pagos' })).toBeInTheDocument();
     const breakdown = screen.getByTestId('breakdown');
     const budgets = screen.getByTestId('budgets');
     expect(breakdown.compareDocumentPosition(budgets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -117,6 +115,12 @@ describe('sección de categorías del dashboard', () => {
     render(<DashboardScreen />);
     expect(screen.getByTestId('breakdown')).toBeInTheDocument();
     expect(screen.getByTestId('budgets')).toBeInTheDocument();
+  });
+
+  it('mantiene la tarjeta de próximas cuotas cuando no hay planes', () => {
+    state.overview = { ...overview(5000), installments: [] };
+    render(<DashboardScreen />);
+    expect(screen.getByTestId('installments')).toBeInTheDocument();
   });
 
   it('muestra cero en la divisa principal cuando ninguna cuenta aporta al total', () => {

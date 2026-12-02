@@ -16,8 +16,8 @@ export type NotificationKind = 'payment' | 'joint-activity' | 'settlement';
 export type NotificationTone = 'danger' | 'warning' | 'info' | 'positive' | 'neutral';
 
 export type NotificationAction =
-  | { type: 'pay-recurrence'; recurrenceId: string }
-  | { type: 'pay-installment'; planId: string }
+  | { type: 'open-recurrence'; recurrenceId: string }
+  | { type: 'open-installment'; planId: string }
   | { type: 'open-account'; accountId: string }
   | { type: 'open-group'; groupId: string };
 
@@ -114,11 +114,11 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
       amountMinor: payment.amountMinor,
       currency: payment.currency,
       date: payment.date,
-      href: null,
+      href: isInstallment ? `/cuotas/${payment.id}` : `/recurrentes/${payment.id}`,
       seen: seen.has(id),
       action: isInstallment
-        ? { type: 'pay-installment', planId: payment.id }
-        : { type: 'pay-recurrence', recurrenceId: payment.id },
+        ? { type: 'open-installment', planId: payment.id }
+        : { type: 'open-recurrence', recurrenceId: payment.id },
     });
   }
 

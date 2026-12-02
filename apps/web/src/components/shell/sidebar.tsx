@@ -190,10 +190,12 @@ export function Sidebar({
               </button>
             ) : null}
           </div>
-          <NavList
-            expanded={expanded}
-            onNavigate={() => setHovered(false)}
-          />
+          <div className="flex min-h-0 flex-1 flex-col justify-center">
+            <NavList
+              expanded={expanded}
+              onNavigate={() => setHovered(false)}
+            />
+          </div>
         </div>
         <Link
           href="/ajustes"

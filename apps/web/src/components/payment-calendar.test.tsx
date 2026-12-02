@@ -2,7 +2,7 @@
 
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import type { PaymentCalendarEntry } from './payment-calendar';
 
 vi.mock('@akari/ui', async () => {
@@ -11,6 +11,15 @@ vi.mock('@akari/ui', async () => {
 });
 
 import { PaymentCalendar } from './payment-calendar';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function entry(index: number): PaymentCalendarEntry {
   const day = String(index).padStart(2, '0');
@@ -45,7 +54,7 @@ describe('PaymentCalendar', () => {
 
     expect(screen.getByRole('heading', { name: 'Calendario de pagos' })).not.toBeNull();
     expect(screen.getByRole('grid', { name: 'Diciembre 2026' })).not.toBeNull();
-    expect(screen.getAllByText('1 dic 2026').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1 de diciembre de 2026').length).toBeGreaterThan(0);
     const summary = document.querySelector('[data-day-summary]') as HTMLElement;
     expect(within(summary).getByText('Pago 1')).not.toBeNull();
     expect(within(summary).getByText('11,00 €')).not.toBeNull();

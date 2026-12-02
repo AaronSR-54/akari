@@ -14,6 +14,7 @@ import {
   installmentProgress,
   installmentStatus,
   nextInstallment,
+  registerInstallment,
   reopenInstallmentPlan,
   updateInstallmentPlanFirstDueDate,
 } from '@akari/domain';
@@ -22,13 +23,15 @@ import {
   Button,
   Card,
   DateField,
+  DetailColumns,
+  DetailField,
   Icon,
-  InfoRow,
   Modal,
   ProgressInstallments,
   SectionHeader,
   Stack,
   StatePage,
+  TabSwitch,
   TextField,
   useToast,
 } from '@akari/ui';
@@ -42,7 +45,7 @@ import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { PaymentCalendar } from '../payment-calendar';
 import { planPaymentEntries } from '../../lib/payment-entries';
 import { appTodayKey } from '../../lib/clock';
-import { errorMessage, formatLongDate } from '../../lib/format';
+import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const detail = useInstallmentDetail(planId);
@@ -51,6 +54,9 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [confirmRegister, setConfirmRegister] = useState(false);
+  const [paymentDateMode, setPaymentDateMode] = useState<'today' | 'scheduled'>('today');
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState('');
@@ -83,6 +89,31 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const lastDueDate = installmentDueDate(plan, amounts.length - 1);
   const heroAmount = next?.amountMinor ?? amounts[0] ?? plan.totalMinor;
   const entries = planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt });
+
+  const openRegister = () => {
+    setPaymentDateMode('today');
+    setConfirmRegister(true);
+  };
+
+  const register = async () => {
+    if (!next) return;
+    setPaying(true);
+    try {
+      await registerInstallment(repositories, plan.id, {
+        date: paymentDateMode === 'today' ? today : next.dueDate,
+      });
+      setConfirmRegister(false);
+      toast({ title: 'Cuota registrada', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido registrar la cuota',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+    } finally {
+      setPaying(false);
+    }
+  };
 
   const openDateModal = () => {
     setFirstDueDate(plan.firstDueDate);
@@ -204,13 +235,16 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           </div>
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          <PaymentCalendar
-            entries={entries}
-            onChangeBaseDate={openDateModal}
-            emptyMessage="Sin cuotas programadas para este plan."
-          />
-
+        <DetailColumns
+          className="gap-4"
+          aside={
+            <PaymentCalendar
+              entries={entries}
+              onChangeBaseDate={openDateModal}
+              emptyMessage="Sin cuotas programadas para este plan."
+            />
+          }
+        >
           <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader title="Progreso" />
             {plan.finishedAt ? (
@@ -245,10 +279,9 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
               </div>
             </div>
 
-            <div className="flex flex-col">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               {account ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Cuenta"
                   value={
                     <Link
@@ -260,53 +293,55 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                   }
                 />
               ) : null}
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Primera cuota"
-                value={formatLongDate(plan.firstDueDate)}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Última cuota"
-                value={formatLongDate(lastDueDate)}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Frecuencia"
-                value={frequencyLabel(plan.frequency)}
-              />
+              <DetailField label="Primera cuota" value={formatLongDate(plan.firstDueDate)} />
+              <DetailField label="Última cuota" value={formatLongDate(lastDueDate)} />
+              <DetailField label="Frecuencia" value={frequencyLabel(plan.frequency)} />
               {plan.downPaymentMinor != null ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Entrada"
-                  value={formatMinor(plan.downPaymentMinor, plan.currency)}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(plan.downPaymentMinor, plan.currency)}
+                    </span>
+                  }
                 />
               ) : null}
               {plan.finalPaymentMinor != null ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Pago final"
-                  value={formatMinor(plan.finalPaymentMinor, plan.currency)}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(plan.finalPaymentMinor, plan.currency)}
+                    </span>
+                  }
                 />
               ) : null}
               {interest ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Capital"
-                  value={formatMinor(interest.principalMinor, plan.currency)}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(interest.principalMinor, plan.currency)}
+                    </span>
+                  }
                 />
               ) : null}
               {interest ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Intereses"
-                  value={`${formatMinor(interest.interestMinor, plan.currency)} · ${interest.percent.toLocaleString('es-ES')} %`}
+                  value={
+                    <span className="font-tabular">
+                      {formatMinor(interest.interestMinor, plan.currency)} ·{' '}
+                      {interest.percent.toLocaleString('es-ES')} %
+                    </span>
+                  }
                 />
               ) : null}
-              <InfoRow
-                className="py-2"
+              <DetailField
                 label="Importe total"
-                value={formatMinor(plan.totalMinor, plan.currency)}
+                value={
+                  <span className="font-tabular">{formatMinor(plan.totalMinor, plan.currency)}</span>
+                }
               />
             </div>
 
@@ -316,14 +351,19 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                 consultarlos.
               </p>
             ) : next ? (
-              <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-                <p className="text-ui-10 text-text-secondary">Próxima cuota</p>
-                <p className="font-tabular text-ui-24-bold text-text-primary">
-                  {formatMinor(next.amountMinor, plan.currency)}
-                </p>
-                <p className="text-ui-11 text-text-secondary">
-                  {formatLongDate(next.dueDate)}
-                </p>
+              <div className="mt-auto flex items-center justify-between gap-4 rounded-xl bg-surface-sunken p-4">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="text-ui-10 text-text-secondary">Próxima cuota</p>
+                  <p className="font-tabular text-ui-24-bold text-text-primary">
+                    {formatMinor(next.amountMinor, plan.currency)}
+                  </p>
+                  <p className="text-ui-11 text-text-secondary">
+                    {formatLongDate(next.dueDate)}
+                  </p>
+                </div>
+                <Button size="sm" onClick={openRegister}>
+                  Registrar cuota
+                </Button>
               </div>
             ) : (
               <p className="mt-auto rounded-xl bg-status-positive-soft p-4 text-ui-12 text-status-positive-text">
@@ -331,7 +371,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
               </p>
             )}
           </Card>
-        </div>
+        </DetailColumns>
       </Stack>
 
       <InstallmentPlanDialog
@@ -348,6 +388,55 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           openDelete();
         }}
       />
+
+      {next ? (
+        <Modal
+          open={confirmRegister}
+          onClose={() => setConfirmRegister(false)}
+          title="Registrar cuota"
+          footer={
+            <>
+              <Button
+                variant="tertiary"
+                onClick={() => setConfirmRegister(false)}
+                disabled={paying}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={() => void register()} loading={paying}>
+                Registrar cuota
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-ui-13-strong text-text-primary">
+              ¿Seguro que quieres registrar la cuota de{' '}
+              {formatMinor(next.amountMinor, plan.currency)} correspondiente al{' '}
+              {formatLongDate(next.dueDate)}?
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
+              <TabSwitch
+                ariaLabel="Fecha del movimiento"
+                options={[
+                  { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
+                  {
+                    value: 'scheduled',
+                    label: `Fecha cuota · ${formatShortDate(next.dueDate)}`,
+                  },
+                ]}
+                value={paymentDateMode}
+                onChange={(value) => setPaymentDateMode(value as 'today' | 'scheduled')}
+              />
+            </div>
+            <p className="text-ui-12 text-text-secondary">
+              Se creará un movimiento en {account?.name ?? 'la cuenta del plan'} y el plan avanzará
+              una cuota.
+            </p>
+          </div>
+        </Modal>
+      ) : null}
 
       <Modal
         open={dateOpen}
