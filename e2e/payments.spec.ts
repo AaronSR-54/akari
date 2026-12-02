@@ -36,6 +36,28 @@ async function pickPastMonthDay(
 }
 
 test.describe('pagos periódicos', () => {
+  test('mantiene fijo el calendario y desplaza solo la lista', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    const aside = page.locator('[data-payments-aside]');
+    const calendar = page.locator('[data-payments-calendar]');
+    await expect(aside).toBeVisible();
+    const before = await aside.boundingBox();
+    const calendarBefore = await calendar.boundingBox();
+
+    await page.evaluate(() => {
+      (document.querySelector('[data-shell-scroll]') as HTMLElement | null)?.scrollTo(0, 800);
+    });
+    await expect
+      .poll(async () => (await aside.boundingBox())?.y)
+      .toBeCloseTo(before?.y ?? 0, 0);
+    const calendarAfter = await calendar.boundingBox();
+    expect(Math.abs((calendarAfter?.y ?? 0) - (calendarBefore?.y ?? 0))).toBeLessThan(1);
+    expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
+  });
+
   test('reúne recurrentes y pagos a plazos y filtra por tipo', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/pagos');
