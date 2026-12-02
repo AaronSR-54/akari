@@ -38,6 +38,15 @@ import {
   type TemporarySession,
 } from '../lib/temporary-session';
 import { resolveProfileName } from '../lib/profile';
+import {
+  CLOUD_OWNERSHIP_MESSAGE,
+  clearConnectIntent,
+  cloudAuthMessage,
+  cloudConnectMode,
+  cloudErrorMessage,
+  cloudProfileKey,
+  rememberConnectIntent,
+} from '../lib/cloud-session';
 
 export type CloudStatus =
   | 'disabled'
@@ -84,66 +93,6 @@ type CloudContextValue = {
 };
 
 const CloudContext = createContext<CloudContextValue | null>(null);
-
-const INTENT_KEY = 'akari:connect-intent';
-const OWNERSHIP_MESSAGE =
-  'Este dispositivo ya está vinculado a otra cuenta. Desconecta y restablece los datos locales antes de usar una cuenta distinta.';
-
-function rememberIntent(intent: 'upload' | 'download'): void {
-  try {
-    window.localStorage.setItem(INTENT_KEY, intent);
-  } catch {
-    // El almacenamiento local puede estar bloqueado; se usa la intención por defecto.
-  }
-}
-
-function readIntent(): 'upload' | 'download' {
-  try {
-    return window.localStorage.getItem(INTENT_KEY) === 'upload' ? 'upload' : 'download';
-  } catch {
-    return 'download';
-  }
-}
-
-function clearIntent(): void {
-  try {
-    window.localStorage.removeItem(INTENT_KEY);
-  } catch {
-    // Sin efecto si localStorage no está disponible.
-  }
-}
-
-function authMessage(error: { message: string }, action: 'signin' | 'signup'): string {
-  const message = error.message.toLowerCase();
-  if (message.includes('invalid login credentials')) return 'Email o contraseña incorrectos.';
-  if (message.includes('email not confirmed')) {
-    return 'Confirma tu correo antes de entrar. Revisa tu bandeja de entrada.';
-  }
-  if (message.includes('user already registered') || message.includes('already registered')) {
-    return 'Ya existe una cuenta con ese email.';
-  }
-  if (message.includes('password should be at least')) {
-    return 'La contraseña debe tener al menos 8 caracteres.';
-  }
-  if (message.includes('rate limit') || message.includes('too many')) {
-    return 'Demasiados intentos seguidos. Espera un momento y vuelve a probar.';
-  }
-  if (message.includes('provider is not enabled') || message.includes('unsupported provider')) {
-    return 'El acceso con Google no está disponible en esta instalación.';
-  }
-  return action === 'signin'
-    ? 'No se ha podido iniciar sesión. Revisa tus datos.'
-    : 'No se ha podido crear la cuenta. Inténtalo de nuevo.';
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-  return 'No se ha podido sincronizar. Los cambios siguen guardados en este dispositivo.';
-}
-
-function profileKey(profile: { displayName: string; currency: string; incomeDay: number | null }): string {
-  return `${profile.displayName}|${profile.currency}|${profile.incomeDay}`;
-}
 
 type CloudProviderProps = {
   db: AkariDB;
@@ -221,7 +170,7 @@ export function CloudProvider({
         setError(null);
         setStatus('idle');
       } catch (syncError) {
-        setError(errorMessage(syncError));
+        setError(cloudErrorMessage(syncError));
         setStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
       } finally {
         syncingRef.current = false;
@@ -250,7 +199,7 @@ export function CloudProvider({
         connectedUserRef.current = null;
         engineRef.current = null;
         setStatus('error');
-        throw new Error(OWNERSHIP_MESSAGE);
+        throw new Error(CLOUD_OWNERSHIP_MESSAGE);
       }
 
       const adopting = owner === null;
@@ -300,7 +249,7 @@ export function CloudProvider({
             currency: remote.currency ?? localProfile.currency,
             incomeDay: remote.incomeDay ?? localProfile.incomeDay,
           };
-          lastPushedProfileRef.current = profileKey(next);
+          lastPushedProfileRef.current = cloudProfileKey(next);
           if (
             next.displayName !== settingsNow.displayName ||
             next.currency !== settingsNow.primaryCurrency ||
@@ -313,12 +262,12 @@ export function CloudProvider({
             });
           }
         } else {
-          lastPushedProfileRef.current = profileKey(localProfile);
+          lastPushedProfileRef.current = cloudProfileKey(localProfile);
           await saveProfile(client, current.id, localProfile);
         }
       } catch (profileError) {
         // El perfil no bloquea la sincronización de los datos financieros.
-        setError(errorMessage(profileError));
+        setError(cloudErrorMessage(profileError));
       }
 
       await refreshCounters();
@@ -334,12 +283,12 @@ export function CloudProvider({
 
       const promise = doConnect(current, mode)
         .catch((connectError: unknown) => {
-          setError(errorMessage(connectError));
+          setError(cloudErrorMessage(connectError));
           setStatus('error');
           throw connectError;
         })
         .finally(() => {
-          clearIntent();
+          clearConnectIntent();
           connectingRef.current = null;
         });
 
@@ -372,8 +321,7 @@ export function CloudProvider({
       setUser(account);
 
       const owner = await getSyncOwner(db);
-      const mode = owner === nextUser.id ? 'keep' : owner ? 'keep' : readIntent();
-      await handleSession(account, mode);
+      await handleSession(account, cloudConnectMode(owner));
     };
 
     void client.auth
@@ -432,11 +380,11 @@ export function CloudProvider({
       currency: settings?.primaryCurrency ?? 'EUR',
       incomeDay: settings?.primaryIncomeDay ?? null,
     };
-    const key = profileKey(profile);
+    const key = cloudProfileKey(profile);
     if (key === lastPushedProfileRef.current) return;
     lastPushedProfileRef.current = key;
     void saveProfile(client, user.id, profile).catch((profileError: unknown) => {
-      setError(errorMessage(profileError));
+      setError(cloudErrorMessage(profileError));
     });
   }, [client, settings?.displayName, settings?.primaryCurrency, settings?.primaryIncomeDay, user]);
 
@@ -449,10 +397,10 @@ export function CloudProvider({
       }
       const owner = await getSyncOwner(db);
       if (owner) {
-        throw new Error(OWNERSHIP_MESSAGE);
+        throw new Error(CLOUD_OWNERSHIP_MESSAGE);
       }
 
-      rememberIntent('upload');
+      rememberConnectIntent('upload');
       const { data, error: authError } = await client.auth.signUp({
         email,
         password,
@@ -466,7 +414,7 @@ export function CloudProvider({
             typeof window !== 'undefined' ? `${window.location.origin}/onboarding` : undefined,
         },
       });
-      if (authError) throw new Error(authMessage(authError, 'signup'));
+      if (authError) throw new Error(cloudAuthMessage(authError, 'signup'));
       if (!data.session?.user) {
         setStatus('signed-out');
         return { needsConfirmation: true };
@@ -497,16 +445,16 @@ export function CloudProvider({
       }
 
       const mode = options?.localData === 'sync' ? 'upload' : 'download';
-      rememberIntent(mode);
+      rememberConnectIntent(mode);
       const { data, error: authError } = await client.auth.signInWithPassword({ email, password });
-      if (authError) throw new Error(authMessage(authError, 'signin'));
+      if (authError) throw new Error(cloudAuthMessage(authError, 'signin'));
       if (!data.session?.user) throw new Error('No se ha podido abrir la sesión.');
 
       const account = { id: data.session.user.id, email: data.session.user.email ?? null };
       setUser(account);
       await handleSession(account, mode);
       if (connectedUserRef.current !== account.id) {
-        throw new Error(OWNERSHIP_MESSAGE);
+        throw new Error(CLOUD_OWNERSHIP_MESSAGE);
       }
       return { needsConfirmation: false };
     },
@@ -523,15 +471,15 @@ export function CloudProvider({
 
       const owner = await getSyncOwner(db);
       if (mode === 'signup') {
-        if (owner) throw new Error(OWNERSHIP_MESSAGE);
-        rememberIntent('upload');
+        if (owner) throw new Error(CLOUD_OWNERSHIP_MESSAGE);
+        rememberConnectIntent('upload');
       } else {
         if (!owner && !options?.localData && (await hasLocalData(db))) {
           throw new Error(
             'Este dispositivo tiene datos sin sincronizar. Elige si quieres subirlos a tu cuenta o empezar con los de la cuenta.',
           );
         }
-        rememberIntent(options?.localData === 'sync' ? 'upload' : 'download');
+        rememberConnectIntent(options?.localData === 'sync' ? 'upload' : 'download');
       }
 
       const redirectTo =
@@ -541,8 +489,8 @@ export function CloudProvider({
         options: { redirectTo },
       });
       if (authError) {
-        clearIntent();
-        throw new Error(authMessage(authError, mode === 'signup' ? 'signup' : 'signin'));
+        clearConnectIntent();
+        throw new Error(cloudAuthMessage(authError, mode === 'signup' ? 'signup' : 'signin'));
       }
     },
     [client, db],
