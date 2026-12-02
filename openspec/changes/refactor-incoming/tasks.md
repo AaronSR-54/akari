@@ -10,6 +10,7 @@
 - [x] 1.2 Delegar en el módulo puro desde `use-csv-import.ts` (base, preview, counts, confirm y perfil) y reexportar tipos/función para no romper imports.
 - [x] 1.3 Extraer `PreviewTable`, `PreviewRow` y `ResultCount` a `import-csv-preview.tsx`; el diálogo conserva JSX, estados de UI y contratos.
 - [x] 1.4 Mover saldos por cuenta y propuestas de recurrencia a `lib/balances.ts` y `lib/csv-association.ts`, con pruebas.
+- [x] 1.5 Mover la búsqueda y orden de candidatos del selector de asociación a `lib/csv-association.ts`, con pruebas; el popover conserva posición, foco y cierre.
 
 ## 2. Estadísticas
 
