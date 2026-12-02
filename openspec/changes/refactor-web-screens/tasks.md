@@ -26,7 +26,7 @@
 - [x] 3.2 `hooks/use-installment-plan-form.ts` + cableado de `installment-plan-form.tsx`; el componente conserva inputs, markup y errores.
 - [x] 3.3 `lib/group-expense-form.ts`: borrador, reparto (`equal`/`percentage`/`fixed`/`income`) y validación; pruebas unitarias.
 - [x] 3.4 `hooks/use-group-expense-form.ts` + cableado de `group-expense-form.tsx`.
-- [ ] 3.5 `lib/movement-form.ts` y `hooks/use-movement-form.ts` + cableado de `movement-form.tsx`.
+- [x] 3.5 `lib/movement-form.ts` y `hooks/use-movement-form.ts` + cableado de `movement-form.tsx`.
 - [ ] 3.6 `lib/recurrence-form.ts` y `hooks/use-recurrence-form.ts` + cableado de `recurrence-form.tsx`.
 - [ ] 3.7 `lib/account-form.ts` y `hooks/use-account-form.ts` + cableado de `account-form.tsx`.
 
