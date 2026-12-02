@@ -2,13 +2,12 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { autoRegisterPaymentsEnabled, updateProfilePreferences } from '@akari/domain';
+import { autoRegisterPaymentsEnabled } from '@akari/domain';
 import { downloadTextFile } from '../../lib/download';
 import { DEVIATIONS_DOCS_URL } from '../../lib/external-links';
 import { formatBytes } from '../../lib/format';
 import { storageErrorMessage } from '../../lib/storage-error';
 import {
-  Avatar,
   Badge,
   Banner,
   Button,
@@ -16,22 +15,22 @@ import {
   Inline,
   Modal,
   SectionHeader,
-  SelectField,
   SelectPill,
   SettingRow,
   Stack,
   Switch,
-  TextField,
   useToast,
   useTheme,
 } from '@akari/ui';
 import { useSettings } from '../../components/hooks';
 import { useSettingsStorage } from '../../components/hooks/use-settings-storage';
+import { useProfileEditor } from '../../components/hooks/use-profile-editor';
+import { SettingsProfileCard } from '../../components/settings-profile-card';
+import { SettingsProfileDialog } from '../../components/settings-profile-dialog';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
-import { defaultProfile, initialsFromName, resolveProfileName } from '../../lib/profile';
-import { currencyOptions } from '../../lib/options';
+import { resolveProfileName } from '../../lib/profile';
 import { useData } from '../../components/providers';
 import { PageLoader } from '../../components/page-loader';
 import { useCloud } from '../../components/cloud-provider';
@@ -48,11 +47,7 @@ export function SettingsScreen() {
   const { storage, busy, setBusy, exportBackupJson, importBackupFile, loadDemo, reset } =
     useSettingsStorage();
   const [confirm, setConfirm] = useState<'reset' | 'demo' | 'import' | null>(null);
-  const [editingName, setEditingName] = useState(false);
-  const [nameDraft, setNameDraft] = useState('');
-  const [currencyDraft, setCurrencyDraft] = useState('EUR');
-  const [incomeDayDraft, setIncomeDayDraft] = useState('');
-  const [nameError, setNameError] = useState<string | undefined>();
+  const profileEditor = useProfileEditor();
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (!settings) {
@@ -76,26 +71,6 @@ export function SettingsScreen() {
         description: storageErrorMessage(error),
         tone: 'error',
       });
-    }
-  };
-
-  const saveProfile = async () => {
-    setBusy(true);
-    setNameError(undefined);
-    try {
-      await updateProfilePreferences(repositories, {
-        displayName: nameDraft,
-        primaryCurrency: currencyDraft,
-        primaryIncomeDay: incomeDayDraft.trim() === '' ? null : Number(incomeDayDraft),
-      });
-      setEditingName(false);
-      toast({ title: 'Perfil actualizado', tone: 'success' });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'No se ha podido guardar el perfil.';
-      setNameError(message);
-      toast({ title: 'No se ha podido guardar', description: message, tone: 'error' });
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -226,43 +201,18 @@ export function SettingsScreen() {
           .
         </Banner>
 
-        <Card padding="md" className="flex flex-col gap-3" data-profile="panel">
-          <SectionHeader
-            title="Perfil"
-            action={
-              <Button
-                variant="tertiary"
-                size="sm"
-                onClick={() => {
-                  setNameDraft(profileName);
-                  setCurrencyDraft(settings.primaryCurrency ?? 'EUR');
-                  setIncomeDayDraft(
-                    settings.primaryIncomeDay == null ? '' : String(settings.primaryIncomeDay),
-                  );
-                  setNameError(undefined);
-                  setEditingName(true);
-                }}
-              >
-                Editar
-              </Button>
-            }
-          />
-          <div className="flex items-center gap-3">
-            <Avatar size="md" initials={initialsFromName(profileName)} label={profileName} />
-            <div className="min-w-0">
-              <p className="text-ui-12-strong text-text-primary">{profileName}</p>
-              <p className="text-ui-10 text-text-secondary">{defaultProfile.subtitle}</p>
-            </div>
-          </div>
-          <p className="text-ui-10 text-text-secondary">
-            Divisa principal: {settings.primaryCurrency ?? 'EUR'} · Ingreso principal:{' '}
-            {settings.primaryIncomeDay == null
-              ? 'sin definir'
-              : `el día ${settings.primaryIncomeDay} de cada mes`}
-            . Se sincroniza con tu perfil si hay una cuenta conectada. La foto se representa con
-            iniciales y no se almacenan imágenes.
-          </p>
-        </Card>
+        <SettingsProfileCard
+          profileName={profileName}
+          primaryCurrency={settings.primaryCurrency}
+          primaryIncomeDay={settings.primaryIncomeDay}
+          onEdit={() =>
+            profileEditor.start({
+              displayName: profileName,
+              primaryCurrency: settings.primaryCurrency ?? 'EUR',
+              primaryIncomeDay: settings.primaryIncomeDay ?? null,
+            })
+          }
+        />
 
         <CloudAccountCard variant="settings" />
 
@@ -540,50 +490,31 @@ export function SettingsScreen() {
           : 'Se borrarán todas las cuentas, movimientos y grupos de este navegador. Exporta una copia antes si quieres conservarlos.'}
       </Modal>
 
-      <Modal
-        open={editingName}
-        onClose={() => setEditingName(false)}
-        title="Editar perfil"
-        footer={
-          <>
-            <Button variant="tertiary" onClick={() => setEditingName(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={() => void saveProfile()} loading={busy}>
-              Guardar
-            </Button>
-          </>
-        }
-      >
-        <Stack gap={3}>
-          <TextField
-            label="Nombre"
-            value={nameDraft}
-            onChange={(event) => setNameDraft(event.target.value)}
-            error={nameError}
-            help="Se muestra en tu perfil y en el acceso de usuario. Máximo 40 caracteres."
-            maxLength={40}
-            data-autofocus
-          />
-          <SelectField
-            label="Divisa principal"
-            value={currencyDraft}
-            onValueChange={setCurrencyDraft}
-            options={currencyOptions}
-            help="Se usará como divisa por defecto al crear nuevas cuentas."
-          />
-          <TextField
-            label="Día del ingreso principal"
-            type="number"
-            min={1}
-            max={31}
-            value={incomeDayDraft}
-            onChange={(event) => setIncomeDayDraft(event.target.value)}
-            placeholder="Sin definir"
-            help="Opcional. Entre 1 y 31; si el mes es más corto, se ajusta al último día."
-          />
-        </Stack>
-      </Modal>
+      <SettingsProfileDialog
+        open={profileEditor.open}
+        name={profileEditor.name}
+        currency={profileEditor.currency}
+        incomeDay={profileEditor.incomeDay}
+        error={profileEditor.error}
+        saving={profileEditor.saving}
+        onNameChange={profileEditor.setName}
+        onCurrencyChange={profileEditor.setCurrency}
+        onIncomeDayChange={profileEditor.setIncomeDay}
+        onClose={profileEditor.close}
+        onSave={() => {
+          void profileEditor.save().then((result) => {
+            if (!result.ok) {
+              toast({
+                title: 'No se ha podido guardar',
+                description: result.message,
+                tone: 'error',
+              });
+              return;
+            }
+            toast({ title: 'Perfil actualizado', tone: 'success' });
+          });
+        }}
+      />
     </div>
   );
 }
