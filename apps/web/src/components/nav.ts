@@ -1,12 +1,16 @@
-import type { Account } from '@akari/domain';
 import type { IconName } from '@akari/ui';
 
-export type NavItem = { href: string; label: string; icon: IconName; section?: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  /** Rutas que marcan este destino como activo aunque no cuelguen de su href. */
+  sections?: string[];
+};
 
 export const navItems: NavItem[] = [
-  { href: '/', label: 'Resumen', icon: 'home' },
+  { href: '/', label: 'Resumen', icon: 'home', sections: ['/cuentas'] },
   { href: '/movimientos', label: 'Movimientos', icon: 'arrows' },
-  { href: '/cuentas', label: 'Cuentas', icon: 'wallet', section: '/cuentas' },
   { href: '/grupos', label: 'Grupos', icon: 'users' },
   { href: '/pagos', label: 'Pagos', icon: 'clock' },
 ];
@@ -17,25 +21,12 @@ export function isActivePath(pathname: string, href: string): boolean {
 }
 
 /**
- * Sustituye el enlace de un destino con sección dinámica (Cuentas) por el
- * resuelto en el shell; el resto de destinos conservan su href.
+ * Marca el destino activo: por su propio href o por una ruta heredada, como
+ * `/cuentas/{id}` y su edición bajo Resumen.
  */
-export function resolveNavHref(item: NavItem, accountsHref: string): string {
-  return item.section === '/cuentas' ? accountsHref : item.href;
-}
-
-/** Marca el destino activo por sección, para cubrir `/cuentas/{id}` y su edición. */
 export function isNavItemActive(pathname: string, item: NavItem): boolean {
-  if (item.section) return pathname === item.section || pathname.startsWith(`${item.section}/`);
+  if (item.sections?.some((section) => isActivePath(pathname, section))) return true;
   return isActivePath(pathname, item.href);
-}
-
-/** Enlace del destino Cuentas: primera cuenta activa o el resumen si no hay ninguna. */
-export function resolveAccountsHref(
-  accounts: Pick<Account, 'id' | 'archivedAt'>[] | undefined,
-): string {
-  const first = accounts?.find((account) => !account.archivedAt);
-  return first ? `/cuentas/${first.id}` : '/';
 }
 
 export const routeTitles: Record<string, string> = {
