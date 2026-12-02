@@ -140,3 +140,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 2. Un requisito nuevo en `openspec/specs/producto/*` se añade a la tabla de su capacidad.
 3. Una pantalla diferida se mueve de «Diferida» a «Implementada» solo cuando tiene prueba y estado vacío/error.
 4. Si el diseño cambia, actualiza primero `docs/diseno/` y el archivo; después este mapa y las specs.
+
+## 5. Referencia AI-readable
+
+La jerarquía de componentes, el catálogo por niveles, las decisiones y el checklist de nueva UI viven en `docs/desarrollo/ui-design-system.md`. Consultarlo antes de tocar UI; mantenerlo sincronizado en el mismo cambio.
