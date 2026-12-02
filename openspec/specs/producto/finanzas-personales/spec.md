@@ -65,7 +65,7 @@ La aplicación SHALL mostrar el saldo total de las cuentas incluidas y SHALL sep
 
 ### Requirement: Registro de movimientos
 
-La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta en un modal desde cualquier acceso de la app —listado, resumen, barra móvil, detalle de cuenta o preguntas rápidas— sin cambiar de URL. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
+La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta en un modal desde cualquier acceso de la app —listado, resumen, barra móvil o detalle de cuenta— sin cambiar de URL. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
 
 #### Scenario: Movimiento único
 
@@ -89,7 +89,7 @@ La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cu
 
 #### Scenario: Alta desde cualquier acceso
 
-- **WHEN** se pulsa un acceso de alta de movimiento en el resumen, la barra móvil, el detalle de una cuenta o las preguntas rápidas
+- **WHEN** se pulsa un acceso de alta de movimiento en el resumen, la barra móvil o el detalle de una cuenta
 - **THEN** se abre el mismo modal sobre la pantalla actual, sin navegar ni cambiar la URL
 - **AND** al guardar, el movimiento aparece en las listas y saldos de la pantalla de origen
 
@@ -476,25 +476,6 @@ La cabecera del detalle de cuenta SHALL mostrar el distintivo del banco a la izq
 
 - **WHEN** se consulta el panel «Últimos movimientos» del detalle de cuenta
 - **THEN** cada fila muestra concepto, categoría e importe sin el distintivo del banco
-
-### Requirement: Dashboard y preguntas rápidas
-
-La aplicación SHALL mostrar un dashboard con métricas del mes y accesos que respondan preguntas rápidas sobre los datos, y SHALL indicar cuándo no hay datos suficientes.
-
-#### Scenario: Mayor gasto del mes
-
-- **WHEN** la persona abre la pregunta de mayor gasto
-- **THEN** ve el resultado con importe, categoría y periodo suficiente para interpretarlo
-
-#### Scenario: Datos insuficientes
-
-- **WHEN** no hay movimientos suficientes para responder una pregunta
-- **THEN** se muestra un estado informativo con la acción de registrar datos y no una cifra inventada
-
-#### Scenario: Una idea por tarjeta
-
-- **WHEN** se revisa una tarjeta del dashboard
-- **THEN** contiene una sola métrica principal con su contexto y, si aplica, una microserie
 
 ### Requirement: Detalle de movimiento
 
@@ -1335,3 +1316,19 @@ La aplicación SHALL ofrecer en Ajustes un interruptor «Registro automático de
 
 - **WHEN** la persona recarga la app después de cambiar el interruptor
 - **THEN** el ajuste conserva el valor elegido
+
+### Requirement: Dashboard con métricas del periodo
+
+La aplicación SHALL mostrar en el resumen métricas del gasto calculadas para el periodo elegido en el panel de estadísticas y SHALL indicar cuándo no hay datos suficientes en lugar de inventar cifras.
+
+#### Scenario: Métricas con datos
+
+- **WHEN** existen movimientos en el periodo elegido
+- **THEN** el panel de estadísticas muestra el reparto por categorías, los límites y los mayores gastos del periodo
+- **AND** las tres vistas comparten el mismo periodo
+
+#### Scenario: Datos insuficientes
+
+- **WHEN** no hay movimientos suficientes para una de las vistas
+- **THEN** esa vista muestra un estado informativo con la acción de registrar datos y no una cifra inventada
+

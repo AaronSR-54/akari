@@ -7,29 +7,28 @@ Define la presentación editorial del resumen: el saldo total sobre el lienzo, l
 
 ### Requirement: Hero del resumen sin contenedor
 
-El dashboard SHALL presentar el saldo total y la evolución del saldo del mes sobre el lienzo, sin borde, fondo, sombra ni tarjeta, y SHALL componer el hero con saldo, gráfica, últimos movimientos, balance del mes y accesos rápidos, manteniendo Cuentas y Próximas cuotas por debajo del hero. En viewport estrecho SHALL agrupar la gráfica con la tarjeta del balance del mes y SHALL presentar últimos movimientos como panel independiente debajo de ellas.
+El dashboard SHALL presentar el saldo total y la evolución del saldo del mes sobre el lienzo, sin borde, fondo, sombra ni tarjeta, y SHALL componer el hero con saldo, gráfica, widget de balance/movimientos y próximas cuotas. Las cuentas y el panel de estadísticas SHALL quedar por debajo del hero.
 
 #### Scenario: Hero sin caja
 
 - **WHEN** se abre el dashboard con al menos una cuenta
 - **THEN** el saldo total y la gráfica del saldo del mes aparecen sobre el lienzo sin contenedor propio
-- **AND** el hero muestra en la columna izquierda saldo y últimos movimientos, y en la derecha gráfica, balance del mes y accesos rápidos
-- **AND** las secciones de cuentas y próximas cuotas siguen visibles debajo del hero
+- **AND** el hero muestra en la columna izquierda próximas cuotas y en la derecha la gráfica, el widget y los accesos
+- **AND** las secciones de cuentas y estadísticas siguen visibles debajo del hero
 
 #### Scenario: Viewport estrecho
 
 - **WHEN** el ancho disponible no permite mostrar dos columnas en el hero
-- **THEN** los bloques se apilan en una columna en el orden saldo, gráfica, balance, últimos movimientos, accesos rápidos
-- **AND** el bloque de saldo se alinea a la izquierda, igual que la gráfica y el balance
-- **AND** la gráfica y la tarjeta de balance del mes van unidas sin separación
-- **AND** el panel de últimos movimientos conserva su borde superior y su propia tarjeta, con aire respecto al balance
-- **AND** la gráfica y el bloque de saldo no recuperan borde ni fondo de tarjeta
+- **THEN** los bloques se apilan en una columna en el orden saldo, gráfica, widget de balance/movimientos, accesos rápidos, cuentas, próximas cuotas y estadísticas
+- **AND** el bloque de saldo se alinea a la izquierda, igual que la gráfica y el widget
+- **AND** la gráfica va unida por encima del widget de balance/movimientos dentro del mismo grupo
+- **AND** la gráfica no recupera borde ni fondo de tarjeta
 
 #### Scenario: Saldo con proyección
 
 - **WHEN** existe una proyección de fin de mes para la divisa del saldo total
 - **THEN** el bloque de saldo muestra solo los totales por divisa, con el importe en talla grande (52px)
-- **AND** el delta proyectado aparece únicamente en la tarjeta de balance del mes
+- **AND** el delta proyectado aparece únicamente en la vista de balance del widget
 
 ### Requirement: Saldo del resumen alineado con el detalle de cuenta
 
@@ -163,28 +162,33 @@ El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la
 
 ### Requirement: Unión de la gráfica y la tarjeta
 
-El hero SHALL componerse de dos columnas independientes de igual anchura y de igual altura: a la izquierda saldo y últimos movimientos con aire entre ambos, a la derecha gráfica, balance y accesos. La tarjeta de balance SHALL ir por delante de la gráfica, sin borde superior, con una sombra superior sutil y sin recortar el área ámbar, que queda separada de los bordes laterales y de las esquinas de la tarjeta. En desktop, la gráfica SHALL adaptar su altura para que ambas columnas terminen siempre a la misma altura, sin alterar el tamaño del panel de últimos movimientos. En móvil, la tarjeta de balance SHALL unirse a la gráfica con el mismo tratamiento y el panel de últimos movimientos SHALL conservar su borde superior y su tarjeta.
+El hero SHALL componerse de dos columnas independientes de igual anchura: a la izquierda próximas cuotas, a la derecha la gráfica encima y al fondo, el widget de balance/movimientos delante y los accesos rápidos debajo. En desktop, la columna derecha SHALL fijar la altura del hero con el contenido de sus tres filas y próximas cuotas SHALL ocupar esa altura sin estirarla ni recortar filas a medias. En móvil, la gráfica y el widget SHALL ir juntos, con la gráfica encima y unida al widget, que conserva su tarjeta.
+
+#### Scenario: Orden de la columna derecha
+
+- **WHEN** se revisa el hero en desktop
+- **THEN** la gráfica queda arriba y por detrás, el widget de balance/movimientos delante y los accesos rápidos debajo
+- **AND** la gráfica se une al borde superior del widget sin dibujarse por delante de él, salvo el detalle de un día, que se superpone al widget
+- **AND** la columna izquierda termina a la misma altura que la derecha
 
 #### Scenario: Sin línea de separación
 
-- **WHEN** la gráfica y la tarjeta comparten su borde en desktop
-- **THEN** la tarjeta no dibuja una línea superior entre ellas
+- **WHEN** la gráfica y el widget comparten su borde en desktop
+- **THEN** el widget no dibuja una línea superior entre ellos
 - **AND** el área ámbar conserva su espacio lateral y no llega a las esquinas de la tarjeta
 
 #### Scenario: Unión en móvil
 
 - **WHEN** el viewport es estrecho
-- **THEN** la tarjeta de balance va por delante de la gráfica, sin borde superior y con sombra superior sutil
-- **AND** el panel de últimos movimientos conserva su borde superior, su tarjeta y su aire respecto al balance
+- **THEN** la gráfica se apila justo encima del widget de balance/movimientos y ambos quedan unidos
+- **AND** el widget conserva su tarjeta y la gráfica sigue sin borde ni fondo
 
 #### Scenario: Columnas equilibradas
 
-- **WHEN** se abre el resumen en desktop con cualquier cantidad de movimientos
+- **WHEN** se abre el resumen en desktop con cualquier cantidad de planes y movimientos
 - **THEN** ambas columnas empiezan a la misma altura y terminan siempre a la misma altura
-- **AND** entre el saldo y los últimos movimientos hay aire visible
-- **AND** la gráfica y la tarjeta de balance van unidas sin separación
-- **AND** la gráfica adapta su altura a la columna izquierda (mínimo 160px) para igualar los fondos
-- **AND** la columna izquierda reparte su hueco como aire, sin cambiar el tamaño del panel de últimos movimientos
+- **AND** la columna derecha fija la altura con el widget, los accesos y la gráfica
+- **AND** próximas cuotas ocupa el alto de la columna sin recortar filas a medias
 
 #### Scenario: Final del área redondeado
 
@@ -193,6 +197,13 @@ El hero SHALL componerse de dos columnas independientes de igual anchura y de ig
 - **AND** el área redondea sus esquinas tanto al inicio como al final
 - **AND** el mismo trazado se aplica con el mes abierto y con el mes completo
 - **AND** el recorrido por puntero y teclado sigue cubriendo el cierre anterior y todos los días transcurridos
+
+#### Scenario: Detalle por encima del widget y fijo al tocar
+
+- **WHEN** la persona toca un día de la gráfica y el detalle se solapa con el widget de balance
+- **THEN** el detalle se dibuja por encima del widget sin mover ni redibujar la gráfica
+- **AND** el detalle permanece visible después de soltar el dedo, sin mantener la pulsación
+- **AND** se cierra al tocar fuera de la gráfica o con Escape
 
 #### Scenario: Signo y color
 
@@ -208,24 +219,24 @@ El hero SHALL componerse de dos columnas independientes de igual anchura y de ig
 #### Scenario: Saldo total estimado
 
 - **WHEN** existe una proyección de fin de mes para la divisa de referencia
-- **THEN** la tarjeta muestra el saldo total estimado a fin de mes como única línea de pie
+- **THEN** la vista de balance muestra el saldo total estimado a fin de mes como única línea de pie
 - **AND** no muestra el desglose de ingresos y gastos
 
 #### Scenario: Sin proyección
 
 - **WHEN** no hay una proyección de fin de mes para la divisa de referencia
-- **THEN** la tarjeta omite la línea del saldo total estimado
+- **THEN** la vista de balance omite la línea del saldo total estimado
 
 ### Requirement: Espaciado compacto del hero en escritorio
 
-En escritorio, el hero SHALL separar sus bloques con 8 px en lugar de 16 px, manteniendo la gráfica y la tarjeta de balance unidas y las dos columnas terminando a la misma altura.
+En escritorio, el hero SHALL separar sus bloques con 8 px en lugar de 16 px, manteniendo las dos columnas terminando a la misma altura.
 
 #### Scenario: Huecos reducidos
 
 - **WHEN** se abre el resumen en desktop
 - **THEN** el hueco entre las dos columnas del hero es de 8 px
-- **AND** el hueco entre el saldo y «Últimos movimientos» y antes de los accesos rápidos es de 8 px como mínimo
-- **AND** la gráfica recalcula su altura con el nuevo hueco y ambas columnas siguen terminando a la misma altura
+- **AND** el hueco entre el saldo y las próximas cuotas, y el de las filas del hero, es de 8 px como mínimo
+- **AND** las dos columnas siguen terminando a la misma altura
 
 ### Requirement: Demo reproducible
 
@@ -244,90 +255,27 @@ La demo SHALL construir su histórico relativo a la fecha de carga, que por defe
 
 ### Requirement: Sin gráficos semanales ni tarjetas duplicadas
 
-El dashboard MUST NOT mostrar el gráfico semanal de movimientos ni duplicar el balance del mes o las cuotas en el hero, y SHALL conservar el acceso a «Preguntas rápidas» en el panel de accesos rápidos.
+El dashboard MUST NOT mostrar el gráfico semanal de movimientos ni duplicar el balance del mes o las cuotas en el hero.
 
 #### Scenario: Un único balance del mes
 
 - **WHEN** se revisa el dashboard completo
-- **THEN** el balance del mes solo aparece en la tarjeta del hero, bajo la gráfica
+- **THEN** el balance del mes solo aparece en la vista de balance del widget del hero
 - **AND** no hay un gráfico semanal ni una segunda tarjeta con el balance o el gasto mensual
 
 #### Scenario: Cuota sin duplicar
 
 - **WHEN** existe un plan de plazos con cuotas pendientes
-- **THEN** su información aparece una sola vez, en la tarjeta «Próximas cuotas» debajo de Cuentas
-- **AND** el hero no muestra tarjeta ni banner duplicado de la cuota
+- **THEN** su información aparece una sola vez, en «Próximas cuotas»
+- **AND** el resto del resumen no muestra tarjeta ni banner duplicado de la cuota
 - **AND** el aviso de próximo pago recurrente no repite la información de los planes de plazos
 
 #### Scenario: Acceso conservado
 
-- **WHEN** la persona busca las preguntas rápidas desde el resumen
-- **THEN** encuentra un acceso visible dentro del panel de accesos rápidos que lleva a `/preguntas`
-- **AND** el panel de últimos movimientos conserva el enlace «Ver todos» hacia `/movimientos`
-- **AND** no hay un segundo enlace a preguntas rápidas en el panel de últimos movimientos
-
-### Requirement: Tarjeta de próximas cuotas en el resumen
-
-El dashboard SHALL mostrar bajo el panel de Cuentas una tarjeta «Próximas cuotas» con los cuatro planes de plazos activos más próximos, en filas enlazadas a su detalle, ordenadas por cuotas vencidas y fecha de próximo vencimiento, con progreso, cuotas e importe pendientes e importe y fecha de la próxima cuota, y un enlace a `/pagos` para ver el resto. La tarjeta MUST NOT renderizarse sin planes activos.
-
-#### Scenario: Planes activos bajo Cuentas
-
-- **WHEN** el dashboard tiene al menos un plan de plazos con cuotas pendientes
-- **THEN** aparece una tarjeta «Próximas cuotas» directamente debajo del panel de Cuentas
-- **AND** cada plan ocupa una fila de la misma tarjeta, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
-- **AND** cada fila muestra su concepto, el progreso «x de y», las cuotas pendientes, el importe pendiente y el importe y la fecha de la próxima cuota
-- **AND** la tarjeta ocupa el mismo ancho que el panel de Cuentas
-
-#### Scenario: Límite de cuatro planes
-
-- **WHEN** hay más de cuatro planes activos
-- **THEN** la tarjeta lista los cuatro con la próxima cuota más cercana
-- **AND** el encabezado ofrece «Ver todos los pagos», que abre `/pagos`
-- **AND** el resto de planes sigue completo en `/pagos` y en su detalle
-
-#### Scenario: Progreso del plan
-
-- **WHEN** un plan tiene cuotas pagadas sobre el total
-- **THEN** la tarjeta muestra una barra de progreso con el tramo completado
-- **AND** el texto indica cuántas cuotas quedan y qué importe falta por pagar
-
-#### Scenario: Orden de los planes
-
-- **WHEN** hay varios planes activos
-- **THEN** los que tienen una cuota vencida aparecen primero
-- **AND** el resto se ordena por fecha de próximo vencimiento ascendente
-
-#### Scenario: Cuota vencida
-
-- **WHEN** la próxima cuota de un plan tiene fecha anterior a hoy
-- **THEN** el plan se marca como atrasado con texto y color de aviso
-- **AND** la barra de progreso usa el color de peligro
-
-#### Scenario: Fila con hover y enlace al detalle
-
-- **WHEN** la persona pasa el puntero sobre una fila de plan
-- **THEN** la fila muestra un fondo de hover coherente con el resto del dashboard
-- **AND** la fila es un enlace accesible que abre `/cuotas/<id>`
-- **AND** el foco por teclado muestra el mismo estado visual y conserva el anillo de foco
-
-#### Scenario: Sin acción de registro en el resumen
-
-- **WHEN** se revisa la tarjeta «Próximas cuotas»
-- **THEN** las filas son informativas y no incluyen un botón para registrar la cuota
-- **AND** el registro de cuotas sigue disponible en el detalle de la cuenta, junto al plan
-- **AND** el resumen no crea movimientos por sí solo
-
-#### Scenario: Sin planes activos
-
-- **WHEN** no hay ningún plan con cuotas pendientes
-- **THEN** la tarjeta «Próximas cuotas» no se renderiza
-- **AND** no se muestra una barra de progreso vacía ni cifras inventadas
-
-#### Scenario: Varias divisas
-
-- **WHEN** los planes activos usan divisas distintas
-- **THEN** cada importe se muestra en la divisa de su plan
-- **AND** la tarjeta no convierte importes entre divisas
+- **WHEN** la persona busca los últimos movimientos desde el resumen
+- **THEN** los encuentra en la vista «Movimientos» del widget de balance/movimientos
+- **AND** esa vista conserva el enlace «Ver todos» hacia `/movimientos`
+- **AND** no hay un segundo acceso a preguntas rápidas en el resumen
 
 ### Requirement: Entrada animada del hero
 
@@ -362,23 +310,43 @@ El hero SHALL mostrar un estado informativo cuando no hay cuentas activas y MUST
 
 ### Requirement: Panel único de cuentas
 
-El resumen SHALL presentar todas las cuentas en un único panel a todo el ancho, con un encabezado que empieza por «Cuentas» dentro de la tarjeta y bloques distinguidos por fondo hundido, sin tabla ni líneas divisorias, manteniendo íntegro el bento superior. El encabezado SHALL incluir el número de cuentas del dispositivo.
+El resumen SHALL presentar todas las cuentas en una sola sección, con un encabezado que empieza por «Cuentas» y bloques distinguidos por fondo hundido, sin tabla ni líneas divisorias. El encabezado SHALL incluir el número de cuentas del dispositivo. En escritorio la sección SHALL tener superficie de tarjeta y paginar los bloques de tres en tres —cuatro en pantallas muy anchas— con puntos de paginación. En móvil la sección MUST NOT tener superficie de tarjeta ni encabezado visible: solo se muestran las tarjetas de cuenta, con el estilo de tarjeta normal, en un carrusel horizontal a sangre que llega al borde del viewport, con las tarjetas alineadas al relleno del contenido y sin puntos de paginación.
 
 #### Scenario: Panel único responsive
 
 - **WHEN** se abre el dashboard con al menos una cuenta
-- **THEN** todas las cuentas aparecen como bloques dentro de una sola superficie que ocupa todo el ancho del contenido, directamente debajo de los accesos rápidos
-- **AND** la tarjeta del panel muestra en su interior un encabezado «Cuentas · N cuentas en este dispositivo», sin un enlace adicional de gestión
-- **AND** en escritorio los bloques se reparten lado a lado, sin tabla ni líneas divisorias, y se distinguen por un fondo de superficie hundida con esquinas redondeadas y espaciado entre ellos
-- **AND** en móvil los bloques se apilan unos sobre otros
-- **AND** el saldo, la gráfica del mes, los últimos movimientos, el balance del mes y los accesos rápidos conservan su composición y comportamiento anteriores
-- **AND** la tarjeta de próximas cuotas queda debajo de este panel
+- **THEN** todas las cuentas aparecen dentro de una sola sección que ocupa todo el ancho del contenido
+- **AND** la sección muestra en su interior un encabezado «Cuentas · N cuentas en este dispositivo», sin un enlace adicional de gestión
+- **AND** en escritorio la sección tiene superficie de tarjeta y los bloques se reparten lado a lado, sin tabla ni líneas divisorias, distinguidos por un fondo de superficie hundida con esquinas redondeadas y espaciado entre ellos
+
+#### Scenario: Páginas de cuentas en escritorio
+
+- **WHEN** hay más cuentas que las que caben en una página del ancho disponible
+- **THEN** cada página muestra tres cuentas en rejilla —cuatro en pantallas muy anchas— y las cuentas de la página siguiente quedan fuera del borde
+- **AND** los puntos de paginación pasan a la página anterior o siguiente
+- **AND** el carrusel se puede recorrer también con la rueda, el arrastre y el teclado
+- **AND** el contenido se recorta contra el borde de la tarjeta, no contra su relleno
+
+#### Scenario: Carrusel de cuentas sin contenedor en móvil
+
+- **WHEN** el dashboard se abre en viewport estrecho con varias cuentas
+- **THEN** la sección no dibuja tarjeta, borde, relleno de contenedor ni encabezado visible
+- **AND** solo se ven las tarjetas de cuenta, a sangre sobre el contenido y con el estilo de tarjeta normal
+- **AND** el carrusel ocupa todo el ancho del viewport y las tarjetas arrancan alineadas con el relleno del contenido, de modo que la siguiente se recorta contra el borde de la pantalla y no contra el relleno
+- **AND** se muestran una cuenta por vista, con una parte visible de la siguiente como pista de desplazamiento
+- **AND** el desplazamiento horizontal es nativo y con puntos de anclaje, sin puntos de paginación, y no provoca scroll horizontal en la página
+
+#### Scenario: Columnas según el ancho
+
+- **WHEN** se cambia el ancho de la ventana
+- **THEN** el número de cuentas por fila pasa por 1 en móvil, 2 en tablet, 3 en escritorio y 4 en pantallas muy anchas
+- **AND** cuando sobran cuentas se recorren en horizontal sin romper la rejilla ni recortar bloques
 
 #### Scenario: Escalado de 0 a N cuentas
 
 - **WHEN** el número de cuentas cambia entre ninguna, una y muchas
-- **THEN** con ninguna cuenta no se renderiza el panel de cuentas y se muestra el estado vacío existente
-- **AND** con una o muchas cuentas el panel acomoda los bloques en columnas y pasa a siguientes líneas cuando hace falta, sin desbordar el ancho del contenido ni introducir scroll propio
+- **THEN** con ninguna cuenta no se renderiza el panel y se muestra el estado vacío existente
+- **AND** con una o muchas cuentas el panel acomoda los bloques sin desbordar el ancho del contenido
 - **AND** los nombres largos de cuenta se truncan sin desplazar a los demás bloques
 
 #### Scenario: Accesos a cuentas conservados
@@ -391,8 +359,8 @@ El resumen SHALL presentar todas las cuentas en un único panel a todo el ancho,
 
 - **WHEN** una persona usa un lector de pantalla en el resumen
 - **THEN** las cuentas siguen formando un grupo con un nombre accesible
-- **AND** el encabezado «Cuentas · N cuentas en este dispositivo» nombra la sección
-- **AND** el enlace «Nueva cuenta» de los accesos rápidos es un control independiente de los bloques
+- **AND** el encabezado «Cuentas · N cuentas en este dispositivo» nombra la sección aunque en móvil no se muestre visualmente
+- **AND** el carrusel móvil se anuncia como una lista desplazable y cada bloque conserva su nombre accesible
 
 ### Requirement: Contexto del resumen en las etiquetas del cuerpo
 
@@ -432,16 +400,153 @@ El bloque de saldo del resumen SHALL mostrar `0,00 €` en la divisa principal d
 - **WHEN** la persona acaba de crear el espacio local y todavía no hay cuentas incluidas en el total
 - **THEN** cualquier vista que muestre el saldo total usa la divisa principal del perfil y muestra cero, nunca un guion
 
-### Requirement: Últimos movimientos a altura completa
+### Requirement: Widget único de balance y movimientos
 
-La tarjeta de últimos movimientos del resumen SHALL ocupar el alto restante de la columna del hero en escritorio, aunque haya pocos o ningún movimiento, para que el bloque no se encoja ni deje un hueco entre el saldo y la tarjeta.
+El resumen SHALL reunir los últimos movimientos y el balance del mes en una sola superficie con dos vistas en carrusel horizontal paginado: «Movimientos» y «Balance». La vista por defecto SHALL ser «Movimientos», el carrusel SHALL mostrar puntos de paginación y el alto de la superficie SHALL adaptarse a su contenido, sin altura fija y sin cambiar al pasar de una vista a otra. La vista de movimientos SHALL mostrar como máximo dos filas y el enlace «Ver todos» hacia `/movimientos`.
 
-#### Scenario: Pocos movimientos
+#### Scenario: Cambio de vista
 
-- **WHEN** el resumen tiene una o dos entradas en últimos movimientos
-- **THEN** la tarjeta conserva el alto completo de la columna y las filas se apilan desde arriba
+- **WHEN** la persona pulsa el punto de la vista «Balance»
+- **THEN** el carrusel se desplaza al balance del mes
+- **AND** la superficie conserva su altura y el resto del resumen no se desplaza
+
+#### Scenario: Contenido del carrusel
+
+- **WHEN** la persona desliza el widget en horizontal
+- **THEN** cada vista se detiene alineada con el borde del panel
+- **AND** los puntos marcan la vista visible
+- **AND** el desplazamiento no provoca scroll horizontal en la página
+
+#### Scenario: Navegación con ratón y teclado en escritorio
+
+- **WHEN** la persona usa la rueda vertical sobre el widget, lo arrastra con el ratón o pulsa las flechas con el carrusel enfocado
+- **THEN** el carrusel avanza o retrocede una vista y los puntos marcan la vista visible
+- **AND** en la primera o la última vista la rueda deja de capturarse y la página vuelve a desplazarse con normalidad
+- **AND** el arrastre termina con la vista alineada y no abre por accidente la fila de un movimiento
+
+#### Scenario: Vista de balance
+
+- **WHEN** la vista activa es «Balance»
+- **THEN** muestra el neto del mes firmado y coloreado y el saldo total estimado a fin de mes
+- **AND** conserva el comportamiento de la tarjeta de balance descrito en este capability
+
+#### Scenario: Últimos dos movimientos
+
+- **WHEN** hay más de dos movimientos recientes
+- **THEN** la vista de movimientos muestra solo los dos más recientes
+- **AND** conserva el enlace «Ver todos» hacia `/movimientos`
+- **AND** no aparece scroll interno ni se recorta una fila a medias
 
 #### Scenario: Sin movimientos
 
-- **WHEN** el resumen todavía no tiene movimientos
-- **THEN** la tarjeta de últimos movimientos sigue ocupando el alto completo de la columna y muestra su estado vacío dentro
+- **WHEN** todavía no hay movimientos
+- **THEN** la vista de movimientos muestra su estado vacío con la acción de añadir un movimiento
+- **AND** la altura del widget la determina el contenido de la vista más alta
+
+### Requirement: Orden de los bloques del resumen
+
+El resumen SHALL ordenar sus bloques según el ancho. En móvil: saludo, saldo, gráfica, widget de balance/movimientos, accesos, cuentas, próximas cuotas y estadísticas. En escritorio: saludo y saldo; dos columnas con próximas cuotas a la izquierda y gráfica arriba y por detrás, widget delante y accesos debajo en la derecha; después cuentas a todo el ancho y estadísticas a la izquierda con hueco a la derecha.
+
+#### Scenario: Orden en móvil
+
+- **WHEN** se abre el resumen en viewport estrecho con cuentas, planes y gastos
+- **THEN** los bloques aparecen en el orden saludo, saldo, gráfica, widget de balance/movimientos, accesos rápidos, cuentas, próximas cuotas y estadísticas
+- **AND** la gráfica queda encima del widget y unida a él, dentro del mismo grupo visual
+- **AND** ningún bloque cambia de sitio por tener más o menos datos
+
+#### Scenario: Composición en escritorio
+
+- **WHEN** se abre el resumen en escritorio
+- **THEN** próximas cuotas ocupa la columna izquierda del hero
+- **AND** próximas cuotas se alinea arriba y su alto depende de las tres filas de la página, no del alto de la columna derecha
+- **AND** la columna derecha pone la gráfica arriba y por detrás, ocupando el alto sobrante de la columna, el widget de balance/movimientos delante y los accesos rápidos debajo
+- **AND** los accesos rápidos quedan solo en la columna derecha
+- **AND** el panel de cuentas ocupa todo el ancho
+- **AND** el panel de estadísticas ocupa la mitad inferior izquierda
+
+#### Scenario: Hueco reservado
+
+- **WHEN** se revisa la mitad inferior derecha en escritorio
+- **THEN** queda libre, sin tarjeta ni marcador de posición
+- **AND** no rompe la alineación del panel de estadísticas
+
+### Requirement: Próximas cuotas en el hero
+
+El resumen SHALL mostrar «Próximas cuotas» en la columna izquierda del hero en escritorio y después de cuentas en móvil, con los planes activos en filas enlazadas a su detalle. En escritorio SHALL mostrar tres planes completos por página y ajustar el alto del panel a esas tres filas; en móvil SHALL mostrar dos planes completos por página, hasta cuatro. Sin planes, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
+
+#### Scenario: Próximas cuotas en el hero
+
+- **WHEN** el dashboard tiene al menos un plan de plazos con cuotas pendientes y el ancho es de escritorio
+- **THEN** «Próximas cuotas» ocupa la columna izquierda del hero
+- **AND** cada plan ocupa una fila, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
+- **AND** cada fila muestra su concepto, el progreso «x de y», las cuotas pendientes, el importe pendiente y el importe y la fecha de la próxima cuota
+- **AND** el encabezado ofrece «Ver todos los pagos», que abre `/pagos`
+
+#### Scenario: Páginas de tres cuotas en escritorio
+
+- **WHEN** hay más de tres planes activos
+- **THEN** cada página muestra tres cuotas completas, con la próxima cuota más cercana primero
+- **AND** el alto del panel se ajusta a esas tres filas y no se estira para llenar la columna derecha
+- **AND** los puntos de paginación pasan a la siguiente página de planes
+- **AND** no se recorta una fila a medias ni aparece scroll vertical interno
+
+#### Scenario: Navegación con ratón y teclado en escritorio
+
+- **WHEN** la persona usa la rueda vertical sobre las cuotas, las arrastra con el ratón o pulsa las flechas con el carrusel enfocado
+- **THEN** el carrusel pasa a la página anterior o siguiente y los puntos marcan la posición
+- **AND** en la primera o la última página la rueda deja de capturarse y la página vuelve a desplazarse con normalidad
+- **AND** el arrastre termina con la página alineada y no abre por accidente el detalle de un plan
+
+#### Scenario: Carrusel de cuotas en móvil
+
+- **WHEN** se abre el resumen en viewport estrecho con más de dos planes activos
+- **THEN** se listan como máximo cuatro planes y cada página muestra dos planes completos, uno debajo de otro, a todo el ancho, alineados con el relleno de la tarjeta
+- **AND** los puntos de paginación pasan a la siguiente pareja de planes
+- **AND** el resto de planes sigue completo en `/pagos` y en su detalle
+
+#### Scenario: Progreso del plan
+
+- **WHEN** un plan tiene cuotas pagadas sobre el total
+- **THEN** la tarjeta muestra una barra de progreso con el tramo completado
+- **AND** el texto indica cuántas cuotas quedan y qué importe falta por pagar
+
+#### Scenario: Orden de los planes
+
+- **WHEN** hay varios planes activos
+- **THEN** los que tienen una cuota vencida aparecen primero
+- **AND** el resto se ordena por fecha de próximo vencimiento ascendente
+
+#### Scenario: Cuota vencida
+
+- **WHEN** la próxima cuota de un plan tiene fecha anterior a hoy
+- **THEN** el plan se marca como atrasado con texto y color de aviso
+- **AND** la barra de progreso usa el color de peligro
+
+#### Scenario: Fila con hover y enlace al detalle
+
+- **WHEN** la persona pasa el puntero sobre una fila de plan
+- **THEN** la fila muestra un fondo de hover coherente con el resto del dashboard
+- **AND** la fila es un enlace accesible que abre `/cuotas/<id>`
+- **AND** el foco por teclado muestra el mismo estado visual y conserva el anillo de foco
+
+#### Scenario: Sin acción de registro en el resumen
+
+- **WHEN** se revisa «Próximas cuotas»
+- **THEN** las filas son informativas y no incluyen un botón para registrar la cuota
+- **AND** el registro de cuotas sigue disponible en el detalle de la cuenta, junto al plan
+- **AND** el resumen no crea movimientos por sí solo
+
+#### Scenario: Sin planes activos
+
+- **WHEN** no hay ningún plan con cuotas pendientes y el ancho es de escritorio
+- **THEN** la columna izquierda muestra un estado vacío compacto que indica que no hay cuotas pendientes
+- **AND** no se muestra una barra de progreso vacía ni cifras inventadas
+- **WHEN** no hay planes y el ancho es de móvil
+- **THEN** el bloque no se renderiza y el resto del resumen sube
+
+#### Scenario: Varias divisas
+
+- **WHEN** los planes activos usan divisas distintas
+- **THEN** cada importe se muestra en la divisa de su plan
+- **AND** el bloque no convierte importes entre divisas
+
