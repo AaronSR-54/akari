@@ -1,0 +1,20 @@
+{
+  "changeId": "payments-summary-chart",
+  "branch": "payments-summary-chart",
+  "cards": [
+    {
+      "publicId": "yj72q1z3j709",
+      "title": "fix: los avisos de pago no enlazan a la cuota ni a Pagos"
+    },
+    {
+      "publicId": "yrl9j5qi80km",
+      "title": "fix: Pagos no aparece en el resumen cuando no hay cuotas"
+    },
+    {
+      "publicId": "iq7uo43i67r0",
+      "title": "fix: las graficas no se actualizan de forma equitativa"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-02T12:35:45.666Z"
+}
