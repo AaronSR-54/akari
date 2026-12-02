@@ -662,6 +662,62 @@ describe('services', () => {
     });
   });
 
+  it('expone las recurrentes de gasto activas ordenadas por próxima fecha', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    const base = {
+      accountId: account.id,
+      currency: 'EUR',
+      category: 'Ocio',
+      frequency: 'monthly' as const,
+      createdAt: '2026-08-01T09:00:00.000Z',
+    };
+    await repositories.recurrences.put({
+      ...base,
+      id: 'future-rec',
+      type: 'expense',
+      concept: 'Futura',
+      amountMinor: 1000,
+      nextDate: '2026-12-05',
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'past-rec',
+      type: 'expense',
+      concept: 'Atrasada',
+      amountMinor: 2000,
+      nextDate: '2026-11-10',
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'paused-rec',
+      type: 'expense',
+      concept: 'Pausada',
+      amountMinor: 3000,
+      nextDate: '2026-11-01',
+      paused: true,
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'income-rec',
+      type: 'income',
+      concept: 'Nómina',
+      amountMinor: 4000,
+      nextDate: '2026-11-20',
+    });
+
+    const overview = await getOverview(repositories, new Date('2026-11-24T12:00:00.000Z'));
+    expect(overview.recurrences.map((recurrence) => recurrence.id)).toEqual([
+      'past-rec',
+      'future-rec',
+    ]);
+  });
+
   it('lleva una nómina de fin de mes a la previsión sin adelantarla al saldo real', async () => {
     const repositories = memoryRepositories();
     const eur = await createAccount(repositories, {

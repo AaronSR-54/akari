@@ -67,6 +67,7 @@ function overview(expenseMinor: number): Overview {
       },
     },
     upcoming: [],
+    recurrences: [],
     installments: [
       {
         id: 'plan-1',
@@ -103,7 +104,7 @@ vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 describe('sección de categorías del dashboard', () => {
   it('coloca el desglose junto a próximas cuotas y los límites debajo', () => {
     render(<DashboardScreen />);
-    expect(screen.getByRole('region', { name: 'Gasto por categoría y próximas cuotas' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Gasto por categoría y próximos pagos' })).toBeInTheDocument();
     const breakdown = screen.getByTestId('breakdown');
     const budgets = screen.getByTestId('budgets');
     expect(breakdown.compareDocumentPosition(budgets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

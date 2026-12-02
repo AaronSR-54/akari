@@ -312,7 +312,7 @@ function OverviewBody({
       </section>
 
       <section
-        aria-label="Gasto por categoría y próximas cuotas"
+        aria-label="Gasto por categoría y próximos pagos"
         className="grid gap-4 lg:grid-cols-2 lg:items-start"
       >
         <div className="flex flex-col gap-4">
@@ -321,8 +321,10 @@ function OverviewBody({
         </div>
         <UpcomingInstallments
           plans={overview.installments}
+          recurrences={overview.recurrences}
           limit={4}
-          emptyMessage="No tienes cuotas activas. Consulta tus suscripciones y pagos en Pagos."
+          title="Próximos pagos"
+          emptyMessage="No tienes pagos activos. Añade una suscripción o un pago a plazos desde Pagos."
           action={
             <Link
               href="/pagos"

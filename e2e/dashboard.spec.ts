@@ -483,39 +483,55 @@ test.describe('dashboard hero', () => {
     }
   });
 
-  test('muestra las próximas cuotas bajo Cuentas en filas', async ({ page }) => {
+  test('muestra los próximos pagos bajo Cuentas en filas', async ({ page }) => {
     await seedDemo(page);
 
     const accounts = page.locator('section[aria-labelledby="cuentas"]');
     const panel = page.locator('[data-panel="installments"]');
-    await expect(panel.getByRole('heading', { name: 'Próximas cuotas' })).toBeVisible();
-    const plans = panel.locator('[data-installment-plan]');
-    await expect(plans).toHaveCount(4);
+    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    await expect(panel.getByText('4 de 20 pagos activos')).toBeVisible();
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
       '/pagos',
     );
-    await expect(plans.nth(0)).toContainText('Viaje');
-    await expect(plans.nth(1)).toContainText('Coche');
-    await expect(plans.nth(2)).toContainText('Portátil');
-    await expect(plans.nth(3)).toContainText('Móvil');
-    await expect(panel.locator('[data-installment-plan="demo-plan-sofa"]')).toHaveCount(0);
-    await expect(panel.locator('[data-installment-plan="demo-plan-washer"]')).toHaveCount(0);
 
-    const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
-    await expect(laptop).toContainText('2 de 6');
-    await expect(laptop).toContainText('Quedan 4 cuotas · 600,00 €');
-    await expect(laptop).toContainText('Próxima: 150,00 € · 29 de diciembre de 2026');
-    await expect(laptop.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
-    await expect(laptop).toHaveAttribute('href', '/cuotas/demo-plan-laptop');
-    await expect(laptop).toHaveAttribute('aria-label', 'Ver detalle de Portátil');
+    const entries = panel.locator('a[data-recurrence], a[data-installment-plan]');
+    await expect(entries).toHaveCount(4);
+    await expect(entries.nth(0)).toContainText('Alquiler');
+    await expect(entries.nth(1)).toContainText('Suscripción vídeo');
+    await expect(entries.nth(2)).toContainText('Viaje');
+    await expect(entries.nth(3)).toContainText('Clases de piano');
+    await expect(entries.nth(0).getByRole('progressbar')).toHaveCount(0);
+    await expect(entries.nth(1).getByRole('progressbar')).toHaveCount(0);
 
-    const backgroundBefore = await laptop.evaluate(
+    const trip = panel.locator('[data-installment-plan="demo-plan-trip"]');
+    await expect(trip).toContainText('0 de 3');
+    await expect(trip).toContainText('Próxima: 500,00 € · 11 de diciembre de 2026');
+    await expect(trip.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    await expect(trip).toHaveAttribute('href', '/cuotas/demo-plan-trip');
+    await expect(trip).toHaveAttribute('aria-label', 'Ver detalle de Viaje');
+    await expect(panel.getByText(/Quedan 3 cuotas ·/)).toHaveCount(0);
+
+    const progress = panel.getByRole('button', { name: /Progreso de Viaje: 0 de 3/ });
+    await progress.click();
+    await expect(
+      panel.getByRole('button', { name: /Progreso de Viaje: Quedan 3 cuotas/ }),
+    ).toBeVisible();
+    await panel.getByRole('button', { name: /Progreso de Viaje: Quedan 3 cuotas/ }).click();
+    await expect(
+      panel.getByRole('button', { name: /Progreso de Viaje: 0,00\s*€ de 1\.500,00\s*€/ }),
+    ).toBeVisible();
+    await panel
+      .getByRole('button', { name: /Progreso de Viaje: 0,00\s*€ de 1\.500,00\s*€/ })
+      .click();
+
+    const row = trip.locator('..');
+    const backgroundBefore = await row.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     );
-    await laptop.hover();
+    await trip.hover();
     await expect
-      .poll(() => laptop.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .poll(() => row.evaluate((element) => getComputedStyle(element).backgroundColor))
       .not.toBe(backgroundBefore);
 
     const accountsBox = await accounts.boundingBox();
@@ -530,8 +546,8 @@ test.describe('dashboard hero', () => {
     await expect(panel.getByRole('button', { name: 'Registrar cuota' })).toHaveCount(0);
 
     const tops: number[] = [];
-    for (const plan of await plans.all()) {
-      const box = await plan.boundingBox();
+    for (const entry of await entries.all()) {
+      const box = await entry.boundingBox();
       expect(box).not.toBeNull();
       if (box) tops.push(box.y);
     }
@@ -541,7 +557,7 @@ test.describe('dashboard hero', () => {
     }
   });
 
-  test('mantiene Próximas cuotas con estado vacío y enlace a Pagos', async ({ page }) => {
+  test('mantiene Próximos pagos con estado vacío y enlace a Pagos', async ({ page }) => {
     await startEmpty(page);
     await openNewAccount(page);
     await page.getByLabel('Nombre de la cuenta').fill('Solo cuenta');
@@ -551,8 +567,8 @@ test.describe('dashboard hero', () => {
     await page.goto('/');
 
     const panel = page.locator('[data-panel="installments"]');
-    await expect(panel.getByRole('heading', { name: 'Próximas cuotas' })).toBeVisible();
-    await expect(panel).toContainText('No tienes cuotas activas');
+    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    await expect(panel).toContainText('No tienes pagos activos');
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
       '/pagos',
@@ -598,17 +614,17 @@ test.describe('dashboard hero', () => {
   test('abre el detalle del plan desde el resumen', async ({ page }) => {
     await seedDemo(page);
 
-    await page.locator('[data-installment-plan="demo-plan-laptop"]').click();
-    await expect(page).toHaveURL(/\/cuotas\/demo-plan-laptop$/);
-    await expect(page.getByRole('heading', { name: 'Portátil', exact: true }).first()).toBeVisible();
+    await page.locator('[data-installment-plan="demo-plan-trip"]').click();
+    await expect(page).toHaveURL(/\/cuotas\/demo-plan-trip$/);
+    await expect(page.getByRole('heading', { name: 'Viaje', exact: true }).first()).toBeVisible();
     await expect(
-      page.getByRole('progressbar', { name: 'Cuotas pagadas: 2 de 6' }),
-    ).toHaveAttribute('aria-valuenow', '2');
+      page.getByRole('progressbar', { name: 'Cuotas pagadas: 0 de 3' }),
+    ).toHaveAttribute('aria-valuenow', '0');
     await expect(page.getByText('Próxima cuota')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Calendario de pagos' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Cuenta diaria' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Cuenta conjunta' })).toHaveAttribute(
       'href',
-      '/cuentas/demo-acc-day',
+      '/cuentas/demo-acc-joint',
     );
 
     await page.getByRole('button', { name: 'Editar' }).click();

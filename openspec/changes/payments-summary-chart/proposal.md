@@ -8,7 +8,7 @@ Los avisos de pago no llevan al detalle del plan ni de la recurrencia y obligan 
 
 - Los avisos de pago enlazan a su contexto: las cuotas a `/cuotas/<id>` y las recurrencias a `/recurrentes/<id>`. El panel añade un enlace «Ver todos los pagos» a `/pagos` y deja de registrar pagos en la propia fila.
 - Los detalles de plan y de recurrencia incorporan una acción para registrar la cuota o el pago, de modo que la acción directa no se pierde al cambiar la navegación del aviso.
-- El resumen renderiza siempre la tarjeta «Próximas cuotas» bajo Cuentas. Sin planes activos muestra un estado vacío explicativo y el enlace a `/pagos`.
+- El resumen renderiza siempre la tarjeta «Próximos pagos» bajo Cuentas, combinando planes de plazos y recurrentes de gasto ordenados por próxima fecha. Las recurrentes no llevan barra de progreso; en los planes, el texto del progreso alterna entre fracción, cuotas restantes e importe pagado al pulsarlo. La línea de cuotas restantes e importe pendiente desaparece y solo queda la próxima fecha e importe. Sin pagos activos muestra un estado vacío explicativo y el enlace a `/pagos`.
 - La gráfica del saldo (resumen y detalle de cuenta) escala desde cero cuando el saldo es positivo, manteniendo el punto más alto en el borde superior. Así las variaciones pequeñas se dibujan proporcionalmente al saldo y no ocupan toda la altura.
 - El título del documento se renderiza como `<title>` de React 19 y no se muta a mano, para que Next no lo devuelva al valor por defecto después de hidratar o navegar.
 - Las pruebas de dominio fijan el reloj a una fecha determinista, igual que ya hacen las de campos y pagos, para que la suite pase en cualquier día del año.

@@ -1399,6 +1399,7 @@ export type Overview = {
   };
   upcoming: ReturnType<typeof upcomingPayments>;
   installments: InstallmentPlan[];
+  recurrences: Recurrence[];
   recentMovements: Movement[];
   movementCount: number;
   dailyExpenses: ReturnType<typeof dailyTotals>;
@@ -1426,6 +1427,23 @@ function activeInstallments(
       const bDue = nextInstallment(b)?.dueDate ?? '';
       return aDue.localeCompare(bDue) || a.id.localeCompare(b.id);
     });
+}
+
+function activeRecurrences(recurrences: Recurrence[], accounts: Account[]): Recurrence[] {
+  const accountIds = new Set(accounts.map((account) => account.id));
+  return recurrences
+    .filter(
+      (recurrence) =>
+        accountIds.has(recurrence.accountId) &&
+        recurrence.type === 'expense' &&
+        !recurrence.paused,
+    )
+    .sort(
+      (a, b) =>
+        a.nextDate.localeCompare(b.nextDate) ||
+        a.concept.localeCompare(b.concept, 'es') ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 export async function getOverview(
@@ -1481,6 +1499,7 @@ export async function getOverview(
     },
     upcoming: upcomingPayments(recurrences, installments, activeAccounts, today),
     installments: activeInstallments(installments, activeAccounts, today),
+    recurrences: activeRecurrences(recurrences, activeAccounts),
     recentMovements: movements
       .filter((movement) => activeAccounts.some((account) => account.id === movement.accountId))
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
