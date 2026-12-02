@@ -80,7 +80,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
     interest,
     status,
     next,
-    amounts,
     lastDueDate,
     heroAmount,
     entries,

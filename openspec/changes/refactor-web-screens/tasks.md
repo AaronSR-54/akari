@@ -47,6 +47,6 @@
 
 ## 6. Cierre
 
-- [ ] 6.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
-- [ ] 6.2 Repetir `npm run perf:baseline` (escritorio y móvil) y comparar contra la línea base; anotar las diferencias y los puntos que sigan calientes.
-- [ ] 6.3 Revisar el diff completo: sin cambios de copy, rutas, estilos ni contratos; actualizar el E2E solo si cambió una pantalla, sin ejecutarlo hasta que se pida.
+- [x] 6.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
+- [x] 6.2 Repetir `npm run perf:baseline` (escritorio y móvil) y comparar contra la línea base; anotar las diferencias y los puntos que sigan calientes.
+- [x] 6.3 Revisar el diff completo: sin cambios de copy, rutas, estilos ni contratos; actualizar el E2E solo si cambió una pantalla, sin ejecutarlo hasta que se pida.

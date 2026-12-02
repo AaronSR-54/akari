@@ -12,7 +12,6 @@ import {
   installmentAmounts,
   installmentDueDate,
   installmentProgress,
-  type Movement,
 } from '@akari/domain';
 import {
   Amount,
@@ -48,7 +47,7 @@ import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { appTodayKey } from '../../lib/clock';
-import { compactAmount, movementDayBadges } from '../../lib/movement-detail';
+import { movementDayBadges } from '../../lib/movement-detail';
 import { CURRENT_USER } from '../../lib/current-user';
 import { errorMessage, formatLongDate } from '../../lib/format';
 

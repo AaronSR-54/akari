@@ -137,6 +137,20 @@ se mantiene por mantenibilidad; la mejora de rendimiento necesita un change
 propio (virtualizar o paginar la lista, o perfilar el render con React Profiler)
 y mediciones más estables.
 
+### Después del refactor de pantallas (2026-12-02)
+
+La repetición final no es concluyente. `/pagos` osciló entre 548 y 564 ms
+(línea base: 456 ms) y su tarea larga entre 243 y 278 ms (base: 226 ms), mientras
+el resto de rutas también varió hasta ±100 ms entre pasadas. La máquina tenía el
+servidor de desarrollo y varias compilaciones en marcha, así que la varianza es
+mayor que la diferencia que se quería medir.
+
+Lo que sí se mantiene: `/pagos` sigue siendo el punto caliente y el coste está
+en construir y pintar la lista de 12 meses y el calendario. El refactor de
+pantallas no mejora el rendimiento por sí solo; para medirlo de verdad hace
+falta una sesión con la máquina quieta y, probablemente, perfilar el render
+antes de optimizar.
+
 ### Límites
 
 Una sola máquina, caché caliente, CPU 4× y datos de ejemplo. Los números sirven
