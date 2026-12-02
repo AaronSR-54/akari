@@ -10,6 +10,19 @@ async function chooseAccount(page: Page, dialog: Locator, name: string) {
     .click();
 }
 
+async function pickNextMonthDay(page: Page, field: string, day: number) {
+  const trigger = page.getByRole('button', { name: new RegExp(`^${field}`) });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: new RegExp(`^${field}`) });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Mes siguiente' }).click();
+  await dialog
+    .getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) })
+    .first()
+    .click();
+  await expect(dialog).toHaveCount(0);
+}
+
 async function importSantanderExcel(page: Page, fixture: string, accountName: string) {
   await startEmpty(page);
 
@@ -293,6 +306,7 @@ test.describe('importación de CSV', () => {
     await recurrenceDialog.getByLabel('Importe').fill('3,50');
     await recurrenceDialog.getByLabel('Concepto').fill('Simyo');
     await chooseOption(page, 'Categoría', 'Vivienda');
+    await pickNextMonthDay(page, 'Próxima fecha', 15);
     await recurrenceDialog.getByRole('button', { name: 'Crear recurrencia' }).click();
     await expect(recurrenceDialog).toBeHidden();
 
