@@ -109,10 +109,29 @@ describe('InstallmentDetailScreen', () => {
         accountId: 'acc-1',
         installmentPlanId: 'plan-1',
         type: 'expense',
+        date: appTodayKey(),
       }),
     );
     expect(put).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'plan-1', paidInstallments: plan.paidInstallments + 1 }),
+    );
+  });
+
+  it('permite imputar la cuota a su fecha de vencimiento', async () => {
+    const user = userEvent.setup();
+    state.detail = { plan, account };
+    movementPut.mockClear();
+    put.mockClear();
+    render(<InstallmentDetailScreen planId="plan-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Registrar cuota' }));
+    const dialog = screen.getByRole('dialog', { name: 'Registrar cuota' });
+    await user.click(within(dialog).getByRole('tab', { name: /Fecha cuota/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar cuota' }));
+
+    await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
+    expect(movementPut).toHaveBeenCalledWith(
+      expect.objectContaining({ installmentPlanId: 'plan-1', date: '2027-02-15' }),
     );
   });
 

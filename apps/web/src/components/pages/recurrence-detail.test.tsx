@@ -104,6 +104,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { RecurrenceDetailScreen } from './recurrence-detail';
+import { appTodayKey } from '../../lib/clock';
 
 describe('RecurrenceDetailScreen', () => {
   it('muestra los datos y enlaza con la cuenta y el panel', () => {
@@ -136,10 +137,32 @@ describe('RecurrenceDetailScreen', () => {
 
     await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
     expect(movementPut).toHaveBeenCalledWith(
-      expect.objectContaining({ accountId: 'acc-1', recurrenceId: 'rec-1', type: 'expense' }),
+      expect.objectContaining({
+        accountId: 'acc-1',
+        recurrenceId: 'rec-1',
+        type: 'expense',
+        date: appTodayKey(),
+      }),
     );
     expect(put).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'rec-1', nextDate: '2027-01-01' }),
+    );
+  });
+
+  it('permite imputar el pago a la fecha prevista', async () => {
+    const user = userEvent.setup();
+    movementPut.mockClear();
+    put.mockClear();
+    render(<RecurrenceDetailScreen recurrenceId="rec-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Registrar pago' }));
+    const dialog = screen.getByRole('dialog', { name: 'Registrar pago' });
+    await user.click(within(dialog).getByRole('tab', { name: /Fecha prevista/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar pago' }));
+
+    await waitFor(() => expect(movementPut).toHaveBeenCalledTimes(1));
+    expect(movementPut).toHaveBeenCalledWith(
+      expect.objectContaining({ recurrenceId: 'rec-1', date: '2026-12-01' }),
     );
   });
 

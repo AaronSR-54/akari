@@ -1259,6 +1259,25 @@ describe('altas de plazos y recurrencias', () => {
     expect(cleared.principalMinor).toBeUndefined();
   });
 
+  it('registra la cuota con la fecha indicada o con la de vencimiento', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Sofá',
+      totalMinor: 20000,
+      installments: 2,
+      firstDueDate: '2027-06-01',
+      frequency: 'monthly',
+    });
+
+    const today = await registerInstallment(repositories, plan.id, { date: '2026-11-29' });
+    expect(today.date).toBe('2026-11-29');
+
+    const due = await registerInstallment(repositories, plan.id);
+    expect(due.date).toBe('2027-07-01');
+  });
+
   it('rechaza importes personalizados inválidos al crear y editar', async () => {
     const repositories = memoryRepositories();
     const created = await account(repositories);

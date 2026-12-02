@@ -24,6 +24,7 @@ import {
   SectionHeader,
   Stack,
   StatePage,
+  TabSwitch,
   cn,
   useToast,
 } from '@akari/ui';
@@ -38,7 +39,7 @@ import { recurrencePaymentEntries } from '../../lib/payment-entries';
 import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
 import { CURRENT_USER } from '../../lib/current-user';
-import { errorMessage, formatLongDate } from '../../lib/format';
+import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 
 export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string }) {
   const detail = useRecurrenceDetail(recurrenceId);
@@ -54,6 +55,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
   const [confirmRegister, setConfirmRegister] = useState(false);
+  const [paymentDateMode, setPaymentDateMode] = useState<'today' | 'scheduled'>('today');
 
   if (detail === undefined) return <PageLoader />;
 
@@ -77,11 +79,16 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
 
   const entries = recurrencePaymentEntries(recurrence, movements, today);
 
+  const openRegister = () => {
+    setPaymentDateMode('today');
+    setConfirmRegister(true);
+  };
+
   const register = async () => {
     setPaying(true);
     try {
       await payRecurrence(repositories, recurrence.id, {
-        date: appTodayKey(),
+        date: paymentDateMode === 'today' ? today : recurrence.nextDate,
         currentMemberName: CURRENT_USER.name,
       });
       setConfirmRegister(false);
@@ -300,7 +307,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                 </p>
               </div>
               {recurrence.paused ? null : (
-                <Button size="sm" onClick={() => setConfirmRegister(true)}>
+                <Button size="sm" onClick={openRegister}>
                   {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
                 </Button>
               )}
@@ -337,13 +344,28 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
             </>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <p className="text-ui-13-strong text-text-primary">
               ¿Seguro que quieres registrar{' '}
               {recurrence.type === 'income' ? 'el cobro' : 'el pago'} de{' '}
               {formatMinor(recurrence.amountMinor, recurrence.currency)} correspondiente al{' '}
               {formatLongDate(recurrence.nextDate)}?
             </p>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
+              <TabSwitch
+                ariaLabel="Fecha del movimiento"
+                options={[
+                  { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
+                  {
+                    value: 'scheduled',
+                    label: `Fecha prevista · ${formatShortDate(recurrence.nextDate)}`,
+                  },
+                ]}
+                value={paymentDateMode}
+                onChange={(value) => setPaymentDateMode(value as 'today' | 'scheduled')}
+              />
+            </div>
             <p className="text-ui-12 text-text-secondary">
               Se creará un movimiento en {account?.name ?? 'la cuenta de la recurrencia'} y la
               próxima fecha avanzará según la frecuencia.

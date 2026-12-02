@@ -45,7 +45,8 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 - **WHEN** la persona consulta el detalle de un plan con cuotas pendientes
 - **THEN** el bloque de la próxima cuota ofrece «Registrar cuota»
 - **AND** al pulsarlo se abre una confirmación con el importe y la fecha de esa cuota antes de registrar nada
-- **AND** al confirmar se registra la siguiente cuota, avanza el progreso y se actualizan el calendario y la próxima cuota
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha de vencimiento de la cuota
+- **AND** al confirmar se registra la siguiente cuota con la fecha elegida, avanza el progreso y se actualizan el calendario y la próxima cuota
 - **AND** el registro automático sigue creando los movimientos de las fechas vencidas sin duplicar los ya registrados
 
 #### Scenario: Plan finalizado
@@ -81,7 +82,8 @@ La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, ti
 
 - **WHEN** la persona pulsa «Registrar pago» en una recurrencia activa
 - **THEN** se abre una confirmación con el importe y la fecha de la siguiente ocurrencia antes de registrar nada
-- **AND** al confirmar se registra la ocurrencia con su fecha, importe, concepto y categoría
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha prevista de la ocurrencia
+- **AND** al confirmar se registra la ocurrencia con la fecha elegida, importe, concepto y categoría
 - **AND** la próxima fecha avanza según la frecuencia y se actualizan el calendario y los totales
 - **AND** una recurrencia pausada no ofrece registrar el pago
 

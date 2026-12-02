@@ -31,6 +31,7 @@ import {
   SectionHeader,
   Stack,
   StatePage,
+  TabSwitch,
   TextField,
   useToast,
 } from '@akari/ui';
@@ -44,7 +45,7 @@ import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { PaymentCalendar } from '../payment-calendar';
 import { planPaymentEntries } from '../../lib/payment-entries';
 import { appTodayKey } from '../../lib/clock';
-import { errorMessage, formatLongDate } from '../../lib/format';
+import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const detail = useInstallmentDetail(planId);
@@ -55,6 +56,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
   const [confirmRegister, setConfirmRegister] = useState(false);
+  const [paymentDateMode, setPaymentDateMode] = useState<'today' | 'scheduled'>('today');
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState('');
@@ -88,10 +90,18 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const heroAmount = next?.amountMinor ?? amounts[0] ?? plan.totalMinor;
   const entries = planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt });
 
+  const openRegister = () => {
+    setPaymentDateMode('today');
+    setConfirmRegister(true);
+  };
+
   const register = async () => {
+    if (!next) return;
     setPaying(true);
     try {
-      await registerInstallment(repositories, plan.id);
+      await registerInstallment(repositories, plan.id, {
+        date: paymentDateMode === 'today' ? today : next.dueDate,
+      });
       setConfirmRegister(false);
       toast({ title: 'Cuota registrada', tone: 'success' });
     } catch (error) {
@@ -351,7 +361,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                     {formatLongDate(next.dueDate)}
                   </p>
                 </div>
-                <Button size="sm" onClick={() => setConfirmRegister(true)}>
+                <Button size="sm" onClick={openRegister}>
                   Registrar cuota
                 </Button>
               </div>
@@ -399,12 +409,27 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
             </>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <p className="text-ui-13-strong text-text-primary">
               ¿Seguro que quieres registrar la cuota de{' '}
               {formatMinor(next.amountMinor, plan.currency)} correspondiente al{' '}
               {formatLongDate(next.dueDate)}?
             </p>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
+              <TabSwitch
+                ariaLabel="Fecha del movimiento"
+                options={[
+                  { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
+                  {
+                    value: 'scheduled',
+                    label: `Fecha cuota · ${formatShortDate(next.dueDate)}`,
+                  },
+                ]}
+                value={paymentDateMode}
+                onChange={(value) => setPaymentDateMode(value as 'today' | 'scheduled')}
+              />
+            </div>
             <p className="text-ui-12 text-text-secondary">
               Se creará un movimiento en {account?.name ?? 'la cuenta del plan'} y el plan avanzará
               una cuota.

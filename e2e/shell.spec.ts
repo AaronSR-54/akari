@@ -378,6 +378,7 @@ test.describe('shell web', () => {
     await page.getByRole('button', { name: 'Registrar pago' }).click();
     const confirm = page.getByRole('dialog', { name: 'Registrar pago' });
     await expect(confirm).toContainText('¿Seguro que quieres registrar el pago');
+    await expect(confirm.getByRole('tab', { name: /Fecha prevista/ })).toBeVisible();
     await confirm.getByRole('button', { name: 'Registrar pago' }).click();
     await expect(page.getByText('Pago registrado')).toBeVisible();
 
