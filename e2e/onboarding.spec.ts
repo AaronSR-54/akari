@@ -73,7 +73,7 @@ test.describe('onboarding', () => {
     await page.reload();
     await expect(page).toHaveURL(/\/$/);
     await expectGreetingForViewport(page);
-    await expect(page.locator('[data-hero="month-summary"]')).toContainText(
+    await expect(page.locator('[data-panel="balance-movements"]')).toContainText(
       'Saldo total estimado a fin de mes',
     );
   });

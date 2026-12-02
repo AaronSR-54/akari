@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
@@ -64,6 +64,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [contentScrolled, setContentScrolled] = useState(false);
+  const [contentAtEnd, setContentAtEnd] = useState(false);
+  const scrollRef = useRef<HTMLElement>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [bootElapsed, setBootElapsed] = useState(false);
   const [bootLeaving, setBootLeaving] = useState(false);
@@ -117,6 +119,36 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setContentScrolled(false);
+  }, [pathname]);
+
+  // El desvanecido inferior solo tiene sentido mientras quede contenido por
+  // debajo; al llegar al final se retira para no atenuar el último widget.
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    let frame = 0;
+    const sync = () => {
+      const atEnd = element.scrollHeight - element.scrollTop - element.clientHeight <= 2;
+      setContentAtEnd((current) => (current === atEnd ? current : atEnd));
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(sync);
+    };
+    sync();
+    schedule();
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    resizeObserver?.observe(element);
+    const mutationObserver = new MutationObserver(schedule);
+    mutationObserver.observe(element, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      mutationObserver.disconnect();
+      window.removeEventListener('resize', schedule);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -224,10 +256,18 @@ function AppShellInner({ children }: { children: ReactNode }) {
             ) : null}
             <main
               id="contenido"
+              ref={scrollRef}
               data-shell-scroll
-              onScroll={(event) => setContentScrolled(event.currentTarget.scrollTop > 8)}
+              onScroll={(event) => {
+                const element = event.currentTarget;
+                setContentScrolled(element.scrollTop > 8);
+                const atEnd =
+                  element.scrollHeight - element.scrollTop - element.clientHeight <= 2;
+                setContentAtEnd((current) => (current === atEnd ? current : atEnd));
+              }}
               className={cn(
                 'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 md:pt-6 lg:px-8',
+                contentAtEnd && 'content-fade-mask-end',
                 sidebarMode
                   ? flushContent
                     ? 'lg:pt-[56px]'

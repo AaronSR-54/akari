@@ -19,18 +19,20 @@ import {
   finishInstallmentPlan,
   getGroupSummary,
   getOverview,
-  getQuickAnswers,
   installmentAmounts,
   installmentProgress,
   nextInstallment,
+  normalizeLimitAmount,
   NotFoundError,
   payRecurrence,
+  periodRange,
   recordMovement,
   registerDuePayments,
   registerInstallment,
   reopenInstallmentPlan,
   settleTransfer,
   setRecurrencePaused,
+  topExpenses,
   updateAccount,
   updateCategoryBudget,
   updateCategoryColor,
@@ -913,31 +915,6 @@ describe('services', () => {
     const updated = await updateGroupRole(repositories, group.id, luis!.id, 'admin', ana!.id);
     expect(updated.members.find((member) => member.id === luis!.id)?.role).toBe('admin');
   });
-
-  it('responde preguntas rápidas y marca datos insuficientes', async () => {
-    const repositories = memoryRepositories();
-    const empty = await getQuickAnswers(repositories, new Date('2026-11-15T12:00:00.000Z'));
-    expect(empty.biggestExpense.hasData).toBe(false);
-
-    const account = await createAccount(repositories, {
-      name: 'Cuenta',
-      type: 'personal',
-      currency: 'EUR',
-      initialBalanceMinor: 1000,
-    });
-    await recordMovement(repositories, {
-      accountId: account.id,
-      type: 'expense',
-      amountMinor: 4500,
-      date: '2026-11-10',
-      concept: 'Cena',
-      category: 'Ocio',
-    });
-    const answers = await getQuickAnswers(repositories, new Date('2026-11-15T12:00:00.000Z'));
-    expect(answers.biggestExpense.hasData).toBe(true);
-    expect(answers.biggestExpense.amountMinor).toBe(4500);
-    expect(answers.avoidable.amountMinor).toBe(4500);
-  });
 });
 
 describe('nombre del perfil', () => {
@@ -1481,6 +1458,125 @@ describe('límites de gasto por categoría', () => {
     expect(budgetPeriodStart('yearly', TODAY)).toEqual(new Date(2026, 0, 1));
   });
 
+  it('construye el rango cerrado a hoy de cada periodo', () => {
+    expect(periodRange('week', TODAY)).toEqual({
+      startKey: '2026-11-16',
+      endKey: '2026-11-18',
+      label: 'Esta semana',
+    });
+    expect(periodRange('month', TODAY)).toEqual({
+      startKey: '2026-11-01',
+      endKey: '2026-11-18',
+      label: 'Este mes',
+    });
+    expect(periodRange('year', TODAY)).toEqual({
+      startKey: '2026-01-01',
+      endKey: '2026-11-18',
+      label: 'Este año',
+    });
+  });
+
+  it('normaliza importes entre periodos con aritmética entera', () => {
+    expect(normalizeLimitAmount(40000, 'monthly', 'yearly')).toBe(480000);
+    expect(normalizeLimitAmount(40000, 'monthly', 'weekly')).toBe(9231);
+    expect(normalizeLimitAmount(480000, 'yearly', 'monthly')).toBe(40000);
+    expect(normalizeLimitAmount(9231, 'weekly', 'monthly')).toBe(40001);
+    expect(normalizeLimitAmount(9231, 'weekly', 'yearly')).toBe(480012);
+    expect(normalizeLimitAmount(40000, 'monthly', 'monthly')).toBe(40000);
+  });
+
+  it('normaliza el límite y la ventana de gasto al periodo elegido', () => {
+    const weekly = categoryBudgetStatus(
+      budget(),
+      [
+        expense({ amountMinor: 1000, date: '2026-11-17' }),
+        expense({ amountMinor: 5000, date: '2026-11-10' }),
+      ],
+      TODAY,
+      'week',
+    );
+    expect(weekly.limitMinor).toBe(9231);
+    expect(weekly.spentMinor).toBe(1000);
+    expect(weekly.remainingMinor).toBe(8231);
+    expect(weekly.percent).toBe(11);
+
+    const yearly = categoryBudgetStatus(
+      budget(),
+      [expense({ amountMinor: 9000, date: '2026-02-10' })],
+      TODAY,
+      'year',
+    );
+    expect(yearly.limitMinor).toBe(480000);
+    expect(yearly.spentMinor).toBe(9000);
+    expect(yearly.remainingMinor).toBe(471000);
+  });
+
+  it('agrega el desglose según el periodo elegido', () => {
+    const movements = [
+      expense({ amountMinor: 1000, date: '2026-11-17' }),
+      expense({ amountMinor: 2000, date: '2026-11-10' }),
+      expense({ amountMinor: 4000, date: '2026-01-15' }),
+      expense({ amountMinor: 8000, date: '2026-11-19' }),
+    ];
+    expect(categoryTotals(movements, 'EUR', periodRange('week', TODAY)).totalMinor).toBe(1000);
+    expect(categoryTotals(movements, 'EUR', periodRange('month', TODAY)).totalMinor).toBe(3000);
+    expect(categoryTotals(movements, 'EUR', periodRange('year', TODAY)).totalMinor).toBe(7000);
+  });
+
+  it('ordena los mayores gastos del periodo por importe y calcula su peso', () => {
+    const movements = [
+      expense({ amountMinor: 4500, concept: 'Alquiler', date: '2026-11-10' }),
+      expense({ amountMinor: 1500, concept: 'Compra', date: '2026-11-12' }),
+      expense({ amountMinor: 9000, concept: 'Futuro', date: '2026-11-19' }),
+      expense({ amountMinor: 8000, concept: 'Dólares', currency: 'USD' }),
+      expense({ amountMinor: 7000, concept: 'Ingreso', type: 'income' }),
+    ];
+    const result = topExpenses(movements, 'EUR', periodRange('month', TODAY));
+    expect(result.hasData).toBe(true);
+    expect(result.count).toBe(2);
+    expect(result.totalMinor).toBe(6000);
+    expect(result.period).toBe('Este mes');
+    expect(result.items.map((item) => item.concept)).toEqual(['Alquiler', 'Compra']);
+    expect(result.items[0]).toMatchObject({
+      concept: 'Alquiler',
+      amountMinor: 4500,
+      category: 'Alimentación',
+      date: '2026-11-10',
+      percent: 75,
+    });
+    expect(result.items[1]?.percent).toBe(25);
+  });
+
+  it('rompe los empates por fecha descendente', () => {
+    const result = topExpenses(
+      [
+        expense({ amountMinor: 2000, concept: 'Antiguo', date: '2026-11-02' }),
+        expense({ amountMinor: 2000, concept: 'Reciente', date: '2026-11-15' }),
+      ],
+      'EUR',
+      periodRange('month', TODAY),
+    );
+    expect(result.items.map((item) => item.concept)).toEqual(['Reciente', 'Antiguo']);
+    expect(result.items.map((item) => item.percent)).toEqual([50, 50]);
+  });
+
+  it('no inventa mayores gastos sin gastos en el periodo', () => {
+    expect(
+      topExpenses(
+        [expense({ type: 'income' }), expense({ currency: 'USD' })],
+        'EUR',
+        periodRange('week', TODAY),
+      ),
+    ).toMatchObject({
+      hasData: false,
+      totalMinor: 0,
+      count: 0,
+      items: [],
+      currency: 'EUR',
+      period: 'Esta semana',
+    });
+  });
+
   it('suma solo gastos de la categoría, divisa y periodo', () => {
     const status = categoryBudgetStatus(
       budget(),
@@ -1543,7 +1639,7 @@ describe('límites de gasto por categoría', () => {
         expense({ amountMinor: 5000, currency: 'USD' }),
       ],
       'EUR',
-      TODAY,
+      periodRange('month', TODAY),
     );
     expect(totals.totalMinor).toBe(2800);
     expect(totals.items).toHaveLength(6);
@@ -1553,7 +1649,9 @@ describe('límites de gasto por categoría', () => {
   });
 
   it('devuelve un desglose vacío sin gastos', () => {
-    expect(categoryTotals([expense({ type: 'income' })], 'EUR', TODAY)).toEqual({
+    expect(
+      categoryTotals([expense({ type: 'income' })], 'EUR', periodRange('month', TODAY)),
+    ).toEqual({
       totalMinor: 0,
       items: [],
     });

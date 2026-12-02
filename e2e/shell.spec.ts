@@ -94,7 +94,7 @@ test.describe('shell web', () => {
         .toBeLessThanOrEqual(1);
     }
 
-    await page.goto('/preguntas');
+    await page.goto('/');
     const noScrollbar = page.locator('.no-scrollbar').first();
     await expect(noScrollbar).toBeVisible();
     const hidden = await noScrollbar.evaluate((element) => ({

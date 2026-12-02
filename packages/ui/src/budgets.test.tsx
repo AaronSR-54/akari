@@ -1,6 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { BudgetMeter, BudgetRow, BudgetStrip, CategoryDonut } from './budgets.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  BudgetCategoryBar,
+  BudgetFocusCard,
+  BudgetMeter,
+  BudgetRow,
+  BudgetStateChips,
+  BudgetStrip,
+  BudgetSummary,
+  CategoryDonut,
+} from './budgets.js';
 
 const segments = [
   { label: 'Alimentación', limitMinor: 40000, spentMinor: 32000, percent: 80, state: 'risk' as const },
@@ -156,6 +165,28 @@ describe('presupuesto por categoría', () => {
     expect(screen.getByText(/15,00/)).toBeInTheDocument();
   });
 
+  it('el medidor coloca la acción junto a la etiqueta, dentro del bloque', () => {
+    const { container } = render(
+      <BudgetMeter
+        limitMinor={80000}
+        remainingMinor={27000}
+        percent={66}
+        state="ok"
+        currency="EUR"
+        periodLabel="Este mes"
+        segments={segments}
+        action={<button type="button">Añadir límite</button>}
+      />,
+    );
+    const meter = container.querySelector('[data-budget-meter]');
+    const action = screen.getByRole('button', { name: 'Añadir límite' });
+    expect(meter).not.toBeNull();
+    expect(meter?.contains(action)).toBe(true);
+    expect(screen.getByText('Añadir límite')).toBeInTheDocument();
+    // La acción comparte fila con la etiqueta del periodo, no ocupa una fila propia.
+    expect(action.closest('div.flex-wrap')).toBe(screen.getByText(/Te quedan/).closest('div'));
+  });
+
   it('el anillo dibuja un arco por categoría y una leyenda con porcentajes', () => {
     const { container } = render(
       <CategoryDonut
@@ -175,7 +206,7 @@ describe('presupuesto por categoría', () => {
     expect(screen.getByRole('group', { name: /Este mes: .*500,00/ })).toBeInTheDocument();
   });
 
-  it('el detalle del anillo aporta movimientos y media, no lo que ya dice la leyenda', () => {
+  it('deja el importe al hover y la leyenda solo con categoría y porcentaje', () => {
     const { container } = render(
       <CategoryDonut
         items={[
@@ -186,12 +217,13 @@ describe('presupuesto por categoría', () => {
         currency="EUR"
       />,
     );
+    expect(screen.queryByText(/300,00/)).not.toBeInTheDocument();
     const arc = container.querySelector('[data-category-arc="Alimentación"]');
     expect(arc).not.toBeNull();
     fireEvent.mouseEnter(arc!);
-    expect(screen.getByText('3 movimientos')).toBeInTheDocument();
+    expect(screen.getByText(/300,00/)).toBeInTheDocument();
+    expect(screen.getByText('60 % · 3 movimientos')).toBeInTheDocument();
     expect(screen.getByText(/media 100,00/)).toBeInTheDocument();
-    expect(screen.queryByText(/60 % del gasto/)).not.toBeInTheDocument();
   });
 
   it('no dibuja el anillo sin gasto', () => {
@@ -199,5 +231,190 @@ describe('presupuesto por categoría', () => {
       <CategoryDonut items={[]} totalMinor={0} currency="EUR" />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('pone el anillo y la leyenda en dos columnas desde móvil ancho', () => {
+    const { container } = render(
+      <CategoryDonut
+        items={[
+          { category: 'Alimentación', amountMinor: 30000, percent: 60, count: 3 },
+          { category: 'Ocio', amountMinor: 20000, percent: 40, count: 2 },
+        ]}
+        totalMinor={50000}
+        currency="EUR"
+        action={<button type="button">Configurar</button>}
+      />,
+    );
+    const layout = container.querySelector('[data-category-donut]');
+    expect(layout?.className).toContain('flex-col');
+    expect(layout?.className).toContain('min-[360px]:flex-row');
+    expect(layout?.className).toContain('min-[360px]:items-stretch');
+
+    const ring = container.querySelector('[role="group"][aria-label*="Este mes"]');
+    expect(ring?.className).toContain('h-48');
+    expect(ring?.className).toContain('w-48');
+    expect(ring?.className).toContain('min-[360px]:h-40');
+    expect(ring?.className).toContain('min-[390px]:h-48');
+    expect(ring?.className).toContain('sm:h-48');
+
+    expect(container.querySelector('ul')?.className).toContain('min-[360px]:my-auto');
+
+    // El porcentaje se oculta en móvil para dejar sitio al anillo.
+    const percent = container.querySelector('ul li span:last-child');
+    expect(percent?.className).toContain('hidden');
+    expect(percent?.className).toContain('sm:inline');
+  });
+
+  it('el resumen global muestra la etiqueta y la línea en cursiva', () => {
+    const { container } = render(
+      <BudgetSummary
+        limitMinor={1300}
+        remainingMinor={-3700}
+        percent={285}
+        currency="EUR"
+        action={<button type="button">Añadir límite</button>}
+      />,
+    );
+    expect(screen.getByText('Te has pasado')).toBeInTheDocument();
+    const line = container.querySelector('[data-budget-summary-line]');
+    expect(line).toHaveTextContent(/37,00.*13,00.*285 %/);
+    expect(line?.querySelector('.italic')).toHaveTextContent('285 %');
+    expect(screen.getByRole('button', { name: 'Añadir límite' })).toBeInTheDocument();
+  });
+
+  it('la barra de la categoría enfocada usa su color y marca el exceso', () => {
+    const { container, rerender } = render(
+      <BudgetCategoryBar
+        currency="EUR"
+        segment={{
+          label: 'Alimentación',
+          color: 'amber',
+          spentMinor: 5000,
+          limitMinor: 10000,
+          percent: 50,
+          state: 'ok',
+        }}
+      />,
+    );
+    const bar = screen.getByRole('img', {
+      name: /Alimentación: 50,00.*100,00.*50 %/,
+    });
+    expect(bar).toHaveAttribute('data-budget-category-bar', 'Alimentación');
+    expect(bar.style.backgroundColor).toContain('--color-chart-1');
+    const fill = container.querySelector<HTMLElement>('[data-budget-category-fill]');
+    expect(fill?.style.width).toBe('50%');
+    expect(fill?.style.backgroundColor).toBe('var(--color-chart-1)');
+    expect(container.querySelector('[data-budget-category-excess]')).toBeNull();
+
+    rerender(
+      <BudgetCategoryBar
+        currency="EUR"
+        segment={{
+          label: 'Alimentación',
+          color: 'amber',
+          spentMinor: 12000,
+          limitMinor: 10000,
+          percent: 120,
+          state: 'over',
+        }}
+      />,
+    );
+    expect(
+      screen.getByRole('img', {
+        name: /Alimentación: 120,00.*100,00.*120 %.*superado un 20 %/,
+      }),
+    ).toBeInTheDocument();
+    expect(container.querySelector<HTMLElement>('[data-budget-category-fill]')?.style.width).toBe(
+      '100%',
+    );
+    expect(
+      container.querySelector<HTMLElement>('[data-budget-category-excess]')?.style.width,
+    ).toBe('20%');
+  });
+
+  it('el card en foco mantiene el punto y la barra bajo la línea', () => {
+    const onEdit = vi.fn();
+    const { container } = render(
+      <BudgetFocusCard
+        category="Alimentación"
+        color="amber"
+        spentMinor={50000}
+        limitMinor={10000}
+        remainingMinor={-40000}
+        percent={500}
+        state="over"
+        currency="EUR"
+        onEdit={onEdit}
+      />,
+    );
+    expect(
+      screen.getByRole('region', { name: 'Detalle de Alimentación, excedida' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Alimentación' })).toBeInTheDocument();
+    expect(container.querySelector('[data-budget-focus-dot]')).not.toBeNull();
+    const detail = container.querySelector('[data-budget-focus-detail]');
+    expect(detail).toHaveTextContent(/400,00.*100,00.*500 %/);
+    expect(detail?.querySelector('.italic')).toHaveTextContent('500 %');
+    const bar = container.querySelector('[data-budget-category-bar]');
+    expect(bar).not.toBeNull();
+    expect(
+      detail!.compareDocumentPosition(bar!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar límite de Alimentación' }));
+    expect(onEdit).toHaveBeenCalled();
+  });
+
+  it('el card en foco anuncia el límite agotado', () => {
+    const { container } = render(
+      <BudgetFocusCard
+        category="Ocio"
+        color="plum"
+        spentMinor={10000}
+        limitMinor={10000}
+        remainingMinor={0}
+        percent={100}
+        state="over"
+        currency="EUR"
+        onEdit={() => undefined}
+      />,
+    );
+    expect(
+      screen.getByRole('region', { name: 'Detalle de Ocio, límite agotado' }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('[data-budget-focus-detail]')).toHaveTextContent(
+      /0,00.*100,00.*100 %/,
+    );
+  });
+
+  it('los chips enfocan una categoría y resumen el resto en +N', () => {
+    const onFocus = vi.fn();
+    const onShowAll = vi.fn();
+    const { container } = render(
+      <BudgetStateChips
+        items={[
+          { id: 'a', category: 'Alimentación', color: 'amber', percent: 500, state: 'over' },
+          { id: 'b', category: 'Ocio', color: 'plum', percent: 20, state: 'ok' },
+        ]}
+        focusedId="a"
+        onFocus={onFocus}
+        hiddenCount={3}
+        onShowAll={onShowAll}
+      />,
+    );
+    expect(container.querySelectorAll('[data-budget-chip-dot]')).toHaveLength(2);
+    expect(
+      (container.querySelector('[data-budget-chip-dot] span') as HTMLElement).style
+        .backgroundColor,
+    ).toBe('var(--color-chart-1)');
+    expect(screen.getByRole('button', { name: 'Alimentación, excedida, 500 %' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ocio, dentro del límite, 20 %' }));
+    expect(onFocus).toHaveBeenCalledWith('b');
+    const more = screen.getByRole('button', { name: 'Ver los 3 límites restantes' });
+    expect(more).toHaveTextContent('+3');
+    fireEvent.click(more);
+    expect(onShowAll).toHaveBeenCalled();
   });
 });

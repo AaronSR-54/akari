@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MonthBalance, type MonthBalanceDay } from './month-balance.js';
 
 const days: MonthBalanceDay[] = [
@@ -100,6 +100,39 @@ describe('month balance', () => {
 
     await user.keyboard('{Escape}');
     expect(screen.queryByText('Saldo tras el día')).not.toBeInTheDocument();
+  });
+
+  it('deja el detalle fijo al tocar y lo cierra al tocar fuera', () => {
+    renderMonth();
+    const chart = screen.getByRole('group', { name: /Saldo del mes por día/ });
+    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 300,
+      height: 100,
+      right: 300,
+      bottom: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    fireEvent.pointerDown(chart, {
+      pointerType: 'touch',
+      clientX: 150,
+      clientY: 50,
+      buttons: 1,
+    });
+    expect(screen.getByTestId('month-balance-detail')).toBeInTheDocument();
+    expect(chart).toHaveAttribute('data-chart-pinned', 'true');
+
+    // Soltar el dedo no cierra el detalle.
+    fireEvent.pointerLeave(chart, { pointerType: 'touch' });
+    expect(screen.getByTestId('month-balance-detail')).toBeInTheDocument();
+
+    // Tocar fuera sí lo cierra.
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(screen.queryByTestId('month-balance-detail')).not.toBeInTheDocument();
   });
 
   it('el detalle usa el fondo de los bloques de cuenta y texto legible', async () => {

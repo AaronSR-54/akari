@@ -21,6 +21,7 @@ export function AccountCard({
   compact = false,
   reduced = false,
   asOption = false,
+  surface = 'sunken',
   className,
 }: {
   account: Account;
@@ -31,6 +32,8 @@ export function AccountCard({
   compact?: boolean;
   reduced?: boolean;
   asOption?: boolean;
+  /** Superficie del bloque: hundida dentro de un panel o tarjeta normal. */
+  surface?: 'sunken' | 'card' | 'responsive';
   className?: string;
 }) {
   const content = (
@@ -63,8 +66,16 @@ export function AccountCard({
     </>
   );
 
+  const surfaceClass =
+    surface === 'card'
+      ? 'border border-border-subtle bg-surface-default hover:bg-surface-sunken'
+      : surface === 'responsive'
+        ? 'border border-border-subtle bg-surface-default hover:bg-surface-sunken lg:border-0 lg:bg-surface-sunken lg:hover:bg-surface-default'
+        : 'bg-surface-sunken hover:bg-surface-default';
+
   const classes = cn(
-    'flex h-full min-w-0 flex-col gap-2.5 rounded-xl bg-surface-sunken text-left transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+    'flex h-full min-w-0 flex-col gap-2.5 rounded-xl text-left transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+    surfaceClass,
     compact ? 'p-4' : 'p-5',
     current && 'ring-2 ring-inset ring-accent-default',
     className,
@@ -77,7 +88,7 @@ export function AccountCard({
         role={asOption ? 'option' : undefined}
         aria-selected={asOption ? current : undefined}
         onClick={() => onSelect(account.id)}
-        className={cn(classes, 'hover:bg-surface-default')}
+        className={classes}
         data-account={account.id}
       >
         {content}
@@ -88,7 +99,7 @@ export function AccountCard({
   return (
     <Link
       href={href ?? `/cuentas/${account.id}`}
-      className={cn(classes, 'hover:bg-surface-default')}
+      className={classes}
       data-account={account.id}
     >
       {content}
