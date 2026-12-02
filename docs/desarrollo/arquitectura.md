@@ -33,6 +33,8 @@ akari/
 
 `packages/domain` es puro: los cálculos financieros se prueban sin navegador. `packages/data` implementa los puertos del dominio sobre Dexie. `packages/ui` no accede a datos. `apps/web` conecta todo con hooks headless.
 
+La dirección de dependencias no solo se documenta: `tests/architecture-layers.test.mjs` la comprueba. Qué puede contener un componente, dónde va cada tipo de lógica y cómo se consolidan las variantes está en [Convenciones de componentes](./convenciones-componentes.md).
+
 ## Flujo de datos
 
 ```

@@ -23,6 +23,7 @@ export default defineConfig({
       'packages/**/*.{test,spec}.{ts,tsx}',
       'apps/**/*.{test,spec}.{ts,tsx}',
       'scripts/**/*.{test,spec}.mjs',
+      'tests/**/*.{test,spec}.mjs',
     ],
     exclude: ['**/node_modules/**', 'e2e/**', '**/.next/**'],
     css: false,
