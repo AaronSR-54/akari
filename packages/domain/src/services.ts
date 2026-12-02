@@ -762,6 +762,7 @@ export async function deleteInstallmentPlan(
 export async function registerInstallment(
   repositories: Repositories,
   planId: string,
+  input: { date?: string } = {},
 ): Promise<Movement> {
   const work = async (): Promise<Movement> => {
     const plan = await repositories.installments.get(planId);
@@ -769,13 +770,14 @@ export async function registerInstallment(
     if (plan.finishedAt) throw new ValidationError('El plan de plazos está finalizado');
     const next = nextInstallment(plan);
     if (!next) throw new ValidationError('El plan de plazos ya está completado');
+    if (input.date) validateDate(input.date);
     const movement: Movement = {
       id: paymentMovementId('installment', plan.id, next.number),
       accountId: plan.accountId,
       type: 'expense',
       amountMinor: next.amountMinor,
       currency: plan.currency,
-      date: next.dueDate,
+      date: input.date ?? next.dueDate,
       concept: `${plan.concept} · cuota ${next.number}/${plan.installments}`,
       category: 'Plazos',
       installmentPlanId: plan.id,
@@ -1397,6 +1399,7 @@ export type Overview = {
   };
   upcoming: ReturnType<typeof upcomingPayments>;
   installments: InstallmentPlan[];
+  recurrences: Recurrence[];
   recentMovements: Movement[];
   movementCount: number;
   dailyExpenses: ReturnType<typeof dailyTotals>;
@@ -1424,6 +1427,23 @@ function activeInstallments(
       const bDue = nextInstallment(b)?.dueDate ?? '';
       return aDue.localeCompare(bDue) || a.id.localeCompare(b.id);
     });
+}
+
+function activeRecurrences(recurrences: Recurrence[], accounts: Account[]): Recurrence[] {
+  const accountIds = new Set(accounts.map((account) => account.id));
+  return recurrences
+    .filter(
+      (recurrence) =>
+        accountIds.has(recurrence.accountId) &&
+        recurrence.type === 'expense' &&
+        !recurrence.paused,
+    )
+    .sort(
+      (a, b) =>
+        a.nextDate.localeCompare(b.nextDate) ||
+        a.concept.localeCompare(b.concept, 'es') ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 export async function getOverview(
@@ -1479,6 +1499,7 @@ export async function getOverview(
     },
     upcoming: upcomingPayments(recurrences, installments, activeAccounts, today),
     installments: activeInstallments(installments, activeAccounts, today),
+    recurrences: activeRecurrences(recurrences, activeAccounts),
     recentMovements: movements
       .filter((movement) => activeAccounts.some((account) => account.id === movement.accountId))
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))

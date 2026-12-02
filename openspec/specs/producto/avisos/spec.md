@@ -95,17 +95,24 @@ El panel SHALL listar las cuotas de planes vencidas o que vencen en los 14 días
 
 ### Requirement: Acción directa sobre un aviso
 
-Toda la fila de un aviso SHALL ser accionable, sin un botón «Pagar» separado; un aviso de pago SHALL registrar el pago correspondiente y un aviso de cuenta o liquidación SHALL abrir su destino.
+Toda la fila de un aviso SHALL ser accionable, sin un botón «Pagar» separado. Un aviso de pago SHALL abrir el detalle de su cuota o recurrencia y MUST NOT registrar el pago al pulsarlo; un aviso de cuenta o liquidación SHALL abrir su destino. El panel SHALL ofrecer además un enlace «Ver todos los pagos» que abra `/pagos`.
 
 #### Scenario: Pago de una suscripción
 
 - **WHEN** la persona pulsa un aviso de suscripción pendiente
-- **THEN** se registra el gasto en su cuenta, la próxima fecha avanza según la frecuencia y el aviso se actualiza o desaparece
+- **THEN** el panel se cierra y se abre `/recurrentes/<id>` con el detalle de la recurrencia
+- **AND** el pago no se registra al navegar y se puede registrar desde el detalle
 
 #### Scenario: Pago de una cuota
 
 - **WHEN** la persona pulsa un aviso de cuota de un plan de plazos
-- **THEN** se registra la cuota, el plan avanza y el aviso se actualiza o desaparece
+- **THEN** el panel se cierra y se abre `/cuotas/<id>` con el detalle del plan
+- **AND** el pago no se registra al navegar y se puede registrar desde el detalle
+
+#### Scenario: Salida a Pagos
+
+- **WHEN** la persona pulsa «Ver todos los pagos» en el panel de avisos
+- **THEN** el panel se cierra y se abre `/pagos`
 
 #### Scenario: Apertura del destino
 
@@ -190,7 +197,7 @@ Cuando no hay avisos, el panel SHALL mostrar un estado vacío comprensible; el l
 
 #### Scenario: Pago registrado desde el panel
 
-- **WHEN** se paga un aviso y su próxima fecha queda fuera del plazo
+- **WHEN** se registra un pago y su próxima fecha queda fuera del plazo
 - **THEN** el aviso desaparece del panel y el contador se actualiza sin recargar
 
 ### Requirement: Recurrencias pausadas fuera de los avisos

@@ -7,6 +7,7 @@ import {
   deleteRecurrence,
   formatMinor,
   frequencyLabel,
+  payRecurrence,
   setRecurrencePaused,
   updateRecurrence,
 } from '@akari/domain';
@@ -23,6 +24,7 @@ import {
   SectionHeader,
   Stack,
   StatePage,
+  TabSwitch,
   cn,
   useToast,
 } from '@akari/ui';
@@ -36,7 +38,8 @@ import { PaymentCalendar } from '../payment-calendar';
 import { recurrencePaymentEntries } from '../../lib/payment-entries';
 import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
-import { errorMessage, formatLongDate } from '../../lib/format';
+import { CURRENT_USER } from '../../lib/current-user';
+import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
 
 export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string }) {
   const detail = useRecurrenceDetail(recurrenceId);
@@ -50,6 +53,9 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const [nextDate, setNextDate] = useState('');
   const [dateError, setDateError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [confirmRegister, setConfirmRegister] = useState(false);
+  const [paymentDateMode, setPaymentDateMode] = useState<'today' | 'scheduled'>('today');
 
   if (detail === undefined) return <PageLoader />;
 
@@ -72,6 +78,31 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   const paidWord = recurrence.type === 'income' ? 'Cobrado' : 'Pagado';
 
   const entries = recurrencePaymentEntries(recurrence, movements, today);
+
+  const openRegister = () => {
+    setPaymentDateMode('today');
+    setConfirmRegister(true);
+  };
+
+  const register = async () => {
+    setPaying(true);
+    try {
+      await payRecurrence(repositories, recurrence.id, {
+        date: paymentDateMode === 'today' ? today : recurrence.nextDate,
+        currentMemberName: CURRENT_USER.name,
+      });
+      setConfirmRegister(false);
+      toast({ title: 'Pago registrado', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido registrar el pago',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+    } finally {
+      setPaying(false);
+    }
+  };
 
   const openDateModal = () => {
     setNextDate(recurrence.nextDate);
@@ -263,16 +294,23 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               </Banner>
             ) : null}
 
-            <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-              <p className="text-ui-10 text-text-secondary">
-                {recurrence.paused ? 'En pausa' : 'Próximo pago'}
-              </p>
-              <p className="font-tabular text-ui-24-bold text-text-primary">
-                {formatMinor(recurrence.amountMinor, recurrence.currency)}
-              </p>
-              <p className="text-ui-11 text-text-secondary">
-                {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
-              </p>
+            <div className="mt-auto flex items-center justify-between gap-4 rounded-xl bg-surface-sunken p-4">
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="text-ui-10 text-text-secondary">
+                  {recurrence.paused ? 'En pausa' : 'Próximo pago'}
+                </p>
+                <p className="font-tabular text-ui-24-bold text-text-primary">
+                  {formatMinor(recurrence.amountMinor, recurrence.currency)}
+                </p>
+                <p className="text-ui-11 text-text-secondary">
+                  {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
+                </p>
+              </div>
+              {recurrence.paused ? null : (
+                <Button size="sm" onClick={openRegister}>
+                  {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+                </Button>
+              )}
             </div>
           </Card>
         </DetailColumns>
@@ -285,6 +323,56 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
         open={editing}
         onClose={() => setEditing(false)}
       />
+
+      {recurrence.paused ? null : (
+        <Modal
+          open={confirmRegister}
+          onClose={() => setConfirmRegister(false)}
+          title={recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+          footer={
+            <>
+              <Button
+                variant="tertiary"
+                onClick={() => setConfirmRegister(false)}
+                disabled={paying}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={() => void register()} loading={paying}>
+                {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-ui-13-strong text-text-primary">
+              ¿Seguro que quieres registrar{' '}
+              {recurrence.type === 'income' ? 'el cobro' : 'el pago'} de{' '}
+              {formatMinor(recurrence.amountMinor, recurrence.currency)} correspondiente al{' '}
+              {formatLongDate(recurrence.nextDate)}?
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
+              <TabSwitch
+                ariaLabel="Fecha del movimiento"
+                options={[
+                  { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
+                  {
+                    value: 'scheduled',
+                    label: `Fecha prevista · ${formatShortDate(recurrence.nextDate)}`,
+                  },
+                ]}
+                value={paymentDateMode}
+                onChange={(value) => setPaymentDateMode(value as 'today' | 'scheduled')}
+              />
+            </div>
+            <p className="text-ui-12 text-text-secondary">
+              Se creará un movimiento en {account?.name ?? 'la cuenta de la recurrencia'} y la
+              próxima fecha avanzará según la frecuencia.
+            </p>
+          </div>
+        </Modal>
+      )}
 
       <Modal
         open={dateOpen}

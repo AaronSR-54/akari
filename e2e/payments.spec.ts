@@ -215,6 +215,25 @@ test.describe('pagos periódicos', () => {
     );
   });
 
+  test('registra la siguiente cuota desde el detalle del plan', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/cuotas/demo-plan-laptop');
+
+    const progress = page.getByRole('progressbar', { name: /Cuotas pagadas/ });
+    const before = Number(await progress.getAttribute('aria-valuenow'));
+    await page.getByRole('button', { name: 'Registrar cuota' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Registrar cuota' });
+    await expect(confirm).toContainText('¿Seguro que quieres registrar la cuota');
+    await expect(confirm.getByRole('tab', { name: /^Hoy/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(confirm.getByRole('tab', { name: /Fecha cuota/ })).toBeVisible();
+    await confirm.getByRole('button', { name: 'Registrar cuota' }).click();
+    await expect(page.getByText('Cuota registrada')).toBeVisible();
+    await expect(progress).toHaveAttribute('aria-valuenow', String(before + 1));
+  });
+
   test('edita los datos del plan desde la modal', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/cuotas/demo-plan-laptop');

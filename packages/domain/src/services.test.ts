@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAccount,
   createCategory,
@@ -57,6 +57,17 @@ import {
   type Account,
   type GroupExpense,
 } from './index.js';
+
+// Los casos de uso leen el reloj real para decidir qué cuotas ya vencieron.
+// Fijamos la fecha para que la suite no dependa del día en que se ejecute.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function memoryRepositories() {
   const accounts = new Map<string, Account>();
@@ -649,6 +660,62 @@ describe('services', () => {
       total: 4,
       percent: 25,
     });
+  });
+
+  it('expone las recurrentes de gasto activas ordenadas por próxima fecha', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    const base = {
+      accountId: account.id,
+      currency: 'EUR',
+      category: 'Ocio',
+      frequency: 'monthly' as const,
+      createdAt: '2026-08-01T09:00:00.000Z',
+    };
+    await repositories.recurrences.put({
+      ...base,
+      id: 'future-rec',
+      type: 'expense',
+      concept: 'Futura',
+      amountMinor: 1000,
+      nextDate: '2026-12-05',
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'past-rec',
+      type: 'expense',
+      concept: 'Atrasada',
+      amountMinor: 2000,
+      nextDate: '2026-11-10',
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'paused-rec',
+      type: 'expense',
+      concept: 'Pausada',
+      amountMinor: 3000,
+      nextDate: '2026-11-01',
+      paused: true,
+    });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'income-rec',
+      type: 'income',
+      concept: 'Nómina',
+      amountMinor: 4000,
+      nextDate: '2026-11-20',
+    });
+
+    const overview = await getOverview(repositories, new Date('2026-11-24T12:00:00.000Z'));
+    expect(overview.recurrences.map((recurrence) => recurrence.id)).toEqual([
+      'past-rec',
+      'future-rec',
+    ]);
   });
 
   it('lleva una nómina de fin de mes a la previsión sin adelantarla al saldo real', async () => {
@@ -1257,6 +1324,25 @@ describe('altas de plazos y recurrencias', () => {
     expect(cleared.downPaymentMinor).toBeUndefined();
     expect(cleared.finalPaymentMinor).toBeUndefined();
     expect(cleared.principalMinor).toBeUndefined();
+  });
+
+  it('registra la cuota con la fecha indicada o con la de vencimiento', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Sofá',
+      totalMinor: 20000,
+      installments: 2,
+      firstDueDate: '2027-06-01',
+      frequency: 'monthly',
+    });
+
+    const today = await registerInstallment(repositories, plan.id, { date: '2026-11-29' });
+    expect(today.date).toBe('2026-11-29');
+
+    const due = await registerInstallment(repositories, plan.id);
+    expect(due.date).toBe('2027-07-01');
   });
 
   it('rechaza importes personalizados inválidos al crear y editar', async () => {

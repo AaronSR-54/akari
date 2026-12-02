@@ -314,7 +314,7 @@ La aplicación SHALL representar pagos a plazos con número de cuotas, importe p
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base, la acción de registrar la siguiente cuota mientras quede pendiente —con confirmación previa de importe y fecha— y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -352,10 +352,12 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 #### Scenario: Registro desde el detalle
 
-- **WHEN** la persona consulta el detalle de un plan
-- **THEN** no se ofrece registrar cuotas manualmente desde ahí
-- **AND** con el registro automático activo las cuotas se registran solas al llegar su fecha
-- **AND** con el registro automático desactivado el registro se gestiona desde los avisos de pago
+- **WHEN** la persona consulta el detalle de un plan con cuotas pendientes
+- **THEN** el bloque de la próxima cuota ofrece «Registrar cuota»
+- **AND** al pulsarlo se abre una confirmación con el importe y la fecha de esa cuota antes de registrar nada
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha de vencimiento de la cuota
+- **AND** al confirmar se registra la siguiente cuota con la fecha elegida, avanza el progreso y se actualizan el calendario y la próxima cuota
+- **AND** el registro automático sigue creando los movimientos de las fechas vencidas sin duplicar los ya registrados
 
 #### Scenario: Plan finalizado
 
@@ -1003,14 +1005,23 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 
 ### Requirement: Detalle de una recurrencia
 
-La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de editar, pausar o reanudar y finalizar, además del calendario de pagos.
+La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de registrar el siguiente pago —con confirmación previa de importe y fecha—, editar, pausar o reanudar y finalizar, además del calendario de pagos.
 
 #### Scenario: Ver el detalle
 
 - **WHEN** la persona abre una recurrencia existente
 - **THEN** ve sus datos, su estado (activa o pausada), su próximo pago y un enlace a su cuenta
-- **AND** las acciones de editar, pausar o reanudar y finalizar están disponibles en la página
+- **AND** las acciones de registrar el pago, editar, pausar o reanudar y finalizar están disponibles en la página
 - **AND** el calendario de pagos muestra los pagos realizados y los próximos
+
+#### Scenario: Registrar el pago desde el detalle
+
+- **WHEN** la persona pulsa «Registrar pago» en una recurrencia activa
+- **THEN** se abre una confirmación con el importe y la fecha de la siguiente ocurrencia antes de registrar nada
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha prevista de la ocurrencia
+- **AND** al confirmar se registra la ocurrencia con la fecha elegida, importe, concepto y categoría
+- **AND** la próxima fecha avanza según la frecuencia y se actualizan el calendario y los totales
+- **AND** una recurrencia pausada no ofrece registrar el pago
 
 #### Scenario: Editar desde el detalle
 
@@ -1263,7 +1274,7 @@ Con el registro automático activo, la aplicación SHALL convertir en movimiento
 
 ### Requirement: Recuperación de atrasos sin duplicados
 
-Si hay varias ocurrencias pendientes, la aplicación SHALL registrarlas todas en orden y con su fecha real. MUST NOT crear movimientos duplicados al repetir la comprobación, reabrir la app o registrar el mismo pago desde un aviso.
+Si hay varias ocurrencias pendientes, la aplicación SHALL registrarlas todas en orden y con su fecha real. MUST NOT crear movimientos duplicados al repetir la comprobación, reabrir la app o registrar el mismo pago desde el detalle.
 
 #### Scenario: Varios periodos sin abrir la app
 
@@ -1283,7 +1294,7 @@ Si hay varias ocurrencias pendientes, la aplicación SHALL registrarlas todas en
 
 #### Scenario: Pago manual y automático
 
-- **WHEN** una persona registra desde el aviso el mismo pago que iba a registrar el proceso automático
+- **WHEN** una persona registra desde el detalle el mismo pago que iba a registrar el proceso automático
 - **THEN** el movimiento resultante es único y la próxima fecha avanza una sola vez
 
 ### Requirement: Exclusiones del registro automático
