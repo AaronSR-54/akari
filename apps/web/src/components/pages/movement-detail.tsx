@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useLayoutEffect, useRef } from 'react';
+import { useRef } from 'react';
 import {
   formatMinor,
   frequencyLabel,
@@ -35,6 +35,7 @@ import {
   useMovements,
   useRecurrences,
 } from '../hooks';
+import { useDetailColumnsHeight } from '../hooks/use-detail-columns-height';
 import { useMovementDetailActions } from '../hooks/use-movement-detail-actions';
 import { MovementDialog } from '../movement-dialog';
 import { ActionLink } from '../action-link';
@@ -69,28 +70,10 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
   const actions = useMovementDetailActions(movement);
   const columnsRef = useRef<HTMLDivElement>(null);
 
-  // Las columnas ocupan el alto disponible de la pantalla: el calendario se
-  // estira y el detalle hace scroll por dentro si no cabe.
-  useLayoutEffect(() => {
-    const columns = columnsRef.current;
-    if (!columns) return;
-    const scroll = columns.closest<HTMLElement>('[data-shell-scroll]');
-    if (!scroll) return;
-    const update = () => {
-      columns.style.removeProperty('height');
-      if (!window.matchMedia('(min-width: 1024px)').matches) return;
-      const styles = window.getComputedStyle(scroll);
-      const padTop = Number.parseFloat(styles.paddingTop) || 0;
-      const padBottom = Number.parseFloat(styles.paddingBottom) || 0;
-      const contentTop = scroll.getBoundingClientRect().top + padTop;
-      const rowTop = columns.getBoundingClientRect().top - contentTop + scroll.scrollTop;
-      const available = Math.max(scroll.clientHeight - padTop - padBottom - rowTop - 16, 0);
-      if (available > 0) columns.style.height = `${available}px`;
-    };
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [actions.confirmDelete, movement?.id]);
+  useDetailColumnsHeight({
+    ref: columnsRef,
+    resetKey: `${actions.confirmDelete}-${movement?.id ?? ''}`,
+  });
 
   if (movement === undefined || accounts === undefined) return <PageLoader />;
 
