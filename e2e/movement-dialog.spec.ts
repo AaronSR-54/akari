@@ -6,23 +6,18 @@ function visible(page: Page, text: string | RegExp) {
 }
 
 test.describe('modal de movimiento', () => {
-  test('muestra el detalle como formulario en modo lectura y permite editarlo', async ({ page }) => {
+  test('muestra el detalle en página y permite editarlo', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/movimientos');
     await page.getByRole('searchbox', { name: 'Buscar movimientos' }).fill('Cena con amigos');
     await page.getByRole('button', { name: /Cena con amigos/ }).first().click();
 
-    const detail = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await expect(detail).toBeVisible();
-    await expect(detail.getByLabel('Concepto')).toHaveValue('Cena con amigos');
-    await expect(detail.getByLabel('Importe')).toBeDisabled();
-    await expect(detail.getByLabel('Categoría')).toBeDisabled();
-    await expect(detail.getByRole('button', { name: 'Fecha' })).toBeDisabled();
-    await expect(
-      detail.getByRole('tablist', { name: 'Tipo de movimiento' }).getByRole('tab').first(),
-    ).toBeDisabled();
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await expect(page.getByRole('heading', { name: 'Cena con amigos' })).toBeVisible();
+    await expect(page.getByText('Saldo después')).toBeVisible();
+    await expect(page.getByText('Ocio').first()).toBeVisible();
 
-    await detail.getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
     const edit = page.getByRole('dialog', { name: 'Editar movimiento' });
     await expect(edit).toBeVisible();
     await expect(edit.getByLabel('Concepto')).toBeEnabled();
@@ -54,13 +49,12 @@ test.describe('modal de movimiento', () => {
     await page.getByRole('searchbox', { name: 'Buscar movimientos' }).fill('Cena con amigos');
 
     await page.getByRole('button', { name: /Cena con amigos/ }).first().click();
-    const detail = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await expect(detail).toBeVisible();
-    await detail.getByRole('button', { name: 'Editar' }).click();
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await page.getByRole('button', { name: 'Editar' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar movimiento' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel('Cuenta')).toBeVisible();
-    await expect(page).toHaveURL(/\/movimientos$/);
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
 
     await dialog
       .getByRole('tablist', { name: 'Tipo de movimiento' })
@@ -72,13 +66,10 @@ test.describe('modal de movimiento', () => {
     await dialog.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page).toHaveURL(/\/movimientos$/);
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await expect(page.getByRole('heading', { name: 'Cena reembolsada' })).toBeVisible();
 
-    const updated = page.getByRole('dialog', { name: 'Cena reembolsada' });
-    await expect(updated).toBeVisible();
-    await updated.getByRole('button', { name: 'Cerrar' }).click();
-    await expect(updated).toBeHidden();
-
+    await page.goto('/movimientos');
     await page.getByRole('searchbox', { name: 'Buscar movimientos' }).fill('Cena reembolsada');
     await expect(visible(page, 'Cena reembolsada')).toBeVisible();
     await expect(visible(page, /\+52,00/)).toBeVisible();

@@ -37,7 +37,7 @@ import { useData } from '../../components/providers';
 import { ActionLink } from '../../components/action-link';
 import { GroupStatusBadge } from '../../components/group-status-badge';
 import { PageLoader } from '../../components/page-loader';
-import { errorMessage, formatShortDate } from '../../lib/format';
+import { errorMessage, formatLongDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
 import { memberRoleOptions } from '../../lib/options';
 
@@ -333,7 +333,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                             {summary.memberNames[transfer.toMemberId]}
                           </p>
                           <p className="text-ui-11 text-text-secondary">
-                            {formatShortDate(
+                            {formatLongDate(
                               (transfer.settledAt ?? transfer.createdAt).slice(0, 10),
                             )}
                           </p>
@@ -410,7 +410,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                           {formatMinor(expense.amountMinor, expense.currency)}
                         </span>
                         <span className="text-ui-10 text-text-secondary">
-                          {formatShortDate(expense.date)}
+                          {formatLongDate(expense.date)}
                         </span>
                       </div>
                     </button>

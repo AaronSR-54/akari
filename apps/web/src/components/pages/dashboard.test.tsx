@@ -21,9 +21,6 @@ vi.mock('../../components/category-budgets-panel', () => ({
 vi.mock('../../components/upcoming-installments', () => ({
   UpcomingInstallments: () => <div data-testid="installments" />,
 }));
-vi.mock('../../components/movement-detail-dialog', () => ({
-  MovementDetailDialog: () => null,
-}));
 vi.mock('../../components/movement-composer', () => ({
   useMovementComposer: () => () => {},
 }));

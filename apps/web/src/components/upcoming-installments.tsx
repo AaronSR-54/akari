@@ -8,7 +8,7 @@ import {
   type InstallmentPlan,
 } from '@akari/domain';
 import { Card, ProgressInstallments, SectionHeader } from '@akari/ui';
-import { formatShortDate } from '../lib/format';
+import { formatLongDate } from '../lib/format';
 
 export function UpcomingInstallments({
   plans,
@@ -86,7 +86,7 @@ export function UpcomingInstallments({
                   />
                   <p className="text-ui-10 text-text-secondary">
                     {next
-                      ? `Próxima: ${formatMinor(next.amountMinor, plan.currency)} · ${formatShortDate(next.dueDate)}`
+                      ? `Próxima: ${formatMinor(next.amountMinor, plan.currency)} · ${formatLongDate(next.dueDate)}`
                       : 'Todas las cuotas registradas'}
                   </p>
                 </Link>

@@ -171,7 +171,7 @@ describe('fields', () => {
     const trigger = screen.getByRole('button', { name: /Fecha/ });
 
     expect(container.querySelector('input[type="date"]')).toBeNull();
-    expect(trigger).toHaveTextContent('25 nov 2026');
+    expect(trigger).toHaveTextContent('25 de noviembre de 2026');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(trigger);
@@ -216,12 +216,12 @@ describe('fields', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
-    expect(trigger).toHaveTextContent('25 nov 2026');
+    expect(trigger).toHaveTextContent('25 de noviembre de 2026');
 
     await user.click(trigger);
     await user.click(document.body);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(trigger).toHaveTextContent('25 nov 2026');
+    expect(trigger).toHaveTextContent('25 de noviembre de 2026');
   });
 
   it('en móvil abre una hoja inferior y no el panel flotante', async () => {
@@ -239,7 +239,7 @@ describe('fields', () => {
 
       await user.click(screen.getByRole('button', { name: '28 nov 2026' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(trigger).toHaveTextContent('28 nov 2026');
+      expect(trigger).toHaveTextContent('28 de noviembre de 2026');
       expect(trigger).toHaveFocus();
     } finally {
       media.restore();
