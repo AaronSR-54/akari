@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -6,19 +6,37 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 /** La nube es opcional: sin variables de entorno la app funciona en local. */
 export const cloudEnabled = Boolean(supabaseUrl && supabaseAnonKey);
 
-let client: SupabaseClient | null = null;
+let clientPromise: Promise<SupabaseClient | null> | null = null;
 
-export function getSupabaseClient(): SupabaseClient | null {
-  if (typeof window === 'undefined') return null;
-  if (!cloudEnabled || !supabaseUrl || !supabaseAnonKey) return null;
-  if (!client) {
-    client = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    });
+/**
+ * El SDK de Supabase se carga de forma diferida: quien usa Akari solo en local
+ * no paga su peso en el bundle inicial. La promesa se reutiliza para no crear
+ * más de un cliente.
+ */
+export function getSupabaseClient(): Promise<SupabaseClient | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (!cloudEnabled) return Promise.resolve(null);
+
+  if (!clientPromise) {
+    const url = supabaseUrl;
+    const key = supabaseAnonKey;
+    if (!url || !key) return Promise.resolve(null);
+
+    clientPromise = import('@supabase/supabase-js')
+      .then(({ createClient }) =>
+        createClient(url, key, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+          },
+        }),
+      )
+      .catch((error: unknown) => {
+        // Un fallo de red o de chunk no debe dejar el cliente bloqueado.
+        clientPromise = null;
+        throw error;
+      });
   }
-  return client;
+  return clientPromise;
 }

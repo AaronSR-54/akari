@@ -30,6 +30,7 @@ npm run perf:baseline -- --mobile
 | `--port <n>` | Puerto del servidor de medición (por defecto 3300). |
 | `--mobile` | Viewport `390×844` en vez de `1440×900`. |
 | `--no-throttle` | Desactiva la CPU 4× (no recomendado para comparar). |
+| `--cloud` | Compila con la nube configurada. Por defecto se mide la instalación local con Supabase desactivado. |
 
 El script compila en `.next-perf`, arranca `next start`, siembra los datos de
 ejemplo (`/onboarding` → «Ver con datos de ejemplo») y mide con Playwright.
@@ -52,6 +53,10 @@ ejemplo (`/onboarding` → «Ver con datos de ejemplo») y mide con Playwright.
 - Una sesión de navegador, caché caliente y tres pasadas por ruta: la primera se
   descarta como calentamiento y se reporta la mediana de las dos restantes.
 - Viewport `1440×900` y CPU limitada a 4×; `--mobile` mide `390×844`.
+- Por defecto la build se hace con `NEXT_PUBLIC_SUPABASE_URL` y
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` vacíos para representar una instalación
+  local-first. Usa `--cloud` si quieres medir el peso de una instalación con
+  nube configurada.
 - Es una medición de laboratorio. Solo se compara entre ejecuciones de la misma
   máquina, mismas flags y condiciones parecidas.
 - Los contadores de IndexedDB son aproximados: no ven consultas individuales ni
@@ -198,6 +203,31 @@ propio change con medición dedicada.
 Una sola máquina, caché caliente, CPU 4× y datos de ejemplo. Los números sirven
 para comparar ejecuciones en las mismas condiciones, no como absolutos de
 producción.
+
+### SDK de nube diferido (2026-12-03)
+
+`@supabase/supabase-js` se importaba de forma estática desde `lib/supabase`, así
+que viajaba en el bundle inicial de todas las rutas aunque la nube estuviera
+desactivada. Ahora `getSupabaseClient()` hace un `import()` dinámico y
+`CloudProvider` espera a que el chunk esté listo antes de comprobar la sesión,
+para no expulsar a una cuenta válida durante la carga.
+
+Medición con Supabase desactivado, CPU 4×, tres pasadas y la misma máquina:
+
+| Métrica | Antes | Después |
+| --- | --- | --- |
+| JavaScript inicial | 371,0 kB | 307,2 kB |
+| Total inicial | 453,1 kB | 389,1 kB |
+
+Son **63,8 kB menos de JavaScript (−17 %)** en todas las rutas. El LCP de
+`/pagos` osciló entre 448 y 524 ms después del cambio (504 ms en la tanda
+anterior), dentro del ruido de la máquina; la prueba principal es el peso y el
+trabajo de parseo que se evita en instalaciones locales.
+
+También se probó `content-visibility: auto` en las secciones de pagos: empeoró
+`/pagos` (552 ms de LCP y 415 ms de tareas largas), así que se descartó. La
+lista de pagos sigue renderizando 226 filas y unos 4.450 nodos de golpe;
+virtualizarla o paginarla es un change aparte, con decisión de producto.
 
 ## React Profiler manual
 

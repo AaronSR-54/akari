@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { User } from '@supabase/supabase-js';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 import {
   bootstrapLocalState,
   clearSyncedData,
@@ -109,7 +109,8 @@ export function CloudProvider({
   subscribeLocalChanges,
   children,
 }: CloudProviderProps) {
-  const client = demoModeEnabled ? null : getSupabaseClient();
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const [clientReady, setClientReady] = useState(!cloudEnabled || demoModeEnabled);
   const [status, setStatus] = useState<CloudStatus>(
     demoModeEnabled ? 'disabled' : cloudEnabled ? 'checking' : 'disabled',
   );
@@ -133,6 +134,32 @@ export function CloudProvider({
   useEffect(() => {
     setTemporarySession(readTemporarySession());
     setTemporaryChecked(true);
+  }, []);
+
+  // El SDK de la nube se carga en un chunk aparte. Hasta que esté listo no se
+  // comprueba la sesión, para no expulsar a una cuenta válida por ir deprisa.
+  useEffect(() => {
+    if (demoModeEnabled || !cloudEnabled) {
+      setClientReady(true);
+      return;
+    }
+    let active = true;
+    void getSupabaseClient()
+      .then((next) => {
+        if (!active) return;
+        setClient(next);
+        if (!next) setStatus('disabled');
+        setClientReady(true);
+      })
+      .catch((loadError: unknown) => {
+        if (!active) return;
+        setError(cloudErrorMessage(loadError));
+        setStatus('error');
+        setClientReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const engineRef = useRef<SyncEngine | null>(null);
@@ -188,13 +215,22 @@ export function CloudProvider({
     }, 1500);
   }, [runSync]);
 
+  const resolveClient = useCallback(async () => {
+    if (client) return client;
+    const next = await getSupabaseClient();
+    if (!next) throw new Error('La nube no está configurada en esta instalación.');
+    setClient(next);
+    setClientReady(true);
+    return next;
+  }, [client]);
+
   const doConnect = useCallback(
     async (current: CloudUser, mode: 'upload' | 'download' | 'keep') => {
-      if (!client) return;
+      const activeClient = await resolveClient();
 
       const owner = await getSyncOwner(db);
       if (owner && owner !== current.id) {
-        await client.auth.signOut();
+        await activeClient.auth.signOut();
         setUser(null);
         connectedUserRef.current = null;
         engineRef.current = null;
@@ -221,7 +257,7 @@ export function CloudProvider({
 
       engineRef.current = createSyncEngine({
         db,
-        gateway: createSupabaseGateway(client, current.id),
+        gateway: createSupabaseGateway(activeClient, current.id),
       });
       connectedUserRef.current = current.id;
       clearTemporarySession();
@@ -238,7 +274,7 @@ export function CloudProvider({
           currency: settingsNow.primaryCurrency ?? 'EUR',
           incomeDay: settingsNow.primaryIncomeDay ?? null,
         };
-        const remote = await fetchProfile(client, current.id);
+        const remote = await fetchProfile(activeClient, current.id);
         if (remote) {
           const remoteName = resolveProfileName({
             displayName: remote.displayName,
@@ -263,7 +299,7 @@ export function CloudProvider({
           }
         } else {
           lastPushedProfileRef.current = cloudProfileKey(localProfile);
-          await saveProfile(client, current.id, localProfile);
+          await saveProfile(activeClient, current.id, localProfile);
         }
       } catch (profileError) {
         // El perfil no bloquea la sincronización de los datos financieros.
@@ -273,7 +309,7 @@ export function CloudProvider({
       await refreshCounters();
       await runSync();
     },
-    [client, db, refreshCounters, repositories, runSync],
+    [db, refreshCounters, repositories, resolveClient, runSync],
   );
 
   const handleSession = useCallback(
@@ -300,6 +336,7 @@ export function CloudProvider({
 
   // Sesión inicial y cambios de autenticación.
   useEffect(() => {
+    if (!clientReady) return;
     if (!client) {
       setAuthChecked(true);
       return;
@@ -360,7 +397,7 @@ export function CloudProvider({
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [client, db, handleSession, refreshCounters]);
+  }, [client, clientReady, db, handleSession, refreshCounters]);
 
   // Cambios locales: cuenta pendientes y sincroniza con un pequeño retardo.
   useCloudLocalChanges({ subscribeLocalChanges, refreshCounters, scheduleSync });
@@ -390,7 +427,7 @@ export function CloudProvider({
 
   const signUp = useCallback(
     async (email: string, password: string, displayName: string): Promise<AuthResult> => {
-      if (!client) throw new Error('La nube no está configurada en esta instalación.');
+      const activeClient = await resolveClient();
       setError(null);
       if (password.length < 8) {
         throw new Error('La contraseña debe tener al menos 8 caracteres.');
@@ -401,7 +438,7 @@ export function CloudProvider({
       }
 
       rememberConnectIntent('upload');
-      const { data, error: authError } = await client.auth.signUp({
+      const { data, error: authError } = await activeClient.auth.signUp({
         email,
         password,
         options: {
@@ -425,7 +462,7 @@ export function CloudProvider({
       await handleSession(account, 'upload');
       return { needsConfirmation: false };
     },
-    [client, db, handleSession, settings?.primaryCurrency, settings?.primaryIncomeDay],
+    [db, handleSession, resolveClient, settings?.primaryCurrency, settings?.primaryIncomeDay],
   );
 
   const signIn = useCallback(
@@ -434,7 +471,7 @@ export function CloudProvider({
       password: string,
       options?: { localData?: LocalDataChoice },
     ): Promise<AuthResult> => {
-      if (!client) throw new Error('La nube no está configurada en esta instalación.');
+      const activeClient = await resolveClient();
       setError(null);
 
       const owner = await getSyncOwner(db);
@@ -446,7 +483,10 @@ export function CloudProvider({
 
       const mode = options?.localData === 'sync' ? 'upload' : 'download';
       rememberConnectIntent(mode);
-      const { data, error: authError } = await client.auth.signInWithPassword({ email, password });
+      const { data, error: authError } = await activeClient.auth.signInWithPassword({
+        email,
+        password,
+      });
       if (authError) throw new Error(cloudAuthMessage(authError, 'signin'));
       if (!data.session?.user) throw new Error('No se ha podido abrir la sesión.');
 
@@ -458,7 +498,7 @@ export function CloudProvider({
       }
       return { needsConfirmation: false };
     },
-    [client, db, handleSession],
+    [db, handleSession, resolveClient],
   );
 
   const signInWithGoogle = useCallback(
@@ -466,7 +506,7 @@ export function CloudProvider({
       mode: 'signin' | 'signup',
       options?: { localData?: LocalDataChoice },
     ): Promise<void> => {
-      if (!client) throw new Error('La nube no está configurada en esta instalación.');
+      const activeClient = await resolveClient();
       setError(null);
 
       const owner = await getSyncOwner(db);
@@ -484,7 +524,7 @@ export function CloudProvider({
 
       const redirectTo =
         typeof window !== 'undefined' ? `${window.location.origin}/entrar` : undefined;
-      const { error: authError } = await client.auth.signInWithOAuth({
+      const { error: authError } = await activeClient.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo },
       });
@@ -493,12 +533,13 @@ export function CloudProvider({
         throw new Error(cloudAuthMessage(authError, mode === 'signup' ? 'signup' : 'signin'));
       }
     },
-    [client, db],
+    [db, resolveClient],
   );
 
   const signOut = useCallback(async () => {
-    if (!client) return;
-    await client.auth.signOut();
+    const activeClient = client ?? (await getSupabaseClient());
+    if (!activeClient) return;
+    await activeClient.auth.signOut();
     clearTemporarySession();
     setTemporarySession(null);
     engineRef.current = null;

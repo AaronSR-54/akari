@@ -57,7 +57,7 @@ vi.mock('dexie-react-hooks', () => ({
 
 vi.mock('@web/lib/supabase', () => ({
   cloudEnabled: true,
-  getSupabaseClient: () => mocks.client,
+  getSupabaseClient: async () => mocks.client,
 }));
 
 vi.mock('@web/lib/demo-mode', () => ({

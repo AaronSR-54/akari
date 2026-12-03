@@ -9,6 +9,7 @@
  *   npm run perf:baseline
  *   npm run perf:baseline -- --no-build --keep
  *   npm run perf:baseline -- --mobile
+ *   npm run perf:baseline -- --cloud
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,8 +48,15 @@ const getOption = (name, fallback) => {
 const noBuild = hasFlag('--no-build');
 const keep = hasFlag('--keep');
 const mobile = hasFlag('--mobile');
+const cloud = hasFlag('--cloud');
 const throttle = !hasFlag('--no-throttle');
 const port = Number(getOption('--port', process.env.PERF_PORT ?? '3300'));
+
+// La instalación por defecto es local-first: el SDK de Supabase no debe
+// contarse salvo que se pida medir una instalación con nube configurada.
+const cloudEnv = cloud
+  ? {}
+  : { NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '' };
 
 if (!Number.isInteger(port) || port <= 0) {
   console.error('El puerto debe ser un entero positivo.');
@@ -93,7 +101,12 @@ function startServer() {
   const log = openSync(logPath, 'a');
   const child = spawn('npm', ['run', 'start', '-w', '@akari/web', '--', '-p', String(port)], {
     cwd: ROOT,
-    env: { ...process.env, NEXT_DIST_DIR: DIST_DIR, NEXT_PUBLIC_AKARI_NOW: CLOCK },
+    env: {
+      ...process.env,
+      ...cloudEnv,
+      NEXT_DIST_DIR: DIST_DIR,
+      NEXT_PUBLIC_AKARI_NOW: CLOCK,
+    },
     stdio: ['ignore', log, log],
     detached: true,
   });
@@ -294,6 +307,7 @@ try {
     await run('npm', ['run', 'build'], {
       env: {
         ...process.env,
+        ...cloudEnv,
         NEXT_DIST_DIR: DIST_DIR,
         NEXT_PUBLIC_AKARI_NOW: CLOCK,
       },
