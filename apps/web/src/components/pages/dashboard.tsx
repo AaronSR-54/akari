@@ -14,7 +14,7 @@ import {
   Stack,
   StatePage,
 } from '@akari/ui';
-import { useOverview, useSettings } from '../hooks';
+import { useOverview, useSettings } from '../../hooks';
 import { AccountCard } from '../account-card';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
@@ -27,8 +27,8 @@ import { UpcomingInstallments } from '../upcoming-installments';
 import { BalanceMovementsWidget } from '../balance-movements-widget';
 import { StatsPanel } from '../stats-panel';
 import { CarouselDots } from '../carousel-dots';
-import { useCarousel } from '../../lib/use-carousel';
-import { useMinWidth } from '../../lib/use-min-width';
+import { useCarousel } from '../../hooks/layout/use-carousel';
+import { useMinWidth } from '../../hooks/layout/use-min-width';
 import { appNow } from '../../lib/clock';
 import { balanceOrZero } from '../../lib/balances';
 import { resolveProfileName } from '../../lib/profile';

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PageTitle, PageTitleProvider, usePageTitle } from '@web/components/page-title';
 import { PageHeaderResponsive } from '@web/components/page-header-responsive';
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useSettings: () => ({ shellMode: 'sidebar' }),
 }));
 

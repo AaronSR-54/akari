@@ -6,8 +6,8 @@ import { Banner, Button, Card, Logo, PageContainer } from '@akari/ui';
 import { CloudAuthForm } from '../account-panel';
 import { useCloud } from '../cloud-provider';
 import { useData } from '../providers';
-import { useHasLocalData } from '../hooks/use-has-local-data';
-import { useSettings } from '../hooks';
+import { useHasLocalData } from '../../hooks/screens/use-has-local-data';
+import { useSettings } from '../../hooks';
 import {
   clearSignupOnboarding,
   hasSignupOnboarding,

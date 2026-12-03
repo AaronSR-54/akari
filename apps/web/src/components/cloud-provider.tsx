@@ -25,9 +25,9 @@ import {
   type LocalChangeListener,
   type SyncEngine,
 } from '@akari/data';
-import { useCloudCounters } from './hooks/use-cloud-counters';
-import { useCloudLocalChanges } from './hooks/use-cloud-local-changes';
-import { useCloudPolling } from './hooks/use-cloud-polling';
+import { useCloudCounters } from '../hooks/cloud/use-cloud-counters';
+import { useCloudLocalChanges } from '../hooks/cloud/use-cloud-local-changes';
+import { useCloudPolling } from '../hooks/cloud/use-cloud-polling';
 import { cloudEnabled, getSupabaseClient } from '../lib/supabase';
 import { demoModeEnabled } from '../lib/demo-mode';
 import { fetchProfile, saveProfile } from '../lib/cloud-profile';

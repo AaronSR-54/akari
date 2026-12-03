@@ -10,7 +10,7 @@ const settingsState = vi.hoisted(() => ({ autoRegisterPayments: true }));
 vi.mock('@web/components/providers', () => ({
   useData: () => ({ repositories: {} }),
 }));
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useSettings: () => ({ autoRegisterPayments: settingsState.autoRegisterPayments }),
 }));
 vi.mock('@akari/ui', async () => {

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { deleteAccount } from '@akari/domain';
 import { Button, Card, Modal, Stack, StatePage, useToast } from '@akari/ui';
 import { AccountForm } from '../forms/account-form';
-import { useAccount, useMovements } from '../hooks';
+import { useAccount, useMovements } from '../../hooks';
 import { useData } from '../providers';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';

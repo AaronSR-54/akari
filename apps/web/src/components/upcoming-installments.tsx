@@ -15,9 +15,9 @@ import { Badge, Card, ProgressInstallments, SectionHeader, cn } from '@akari/ui'
 import { CarouselDots } from './carousel-dots';
 import { appTodayKey } from '../lib/clock';
 import { formatLongDate, parseDateOnly } from '../lib/format';
-import { useCarousel } from '../lib/use-carousel';
-import { useFitCount } from '../lib/use-fit-count';
-import { useMinWidth } from '../lib/use-min-width';
+import { useCarousel } from '../hooks/layout/use-carousel';
+import { useFitCount } from '../hooks/layout/use-fit-count';
+import { useMinWidth } from '../hooks/layout/use-min-width';
 import {
   buildUpcomingEntries,
   nextProgressMode,

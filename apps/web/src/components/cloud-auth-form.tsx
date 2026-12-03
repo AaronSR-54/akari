@@ -11,7 +11,7 @@ import {
   TextField,
 } from '@akari/ui';
 import type { LocalDataChoice } from './cloud-provider';
-import { useCloudAuthForm } from './hooks/use-cloud-auth-form';
+import { useCloudAuthForm } from '../hooks/cloud/use-cloud-auth-form';
 
 function GoogleMark() {
   return (

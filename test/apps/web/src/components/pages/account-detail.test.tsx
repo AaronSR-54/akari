@@ -45,7 +45,7 @@ const plan: InstallmentPlan = {
   createdAt: '2026-11-01T00:00:00.000Z',
 };
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useAccountSummary: () => ({
     account,
     movements: [],

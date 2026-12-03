@@ -10,7 +10,7 @@ import {
   SelectField,
   TextField,
 } from '@akari/ui';
-import { useCategorySettings } from './hooks/use-category-settings';
+import { useCategorySettings } from '../hooks/screens/use-category-settings';
 
 function colorVar(color: string): string {
   const entry = categoryPalette.find((candidate) => candidate.value === color);

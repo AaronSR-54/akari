@@ -31,11 +31,11 @@ vi.mock('@web/components/providers', () => ({
   }),
 }));
 
-vi.mock('@web/components/hooks/settings', () => ({
+vi.mock('@web/hooks/data/settings', () => ({
   useSettings: () => settings,
 }));
 
-vi.mock('@web/components/hooks/use-demo-data', () => ({
+vi.mock('@web/hooks/screens/use-demo-data', () => ({
   useDemoDataLoader: () => loadDemo,
 }));
 

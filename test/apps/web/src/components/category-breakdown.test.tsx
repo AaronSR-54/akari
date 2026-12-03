@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   ],
 }));
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useCategoryTotals: () => state.totals,
   useCategoryColors: () =>
     Object.fromEntries(state.categories.map((category) => [category.name, category.color])),

@@ -18,10 +18,10 @@ import {
 import { GroupExpenseForm } from '../../components/forms/group-expense-form';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { AccountPicker } from '../../components/account-picker';
-import { useAccounts, useGroupSummary, useOverview } from '../../components/hooks';
+import { useAccounts, useGroupSummary, useOverview } from '../../hooks';
 import {
   useGroupDetailActions,
-} from '../../components/hooks/use-group-detail-actions';
+} from '../../hooks/screens/use-group-detail-actions';
 import { MemberIncomeField } from '../../components/member-income-field';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';

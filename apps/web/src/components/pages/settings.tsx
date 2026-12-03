@@ -3,9 +3,9 @@
 import { useRef } from 'react';
 import { autoRegisterPaymentsEnabled } from '@akari/domain';
 import { Banner, Button, Modal, Stack, useToast, useTheme } from '@akari/ui';
-import { useSettings } from '../../components/hooks';
-import { useProfileEditor } from '../../components/hooks/use-profile-editor';
-import { useSettingsDataActions } from '../../components/hooks/use-settings-data-actions';
+import { useSettings } from '../../hooks';
+import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
+import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
 import { SettingsDataPanel } from '../../components/settings-data-panel';
 import { SettingsProfileCard } from '../../components/settings-profile-card';
 import { SettingsProfileDialog } from '../../components/settings-profile-dialog';

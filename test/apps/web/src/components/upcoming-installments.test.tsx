@@ -5,7 +5,7 @@ import type { InstallmentPlan, Recurrence } from '@akari/domain';
 
 const fit = vi.hoisted(() => ({ count: 2 }));
 
-vi.mock('@web/lib/use-fit-count', () => ({ useFitCount: () => fit.count }));
+vi.mock('@web/hooks/layout/use-fit-count', () => ({ useFitCount: () => fit.count }));
 
 import { UpcomingInstallments } from '@web/components/upcoming-installments';
 

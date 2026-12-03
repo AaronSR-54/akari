@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
   toast: vi.fn(),
 }));
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useCategories: () => state.categories,
   useMovements: () => state.movements,
   useCategoryBudgets: () => ({ budgets: state.budgets, statuses: [], accounts: [] }),

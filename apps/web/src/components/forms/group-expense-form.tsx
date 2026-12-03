@@ -18,7 +18,7 @@ import { AccountPicker } from '../account-picker';
 import { splitModeOptions } from '../../lib/options';
 import { formatLongDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
-import { useGroupExpenseForm } from '../hooks/use-group-expense-form';
+import { useGroupExpenseForm } from '../../hooks/forms/use-group-expense-form';
 
 export function GroupExpenseForm({
   group,

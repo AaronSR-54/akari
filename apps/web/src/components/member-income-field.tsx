@@ -1,7 +1,7 @@
 'use client';
 
 import type { Group, Member } from '@akari/domain';
-import { useMemberIncome } from './hooks/use-group-detail-actions';
+import { useMemberIncome } from '../hooks/screens/use-group-detail-actions';
 
 /** Campo en línea del ingreso mensual de un miembro. */
 export function MemberIncomeField({ group, member }: { group: Group; member: Member }) {

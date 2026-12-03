@@ -6,7 +6,7 @@ import type { StatsPeriod } from '@akari/domain';
 import { CategorySettingsDialog } from './category-settings-dialog';
 import { useMovementComposer } from './movement-composer';
 import { statsPeriodLabel } from '../lib/stats';
-import { useCategoryColors, useCategoryTotals } from './hooks';
+import { useCategoryColors, useCategoryTotals } from '../hooks';
 
 export function CategoryBreakdown({
   currency,

@@ -18,8 +18,8 @@ import {
   TabSwitch,
   cn,
 } from '@akari/ui';
-import { useCategoryColors, useRecurrenceDetail } from '../hooks';
-import { useRecurrenceDetailActions } from '../hooks/use-recurrence-detail-actions';
+import { useCategoryColors, useRecurrenceDetail } from '../../hooks';
+import { useRecurrenceDetailActions } from '../../hooks/screens/use-recurrence-detail-actions';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';

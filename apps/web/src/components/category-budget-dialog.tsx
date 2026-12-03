@@ -22,7 +22,7 @@ import {
 } from '@akari/ui';
 import { useData } from './providers';
 import { movementCategories } from '../lib/options';
-import { useCategories } from './hooks';
+import { useCategories } from '../hooks';
 import { errorMessage } from '../lib/format';
 
 const periodOptions: Array<{ value: BudgetPeriod; label: string }> = [

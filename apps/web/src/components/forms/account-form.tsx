@@ -5,7 +5,7 @@ import type { Account, BankId } from '@akari/domain';
 import { AmountField, Button, Card, FormActions, SelectField, Stack, Switch, TextField } from '@akari/ui';
 import { BankIcon } from '../bank-icon';
 import { accountTypeOptions, bankOptions, currencyOptions } from '../../lib/options';
-import { useAccountForm } from '../hooks/use-account-form';
+import { useAccountForm } from '../../hooks/forms/use-account-form';
 
 export function AccountForm({
   account,

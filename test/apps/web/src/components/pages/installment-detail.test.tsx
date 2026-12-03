@@ -10,7 +10,7 @@ const remove = vi.fn().mockResolvedValue(undefined);
 const put = vi.fn().mockResolvedValue(undefined);
 const movementPut = vi.fn().mockResolvedValue(undefined);
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useInstallmentDetail: () => state.detail,
   useAccounts: () => (state.detail ? [state.detail.account] : []),
   useSettings: () => undefined,

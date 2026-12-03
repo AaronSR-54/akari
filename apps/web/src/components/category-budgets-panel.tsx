@@ -16,7 +16,7 @@ import {
 } from '@akari/ui';
 import { ADD_LIMIT_CLASS } from '../lib/stats';
 import { CategoryBudgetDialog } from './category-budget-dialog';
-import { useCategoryBudgetsPanel } from './hooks/use-category-budgets-panel';
+import { useCategoryBudgetsPanel } from '../hooks/screens/use-category-budgets-panel';
 
 export function CategoryBudgetsPanel({
   variant = 'full',

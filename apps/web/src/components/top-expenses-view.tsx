@@ -9,9 +9,9 @@ import {
   TopExpenseList,
   cn,
 } from '@akari/ui';
-import { useCategoryColors, useTopExpenses } from './hooks';
+import { useCategoryColors, useTopExpenses } from '../hooks';
 import { buildTopExpenseRows, visibleTopExpenseCount } from '../lib/stats';
-import { useFitCount } from '../lib/use-fit-count';
+import { useFitCount } from '../hooks/layout/use-fit-count';
 import { useMovementComposer } from './movement-composer';
 
 export function TopExpensesView({

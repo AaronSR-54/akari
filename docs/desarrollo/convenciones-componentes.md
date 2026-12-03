@@ -35,7 +35,7 @@ Tres preguntas resuelven cualquier duda:
    es **I/O** y va a `packages/data/src` o a un adaptador de
    `apps/web/src/lib`.
 3. ¿Necesita estado, refs, efectos o ciclo de vida de React? Entonces es un
-   **hook** y va a `apps/web/src/components/hooks/`.
+   **hook** y va a `apps/web/src/hooks/`.
 
 ## Dirección de dependencias
 
@@ -70,7 +70,7 @@ Además:
 | --- | --- |
 | Cálculo puro, determinista, testeable | `packages/domain/src` (dominio) o `apps/web/src/lib` (solo web) |
 | Comunicación externa: IndexedDB, Supabase, almacenamiento, red | `packages/data/src`; adaptadores web en `apps/web/src/lib` |
-| Estado, refs, efectos, ciclo de vida | `apps/web/src/components/hooks/` (con `index.ts` como barrel) |
+| Estado, refs, efectos, ciclo de vida | `apps/web/src/hooks/` (con `index.ts` como barrel) |
 | Primitiva presentacional reutilizable | `packages/ui/src` |
 | Composición de pantalla | `apps/web/src/components/pages` |
 | Formulario de dominio | `apps/web/src/components/forms` |
@@ -89,7 +89,7 @@ función.
 `apps/web/src/components` no importan `@akari/data`, `dexie`,
 `dexie-react-hooks` ni `@supabase/supabase-js`. Ese acceso llega a través de
 hooks o de las raíces de composición (`providers.tsx`, `cloud-provider.tsx`).
-La carpeta `components/hooks/` queda fuera de esta regla: es la frontera
+La carpeta `hooks/` queda fuera de esta regla: es la frontera
 autorizada para el I/O y un hook puede importar `@akari/data` o Dexie porque no
 es un componente. El guard mantiene una lista base exacta con las excepciones
 actuales de componentes; solo puede encoger.
@@ -171,5 +171,5 @@ El guard congela dos excepciones actuales de `apps/web`:
 
 La lista es bidireccional: no puede crecer y falla si una entrada deja de ser
 necesaria. El refactor retiró `pages/settings.tsx`, `pages/login.tsx` y
-`pages/onboarding.tsx` moviendo su I/O a hooks de `components/hooks/`; las
+`pages/onboarding.tsx` moviendo su I/O a hooks de `apps/web/src/hooks/`; las
 copias visuales se redujeron en `refactor-ui-primitives`.

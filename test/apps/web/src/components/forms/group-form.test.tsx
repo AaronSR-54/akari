@@ -12,7 +12,7 @@ vi.mock('@web/components/providers', () => ({
   useData: () => ({ repositories: {} }),
 }));
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useAccounts: () => [
     {
       id: 'acc_1',

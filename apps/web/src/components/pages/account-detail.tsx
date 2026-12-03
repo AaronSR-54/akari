@@ -17,8 +17,8 @@ import {
   Stack,
   StatePage,
 } from '@akari/ui';
-import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecurrences } from '../../components/hooks';
-import { useAccountDetailLayout } from '../../components/hooks/use-account-detail-layout';
+import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecurrences } from '../../hooks';
+import { useAccountDetailLayout } from '../../hooks/layout/use-account-detail-layout';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';

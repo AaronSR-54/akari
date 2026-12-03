@@ -18,8 +18,8 @@ import {
   TabSwitch,
   TextField,
 } from '@akari/ui';
-import { useAccounts, useInstallmentDetail } from '../hooks';
-import { useInstallmentDetailActions } from '../hooks/use-installment-detail-actions';
+import { useAccounts, useInstallmentDetail } from '../../hooks';
+import { useInstallmentDetailActions } from '../../hooks/screens/use-installment-detail-actions';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';

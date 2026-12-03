@@ -34,7 +34,7 @@ import {
   useCategoryColors,
   useMovements,
   useSettings,
-} from '../../components/hooks';
+} from '../../hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { BankIcon } from '../../components/bank-icon';
@@ -47,7 +47,7 @@ import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
 import { filterMovements, type MovementTypeFilter } from '../../lib/movement-filters';
-import { useMovementsScroll } from '../../components/hooks/use-movements-scroll';
+import { useMovementsScroll } from '../../hooks/layout/use-movements-scroll';
 
 const typeOptions = [
   { value: 'all' as const, label: 'Todos' },

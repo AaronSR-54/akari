@@ -6,7 +6,7 @@ import { CarouselDots } from './carousel-dots';
 import { CategoryBreakdown } from './category-breakdown';
 import { CategoryBudgetsPanel } from './category-budgets-panel';
 import { TopExpensesView } from './top-expenses-view';
-import { useStatsPanel } from './hooks/use-stats-panel';
+import { useStatsPanel } from '../hooks/screens/use-stats-panel';
 
 export function StatsPanel({
   currency,

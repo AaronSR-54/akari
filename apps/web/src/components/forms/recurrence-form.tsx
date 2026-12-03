@@ -12,9 +12,9 @@ import {
   Stack,
   TextField,
 } from '@akari/ui';
-import { useSettings } from '../hooks';
+import { useSettings } from '../../hooks';
 import { accountOptions, frequencyOptions, movementCategoryOptions } from '../../lib/options';
-import { useRecurrenceForm } from '../hooks/use-recurrence-form';
+import { useRecurrenceForm } from '../../hooks/forms/use-recurrence-form';
 
 export function RecurrenceForm({
   accounts,

@@ -12,7 +12,7 @@ import {
   TabSwitch,
   StatePage,
 } from '@akari/ui';
-import { usePaymentsScreen } from '../hooks/use-payments-screen';
+import { usePaymentsScreen } from '../../hooks/screens/use-payments-screen';
 import { TickerNumber } from '../ticker-number';
 import { balanceOrZero } from '../../lib/balances';
 import { PageTitle } from '../page-title';

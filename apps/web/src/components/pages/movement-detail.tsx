@@ -34,9 +34,9 @@ import {
   useMovement,
   useMovements,
   useRecurrences,
-} from '../hooks';
-import { useDetailColumnsHeight } from '../hooks/use-detail-columns-height';
-import { useMovementDetailActions } from '../hooks/use-movement-detail-actions';
+} from '../../hooks';
+import { useDetailColumnsHeight } from '../../hooks/layout/use-detail-columns-height';
+import { useMovementDetailActions } from '../../hooks/screens/use-movement-detail-actions';
 import { MovementDialog } from '../movement-dialog';
 import { ActionLink } from '../action-link';
 import { BankIcon } from '../bank-icon';

@@ -78,7 +78,7 @@ vi.mock('@web/components/providers', () => ({
   useData: () => ({ repositories: state.repositories }),
 }));
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useAccounts: () => state.accounts,
   useSettings: () => state.settings,
   useCategories: () => state.categories,

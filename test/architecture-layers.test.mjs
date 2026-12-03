@@ -148,7 +148,6 @@ function observedComponentIO() {
 
   for (const file of walk(path.join(ROOT, COMPONENT_DIRECTORY))) {
     if (isTestFile(file)) continue;
-    if (relativeToRoot(file).startsWith(`${COMPONENT_DIRECTORY}/hooks/`)) continue;
 
     const matches = extractStaticImports(readFileSync(file, 'utf8')).filter((specifier) =>
       COMPONENT_IO_RULES.some((rule) => matchesForbidden(specifier, rule)),

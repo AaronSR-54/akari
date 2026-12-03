@@ -75,7 +75,7 @@ const state: {
   budgets: undefined,
 };
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useMovement: () => state.movement,
   useMovements: () => state.movements,
   useAccount: () => state.account,

@@ -1,8 +1,8 @@
 'use client';
 
 import { Banner, Button, Icon, Logo, PageContainer } from '@akari/ui';
-import { useOnboarding } from '../hooks/use-onboarding';
-import { useOnboardingLayout } from '../hooks/use-onboarding-layout';
+import { useOnboarding } from '../../hooks/screens/use-onboarding';
+import { useOnboardingLayout } from '../../hooks/screens/use-onboarding-layout';
 import { OnboardingBanksStep } from '../onboarding-banks-step';
 import { OnboardingCloudStep } from '../onboarding-cloud-step';
 import { OnboardingCurrencyStep } from '../onboarding-currency-step';

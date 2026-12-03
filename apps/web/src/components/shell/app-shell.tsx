@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
 import { useCloud } from '../cloud-provider';
-import { useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
+import { useMarkNotificationsSeen, useNotifications, useSettings } from '../../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
 import { routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
@@ -19,13 +19,13 @@ import {
 } from './sidebar';
 import { SearchDialog } from './search-dialog';
 import { NotificationsPanel } from './notifications-panel';
-import { useAutoRegisterPayments } from './use-auto-register-payments';
+import { useAutoRegisterPayments } from '../../hooks/screens/use-auto-register-payments';
 import {
   useBootSequence,
   useIsMobile,
   useScrollFade,
   useSearchShortcut,
-} from '../hooks/use-app-shell';
+} from '../../hooks/screens/use-app-shell';
 import { PageLoader } from '../page-loader';
 import { LoadingScreen } from '../loading-screen';
 import { MovementComposerProvider } from '../movement-composer';

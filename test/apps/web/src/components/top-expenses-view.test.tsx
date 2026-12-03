@@ -9,12 +9,12 @@ const state = vi.hoisted(() => ({
   select: vi.fn(),
 }));
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useTopExpenses: () => state.data,
   useCategoryColors: () => ({ Vivienda: 'plum', Alimentación: 'amber' }),
 }));
 vi.mock('@web/components/movement-composer', () => ({ useMovementComposer: () => state.open }));
-vi.mock('@web/lib/use-fit-count', () => ({ useFitCount: () => state.fit }));
+vi.mock('@web/hooks/layout/use-fit-count', () => ({ useFitCount: () => state.fit }));
 
 import { TopExpensesView } from '@web/components/top-expenses-view';
 

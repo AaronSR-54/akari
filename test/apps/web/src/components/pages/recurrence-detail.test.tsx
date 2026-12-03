@@ -65,7 +65,7 @@ const state: {
   },
 };
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useRecurrenceDetail: () => state.detail,
   useCategoryColors: () => ({ Suscripciones: '#f97316' }),
   useSettings: () => undefined,

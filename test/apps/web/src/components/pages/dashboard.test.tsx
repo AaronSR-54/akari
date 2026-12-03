@@ -8,7 +8,7 @@ const importSpy = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
 }));
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useOverview: () => state.overview,
   useSettings: () => ({ displayName: 'Ana' }),
   useCategoryColors: () => ({}),

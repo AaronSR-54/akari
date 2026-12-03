@@ -12,7 +12,7 @@ import {
   Stack,
   TextField,
 } from '@akari/ui';
-import { useInstallmentPlanForm } from '../hooks/use-installment-plan-form';
+import { useInstallmentPlanForm } from '../../hooks/forms/use-installment-plan-form';
 import { splitModeOptions } from '../../lib/installment-plan-form';
 import { accountOptions, frequencyOptions } from '../../lib/options';
 

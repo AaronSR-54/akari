@@ -7,7 +7,7 @@ import { ActionButton } from './action-link';
 import { BankIcon } from './bank-icon';
 import { CarouselDots } from './carousel-dots';
 import { formatShortDate } from '../lib/format';
-import { useCarousel } from '../lib/use-carousel';
+import { useCarousel } from '../hooks/layout/use-carousel';
 import {
   BALANCE_MOVEMENT_LIMIT,
   BALANCE_WIDGET_SLIDES,

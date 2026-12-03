@@ -44,7 +44,7 @@ vi.mock('@web/components/providers', () => ({
   }),
 }));
 
-vi.mock('@web/components/hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useSettings: () => settings,
 }));
 
@@ -75,7 +75,7 @@ vi.mock('@web/components/account-panel', () => ({
   CloudAccountCard: () => <div data-testid="cloud-card" />,
 }));
 
-vi.mock('@web/components/hooks/use-settings-storage', () => ({
+vi.mock('@web/hooks/screens/use-settings-storage', () => ({
   useSettingsStorage: () => ({
     storage,
     busy: false,

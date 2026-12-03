@@ -20,23 +20,23 @@ const state = {
   plans: [] as InstallmentPlan[] | undefined,
 };
 
-vi.mock('@web/components/hooks/accounts', () => ({
+vi.mock('@web/hooks/data/accounts', () => ({
   useAccounts: () => state.accounts,
 }));
-vi.mock('@web/components/hooks/recurrences', () => ({
+vi.mock('@web/hooks/data/recurrences', () => ({
   useRecurrences: () => state.recurrences,
 }));
-vi.mock('@web/components/hooks/installments', () => ({
+vi.mock('@web/hooks/data/installments', () => ({
   useInstallments: () => state.plans,
 }));
-vi.mock('@web/components/hooks/movements', () => ({
+vi.mock('@web/hooks/data/movements', () => ({
   useMovements: () => [],
   useRecurrenceMovements: () => [],
 }));
-vi.mock('@web/components/hooks/categories', () => ({
+vi.mock('@web/hooks/data/categories', () => ({
   useCategoryColors: () => ({ Suscripciones: '#f97316' }),
 }));
-vi.mock('@web/components/hooks/settings', () => ({
+vi.mock('@web/hooks/data/settings', () => ({
   useSettings: () => undefined,
 }));
 vi.mock('@web/components/providers', () => ({

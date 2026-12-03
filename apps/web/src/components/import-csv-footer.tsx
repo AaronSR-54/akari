@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@akari/ui';
-import type { CsvImportStep } from './use-csv-import';
+import type { CsvImportStep } from '../hooks/screens/use-csv-import';
 
 /** Pie del diálogo según el paso del flujo. */
 export function ImportCsvFooter({
