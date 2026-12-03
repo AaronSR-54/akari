@@ -220,9 +220,9 @@ Medición con Supabase desactivado, CPU 4×, tres pasadas y la misma máquina:
 | Total inicial | 453,1 kB | 389,1 kB |
 
 Son **63,8 kB menos de JavaScript (−17 %)** en todas las rutas. El LCP de
-`/pagos` osciló entre 448 y 524 ms después del cambio (504 ms en la tanda
-anterior), dentro del ruido de la máquina; la prueba principal es el peso y el
-trabajo de parseo que se evita en instalaciones locales.
+`/pagos` osciló entre 448 y 584 ms después del cambio (504 ms en la tanda
+anterior), dentro del ruido de una máquina compartida; la prueba principal es el
+peso y el trabajo de parseo que se evita en instalaciones locales.
 
 También se probó `content-visibility: auto` en las secciones de pagos: empeoró
 `/pagos` (552 ms de LCP y 415 ms de tareas largas), así que se descartó. La

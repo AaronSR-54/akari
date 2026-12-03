@@ -1,21 +1,20 @@
 # Línea base de rendimiento
 
-Generado: 2026-12-02T17:28:39.530Z
-Commit: `4561514`
+Generado: 2026-12-03T11:30:32.309Z
+Commit: `c9559e5`
 Viewport: 1440x900 · CPU: 4× · Reloj: 2026-11-29T12:00:00
 Plataforma: darwin-arm64 · Node: v26.4.0
 
 | Ruta | TTFB | DCL | Load | LCP | CLS | Tareas largas | JS | CSS | Total | IDB (open/tx) | Muestras |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/` | 5 ms | 26 ms | 75 ms | 250 ms | 0.000 | 0 (0 ms) | 353.0 kB | 60.3 kB | 435.0 kB | 1/50 | 2 |
-| `/cuentas/demo-acc-day` | 8 ms | 65 ms | 65 ms | 262 ms | 0.000 | 0.5 (26 ms) | 354.3 kB | 60.3 kB | 435.1 kB | 1/44 | 2 |
-| `/movimientos` | 2 ms | 22 ms | 65 ms | 234 ms | 0.000 | 0 (0 ms) | 347.9 kB | 60.3 kB | 424.5 kB | 1/38 | 2 |
-| `/movimientos/demo-mov-dinner` | 10 ms | 72 ms | 72 ms | 244 ms | 0.000 | 0 (0 ms) | 353.9 kB | 60.3 kB | 431.8 kB | 1/43 | 2 |
-| `/pagos` | 2 ms | 26 ms | 68 ms | 456 ms | 0.000 | 1 (226 ms) | 347.9 kB | 60.3 kB | 432.8 kB | 1/39 | 2 |
-| `/cuotas/demo-plan-trip` | 6 ms | 67 ms | 67 ms | 238 ms | 0.000 | 0 (0 ms) | 351.5 kB | 60.3 kB | 430.1 kB | 1/36 | 2 |
-| `/recurrentes/demo-rec-netflix` | 6 ms | 67 ms | 67 ms | 228 ms | 0.000 | 0 (0 ms) | 352.5 kB | 60.3 kB | 430.3 kB | 1/37 | 2 |
-| `/grupos/demo-grp-flat` | 7 ms | 66 ms | 67 ms | 260 ms | 0.000 | 0 (0 ms) | 357.0 kB | 60.3 kB | 434.8 kB | 1/43 | 2 |
-| `/preguntas` | 3 ms | 23 ms | 69 ms | 200 ms | 0.000 | 0 (0 ms) | 353.0 kB | 60.3 kB | 429.5 kB | 1/36 | 2 |
-| `/ajustes` | 2 ms | 24 ms | 68 ms | 212 ms | 0.000 | 0 (0 ms) | 347.9 kB | 60.3 kB | 424.5 kB | 1/34 | 2 |
+| `/` | 4 ms | 28 ms | 81 ms | 278 ms | 0.000 | 1 (57 ms) | 307.2 kB | 60.9 kB | 389.1 kB | 1/60 | 2 |
+| `/cuentas/demo-acc-day` | 18 ms | 101 ms | 101 ms | 296 ms | 0.131 | 0 (0 ms) | 314.9 kB | 60.9 kB | 395.3 kB | 1/52 | 2 |
+| `/movimientos` | 3 ms | 23 ms | 72 ms | 264 ms | 0.000 | 0.5 (25 ms) | 307.2 kB | 60.9 kB | 383.3 kB | 1/46 | 2 |
+| `/movimientos/demo-mov-dinner` | 11 ms | 68 ms | 72 ms | 296 ms | 0.000 | 0 (0 ms) | 311.5 kB | 60.9 kB | 389.9 kB | 1/51 | 2 |
+| `/pagos` | 3 ms | 83 ms | 133 ms | 584 ms | 0.000 | 2 (355 ms) | 307.2 kB | 60.9 kB | 391.7 kB | 1/47 | 2 |
+| `/cuotas/demo-plan-trip` | 8 ms | 77 ms | 77 ms | 258 ms | 0.000 | 0 (0 ms) | 313.2 kB | 60.9 kB | 391.5 kB | 1/44 | 2 |
+| `/recurrentes/demo-rec-netflix` | 62 ms | 104 ms | 105 ms | 342 ms | 0.000 | 0.5 (26 ms) | 314.6 kB | 60.9 kB | 392.9 kB | 1/45 | 2 |
+| `/grupos/demo-grp-flat` | 9 ms | 81 ms | 81 ms | 328 ms | 0.000 | 0 (0 ms) | 316.4 kB | 60.9 kB | 393.7 kB | 1/51 | 2 |
+| `/ajustes` | 4 ms | 29 ms | 82 ms | 276 ms | 0.000 | 0 (0 ms) | 307.2 kB | 60.9 kB | 383.3 kB | 1/42 | 2 |
 
 Los bytes usan `encodedBodySize`, así que no dependen de la caché. Los contadores de IndexedDB son aproximados: cuentan aperturas y transacciones, no consultas individuales.
