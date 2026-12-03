@@ -229,6 +229,27 @@ También se probó `content-visibility: auto` en las secciones de pagos: empeor�
 lista de pagos sigue renderizando 226 filas y unos 4.450 nodos de golpe;
 virtualizarla o paginarla es un change aparte, con decisión de producto.
 
+### Montaje por secciones en Pagos (2026-12-03)
+
+La lista proyecta 12 meses y montaba de golpe 226 filas y unos 4.450 nodos.
+Ahora `useNearViewport` pinta siempre los dos primeros meses y monta el resto
+cuando se acercan al viewport; una vez montados no se desmontan, para no perder
+scroll ni estado. Las cabeceras y los totales de todos los meses siguen
+visibles desde el primer render, y los grupos de pausadas, completados y
+finalizados no se difieren.
+
+| Métrica en la primera carga de `/pagos` | Antes | Después |
+| --- | --- | --- |
+| Filas montadas | 226 | 37 |
+| Nodos del documento | 4.450 | 1.300 |
+
+La tarea larga de `/pagos` bajó de 317–355 ms a 267 ms en la pasada posterior,
+pero la máquina seguía compartida; el dato estable es el DOM inicial. Al hacer
+scroll se montan las secciones que entran, así que el DOM puede volver a crecer
+hasta el total solo cuando la persona recorre la lista. Sin
+`IntersectionObserver` (tests o navegadores antiguos) se monta todo, de modo
+que el comportamiento visible no cambia.
+
 ## React Profiler manual
 
 Para cruzar los números con lo que ocurre dentro de React:

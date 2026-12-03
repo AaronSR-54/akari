@@ -6,6 +6,7 @@ import { formatMinor } from '@akari/domain';
 import { Amount, Badge, Card, CategoryDot, Icon, IconChevronLeft, cn } from '@akari/ui';
 import { formatLongDate } from '../lib/format';
 import type { PaymentEntry, PaymentMonthGroup } from '../lib/payments';
+import { useNearViewport } from '../hooks/layout/use-near-viewport';
 
 type ListProps = {
   today: string;
@@ -118,9 +119,14 @@ export const PaymentMonthSection = memo(function PaymentMonthSection({
   group,
   today,
   categoryColors,
-}: { group: PaymentMonthGroup } & ListProps) {
+  priority = false,
+}: { group: PaymentMonthGroup; priority?: boolean } & ListProps) {
+  // Los primeros meses se pintan siempre; el resto se monta al acercarse.
+  const { ref, visible } = useNearViewport<HTMLElement>({ enabled: !priority });
+  const placeholderHeight = group.entries.length * 69 + 32;
+
   return (
-    <section aria-label={group.label} className="flex flex-col gap-1.5">
+    <section ref={ref} aria-label={group.label} className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3 px-4">
         <h2 className="text-ui-12-strong text-text-primary">{group.label}</h2>
         <span className="flex items-baseline gap-2 text-ui-10 text-text-secondary">
@@ -141,7 +147,11 @@ export const PaymentMonthSection = memo(function PaymentMonthSection({
           ) : null}
         </span>
       </div>
-      <Rows entries={group.entries} today={today} categoryColors={categoryColors} />
+      {visible ? (
+        <Rows entries={group.entries} today={today} categoryColors={categoryColors} />
+      ) : (
+        <div style={{ height: `${placeholderHeight}px` }} aria-hidden="true" />
+      )}
     </section>
   );
 });

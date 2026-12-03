@@ -168,12 +168,13 @@ export function PaymentsScreen() {
               />
             ) : (
               <Stack gap={5}>
-                {monthGroups.map((group) => (
+                {monthGroups.map((group, index) => (
                   <PaymentMonthSection
                     key={group.key}
                     group={group}
                     today={today}
                     categoryColors={categoryColors}
+                    priority={index < 2}
                   />
                 ))}
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import type { Account, InstallmentPlan, Recurrence } from '@akari/domain';
@@ -8,10 +8,28 @@ import type { Account, InstallmentPlan, Recurrence } from '@akari/domain';
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-29T12:00:00'));
+  ObserverStub.instances = [];
 });
+
+class ObserverStub {
+  static instances: ObserverStub[] = [];
+  readonly callback: IntersectionObserverCallback;
+
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback;
+    ObserverStub.instances.push(this);
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const state = {
@@ -157,6 +175,27 @@ describe('PaymentsScreen', () => {
     expect(
       screen.getAllByRole('link', { name: /Ver detalle de Portátil/ }),
     ).toHaveLength(9);
+  });
+
+  it('monta los meses lejanos solo cuando se acercan al viewport', () => {
+    load();
+    vi.stubGlobal('IntersectionObserver', ObserverStub);
+    render(<PaymentsScreen />);
+
+    const february = screen.getByRole('region', { name: 'Febrero de 2027' });
+    expect(within(february).queryAllByRole('link')).toHaveLength(0);
+    expect(february.querySelector('[aria-hidden="true"]')).not.toBeNull();
+
+    act(() =>
+      ObserverStub.instances.forEach((observer) =>
+        observer.callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          observer as unknown as IntersectionObserver,
+        ),
+      ),
+    );
+
+    expect(within(february).getByText('Cuota 4 de 12 · Cuenta diaria')).not.toBeNull();
   });
 
   it('filtra por recurrentes y por pagos a plazos', async () => {
