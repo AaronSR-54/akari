@@ -1,0 +1,12 @@
+{
+  "changeId": "payments-header-subtitle",
+  "branch": "payments-header-subtitle",
+  "cards": [
+    {
+      "publicId": "ghwvpe9i70mk",
+      "title": "fix: quitar subtitulo header pagos"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-04T19:16:48.056Z"
+}
