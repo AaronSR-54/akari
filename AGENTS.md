@@ -50,6 +50,13 @@ El archivo de diseño (Figma/FigCraft) se ha quedado obsoleto y **no bloquea** l
 - La rama y la PR de un change no incluyen cambios en esos directorios. Si aparecen en el working tree, déjalos fuera.
 - El usuario puede pedir en cualquier momento que se vuelva a usar la fase de diseño; mientras no lo pida, manda el código.
 
+## Design system y referencia de UI (obligatorio)
+
+- **Antes de implementar o modificar cualquier interfaz**, lee `docs/desarrollo/ui-design-system.md` y aplica su jerarquía de componentes, catálogo, decisiones y checklist (sección 9). No improvises una pantalla sin contrastarla con esa referencia.
+- Usa **solo tokens** para color, espaciado, radios, tamaños, tipografía y sombras. No introduzcas valores literales (hex, `px`, `rem` sueltos) en `packages/ui` ni `apps/web`; los casos inevitables (marcas externas, máscaras) se documentan en `docs/desarrollo/desviaciones.md`.
+- Todo componente nuevo se clasifica en un nivel (primitivo, compuesto, patrón o plantilla) y se añade al catálogo de la referencia. `npm test` falla si un componente exportado de `packages/ui` no aparece documentado.
+- Si cambias un token, un componente o una decisión vigente, actualiza `docs/desarrollo/ui-design-system.md` en el mismo cambio que lo introduce.
+
 ## Flujo colaborativo: cola, claim y worktrees
 
 Cada trabajo nuevo empieza en una tarjeta de `TO DO` del tablero autoalojado de Kan.bn (`akari/akari`). El flujo canónico es:

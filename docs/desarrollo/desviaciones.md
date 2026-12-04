@@ -302,3 +302,11 @@ Quedan fuera, además de las superficies nativas: la creación de planes de plaz
 - **Motivo:** la tarjeta `g4gb7vt62wjv` pide la importación de movimientos de bancos en CSV y el usuario pidió además aceptar los Excel `.xlsx` y `.xls` que exportan algunos bancos como Santander; eligió presets más mapeo manual con vista previa y perfil por banco.
 - **Consecuencia:** no se añade tabla Dexie ni migración: el campo es opcional en la fila de ajustes. Los bancos sin preset reconocible se resuelven con el mapeo manual. No se importan PDF, OFX, QIF, recurrencias ni gastos de grupo. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
 - **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/importacion-csv`, `producto/finanzas-personales` y `producto/dashboard-hero`.
+
+## 40. Auditoría UI y design system (change `ui-audit-design-system`)
+
+- **Diseño:** la referencia histórica no definía jerarquía de componentes ni un documento único consultable por agentes.
+- **Implementación:** se crea `docs/desarrollo/ui-design-system.md` como referencia AI-readable con tokens, catálogo por niveles, decisiones y checklist. Se identifican valores literales residuales: máscaras de degradado en `notifications-panel.tsx` y en páginas de detalle usan `#000` para `mask-image` en lugar de un token de overlay; `account-panel.tsx` incrusta los colores de marca de Google (`#FFC107`, `#FF3D00`, `#4CAF50`, `#1976D2`) en el SVG del logotipo, aceptables por ser colores de marca externa. No hay clases de color de paleta (`text-white`, `bg-gray-*`) ni `rgb`/`hsl` sueltos, pero sí unos 43 valores arbitrarios de Tailwind (`px`/`rem`) para tamaños y espaciados puntuales (logo, avatar, segmented, sidebar y alturas): los colores están prácticamente tokenizados, los espaciados y tamaños solo en parte.
+- **Motivo:** auditoría completa de la UI para establecer una fuente única y legible por agentes.
+- **Consecuencia:** la deuda visual queda registrada; su corrección se hará en cambios acotados posteriores.
+- **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `diseno/design-system` y `producto/componentes`. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
