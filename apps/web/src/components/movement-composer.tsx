@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname } from 'next/navigation';
-import { useAccounts } from './hooks';
+import { useAccounts } from '../hooks';
 import { MovementDialog } from './movement-dialog';
 
 type OpenOptions = { accountId?: string };

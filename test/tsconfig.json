@@ -1,0 +1,27 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": "..",
+    "paths": {
+      "@web/*": ["apps/web/src/*"],
+      "@domain/*": ["packages/domain/src/*"],
+      "@data/*": ["packages/data/src/*"],
+      "@ui/*": ["packages/ui/src/*"],
+      "@tokens/*": ["packages/tokens/src/*"],
+      "@scripts/*": ["scripts/*"],
+      "@test/*": ["test/*"],
+      "@akari/tokens": ["packages/tokens/src/tokens.ts"],
+      "@akari/domain": ["packages/domain/src/index.ts"],
+      "@akari/data": ["packages/data/src/index.ts"],
+      "@akari/ui": ["packages/ui/src/index.ts"]
+    },
+    "types": ["node"]
+  },
+  "include": [
+    "./**/*.ts",
+    "./**/*.tsx",
+    "../apps/web/src/testing.d.ts",
+    "../packages/ui/src/testing.d.ts"
+  ]
+}

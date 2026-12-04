@@ -1,22 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import type { StatsPeriod } from '@akari/domain';
 import { Card, SegmentedControl, cn } from '@akari/ui';
+import { STATS_PERIOD_OPTIONS, STATS_VIEW_COUNT } from '../lib/stats';
 import { CarouselDots } from './carousel-dots';
 import { CategoryBreakdown } from './category-breakdown';
 import { CategoryBudgetsPanel } from './category-budgets-panel';
 import { TopExpensesView } from './top-expenses-view';
-import { useCarousel } from '../lib/use-carousel';
-
-const periodOptions: Array<{ value: StatsPeriod; label: string }> = [
-  { value: 'week', label: 'Semana' },
-  { value: 'month', label: 'Mes' },
-  { value: 'year', label: 'Año' },
-];
-
-const VIEWS = 3;
-const viewTitles = ['Gasto por categoría', 'Límites de gasto', 'Mayores gastos'] as const;
+import { useStatsPanel } from '../hooks/screens/use-stats-panel';
 
 export function StatsPanel({
   currency,
@@ -28,9 +18,7 @@ export function StatsPanel({
   /** Abre el detalle de un movimiento desde el ranking. */
   onSelectMovement?: (id: string) => void;
 }) {
-  const [period, setPeriod] = useState<StatsPeriod>('month');
-  const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(VIEWS);
-  const title = viewTitles[Math.min(index, VIEWS - 1)];
+  const { period, setPeriod, title, ref, index, goTo, onScroll, onKeyDown } = useStatsPanel();
 
   return (
     <Card
@@ -44,7 +32,7 @@ export function StatsPanel({
         </h2>
         <SegmentedControl
           ariaLabel="Periodo de las estadísticas"
-          options={periodOptions}
+          options={STATS_PERIOD_OPTIONS}
           value={period}
           onChange={setPeriod}
           size="sm"
@@ -88,7 +76,7 @@ export function StatsPanel({
         </section>
       </div>
       <CarouselDots
-        count={VIEWS}
+        count={STATS_VIEW_COUNT}
         index={index}
         onSelect={goTo}
         label="Vistas de estadísticas"

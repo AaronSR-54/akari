@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   transpilePackages: ['@akari/tokens', '@akari/ui', '@akari/domain', '@akari/data'],
   reactStrictMode: true,
   allowedDevOrigins: ['127.0.0.1', 'localhost'],

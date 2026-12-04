@@ -78,3 +78,17 @@ export function formatUpdated(iso: string): string {
 export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
+
+/** Tamaño legible para el panel de almacenamiento. */
+export function formatBytes(value: number | null): string {
+  if (value === null) return '—';
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${(value / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Porcentaje de cuota usada, con un mínimo visible para la barra. */
+export function storageUsagePercent(usage: number | null, quota: number | null): number {
+  if (!usage || !quota) return 0;
+  return Math.min(100, Math.round((usage / quota) * 100));
+}

@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
 import { useCloud } from '../cloud-provider';
-import { useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
+import { useMarkNotificationsSeen, useNotifications, useSettings } from '../../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
 import { routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
@@ -19,7 +19,13 @@ import {
 } from './sidebar';
 import { SearchDialog } from './search-dialog';
 import { NotificationsPanel } from './notifications-panel';
-import { useAutoRegisterPayments } from './use-auto-register-payments';
+import { useAutoRegisterPayments } from '../../hooks/screens/use-auto-register-payments';
+import {
+  useBootSequence,
+  useIsMobile,
+  useScrollFade,
+  useSearchShortcut,
+} from '../../hooks/screens/use-app-shell';
 import { PageLoader } from '../page-loader';
 import { LoadingScreen } from '../loading-screen';
 import { MovementComposerProvider } from '../movement-composer';
@@ -62,42 +68,17 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(false);
-  const [contentScrolled, setContentScrolled] = useState(false);
-  const [contentAtEnd, setContentAtEnd] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [bootElapsed, setBootElapsed] = useState(false);
-  const [bootLeaving, setBootLeaving] = useState(false);
-  const [bootDone, setBootDone] = useState(false);
 
   const booting = !error && (!ready || !settings || !settings.onboardingCompleted);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setBootElapsed(true), 1350);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (booting) {
-      setBootLeaving(false);
-      return;
-    }
-    if (!bootElapsed || bootDone) return;
-    setBootLeaving(true);
-    const timer = window.setTimeout(() => setBootDone(true), 160);
-    return () => window.clearTimeout(timer);
-  }, [booting, bootElapsed, bootDone]);
-
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
+  const { bootLeaving, bootDone } = useBootSequence(booting);
+  const isMobile = useIsMobile();
+  const { contentScrolled, setContentScrolled, contentAtEnd, setContentAtEnd } = useScrollFade({
+    scrollRef,
+    pathname,
+  });
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  useSearchShortcut(openSearch);
 
   useEffect(() => {
     if (!dataResolved || error || !cloud.sessionReady) return;
@@ -115,48 +96,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
       router.replace('/onboarding');
     }
   }, [cloud.sessionReady, cloud.demoMode, cloud.hasUser, dataResolved, error, settings, router]);
-
-  useEffect(() => {
-    setContentScrolled(false);
-  }, [pathname]);
-
-  // El desvanecido inferior solo tiene sentido mientras quede contenido por
-  // debajo; al llegar al final se retira para no atenuar el último widget.
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (!element) return;
-    let frame = 0;
-    const sync = () => {
-      const atEnd = element.scrollHeight - element.scrollTop - element.clientHeight <= 2;
-      setContentAtEnd((current) => (current === atEnd ? current : atEnd));
-    };
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(sync);
-    };
-    sync();
-    schedule();
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-    resizeObserver?.observe(element);
-    const mutationObserver = new MutationObserver(schedule);
-    mutationObserver.observe(element, { childList: true, subtree: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      resizeObserver?.disconnect();
-      mutationObserver.disconnect();
-      window.removeEventListener('resize', schedule);
-    };
-  }, [pathname]);
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 767px)');
-    const update = () => setIsMobile(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
 
   const sidebarMode = settings?.shellMode !== 'header';
   const showApp = ready && settings?.onboardingCompleted && cloud.sessionReady && !mustLogin;
@@ -216,7 +155,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {sidebarMode ? null : (
               <HeaderNav
-                onOpenSearch={() => setSearchOpen(true)}
+                onOpenSearch={openSearch}
                 displayName={displayName}
                 onToggleNotifications={toggleNotifications}
                 notificationCount={notificationCount}
@@ -225,7 +164,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
               />
             )}
             <MobileTopBar
-              onOpenSearch={() => setSearchOpen(true)}
+              onOpenSearch={openSearch}
               displayName={displayName}
               onToggleNotifications={toggleNotifications}
               notificationCount={notificationCount}
@@ -240,7 +179,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 titleAction={titleAction}
                 titleNode={titleNode}
                 pinned={sidebarPinned}
-                onOpenSearch={() => setSearchOpen(true)}
+                onOpenSearch={openSearch}
                 onToggleNotifications={toggleNotifications}
                 notificationCount={notificationCount}
                 notificationsOpen={notificationsOpen}

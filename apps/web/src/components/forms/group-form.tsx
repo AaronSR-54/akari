@@ -10,9 +10,9 @@ import {
   type Group,
   type MemberRole,
 } from '@akari/domain';
-import { Button, Card, SectionHeader, SelectField, Stack, TextField, useToast } from '@akari/ui';
+import { Button, Card, FormActions, SectionHeader, SelectField, Stack, TextField, useToast } from '@akari/ui';
 import { useData } from '../providers';
-import { useAccounts, useRecurrences } from '../hooks';
+import { useAccounts, useRecurrences } from '../../hooks';
 import { currencyOptions, memberRoleOptions } from '../../lib/options';
 import { errorMessage } from '../../lib/format';
 
@@ -228,14 +228,14 @@ export function GroupForm({
         </section>
 
         {showActions ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <FormActions padded={false}>
             <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
               Cancelar
             </Button>
             <Button type="submit" loading={saving}>
               Crear grupo
             </Button>
-          </div>
+          </FormActions>
         ) : null}
       </Stack>
     </form>

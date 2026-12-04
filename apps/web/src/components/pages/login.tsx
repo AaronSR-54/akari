@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { hasLocalData } from '@akari/data';
 import { Banner, Button, Card, Logo, PageContainer } from '@akari/ui';
 import { CloudAuthForm } from '../account-panel';
 import { useCloud } from '../cloud-provider';
 import { useData } from '../providers';
-import { useSettings } from '../hooks';
+import { useHasLocalData } from '../../hooks/screens/use-has-local-data';
+import { useSettings } from '../../hooks';
 import {
   clearSignupOnboarding,
   hasSignupOnboarding,
@@ -20,8 +20,9 @@ export function LoginScreen() {
   const router = useRouter();
   const cloud = useCloud();
   const settings = useSettings();
-  const { db, repositories } = useData();
+  const { repositories } = useData();
   const finishing = useRef(false);
+  const hasLocalData = useHasLocalData();
 
   const finishAccess = useCallback(async () => {
     if (finishing.current) return;
@@ -67,7 +68,7 @@ export function LoginScreen() {
     const onboardingCompleted = Boolean(settings?.onboardingCompleted);
     const target = routeAfterSkip({
       onboardingCompleted,
-      hasLocalData: await hasLocalData(db),
+      hasLocalData: await hasLocalData(),
     });
 
     if (target === '/' && !onboardingCompleted) {

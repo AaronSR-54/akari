@@ -4,6 +4,7 @@ import {
   type Account,
   type Settings,
 } from '@akari/domain';
+import Dexie from 'dexie';
 import { SCHEMA_VERSION, type AkariDB } from './db.js';
 
 export async function runStorage<T>(operation: () => Promise<T>): Promise<T> {
@@ -44,7 +45,18 @@ export function createRepositories(db: AkariDB) {
   const movements = {
     list: async () => db.movements.orderBy('date').reverse().toArray(),
     listByAccount: async (accountId: string) =>
-      db.movements.where('accountId').equals(accountId).reverse().sortBy('date'),
+      db.movements
+        .where('[accountId+date]')
+        .between([accountId, Dexie.minKey], [accountId, Dexie.maxKey])
+        .reverse()
+        .toArray(),
+    listRecurrenceLinked: async () =>
+      (await db.movements.where('recurrenceId').above('').toArray()).sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          a.createdAt.localeCompare(b.createdAt) ||
+          a.id.localeCompare(b.id),
+      ),
     get: async (id: string) => db.movements.get(id),
     put: async (movement: Parameters<typeof db.movements.put>[0]) => {
       await db.movements.put(movement);
@@ -93,7 +105,11 @@ export function createRepositories(db: AkariDB) {
   const groupExpenses = {
     list: async () => db.groupExpenses.orderBy('date').reverse().toArray(),
     listByGroup: async (groupId: string) =>
-      db.groupExpenses.where('groupId').equals(groupId).reverse().sortBy('date'),
+      db.groupExpenses
+        .where('[groupId+date]')
+        .between([groupId, Dexie.minKey], [groupId, Dexie.maxKey])
+        .reverse()
+        .toArray(),
     get: async (id: string) => db.groupExpenses.get(id),
     put: async (expense: Parameters<typeof db.groupExpenses.put>[0]) => {
       await db.groupExpenses.put(expense);

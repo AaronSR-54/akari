@@ -1,0 +1,151 @@
+'use client';
+
+import { useMemo, useRef, useState } from 'react';
+import { appTodayKey } from '../../lib/clock';
+import {
+  groupMovementsByRecurrence,
+  planPaymentEntries,
+  recurrencePaymentEntries,
+} from '../../lib/payment-entries';
+import {
+  buildAccountNames,
+  buildPaymentEntries,
+  buildPaymentSchedule,
+  calculateMonthlyCommitment,
+  filterPaymentEntries,
+  groupPaymentsByMonth,
+  selectActiveAccounts,
+  selectVisiblePlans,
+  selectVisibleRecurrences,
+  splitPaymentStatuses,
+  type PaymentsFilter,
+} from '../../lib/payments';
+import { paymentDayBadges, type PaymentCalendarEntry } from '../../components/payment-calendar';
+import { useAccounts } from '../data/accounts';
+import { useCategoryColors } from '../data/categories';
+import { useInstallments } from '../data/installments';
+import { useRecurrenceMovements } from '../data/movements';
+import { useRecurrences } from '../data/recurrences';
+import { useSettings } from '../data/settings';
+import { useStickyColumn } from '../layout/use-sticky-column';
+
+export function usePaymentsScreen() {
+  const accounts = useAccounts();
+  const recurrences = useRecurrences();
+  const plans = useInstallments();
+  const settings = useSettings();
+  const movements = useRecurrenceMovements();
+  const categoryColors = useCategoryColors();
+  const [filter, setFilter] = useState<PaymentsFilter>('all');
+  const [creatingRecurrence, setCreatingRecurrence] = useState(false);
+  const [creatingPlan, setCreatingPlan] = useState(false);
+  const leftColumnRef = useRef<HTMLDivElement>(null);
+
+  const today = appTodayKey();
+
+  const activeAccounts = useMemo(
+    () => (accounts ? selectActiveAccounts(accounts) : []),
+    [accounts],
+  );
+  const activeIds = useMemo(
+    () => new Set(activeAccounts.map((account) => account.id)),
+    [activeAccounts],
+  );
+  const accountNames = useMemo(() => buildAccountNames(accounts ?? []), [accounts]);
+
+  const visibleRecurrences = useMemo(
+    () => (recurrences ? selectVisibleRecurrences(recurrences, activeIds) : []),
+    [recurrences, activeIds],
+  );
+  const visiblePlans = useMemo(
+    () => (plans ? selectVisiblePlans(plans, activeIds) : []),
+    [plans, activeIds],
+  );
+
+  const entries = useMemo(
+    () =>
+      buildPaymentEntries({
+        recurrences: visibleRecurrences,
+        plans: visiblePlans,
+        accountNames,
+        today,
+      }),
+    [visibleRecurrences, visiblePlans, accountNames, today],
+  );
+
+  const filtered = useMemo(() => filterPaymentEntries(entries, filter), [entries, filter]);
+
+  const movementsByRecurrence = useMemo(
+    () => groupMovementsByRecurrence(movements ?? []),
+    [movements],
+  );
+
+  const calendarEntries = useMemo<PaymentCalendarEntry[]>(() => {
+    const list: PaymentCalendarEntry[] = [];
+    if (filter !== 'installments') {
+      for (const recurrence of visibleRecurrences) {
+        list.push(
+          ...recurrencePaymentEntries(
+            recurrence,
+            movementsByRecurrence.get(recurrence.id) ?? [],
+            today,
+          ),
+        );
+      }
+    }
+    if (filter !== 'recurrences') {
+      for (const plan of visiblePlans) {
+        list.push(...planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt }));
+      }
+    }
+    return list;
+  }, [filter, visibleRecurrences, visiblePlans, movementsByRecurrence, today]);
+  const calendarBadges = useMemo(() => paymentDayBadges(calendarEntries), [calendarEntries]);
+
+  const monthly = useMemo(
+    () => calculateMonthlyCommitment(filtered, visibleRecurrences),
+    [filtered, visibleRecurrences],
+  );
+
+  const scheduleEntries = useMemo(
+    () =>
+      buildPaymentSchedule({
+        recurrences: visibleRecurrences,
+        plans: visiblePlans,
+        accountNames,
+        today,
+        filter,
+      }),
+    [visibleRecurrences, visiblePlans, accountNames, today, filter],
+  );
+
+  const monthGroups = useMemo(() => groupPaymentsByMonth(scheduleEntries), [scheduleEntries]);
+
+  const { paused: pausedEntries, completed: completedEntries, finished: finishedEntries } =
+    useMemo(() => splitPaymentStatuses(filtered), [filtered]);
+
+  useStickyColumn(leftColumnRef, [accounts, plans, recurrences]);
+
+  return {
+    loading: !accounts || !recurrences || !plans,
+    settings,
+    activeAccounts,
+    filter,
+    setFilter,
+    creatingRecurrence,
+    setCreatingRecurrence,
+    creatingPlan,
+    setCreatingPlan,
+    leftColumnRef,
+    calendarBadges,
+    entries,
+    monthly,
+    monthGroups,
+    pausedEntries,
+    completedEntries,
+    finishedEntries,
+    empty: filtered.length === 0,
+    today,
+    categoryColors,
+  };
+}

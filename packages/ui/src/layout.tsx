@@ -74,6 +74,19 @@ export function Inline({
   );
 }
 
+export type FormActionsProps = HTMLAttributes<HTMLDivElement> & {
+  /** Añade el espacio superior que separa las acciones del último campo. */
+  padded?: boolean;
+};
+
+export function FormActions({ className, padded = true, children, ...props }: FormActionsProps) {
+  return (
+    <div className={cn('flex flex-wrap justify-end gap-2', padded && 'pt-2', className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
 export function Grid({
   className,
   columns = 3,
