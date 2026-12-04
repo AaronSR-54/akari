@@ -57,10 +57,7 @@ export function PaymentsScreen() {
       <PageTitle title="Pagos" />
       <div className="flex flex-col">
         <div className="hidden md:block">
-          <PageHeaderResponsive
-            title="Pagos"
-            description="Tus suscripciones, facturas y compras a plazos en un solo calendario."
-          />
+          <PageHeaderResponsive title="Pagos" />
         </div>
         <div className="mt-2 mb-1 flex items-center justify-between gap-3 md:hidden">
           <h1 className="text-ui-28-bold text-text-primary">Pagos</h1>
