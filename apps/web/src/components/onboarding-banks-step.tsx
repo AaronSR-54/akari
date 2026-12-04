@@ -30,7 +30,7 @@ export function OnboardingBanksStep({
           .filter((bank) => bank.icon === 'app')
           .map((bank) => (
             <li key={bank.id} title={bank.name} aria-label={bank.name} role="img">
-              <span className="grid h-16 w-16 place-items-center rounded-full border border-border-subtle bg-surface-default p-1 shadow-sm sm:h-[72px] sm:w-[72px]">
+              <span className="grid h-16 w-16 place-items-center rounded-full border border-border-subtle bg-surface-default p-1 shadow-sm sm:h-18 sm:w-18">
                 <BankIcon bankId={bank.id} size={64} />
               </span>
             </li>

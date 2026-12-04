@@ -115,8 +115,8 @@ export function SegmentedControl<T extends string>({
 }) {
   const sizeClass = {
     sm: 'h-8 px-3 text-ui-10-strong',
-    md: 'h-[34px] px-3.5 text-ui-11-strong',
-    lg: 'h-[38px] px-4 text-ui-11-strong',
+    md: 'h-control-xs px-3.5 text-ui-11-strong',
+    lg: 'h-control-tight px-4 text-ui-11-strong',
   }[size];
 
   return (

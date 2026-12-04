@@ -77,7 +77,7 @@ export function PaymentsScreen() {
               className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
             >
               <div data-hero="payments" className="flex flex-col gap-1">
-              <p className="text-[13px] font-bold leading-normal text-text-primary">
+              <p className="text-ui-13-bold-tall text-text-primary">
                 Compromiso mensual
                 <span className="font-normal italic"> · {formatMonthYear()}</span>
               </p>
@@ -87,7 +87,7 @@ export function PaymentsScreen() {
                     key={value.currency}
                     value={value.minor}
                     format={(minor) => formatMinor(minor, value.currency)}
-                    className="font-tabular text-[40px] font-bold leading-none text-text-primary xl:text-[52px]"
+                    className="font-tabular text-ui-40-bold-tight text-text-primary xl:text-ui-52-bold-tight"
                   />
                 ))}
               </div>

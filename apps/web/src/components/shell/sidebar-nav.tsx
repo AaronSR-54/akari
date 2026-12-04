@@ -95,7 +95,7 @@ export function Sidebar({
         className={cn(
           'fixed left-4 top-4 z-40 hidden h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-default px-3 py-5 transition-[width] duration-base md:flex',
           floating ? 'elevation-3' : 'elevation-1',
-          expanded ? 'w-60' : 'w-[76px]',
+          expanded ? 'w-sidebar-expanded' : 'w-sidebar-collapsed',
         )}
       >
         <div className="flex min-h-0 flex-1 flex-col gap-4">

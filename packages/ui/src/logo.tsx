@@ -6,14 +6,14 @@ export type LogoFormat = 'expanded' | 'initial' | 'reduced';
 export type LogoSize = 'XL' | 'M' | 'L' | 'S';
 
 const expandedSizes: Record<Exclude<LogoSize, 'L'>, { text: string; circle: string; gap: string }> = {
-  XL: { text: 'text-[92px] leading-none', circle: 'h-[18px] w-[18px]', gap: 'gap-[6px]' },
-  M: { text: 'text-[40px] leading-none', circle: 'h-2.5 w-2.5', gap: 'gap-[3px]' },
-  S: { text: 'text-[20px] leading-none', circle: 'h-[5px] w-[5px]', gap: 'gap-[2px]' },
+  XL: { text: 'text-brand-logo-xxl leading-none', circle: 'h-4.5 w-4.5', gap: 'gap-1.5' },
+  M: { text: 'text-brand-logo-l leading-none', circle: 'h-2.5 w-2.5', gap: 'gap-0.75' },
+  S: { text: 'text-brand-logo-m leading-none', circle: 'h-hairline w-hairline', gap: 'gap-0.5' },
 };
 
 const reducedSizes: Record<'L' | 'S', { box: string; text: string }> = {
-  L: { box: 'h-24 w-24', text: 'text-[52px] leading-none' },
-  S: { box: 'h-8 w-8', text: 'text-[18px] leading-none' },
+  L: { box: 'h-24 w-24', text: 'text-brand-logo-xl leading-none' },
+  S: { box: 'h-8 w-8', text: 'text-brand-logo-s leading-none' },
 };
 
 export type LogoProps = {
@@ -34,7 +34,7 @@ export function Logo({ format = 'expanded', size = 'M', className, tone = 'defau
         role="img"
         aria-label="akari"
       >
-        <span aria-hidden="true" className="text-[40px] font-bold leading-none tracking-[-0.02em]">
+        <span aria-hidden="true" className="text-brand-logo-l font-bold leading-none tracking-[-0.02em]">
           ı
         </span>
         <span

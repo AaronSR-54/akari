@@ -686,8 +686,8 @@ export function CategoryDonut({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-5 min-[360px]:flex-row min-[360px]:gap-4 sm:gap-5',
-        action ? 'min-[360px]:items-stretch' : 'sm:items-center',
+        'flex flex-col items-center gap-5 xs:flex-row xs:gap-4 sm:gap-5',
+        action ? 'xs:items-stretch' : 'sm:items-center',
         className,
       )}
       data-category-donut
@@ -695,7 +695,7 @@ export function CategoryDonut({
       <div
         role="group"
         aria-label={`${periodLabel}: ${formatMinor(totalMinor, currency)} de gasto. ${summary}`}
-        className="relative h-48 w-48 shrink-0 self-center min-[360px]:h-40 min-[360px]:w-40 min-[390px]:h-48 min-[390px]:w-48 sm:h-48 sm:w-48"
+        className="relative h-48 w-48 shrink-0 self-center xs:h-40 xs:w-40 xxs:h-48 xxs:w-48 sm:h-48 sm:w-48"
       >
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
           {arcs.map((arc, index) => (
@@ -757,7 +757,7 @@ export function CategoryDonut({
         <ul
           className={cn(
             'flex w-full min-w-0 flex-col gap-1.5',
-            action ? 'min-[360px]:my-auto' : undefined,
+            action ? 'xs:my-auto' : undefined,
           )}
         >
           {items.map((item, index) => (

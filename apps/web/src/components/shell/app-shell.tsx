@@ -142,7 +142,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           {sidebarMode ? (
             <>
               <div
-                className={cn('hidden shrink-0 md:block', sidebarPinned ? 'w-60' : 'w-[76px]')}
+                className={cn('hidden shrink-0 md:block', sidebarPinned ? 'w-sidebar-expanded' : 'w-sidebar-collapsed')}
                 aria-hidden="true"
               />
               <Sidebar
@@ -202,8 +202,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 contentAtEnd && 'content-fade-mask-end',
                 sidebarMode
                   ? flushContent
-                    ? 'md:pt-[56px]'
-                    : 'md:pt-[80px]'
+                    ? 'md:pt-14'
+                    : 'md:pt-20'
                   : flushContent
                     ? 'md:pt-0'
                     : 'md:pt-6',

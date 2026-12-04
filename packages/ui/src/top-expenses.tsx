@@ -97,7 +97,7 @@ export function TopExpenseList({
                 </span>
               </span>
             </span>
-            <span className="ml-6 block h-[5px] overflow-hidden rounded-full bg-surface-sunken">
+            <span className="ml-6 block h-hairline overflow-hidden rounded-full bg-surface-sunken">
               <span
                 data-top-expense-bar
                 className="block h-full rounded-full"
@@ -111,7 +111,7 @@ export function TopExpenseList({
           <li
             key={item.id}
             data-top-expense-item
-            className="h-[54px] shrink-0"
+            className="h-row-relaxed shrink-0"
           >
             {onSelect ? (
               <button

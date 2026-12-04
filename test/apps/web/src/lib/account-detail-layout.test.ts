@@ -21,10 +21,10 @@ describe('layout del detalle de cuenta', () => {
   it('solo genera máscara cuando el contenido termina antes del borde del scroll', () => {
     expect(computeRightMask({ scrollBottom: 800, rightTop: 100, height: 700 })).toBeNull();
     expect(computeRightMask({ scrollBottom: 500, rightTop: 100, height: 700 })).toBe(
-      'linear-gradient(to bottom, #000 380px, transparent 400px)',
+      'linear-gradient(to bottom, var(--color-overlay-scrim) 380px, transparent 400px)',
     );
     expect(computeRightMask({ scrollBottom: 90, rightTop: 100, height: 700 })).toBe(
-      'linear-gradient(to bottom, #000 -20px, transparent 0px)',
+      'linear-gradient(to bottom, var(--color-overlay-scrim) -20px, transparent 0px)',
     );
   });
 

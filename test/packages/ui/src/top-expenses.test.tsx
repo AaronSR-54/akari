@@ -68,7 +68,7 @@ describe('ranking de mayores gastos', () => {
     expect(list.className).toContain('justify-between');
     const rows = container.querySelectorAll('[data-top-expense-item]');
     expect(rows).toHaveLength(3);
-    expect(rows[0]?.className).toContain('h-[54px]');
+    expect(rows[0]?.className).toContain('h-row-relaxed');
   });
 
   it('abre el movimiento de la fila pulsada', () => {

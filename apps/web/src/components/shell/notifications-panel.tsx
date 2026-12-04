@@ -151,11 +151,11 @@ export function NotificationsPanel({
   const edgeFade = 20;
   const fadeMask =
     fadeEdges.top && fadeEdges.bottom
-      ? `linear-gradient(to bottom, transparent 0, #000 ${edgeFade}px, #000 calc(100% - ${edgeFade}px), transparent 100%)`
+      ? `linear-gradient(to bottom, transparent 0, var(--color-overlay-scrim) ${edgeFade}px, var(--color-overlay-scrim) calc(100% - ${edgeFade}px), transparent 100%)`
       : fadeEdges.top
-        ? `linear-gradient(to bottom, transparent 0, #000 ${edgeFade}px)`
+        ? `linear-gradient(to bottom, transparent 0, var(--color-overlay-scrim) ${edgeFade}px)`
         : fadeEdges.bottom
-          ? `linear-gradient(to bottom, #000 calc(100% - ${edgeFade}px), transparent 100%)`
+          ? `linear-gradient(to bottom, var(--color-overlay-scrim) calc(100% - ${edgeFade}px), transparent 100%)`
           : undefined;
   const fadeState = fadeEdges.top ? (fadeEdges.bottom ? 'both' : 'top') : fadeEdges.bottom ? 'bottom' : 'none';
 

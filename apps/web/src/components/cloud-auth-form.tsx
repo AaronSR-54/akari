@@ -15,7 +15,7 @@ import { useCloudAuthForm } from '../hooks/cloud/use-cloud-auth-form';
 
 function GoogleMark() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 48 48" className="h-[18px] w-[18px] shrink-0">
+    <svg aria-hidden="true" viewBox="0 0 48 48" className="h-4.5 w-4.5 shrink-0">
       <path
         fill="#FFC107"
         d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
@@ -314,7 +314,12 @@ export function CloudAuthForm({
         <div
           key={`${mode}-${mode === 'signin' ? signinStep : signupStep}`}
           className="auth-swap"
-          style={{ '--auth-shift': swapDirection === 'right' ? '20px' : '-20px' } as CSSProperties}
+          style={
+            {
+              '--auth-shift':
+                swapDirection === 'right' ? 'var(--space-5)' : 'calc(var(--space-5) * -1)',
+            } as CSSProperties
+          }
         >
           {body}
         </div>

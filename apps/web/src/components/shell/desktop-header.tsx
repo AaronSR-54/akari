@@ -32,9 +32,9 @@ export function DesktopHeader({
   return (
     <header
       className={cn(
-        'fixed right-0 top-0 hidden h-[72px] items-center justify-between gap-6 bg-surface-canvas/70 px-8 md:flex',
+        'fixed right-0 top-0 hidden h-header items-center justify-between gap-6 bg-surface-canvas/70 px-8 md:flex',
         notificationsOpen ? 'z-50' : 'z-30',
-        pinned ? 'left-[272px]' : 'left-[108px]',
+        pinned ? 'left-content-offset-expanded' : 'left-content-offset',
       )}
     >
       <span aria-hidden="true" className="absolute inset-0 -z-10 backdrop-blur-xl" />

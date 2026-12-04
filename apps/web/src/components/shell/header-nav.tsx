@@ -33,7 +33,7 @@ export function HeaderNav({
       )}
     >
       <HeaderBlur open={notificationsOpen} />
-      <div className="mx-auto flex h-[72px] w-full max-w-content items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-header w-full max-w-content items-center justify-between gap-4 px-4">
         <Link
           href="/"
           aria-label="akari, ir al resumen"

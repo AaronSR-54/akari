@@ -43,7 +43,7 @@ test.describe('dashboard hero', () => {
 
     const width = widthOf(page);
     if (width >= 1024) {
-      const header = page.locator('header.h-\\[72px\\]');
+      const header = page.locator('header.h-header');
       await expect(header.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(header).not.toContainText('domingo, 29 de noviembre');
     }
@@ -91,7 +91,7 @@ test.describe('dashboard hero', () => {
       expect(Math.round(geometry?.top ?? 0)).toBe(72);
       expect(Math.round(geometry?.height ?? 0)).toBe(107);
 
-      const header = page.locator('header.h-\\[72px\\]');
+      const header = page.locator('header.h-header');
       const chart = page.locator('[data-hero="month"] > div').first();
       const [headerBox, chartBox] = await Promise.all([header.boundingBox(), chart.boundingBox()]);
       expect(chartBox?.y ?? 0).toBeGreaterThanOrEqual(

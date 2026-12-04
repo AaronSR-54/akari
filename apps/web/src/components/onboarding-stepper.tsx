@@ -56,7 +56,7 @@ export function OnboardingStepper({ step }: { step: OnboardingStep }) {
 
       <div className="flex items-center justify-between gap-3 sm:hidden">
         <div>
-          <p className="text-ui-10 uppercase tracking-[0.14em] text-text-tertiary">
+          <p className="text-ui-10 uppercase tracking-overline text-text-tertiary">
             Paso {current + 1} de {ONBOARDING_STEPS.length}
           </p>
           <p className="text-ui-12-strong text-text-primary">{ONBOARDING_STEP_META[step].title}</p>

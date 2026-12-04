@@ -247,17 +247,17 @@ describe('presupuesto por categoría', () => {
     );
     const layout = container.querySelector('[data-category-donut]');
     expect(layout?.className).toContain('flex-col');
-    expect(layout?.className).toContain('min-[360px]:flex-row');
-    expect(layout?.className).toContain('min-[360px]:items-stretch');
+    expect(layout?.className).toContain('xs:flex-row');
+    expect(layout?.className).toContain('xs:items-stretch');
 
     const ring = container.querySelector('[role="group"][aria-label*="Este mes"]');
     expect(ring?.className).toContain('h-48');
     expect(ring?.className).toContain('w-48');
-    expect(ring?.className).toContain('min-[360px]:h-40');
-    expect(ring?.className).toContain('min-[390px]:h-48');
+    expect(ring?.className).toContain('xs:h-40');
+    expect(ring?.className).toContain('xxs:h-48');
     expect(ring?.className).toContain('sm:h-48');
 
-    expect(container.querySelector('ul')?.className).toContain('min-[360px]:my-auto');
+    expect(container.querySelector('ul')?.className).toContain('xs:my-auto');
 
     // El porcentaje se oculta en móvil para dejar sitio al anillo.
     const percent = container.querySelector('ul li span:last-child');

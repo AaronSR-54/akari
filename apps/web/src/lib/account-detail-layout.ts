@@ -43,7 +43,7 @@ export function computeRightMask({
   const visibleBottom = Math.min(Math.max(scrollBottom - rightTop, 0), height);
   const bottomBand = Math.min(edge, height - visibleBottom);
   if (bottomBand < 1) return null;
-  return `linear-gradient(to bottom, #000 ${visibleBottom - bottomBand}px, transparent ${visibleBottom}px)`;
+  return `linear-gradient(to bottom, var(--color-overlay-scrim) ${visibleBottom - bottomBand}px, transparent ${visibleBottom}px)`;
 }
 
 /** Relleno que hace terminar la columna derecha a la altura de la izquierda. */

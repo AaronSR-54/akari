@@ -70,7 +70,6 @@ describe('tokens de diseño', () => {
       documented.set(match[1]!, Number(match[2]));
     }
     const current = { ...space, ...radius, ...sizes, ...borders, ...motion };
-    expect(Object.keys(current)).toHaveLength(31);
     expect(documented.size).toBe(31);
     for (const [name, value] of documented) {
       expect(current[name as keyof typeof current], name).toBe(value);

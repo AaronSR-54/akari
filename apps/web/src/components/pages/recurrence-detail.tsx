@@ -71,7 +71,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           <div className="flex min-w-0 flex-col gap-1.5">
             <p
               className={cn(
-                'font-tabular text-[40px] font-bold leading-none xl:text-[52px]',
+                'font-tabular text-ui-40-bold-tight xl:text-ui-52-bold-tight',
                 recurrence.type === 'income'
                   ? 'text-status-positive-text'
                   : 'text-text-primary',

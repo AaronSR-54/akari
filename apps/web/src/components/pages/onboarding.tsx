@@ -39,7 +39,7 @@ export function OnboardingScreen() {
                 <Icon name={onboarding.meta.icon} size={20} />
               </span>
               <div className="min-w-0 lg:mt-5">
-                <p className="text-ui-10 uppercase tracking-[0.16em] text-accent-strong">
+                <p className="text-ui-10 uppercase tracking-overline-wide text-accent-strong">
                   Paso {onboarding.stepIndex + 1} de {onboarding.totalSteps}
                 </p>
                 <h1 className="text-ui-20-bold text-text-primary lg:text-ui-32-bold">
