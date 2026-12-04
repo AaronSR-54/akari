@@ -1225,11 +1225,11 @@ export async function registerDuePayments(
   const todayKey = format(options.today ?? new Date(), 'yyyy-MM-dd');
 
   const work = async (): Promise<Movement[]> => {
-    const [accounts, recurrences, plans] = await Promise.all([
-      repositories.accounts.list(),
-      repositories.recurrences.list(),
-      repositories.installments.list(),
-    ]);
+    // Secuencial a propósito: la transacción de los repositorios cifrados
+    // mantiene un único waitFor activo cada vez.
+    const accounts = await repositories.accounts.list();
+    const recurrences = await repositories.recurrences.list();
+    const plans = await repositories.installments.list();
     const activeAccounts = new Set(
       accounts.filter((account) => !account.archivedAt).map((account) => account.id),
     );

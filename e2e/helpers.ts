@@ -3,25 +3,47 @@ import { expect, type Page } from '@playwright/test';
 export const TEMPORARY_SESSION_KEY = 'akari:temporary-session';
 export const E2E_PASSCODE = 'contraseña-e2e-larga';
 
+/** Estado de la bóveda una vez que la app ha terminado de hidratar. */
+export async function vaultState(page: Page): Promise<string | null> {
+  await page.waitForFunction(
+    () => {
+      const marker = document.querySelector('[data-vault-state]');
+      const state = marker?.getAttribute('data-vault-state');
+      return Boolean(state && state !== 'loading');
+    },
+    undefined,
+    { timeout: 15_000 },
+  );
+  return page.locator('[data-vault-state]').first().getAttribute('data-vault-state');
+}
+
 /** Crea la contraseña local si el espacio todavía no está protegido. */
 export async function createVaultIfNeeded(page: Page) {
-  const heading = page.getByRole('heading', { name: 'Protege tus datos' });
-  if (!(await heading.isVisible().catch(() => false))) return;
+  if ((await vaultState(page)) !== 'setup') return;
   await page.getByLabel(/^Contraseña/).fill(E2E_PASSCODE);
   await page.getByLabel(/Repite la contraseña/).fill(E2E_PASSCODE);
   await page.getByRole('button', { name: 'Crear contraseña' }).click();
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: 'Protege tus datos' })).toHaveCount(0);
+  await expect(page.locator('[data-vault-state]').first()).toHaveAttribute(
+    'data-vault-state',
+    'unlocked',
+  );
 }
 
-/** Desbloquea el espacio tras una recarga o una pestaña nueva. */
-export async function unlockVault(page: Page) {
-  const heading = page.getByRole('heading', { name: 'Desbloquea tus datos' });
-  if (!(await heading.isVisible().catch(() => false))) return;
+/** Desbloquea el espacio tras una recarga o una navegación completa. */
+export async function unlockIfLocked(page: Page) {
+  if ((await vaultState(page)) !== 'locked') return;
   await page.getByLabel(/Contraseña local/).fill(E2E_PASSCODE);
   await page.getByRole('button', { name: 'Desbloquear' }).click();
-  await expect(heading).toHaveCount(0);
+  await expect(page.locator('[data-vault-state]').first()).toHaveAttribute(
+    'data-vault-state',
+    'unlocked',
+  );
+}
+
+export async function unlockVault(page: Page) {
+  return unlockIfLocked(page);
 }
 
 /**

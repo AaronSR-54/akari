@@ -128,6 +128,10 @@ Si se cambia la contraseña, una copia antigua sigue pidiendo la contraseña con
 
 El motor descifra la entidad en memoria antes de `toRemoteRow` y cifra la fila al aplicarla desde la nube. Supabase no cambia: recibe y devuelve filas en claro. Mientras el espacio está bloqueado no se sincroniza porque la aplicación no está montada.
 
+## Rendimiento
+
+El sobre se descifra fila a fila; con los datos de ejemplo el resumen carga en unos 2,4 s incluyendo el arranque completo (medido en el E2E de escritorio y móvil). Dentro de una transacción de Dexie las lecturas se hacen en serie porque varios `waitFor` concurrentes dejaban la transacción esperando indefinidamente; por eso `registerDuePayments` también lee sus tablas una detrás de otra.
+
 ## Mapas de código
 
 - `crypto/encoding.ts`: base64, base32 de Crockford y bytes aleatorios.

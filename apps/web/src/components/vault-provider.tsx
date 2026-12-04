@@ -30,7 +30,7 @@ type VaultProviderProps = {
 };
 
 export function VaultProvider({ ready, demoMode, children }: VaultProviderProps) {
-  const { db, codec } = useData();
+  const { db, codec, error: dataError } = useData();
   const [status, setStatus] = useState<VaultStatus>('loading');
   const [record, setRecord] = useState<VaultRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +69,12 @@ export function VaultProvider({ ready, demoMode, children }: VaultProviderProps)
   }, [codec, db, demoMode]);
 
   useEffect(() => {
+    // Sin almacenamiento no hay bóveda que abrir: la app muestra su error.
+    if (dataError) {
+      codec.markPlain();
+      setStatus('disabled');
+      return;
+    }
     if (!ready) return;
     let active = true;
     void load().catch((loadError: unknown) => {
@@ -79,7 +85,7 @@ export function VaultProvider({ ready, demoMode, children }: VaultProviderProps)
     return () => {
       active = false;
     };
-  }, [load, ready]);
+  }, [codec, dataError, load, ready]);
 
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return;

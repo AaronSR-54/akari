@@ -47,7 +47,16 @@ export function createRepositories(db: AkariDB, codec: DataCodec = createCodec()
   const openAll = async <T extends { id: string }>(
     table: DataTable,
     rows: T[],
-  ): Promise<T[]> => Promise.all(rows.map((row) => openOne(table, row) as Promise<T>));
+  ): Promise<T[]> => {
+    // Secuencial: dentro de una transacción de Dexie, varios waitFor
+    // concurrentes pueden dejar la transacción esperando para siempre.
+    const opened: T[] = [];
+    for (const row of rows) {
+      const entity = await openOne(table, row);
+      if (entity) opened.push(entity);
+    }
+    return opened;
+  };
 
   const sealRow = async <T extends { id: string }>(
     table: DataTable,

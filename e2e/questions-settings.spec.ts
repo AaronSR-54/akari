@@ -1,5 +1,11 @@
-import { expect, test } from '@playwright/test';
-import { E2E_PASSCODE, chooseOption, expectGreetingForViewport, seedDemo } from './helpers';
+import { expect, test } from './base';
+import {
+  E2E_PASSCODE,
+  chooseOption,
+  createVaultIfNeeded,
+  expectGreetingForViewport,
+  seedDemo,
+} from './helpers';
 
 test.describe('ajustes', () => {
   test('el perfil aparece al entrar desde el avatar', async ({ page }) => {
@@ -78,6 +84,7 @@ test.describe('ajustes', () => {
     await page.getByRole('button', { name: 'Borrar', exact: true }).click();
     await page.getByRole('dialog', { name: 'Borrar base local' }).getByRole('button', { name: 'Borrar datos' }).click();
     await expect(page).toHaveURL(/\/onboarding/);
+    await createVaultIfNeeded(page);
     await expect(page.getByRole('heading', { name: '¿Cómo te llamas?' })).toBeVisible();
   });
 });

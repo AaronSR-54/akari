@@ -30,6 +30,7 @@ import {
   unwrapVaultWithRecovery,
 } from '@data/crypto/vault.js';
 import { createRepositories } from '@data/repositories.js';
+import { registerDuePayments } from '@akari/domain';
 
 const PASSCODE = 'contraseña-larga';
 const ITERATIONS = 10;
@@ -256,3 +257,43 @@ function codecWith(dek: CryptoKey) {
   codec.unlock(dek);
   return codec;
 }
+
+describe('servicios de dominio con espacio cifrado', () => {
+  it('registra pagos vencidos dentro de la transacción de los repositorios', async () => {
+    db = new AkariDB(`crypto-service-${Math.random().toString(36).slice(2)}`);
+    const created = await createVault(PASSCODE, { iterations: ITERATIONS });
+    const codec = createCodec();
+    codec.unlock(await importDek(created.dek));
+    const repositories = createRepositories(db, codec);
+    const now = '2026-11-01T00:00:00.000Z';
+    await repositories.accounts.put({
+      id: 'acc-1',
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+      includeInTotal: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await repositories.recurrences.put({
+      id: 'rec-1',
+      accountId: 'acc-1',
+      type: 'expense',
+      amountMinor: 750,
+      currency: 'EUR',
+      concept: 'Cuota automática',
+      category: 'Ocio',
+      frequency: 'monthly',
+      nextDate: '2026-11-15',
+      createdAt: now,
+    });
+
+    const movements = await registerDuePayments(repositories, {
+      today: new Date('2026-11-29T12:00:00.000Z'),
+    });
+
+    expect(movements).toHaveLength(1);
+    expect((await repositories.movements.list())[0]?.concept).toBe('Cuota automática');
+  });
+});

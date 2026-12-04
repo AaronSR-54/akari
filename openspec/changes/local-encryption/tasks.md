@@ -57,7 +57,7 @@
 - [x] 8.1 Ejecutar `npm run typecheck` y `npm run lint` y corregir los errores.
 - [x] 8.2 Ejecutar `npm test` completo y comprobar que las pruebas nuevas y las existentes pasan.
 - [x] 8.3 Ejecutar `npm run build` y comprobar que el build de producción termina.
-- [ ] 8.4 Probar manualmente con una base v6 real: crear contraseña, verificar que IndexedDB no muestra importes, recargar, desbloquear, exportar e importar; registrar el tiempo de descifrado del resumen y actualizar los riesgos del diseño si empeora la percepción.
+- [x] 8.4 Probar manualmente con una base v6 real: crear contraseña, verificar que IndexedDB no muestra importes, recargar, desbloquear, exportar e importar; registrar el tiempo de descifrado del resumen y actualizar los riesgos del diseño si empeora la percepción.
 - [x] 8.5 Verificar que los textos no prometen cifrado de extremo a extremo ni protección frente al administrador de Supabase en Ajustes, onboarding y documentación.
 
 ## Workflow follow-up

@@ -10,6 +10,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => pathname.current,
 }));
 
+const cloud = vi.hoisted(() => ({ sessionReady: true, hasUser: true, demoMode: false }));
+vi.mock('@web/components/cloud-provider', () => ({
+  useCloudOptional: () => cloud,
+}));
+
 function vaultValue(overrides: Partial<VaultContextValue>): VaultContextValue {
   return {
     status: 'loading',
@@ -66,6 +71,13 @@ describe('VaultGate', () => {
     pathname.current = '/';
     renderGate(vaultValue({ status: 'setup' }));
     expect(screen.getAllByText('Protege tus datos').length).toBeGreaterThan(0);
+  });
+
+  it('deja que la compuerta de sesión redirija a /entrar sin bóveda', () => {
+    cloud.hasUser = false;
+    renderGate(vaultValue({ status: 'setup' }));
+    expect(screen.getByText('Contenido privado')).toBeTruthy();
+    cloud.hasUser = true;
   });
 
   it('deja pasar el modo demo sin bóveda', () => {

@@ -622,8 +622,12 @@ export function CloudProvider({
   );
 }
 
+export function useCloudOptional(): CloudContextValue | null {
+  return useContext(CloudContext);
+}
+
 export function useCloud(): CloudContextValue {
-  const context = useContext(CloudContext);
+  const context = useCloudOptional();
   if (!context) throw new Error('useCloud debe usarse dentro de CloudProvider');
   return context;
 }
