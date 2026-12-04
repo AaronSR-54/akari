@@ -64,3 +64,49 @@ export async function chooseOption(page: Page, label: string, option: string) {
   await page.getByRole('option', { name: option, exact: true }).click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 }
+
+/**
+ * Fija la variante de escritorio directamente en IndexedDB. La cabecera
+ * superior ya no se elige desde Ajustes, pero el shell sigue cubriéndola.
+ */
+export async function setShellMode(page: Page, mode: 'sidebar' | 'header') {
+  await page.evaluate(async (next) => {
+    const factory = indexedDB as IDBFactory & {
+      databases?: () => Promise<{ name?: string | null }[]>;
+    };
+    const databases = (await factory.databases?.().catch(() => [])) ?? [];
+    const names = databases
+      .map((database) => database.name ?? '')
+      .filter((name) => name === 'akari' || name === 'akari-demo');
+    for (const name of names.length > 0 ? names : ['akari']) {
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('settings')) {
+            db.close();
+            resolve();
+            return;
+          }
+          const transaction = db.transaction('settings', 'readwrite');
+          const store = transaction.objectStore('settings');
+          const get = store.get('app');
+          get.onsuccess = () => {
+            if (get.result) store.put({ ...get.result, shellMode: next });
+          };
+          transaction.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          transaction.onerror = () => {
+            db.close();
+            reject(transaction.error);
+          };
+        };
+      });
+    }
+  }, mode);
+  await page.reload();
+  await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
+}

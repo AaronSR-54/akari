@@ -105,12 +105,10 @@ export function SettingsScreen() {
           <div className="lg:col-start-1 lg:row-start-2">
             <SettingsAppearanceCard
               theme={preference}
-              shellMode={settings.shellMode}
               onThemeChange={(next) => {
                 setPreference(next);
                 void update({ theme: next });
               }}
-              onShellChange={(next) => void update({ shellMode: next })}
             />
           </div>
 

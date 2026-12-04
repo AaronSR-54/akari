@@ -166,8 +166,9 @@ describe('Ajustes', () => {
     await waitFor(() => expect(exportBackupJson).toHaveBeenCalled());
     expect(downloadTextFile).toHaveBeenCalledWith('{}', expect.stringContaining('akari-copia-'));
 
-    const theme = screen.getByRole('group', { name: 'Tema' });
-    await user.click(within(theme).getByRole('button', { name: 'Oscuro' }));
+    const theme = screen.getByRole('combobox', { name: 'Tema' });
+    await user.click(theme);
+    await user.click(screen.getByRole('option', { name: 'Oscuro' }));
     expect(setPreference).toHaveBeenCalledWith('dark');
     await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ theme: 'dark' }));
   });

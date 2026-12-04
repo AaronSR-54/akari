@@ -12,15 +12,15 @@ Restricciones que condicionan el diseño:
 - Las primitivas existentes (`Card`, `SectionHeader`, `SettingRow`, `SegmentedControl`, `Switch`, `Badge`, `DetailField`, `Avatar`, `Banner`, `Button`, `Inline`) ya cubren las formas necesarias; no hace falta tocar `packages/ui`, lo que además evita solaparse con `ui-audit-design-system`.
 - `producto/shell-web` exige que `/ajustes` use «Ajustes» como `h1`, que la cabecera no muestre subtítulo y que el cuerpo describa el perfil y los datos del dispositivo. Se mantiene `PageHeaderResponsive` sin `description` y `HeadingMeta` en el cuerpo.
 - `desarrollo/modo-demo` limita el modo demo al desarrollo, lo aísla en `akari-demo` y exige que `--no-demo` pueda forzar el apagado.
-- Los contratos de pruebas se conservan: `data-profile="panel"`, el encabezado «Perfil», «Cuenta local», el texto «día 25», los nombres accesibles «Tema», «Navegación de escritorio», «Exportar copia» y «Archivo de copia de seguridad».
+- Los contratos de pruebas se conservan: `data-profile="panel"`, el encabezado «Perfil», «Cuenta local», el texto «día 25», los nombres accesibles «Tema», «Exportar copia» y «Archivo de copia de seguridad».
 
 ## Goals / Non-Goals
 
 **Goals:**
 
 - Que cada sección sea localizable de un vistazo y que cada acción aparezca una sola vez.
-- Mantener intactos los flujos de perfil, tema, shell, pagos, nube, copia, demo y borrado.
-- Reutilizar las primitivas y el lenguaje visual del resto de pantallas (tarjetas, secciones, badges y controles segmentados).
+- Mantener intactos los flujos de perfil, tema, pagos, nube, copia, demo y borrado; el shell de escritorio fija la barra lateral y la cabecera superior deja de ser configurable.
+- Reutilizar las primitivas y el lenguaje visual del resto de pantallas (tarjetas, secciones, badges y selectores).
 - Permitir entrar y salir del modo demo desde Ajustes, con una salida visible en la caja de identidad y en el aviso de demo.
 - Dejar la pantalla lista para crecer por secciones sin volver a una lista única.
 
@@ -51,9 +51,11 @@ La caja usa `useCloud` y `cloudStatusInfo` para el estado y las acciones. En mod
 
 Debajo, dos columnas: Apariencia y Pagos a la izquierda, Almacenamiento y Privacidad a la derecha, y «Datos y copia» a todo el ancho. En móvil el orden de lectura es Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos, usando el orden del DOM y colocación explícita en la rejilla `lg`. Se descarta duplicar marcado por breakpoint.
 
-### Controles segmentados para apariencia
+### Tema con selector compacto y navegación fija
 
-Tema y navegación pasan de `SelectPill` a `SegmentedControl`, que es el control que la app ya usa para elecciones exclusivas visibles (por ejemplo, el periodo de estadísticas). Mantiene los mismos nombres accesibles y el mismo guardado; cambia el rol de combobox a grupo de botones, por lo que se actualizan la prueba de página y el E2E. Alternativa descartada: conservar `SelectPill`; es más compacto, pero esconde las opciones y no encaja con la nueva jerarquía.
+El tema vuelve a `SelectPill`, el control que la app ya usaba en Ajustes: mantiene el nombre accesible «Tema», el valor guardado y el patrón de combobox, y evita una fila de botones que pesa más de lo necesario en una tarjeta secundaria. Se descarta `SegmentedControl` para el tema porque ocupa más y no aporta jerarquía.
+
+La navegación de escritorio deja de ser configurable: desaparece la fila «Navegación de escritorio». El escritorio usa la barra lateral y la cabecera superior se conserva como variante interna del shell para la navegación responsive y las pruebas. Una migración de esquema (`v7`) devuelve `shellMode` a `sidebar` en las instalaciones que lo tuvieran en `header`, para que nadie quede atrapado en una variante sin control.
 
 ### Privacidad como tarjeta, no como banner
 
@@ -61,7 +63,7 @@ El aviso de copia sin cifrar y de ausencia de cifrado de extremo a extremo se mu
 
 ### Zona de riesgo separada
 
-«Borrar base local» se separa del resto con una fila cuyo icono y título usan el tono destructivo, manteniendo el botón, la guarda de cuenta conectada y la confirmación actual. Los datos de ejemplo y el modo demo quedan en sus propias filas, no en la zona de riesgo.
+«Borrar base local» se separa del resto con una fila teñida con el fondo destructivo (`status-danger-soft`), icono y textos en tono destructivo, manteniendo el botón, la guarda de cuenta conectada y la confirmación actual. Los datos de ejemplo y el modo demo quedan en sus propias filas, no en la zona de riesgo.
 
 ### Modo demo resuelto en tiempo de ejecución
 
@@ -82,9 +84,10 @@ La acción «Salir del modo demo» vive en el aviso de demo de Ajustes y como fi
 - **Hidratación con distinto valor servidor/cliente** → El valor se resuelve en el inicializador de estado; el shell no pinta contenido dependiente de la demo hasta que los datos están listos, así que el HTML inicial coincide. Se comprueba que no aparezcan avisos de hidratación en el preview.
 - **`localStorage` no disponible** (modo privado) → Lectura y escritura envueltas en `try/catch`; si falla, se usa el valor del entorno y el control sigue funcionando en memoria hasta recargar.
 - **La elección guardada pisa el valor del entorno** → Es intencionado; `--no-demo` se trata como bloqueo duro y gana siempre. La interfaz no permite activar el modo en ese caso.
-- **Cambio de control de tema/navegación** → Se actualizan la prueba de página y el E2E; los nombres accesibles se mantienen para que el cambio sea localizado.
+- **Tema de vuelta a `SelectPill`** → Se actualizan la prueba de página y el E2E; el nombre accesible «Tema» se mantiene para que el cambio sea localizado.
+- **Navegación fijada al lateral** → La variante `header` sigue en el código y en las pruebas del shell, pero no se expone; una migración `v7` normaliza `shellMode` para no dejar a nadie atrapado en `header`.
 - **Pérdida de un texto informativo al eliminar filas** → La información de contraseña, cifrado y ubicación se conserva en Privacidad y en la tarjeta de nube; se revisa que no desaparezca ninguna advertencia.
-- **Rejilla con alturas desiguales** → Se usa `items-start` y tarjetas autocontenidas; el orden móvil no depende de la altura.
+- **Rejilla con alturas desiguales** → Cada tarjeta es autocontenida y el orden móvil depende del DOM, no de la altura.
 - **Solapamiento con `ui-audit-design-system`** → No se toca `packages/ui`; los cambios se limitan a `apps/web/src/components`, `lib` y sus pruebas.
 
 ## Migration Plan

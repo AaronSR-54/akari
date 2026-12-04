@@ -14,7 +14,7 @@ import type {
 } from '@akari/domain';
 import type { SyncMetaRow, SyncStateRow } from './sync/types.js';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export class AkariDB extends Dexie {
   accounts!: Table<Account, string>;
@@ -141,6 +141,29 @@ export class AkariDB extends Dexie {
         for (const category of defaultCategories) {
           await table.put(category);
         }
+      });
+
+    // v7 retira el selector de navegación: el escritorio vuelve siempre a la barra lateral.
+    this.version(7)
+      .stores({
+        accounts: 'id, type, bankId, includeInTotal, archivedAt',
+        movements: 'id, accountId, date, type, category, recurrenceId, installmentPlanId, [accountId+date]',
+        recurrences: 'id, accountId, nextDate',
+        installments: 'id, accountId',
+        categoryBudgets: 'id, category, currency, period',
+        categories: 'id, name, createdAt',
+        groups: 'id',
+        groupExpenses: 'id, groupId, date, [groupId+date]',
+        transfers: 'id, groupId, status',
+        settings: 'id',
+        syncState: 'key, table, dirty, updatedAt',
+        syncMeta: 'key',
+      })
+      .upgrade(async (transaction) => {
+        const table = transaction.table<Settings>('settings');
+        const settings = await table.get('app');
+        if (!settings || settings.shellMode === 'sidebar') return;
+        await table.put({ ...settings, shellMode: 'sidebar' });
       });
   }
 }

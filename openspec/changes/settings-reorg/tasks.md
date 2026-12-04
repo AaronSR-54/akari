@@ -3,7 +3,8 @@
 ## 1. Estructura de la pantalla
 
 - [x] 1.1 Componer `pages/settings.tsx` con `PageHeaderResponsive` sin acción ni subtítulo, `HeadingMeta`, banner de demo condicional y una rejilla de dos columnas en `lg` con orden móvil Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos. Verificar con `npm run typecheck`.
-- [x] 1.2 Crear `settings-appearance-card.tsx` con tema y navegación en `SegmentedControl`, y `settings-payments-card.tsx` con el `Switch` de registro automático, manteniendo los nombres accesibles actuales. Verificar con `npm run typecheck` y `npm test -- settings`.
+- [x] 1.2 Crear `settings-appearance-card.tsx` con el tema en `SelectPill` y `settings-payments-card.tsx` con el `Switch` de registro automático, manteniendo los nombres accesibles actuales. Verificar con `npm run typecheck` y `npm test -- settings`.
+- [x] 1.3 Retirar la fila «Navegación de escritorio» de Ajustes, dejar la barra lateral como shell de escritorio por defecto y añadir la migración de esquema `v7` que normaliza `shellMode` a `sidebar`; conservar la variante de cabecera superior en el shell y actualizar las pruebas de migración. Verificar con `npm test -- migration`.
 
 ## 2. Perfil y tarjetas laterales
 
@@ -13,14 +14,14 @@
 
 ## 3. Cuenta, datos y zona de riesgo
 
-- [x] 3.1 Reutilizar `CloudAccountCard` como única fuente de estado, sincronización, conexión y cierre de sesión; retirar esas filas del panel antiguo. Verificar con `npm test -- settings`.
+- [x] 3.1 Componer estado, sincronización, conexión y cierre de sesión en la caja de identidad con `useCloud` y `cloudStatusInfo`; retirar esas filas del panel antiguo y mantener `CloudAccountCard` para el alta de onboarding. Verificar con `npm test -- settings`.
 - [x] 3.2 Crear `settings-data-section.tsx` con una tarjeta de filas al estilo del listado de movimientos para copia (exportar/importar), datos de ejemplo, modo demo y borrado local; mantener las guardas de cuenta conectada, la confirmación de demo/borrado y el input «Archivo de copia de seguridad». Verificar con `npm test -- settings`.
 - [x] 3.3 Retirar `settings-data-panel.tsx` y las referencias al panel antiguo, y comprobar que no quedan acciones duplicadas (exportar, cerrar sesión, sincronización). Verificar con `grep` de los textos y `npm run typecheck`.
 
 ## 4. Pruebas de la reorganización
 
-- [x] 4.1 Actualizar `test/apps/web/src/components/pages/settings.test.tsx` para la nueva estructura, los controles segmentados y la ubicación de exportar, demo y borrado; verificar con `npm test -- settings`.
-- [x] 4.2 Actualizar `e2e/questions-settings.spec.ts` para tema, navegación y acciones en su nueva ubicación, sin ejecutarlo. Verificar con `npm run lint` y revisión del diff.
+- [x] 4.1 Actualizar `test/apps/web/src/components/pages/settings.test.tsx` para la nueva estructura, el tema en `SelectPill` y la ubicación de exportar, demo y borrado; verificar con `npm test -- settings`.
+- [x] 4.2 Actualizar `e2e/questions-settings.spec.ts` para el tema como selector y las acciones en su nueva ubicación, y `e2e/shell.spec.ts` para fijar la variante de escritorio directamente en IndexedDB, sin ejecutarlo. Verificar con `npm run lint` y revisión del diff.
 
 ## 5. Modo demo desde la interfaz
 

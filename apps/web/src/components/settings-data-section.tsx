@@ -27,13 +27,18 @@ function DataActionRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-sunken">
+    <div
+      className={cn(
+        'flex items-center gap-3 px-4 py-3.5 transition-colors duration-fast',
+        danger ? 'bg-status-danger-soft' : 'hover:bg-surface-sunken',
+      )}
+    >
       <span
         aria-hidden="true"
         className={cn(
           'grid h-10 w-10 shrink-0 place-items-center rounded-full',
           danger
-            ? 'bg-status-danger-soft text-status-danger-text'
+            ? 'bg-surface-canvas text-status-danger-text'
             : 'bg-surface-sunken text-text-secondary',
         )}
       >
@@ -48,7 +53,9 @@ function DataActionRow({
         >
           {title}
         </p>
-        <p className="text-ui-11 text-text-secondary">{description}</p>
+        <p className={cn('text-ui-11', danger ? 'text-status-danger-text' : 'text-text-secondary')}>
+          {description}
+        </p>
       </div>
       <div className="shrink-0">{children}</div>
     </div>
