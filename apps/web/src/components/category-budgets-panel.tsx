@@ -1,12 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  budgetSummary,
-  type BudgetPeriod,
-  type CategoryBudget,
-  type StatsPeriod,
-} from '@akari/domain';
+import type { StatsPeriod } from '@akari/domain';
 import {
   BudgetFocusCard,
   BudgetMeter,
@@ -20,26 +14,9 @@ import {
   SelectPill,
   cn,
 } from '@akari/ui';
+import { ADD_LIMIT_CLASS } from '../lib/stats';
 import { CategoryBudgetDialog } from './category-budget-dialog';
-import { useCategoryBudgets, useCategoryColors } from './hooks';
-
-const statsBudgetPeriod: Record<StatsPeriod, BudgetPeriod> = {
-  week: 'weekly',
-  month: 'monthly',
-  year: 'yearly',
-};
-
-const statsPeriodLabel: Record<StatsPeriod, string> = {
-  week: 'Esta semana',
-  month: 'Este mes',
-  year: 'Este año',
-};
-
-/** Chips visibles antes de resumir el resto en «+N». */
-const VISIBLE_CHIPS = 5;
-
-const addLimitClass =
-  'text-ui-11-strong text-accent-strong underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+import { useCategoryBudgetsPanel } from '../hooks/screens/use-category-budgets-panel';
 
 export function CategoryBudgetsPanel({
   variant = 'full',
@@ -59,83 +36,31 @@ export function CategoryBudgetsPanel({
   headerless?: boolean;
   className?: string;
 }) {
-  const data = useCategoryBudgets(period);
-  const categoryColors = useCategoryColors();
-  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-  const [allOpen, setAllOpen] = useState(false);
-  const [editing, setEditing] = useState<CategoryBudget | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const knownIds = useRef<Set<string>>(new Set());
+  const {
+    loading,
+    categoryColors,
+    currencies,
+    accountCurrencies,
+    activeCurrency,
+    statuses,
+    summary,
+    periodLabel,
+    defaultPeriod,
+    focusedStatus,
+    visibleStatuses,
+    hiddenCount,
+    setSelectedCurrency,
+    setFocusedId,
+    allOpen,
+    setAllOpen,
+    editing,
+    dialogOpen,
+    setDialogOpen,
+    openCreate,
+    openEdit,
+  } = useCategoryBudgetsPanel(period, currency);
 
-  const currencies = data ? [...new Set(data.budgets.map((budget) => budget.currency))].sort() : [];
-  const accountCurrencies = data
-    ? [
-        ...new Set([
-          ...(currency ? [currency] : []),
-          ...data.accounts.map((account) => account.currency),
-        ]),
-      ].sort()
-    : [];
-  const preferredCurrency =
-    selectedCurrency ?? currency ?? data?.accounts[0]?.currency ?? currencies[0] ?? 'EUR';
-  const activeCurrency = currencies.includes(preferredCurrency)
-    ? preferredCurrency
-    : (currencies[0] ?? preferredCurrency);
-
-  const statuses = useMemo(
-    () =>
-      data
-        ? data.statuses
-            .filter((status) => status.budget.currency === activeCurrency)
-            .sort(
-              (a, b) =>
-                b.percent - a.percent ||
-                a.budget.category.localeCompare(b.budget.category, 'es'),
-            )
-        : [],
-    [data, activeCurrency],
-  );
-
-  // Mantiene el foco en la peor categoría al abrir, en la recién creada al
-  // añadir un límite y en la peor restante al borrar la enfocada.
-  useEffect(() => {
-    const ids = new Set(statuses.map((status) => status.budget.id));
-    if (statuses.length === 0) {
-      knownIds.current = ids;
-      setFocusedId((current) => (current === null ? current : null));
-      return;
-    }
-    const added = statuses.find((status) => !knownIds.current.has(status.budget.id));
-    const valid = focusedId !== null && ids.has(focusedId);
-    knownIds.current = ids;
-    if (added) setFocusedId(added.budget.id);
-    else if (!valid) setFocusedId(statuses[0]!.budget.id);
-  }, [statuses, focusedId]);
-
-  if (!data) return null;
-
-  const summary = budgetSummary(statuses);
-  const periodLabel = statsPeriodLabel[period];
-  const focusedStatus =
-    (focusedId ? statuses.find((status) => status.budget.id === focusedId) : undefined) ??
-    statuses[0];
-  const visibleStatuses = focusedStatus
-    ? statuses.filter(
-        (status, index) =>
-          index < VISIBLE_CHIPS || status.budget.id === focusedStatus.budget.id,
-      )
-    : [];
-  const hiddenCount = statuses.length - visibleStatuses.length;
-
-  const openCreate = () => {
-    setEditing(null);
-    setDialogOpen(true);
-  };
-  const openEdit = (budget: CategoryBudget) => {
-    setEditing(budget);
-    setDialogOpen(true);
-  };
+  if (loading) return null;
 
   if (variant === 'compact') {
     if (statuses.length === 0) return null;
@@ -207,7 +132,7 @@ export function CategoryBudgetsPanel({
                       className="h-7"
                     />
                   ) : null}
-                  <button type="button" onClick={openCreate} className={addLimitClass}>
+                  <button type="button" onClick={openCreate} className={ADD_LIMIT_CLASS}>
                     Añadir límite
                   </button>
                 </div>
@@ -282,7 +207,7 @@ export function CategoryBudgetsPanel({
         onClose={() => setDialogOpen(false)}
         budget={editing}
         defaultCurrency={activeCurrency}
-        defaultPeriod={statsBudgetPeriod[period]}
+        defaultPeriod={defaultPeriod}
         currencies={accountCurrencies.length > 0 ? accountCurrencies : [activeCurrency]}
       />
     </>

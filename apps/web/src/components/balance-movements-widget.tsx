@@ -7,10 +7,12 @@ import { ActionButton } from './action-link';
 import { BankIcon } from './bank-icon';
 import { CarouselDots } from './carousel-dots';
 import { formatShortDate } from '../lib/format';
-import { useCarousel } from '../lib/use-carousel';
-
-const SLIDES = ['movements', 'balance'] as const;
-const MOVEMENT_LIMIT = 2;
+import { useCarousel } from '../hooks/layout/use-carousel';
+import {
+  BALANCE_MOVEMENT_LIMIT,
+  BALANCE_WIDGET_SLIDES,
+  balanceToneClass,
+} from '../lib/stats';
 
 export function BalanceMovementsWidget({
   netMinor,
@@ -31,14 +33,9 @@ export function BalanceMovementsWidget({
   onAddMovement: () => void;
   className?: string;
 }) {
-  const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(SLIDES.length);
-  const shown = movements.slice(0, MOVEMENT_LIMIT);
-  const tone =
-    netMinor > 0
-      ? 'text-status-positive-text'
-      : netMinor < 0
-        ? 'text-status-danger-text'
-        : 'text-text-primary';
+  const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(BALANCE_WIDGET_SLIDES.length);
+  const shown = movements.slice(0, BALANCE_MOVEMENT_LIMIT);
+  const tone = balanceToneClass(netMinor);
 
   return (
     <Card
@@ -119,7 +116,7 @@ export function BalanceMovementsWidget({
         </div>
       </div>
       <CarouselDots
-        count={SLIDES.length}
+        count={BALANCE_WIDGET_SLIDES.length}
         index={index}
         onSelect={goTo}
         label="Vistas del balance"

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { CategoryDot, Modal, SearchField } from '@akari/ui';
-import { useAccounts, useCategoryColors, useGroups, useMovements } from '../hooks';
+import { useAccounts, useCategoryColors, useGroups, useMovements } from '../../hooks';
 
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState('');

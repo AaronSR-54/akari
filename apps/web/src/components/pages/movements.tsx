@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { aggregateBalances, calculateAccountBalance } from '@akari/domain';
@@ -34,7 +34,7 @@ import {
   useCategoryColors,
   useMovements,
   useSettings,
-} from '../../components/hooks';
+} from '../../hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { BankIcon } from '../../components/bank-icon';
@@ -46,11 +46,8 @@ import { balanceOrZero } from '../../lib/balances';
 import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
-
-type TypeFilter = 'all' | 'expense' | 'income' | 'subscriptions';
-
-const MOBILE_TOP_BAR_HEIGHT = 56;
-const COMPACT_BALANCE_LINE = 164;
+import { filterMovements, type MovementTypeFilter } from '../../lib/movement-filters';
+import { useMovementsScroll } from '../../hooks/layout/use-movements-scroll';
 
 const typeOptions = [
   { value: 'all' as const, label: 'Todos' },
@@ -77,7 +74,7 @@ export function MovementsScreen() {
       : movementCategoryOptions;
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<TypeFilter>('all');
+  const [type, setType] = useState<MovementTypeFilter>('all');
   const [period, setPeriod] = useState<BusinessDateRange>({});
   const [category, setCategory] = useState('all');
   const [accountId, setAccountId] = useState(initialAccount);
@@ -85,27 +82,13 @@ export function MovementsScreen() {
   const openMovement = useMovementComposer();
   const openImport = useImportCsv();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [compactBalance, setCompactBalance] = useState(false);
-  const [visibleDate, setVisibleDate] = useState<string | null>(null);
   const balanceRef = useRef<HTMLDivElement>(null);
+  const { compactBalance, visibleDate } = useMovementsScroll({ isMobile, balanceRef });
 
-  const filtered = useMemo(() => {
-    if (!movements) return [];
-    const normalized = query.trim().toLowerCase();
-    return movements
-      .filter((movement) => {
-        if (normalized && !movement.concept.toLowerCase().includes(normalized)) return false;
-        if (type === 'expense' && movement.type !== 'expense') return false;
-        if (type === 'income' && movement.type !== 'income') return false;
-        if (type === 'subscriptions' && movement.category !== 'Suscripciones') return false;
-        if (period.start && movement.date < period.start) return false;
-        if (period.end && movement.date > period.end) return false;
-        if (category !== 'all' && movement.category !== category) return false;
-        if (accountId && movement.accountId !== accountId) return false;
-        return true;
-      })
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [movements, query, type, period, category, accountId]);
+  const filtered = useMemo(
+    () => filterMovements(movements ?? [], { query, type, period, category, accountId }),
+    [movements, query, type, period, category, accountId],
+  );
 
   const todayKey = toBusinessKey(appNow());
   const primaryCurrency = settings?.primaryCurrency ?? 'EUR';
@@ -119,56 +102,6 @@ export function MovementsScreen() {
     }
     return balanceOrZero(aggregateBalances(accounts, movements, todayKey), primaryCurrency);
   }, [accounts, movements, accountId, todayKey, primaryCurrency]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (!isMobile) {
-      delete root.dataset.compactBalance;
-      setCompactBalance(false);
-      setVisibleDate(null);
-      return;
-    }
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const card = balanceRef.current;
-      const shouldCompact = Boolean(
-        card && card.getBoundingClientRect().bottom <= MOBILE_TOP_BAR_HEIGHT,
-      );
-      setCompactBalance(shouldCompact);
-      if (shouldCompact) {
-        root.dataset.compactBalance = 'true';
-      } else {
-        delete root.dataset.compactBalance;
-      }
-      if (!shouldCompact) {
-        setVisibleDate(null);
-        return;
-      }
-      const groups = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-day-group][data-date]'),
-      ).filter((element) => element.getBoundingClientRect().width > 0);
-      const active =
-        groups
-          .filter((element) => element.getBoundingClientRect().top <= COMPACT_BALANCE_LINE)
-          .pop() ?? groups[0];
-      setVisibleDate(active?.dataset.date ?? null);
-    };
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
-    const target: EventTarget = scroller ?? window;
-    update();
-    target.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      target.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-      delete root.dataset.compactBalance;
-    };
-  }, [isMobile]);
 
   const historicalKey =
     compactBalance && visibleDate ? toBusinessKey(subDays(parseISO(visibleDate), 1)) : null;
@@ -293,7 +226,7 @@ export function MovementsScreen() {
           className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
           value={type}
           onChange={(value) => {
-            setType(value as TypeFilter);
+            setType(value as MovementTypeFilter);
           }}
           options={typeOptions}
         />

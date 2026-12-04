@@ -1,23 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import {
-  deleteInstallmentPlan,
-  finishInstallmentPlan,
-  formatMinor,
-  frequencyLabel,
-  installmentAmounts,
-  installmentDueDate,
-  installmentInterest,
-  installmentProgress,
-  installmentStatus,
-  nextInstallment,
-  registerInstallment,
-  reopenInstallmentPlan,
-  updateInstallmentPlanFirstDueDate,
-} from '@akari/domain';
+import { formatMinor, frequencyLabel } from '@akari/domain';
 import {
   Banner,
   Button,
@@ -33,37 +17,24 @@ import {
   StatePage,
   TabSwitch,
   TextField,
-  useToast,
 } from '@akari/ui';
-import { useAccounts, useInstallmentDetail } from '../hooks';
-import { useData } from '../providers';
+import { useAccounts, useInstallmentDetail } from '../../hooks';
+import { useInstallmentDetailActions } from '../../hooks/screens/use-installment-detail-actions';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { PaymentCalendar } from '../payment-calendar';
-import { planPaymentEntries } from '../../lib/payment-entries';
 import { appTodayKey } from '../../lib/clock';
-import { errorMessage, formatLongDate, formatShortDate } from '../../lib/format';
+import { buildInstallmentDetailView } from '../../lib/installment-detail';
+import { formatLongDate, formatShortDate } from '../../lib/format';
 
 export function InstallmentDetailScreen({ planId }: { planId: string }) {
   const detail = useInstallmentDetail(planId);
   const accounts = useAccounts();
-  const { repositories } = useData();
-  const router = useRouter();
-  const { toast } = useToast();
-  const [busy, setBusy] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [confirmRegister, setConfirmRegister] = useState(false);
-  const [paymentDateMode, setPaymentDateMode] = useState<'today' | 'scheduled'>('today');
-  const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleteText, setDeleteText] = useState('');
-  const [finalizeOpen, setFinalizeOpen] = useState(false);
-  const [dateOpen, setDateOpen] = useState(false);
-  const [firstDueDate, setFirstDueDate] = useState('');
-  const [dateError, setDateError] = useState<string | undefined>();
+  const today = appTodayKey();
+  const actions = useInstallmentDetailActions({ planId, today });
 
   if (detail === undefined) return <PageLoader />;
 
@@ -80,118 +51,15 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
   }
 
   const { plan, account } = detail;
-  const progress = installmentProgress(plan);
-  const interest = installmentInterest(plan);
-  const status = installmentStatus(plan);
-  const next = nextInstallment(plan);
-  const amounts = installmentAmounts(plan);
-  const today = appTodayKey();
-  const lastDueDate = installmentDueDate(plan, amounts.length - 1);
-  const heroAmount = next?.amountMinor ?? amounts[0] ?? plan.totalMinor;
-  const entries = planPaymentEntries(plan, today, { includeUnpaid: !plan.finishedAt });
-
-  const openRegister = () => {
-    setPaymentDateMode('today');
-    setConfirmRegister(true);
-  };
-
-  const register = async () => {
-    if (!next) return;
-    setPaying(true);
-    try {
-      await registerInstallment(repositories, plan.id, {
-        date: paymentDateMode === 'today' ? today : next.dueDate,
-      });
-      setConfirmRegister(false);
-      toast({ title: 'Cuota registrada', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido registrar la cuota',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setPaying(false);
-    }
-  };
-
-  const openDateModal = () => {
-    setFirstDueDate(plan.firstDueDate);
-    setDateError(undefined);
-    setDateOpen(true);
-  };
-
-  const saveDate = async () => {
-    if (!firstDueDate) {
-      setDateError('La fecha es obligatoria');
-      return;
-    }
-    setBusy(true);
-    setDateError(undefined);
-    try {
-      await updateInstallmentPlanFirstDueDate(repositories, plan.id, firstDueDate);
-      toast({ title: 'Fecha actualizada', tone: 'success' });
-      setDateOpen(false);
-    } catch (error) {
-      setDateError(errorMessage(error, 'No se ha podido cambiar la fecha'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const finish = async () => {
-    setBusy(true);
-    try {
-      await finishInstallmentPlan(repositories, plan.id, appTodayKey());
-      toast({ title: 'Plan finalizado', tone: 'success' });
-      setFinalizeOpen(false);
-    } catch (error) {
-      toast({
-        title: 'No se ha podido finalizar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const reopen = async () => {
-    setBusy(true);
-    try {
-      await reopenInstallmentPlan(repositories, plan.id);
-      toast({ title: 'Plan reactivado', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido reactivar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const openDelete = () => {
-    setDeleteText('');
-    setConfirmDelete(true);
-  };
-
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await deleteInstallmentPlan(repositories, plan.id);
-      toast({ title: 'Plan eliminado', tone: 'success' });
-      router.push('/pagos');
-    } catch (error) {
-      toast({
-        title: 'No se ha podido eliminar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-      setBusy(false);
-    }
-  };
+  const {
+    progress,
+    interest,
+    status,
+    next,
+    lastDueDate,
+    heroAmount,
+    entries,
+  } = buildInstallmentDetailView({ plan, today });
 
   return (
     <div>
@@ -223,12 +91,12 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
               size="sm"
               variant="secondary"
               icon={<Icon name="pencil" size={16} />}
-              onClick={() => setEditing(true)}
+              onClick={() => actions.setEditing(true)}
             >
               Editar
             </Button>
             {plan.finishedAt ? (
-              <Button size="sm" variant="secondary" onClick={() => void reopen()} loading={busy}>
+              <Button size="sm" variant="secondary" onClick={() => void actions.reopen()} loading={actions.busy}>
                 Reactivar
               </Button>
             ) : null}
@@ -240,7 +108,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           aside={
             <PaymentCalendar
               entries={entries}
-              onChangeBaseDate={openDateModal}
+              onChangeBaseDate={() => actions.openDateModal(plan.firstDueDate)}
               emptyMessage="Sin cuotas programadas para este plan."
             />
           }
@@ -361,7 +229,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                     {formatLongDate(next.dueDate)}
                   </p>
                 </div>
-                <Button size="sm" onClick={openRegister}>
+                <Button size="sm" onClick={actions.openRegister}>
                   Registrar cuota
                 </Button>
               </div>
@@ -377,33 +245,33 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
       <InstallmentPlanDialog
         accounts={(accounts ?? []).filter((candidate) => !candidate.archivedAt)}
         plan={plan}
-        open={editing}
-        onClose={() => setEditing(false)}
+        open={actions.editing}
+        onClose={() => actions.setEditing(false)}
         onFinish={() => {
-          setEditing(false);
-          setFinalizeOpen(true);
+          actions.setEditing(false);
+          actions.setFinalizeOpen(true);
         }}
         onDelete={() => {
-          setEditing(false);
-          openDelete();
+          actions.setEditing(false);
+          actions.openDelete();
         }}
       />
 
       {next ? (
         <Modal
-          open={confirmRegister}
-          onClose={() => setConfirmRegister(false)}
+          open={actions.confirmRegister}
+          onClose={() => actions.setConfirmRegister(false)}
           title="Registrar cuota"
           footer={
             <>
               <Button
                 variant="tertiary"
-                onClick={() => setConfirmRegister(false)}
-                disabled={paying}
+                onClick={() => actions.setConfirmRegister(false)}
+                disabled={actions.paying}
               >
                 Cancelar
               </Button>
-              <Button onClick={() => void register()} loading={paying}>
+              <Button onClick={() => void actions.register(next.dueDate)} loading={actions.paying}>
                 Registrar cuota
               </Button>
             </>
@@ -426,8 +294,8 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
                     label: `Fecha cuota · ${formatShortDate(next.dueDate)}`,
                   },
                 ]}
-                value={paymentDateMode}
-                onChange={(value) => setPaymentDateMode(value as 'today' | 'scheduled')}
+                value={actions.paymentDateMode}
+                onChange={(value) => actions.setPaymentDateMode(value as 'today' | 'scheduled')}
               />
             </div>
             <p className="text-ui-12 text-text-secondary">
@@ -439,15 +307,15 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
       ) : null}
 
       <Modal
-        open={dateOpen}
-        onClose={() => setDateOpen(false)}
+        open={actions.dateOpen}
+        onClose={() => actions.setDateOpen(false)}
         title="Cambiar fecha base"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => setDateOpen(false)} disabled={busy}>
+            <Button variant="tertiary" onClick={() => actions.setDateOpen(false)} disabled={actions.busy}>
               Cancelar
             </Button>
-            <Button onClick={() => void saveDate()} loading={busy}>
+            <Button onClick={() => void actions.saveDate()} loading={actions.busy}>
               Guardar fecha
             </Button>
           </>
@@ -460,24 +328,24 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           </p>
           <DateField
             label="Primera cuota"
-            value={firstDueDate}
-            onValueChange={setFirstDueDate}
-            error={dateError}
+            value={actions.firstDueDate}
+            onValueChange={actions.setFirstDueDate}
+            error={actions.dateError}
             required
           />
         </div>
       </Modal>
 
       <Modal
-        open={finalizeOpen}
-        onClose={() => setFinalizeOpen(false)}
+        open={actions.finalizeOpen}
+        onClose={() => actions.setFinalizeOpen(false)}
         title="Marcar plan como finalizado"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => setFinalizeOpen(false)} disabled={busy}>
+            <Button variant="tertiary" onClick={() => actions.setFinalizeOpen(false)} disabled={actions.busy}>
               Cancelar
             </Button>
-            <Button onClick={() => void finish()} loading={busy}>
+            <Button onClick={() => void actions.finish()} loading={actions.busy}>
               Marcar como finalizado
             </Button>
           </>
@@ -488,22 +356,22 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
       </Modal>
 
       <Modal
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        open={actions.confirmDelete}
+        onClose={() => actions.setConfirmDelete(false)}
         title="Eliminar plan"
         footer={
           <>
             <Button
               variant="tertiary"
-              onClick={() => setConfirmDelete(false)}
-              disabled={busy}
+              onClick={() => actions.setConfirmDelete(false)}
+              disabled={actions.busy}
             >
               Cancelar
             </Button>
             <Button
-              onClick={() => void remove()}
-              loading={busy}
-              disabled={deleteText.trim().toLowerCase() !== 'eliminar'}
+              onClick={() => void actions.remove()}
+              loading={actions.busy}
+              disabled={actions.deleteText.trim().toLowerCase() !== 'eliminar'}
             >
               Eliminar plan
             </Button>
@@ -517,8 +385,8 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           </p>
           <TextField
             label="Escribe «eliminar» para confirmar"
-            value={deleteText}
-            onChange={(event) => setDeleteText(event.target.value)}
+            value={actions.deleteText}
+            onChange={(event) => actions.setDeleteText(event.target.value)}
             placeholder="eliminar"
             autoComplete="off"
           />

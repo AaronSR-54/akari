@@ -9,9 +9,9 @@ import {
   TopExpenseList,
   cn,
 } from '@akari/ui';
-import { useCategoryColors, useTopExpenses } from './hooks';
-import { formatShortDate } from '../lib/format';
-import { useFitCount } from '../lib/use-fit-count';
+import { useCategoryColors, useTopExpenses } from '../hooks';
+import { buildTopExpenseRows, visibleTopExpenseCount } from '../lib/stats';
+import { useFitCount } from '../hooks/layout/use-fit-count';
 import { useMovementComposer } from './movement-composer';
 
 export function TopExpensesView({
@@ -56,15 +56,8 @@ export function TopExpensesView({
     );
   }
 
-  const items = data.items.map((item) => ({
-    id: item.id,
-    concept: item.concept,
-    category: item.category,
-    dateLabel: formatShortDate(item.date),
-    amountMinor: item.amountMinor,
-    percent: item.percent,
-  }));
-  const shown = Math.min(items.length, Math.max(3, fitted));
+  const items = buildTopExpenseRows(data);
+  const shown = visibleTopExpenseCount(items.length, fitted);
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-panel="top-expenses">
