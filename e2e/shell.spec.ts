@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 import { chooseOption, seedDemo, startEmpty } from './helpers';
 
 test.describe('shell web', () => {

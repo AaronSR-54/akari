@@ -1,6 +1,50 @@
 import { expect, type Page } from '@playwright/test';
 
 export const TEMPORARY_SESSION_KEY = 'akari:temporary-session';
+export const E2E_PASSCODE = 'contraseña-e2e-larga';
+
+/** Estado de la bóveda una vez que la app ha terminado de hidratar. */
+export async function vaultState(page: Page): Promise<string | null> {
+  await page.waitForFunction(
+    () => {
+      const marker = document.querySelector('[data-vault-state]');
+      const state = marker?.getAttribute('data-vault-state');
+      return Boolean(state && state !== 'loading');
+    },
+    undefined,
+    { timeout: 15_000 },
+  );
+  return page.locator('[data-vault-state]').first().getAttribute('data-vault-state');
+}
+
+/** Crea la contraseña local si el espacio todavía no está protegido. */
+export async function createVaultIfNeeded(page: Page) {
+  if ((await vaultState(page)) !== 'setup') return;
+  await page.getByLabel(/^Contraseña/).fill(E2E_PASSCODE);
+  await page.getByLabel(/Repite la contraseña/).fill(E2E_PASSCODE);
+  await page.getByRole('button', { name: 'Crear contraseña' }).click();
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.locator('[data-vault-state]').first()).toHaveAttribute(
+    'data-vault-state',
+    'unlocked',
+  );
+}
+
+/** Desbloquea el espacio tras una recarga o una navegación completa. */
+export async function unlockIfLocked(page: Page) {
+  if ((await vaultState(page)) !== 'locked') return;
+  await page.getByLabel(/Contraseña local/).fill(E2E_PASSCODE);
+  await page.getByRole('button', { name: 'Desbloquear' }).click();
+  await expect(page.locator('[data-vault-state]').first()).toHaveAttribute(
+    'data-vault-state',
+    'unlocked',
+  );
+}
+
+export async function unlockVault(page: Page) {
+  return unlockIfLocked(page);
+}
 
 /**
  * Deja el navegador como un dispositivo nuevo: borra la sesión temporal y
@@ -14,6 +58,8 @@ export async function startSignedOut(page: Page, path = '/') {
 
 export async function seedDemo(page: Page) {
   await page.goto('/onboarding');
+  await createVaultIfNeeded(page);
+  await unlockVault(page);
   await page.getByRole('button', { name: 'Ver con datos de ejemplo' }).click();
   await page.waitForURL(/\/$/);
   await expect(page.locator('[data-hero="balance"]')).toBeVisible();
@@ -35,6 +81,8 @@ export async function expectHeadingForViewport(page: Page, name: string) {
 
 export async function startEmpty(page: Page) {
   await page.goto('/onboarding');
+  await createVaultIfNeeded(page);
+  await unlockVault(page);
   await page.getByRole('button', { name: 'Omitir el asistente' }).click();
   await page.waitForURL(/\/$/);
   await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);

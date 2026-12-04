@@ -1,5 +1,11 @@
-import { expect, test } from '@playwright/test';
-import { expectGreetingForViewport, seedDemo, startEmpty, startSignedOut } from './helpers';
+import { expect, test } from './base';
+import {
+  createVaultIfNeeded,
+  expectGreetingForViewport,
+  seedDemo,
+  startEmpty,
+  startSignedOut,
+} from './helpers';
 
 test.describe('acceso', () => {
   test('un dispositivo sin usuario abre el acceso desde cualquier ruta', async ({ page }) => {
@@ -14,6 +20,7 @@ test.describe('acceso', () => {
 
     await page.getByRole('button', { name: 'Continuar sin registrarte' }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
+    await createVaultIfNeeded(page);
 
     await page.getByRole('button', { name: 'Omitir el asistente' }).click();
     await expect(page).toHaveURL(/\/$/);

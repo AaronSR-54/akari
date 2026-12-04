@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 import { seedDemo } from './helpers';
 
 test.describe('límites de gasto por categoría', () => {

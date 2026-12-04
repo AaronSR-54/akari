@@ -1,4 +1,5 @@
 import type { AkariDB } from '../db.js';
+import { createCodec, type DataCodec } from '../crypto/codec.js';
 import { isDemoEntityId } from '../demo.js';
 import { fromRemoteRow, toRemoteRow, type SyncEntity } from './mapping.js';
 import {
@@ -18,6 +19,8 @@ import {
 export type SyncEngineOptions = {
   db: AkariDB;
   gateway: CloudGateway;
+  /** Códec del espacio local; sin él se comporta como una base en claro. */
+  codec?: DataCodec;
   /** Inyectable para pruebas deterministas. */
   now?: () => string;
 };
@@ -44,7 +47,12 @@ function cleanState(
   };
 }
 
-export function createSyncEngine({ db, gateway, now = () => new Date().toISOString() }: SyncEngineOptions): SyncEngine {
+export function createSyncEngine({
+  db,
+  gateway,
+  codec = createCodec(),
+  now = () => new Date().toISOString(),
+}: SyncEngineOptions): SyncEngine {
   let running: Promise<SyncResult> | null = null;
 
   const pushTable = async (table: SyncTable): Promise<number> => {
@@ -79,9 +87,12 @@ export function createSyncEngine({ db, gateway, now = () => new Date().toISOStri
           continue;
         }
 
-        const entity = (await db.table(table).get(state.entityId)) as
-          | SyncEntity
+        const stored = (await db.table(table).get(state.entityId)) as
+          | { id: string }
           | undefined;
+        const entity = stored
+          ? await codec.open<SyncEntity>(table, stored as unknown as SyncEntity)
+          : undefined;
 
         if (!entity) {
           const removed = await gateway.softDelete(table, state.entityId);
@@ -142,7 +153,7 @@ export function createSyncEngine({ db, gateway, now = () => new Date().toISOStri
       if (fresh?.dirty === 1) continue;
 
       const entity = fromRemoteRow(table, row);
-      await db.table(table).put(entity);
+      await db.table(table).put(await codec.seal(table, entity));
       await db.syncState.put({
         key,
         table,

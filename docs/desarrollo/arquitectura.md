@@ -49,6 +49,8 @@ Las mutaciones escriben con los casos de uso; `useLiveQuery` vuelve a leer y act
 
 Con una cuenta conectada, los repositorios de `Providers` registran cada cambio en `syncState` y el `CloudProvider` empuja los pendientes a Supabase y descarga los remotos. La nube es una copia de continuidad: la lectura y la escritura siguen siendo locales. El detalle está en [Nube y sincronización](./nube-supabase.md).
 
+Las tablas de datos guardan cada entidad como un sobre AES-GCM con solo los campos de índice en claro; `DataCodec` descifra al leer y cifra al escribir. `VaultProvider` mantiene la clave en memoria, la puerta de desbloqueo cubre las rutas con datos y el motor de sincronización descifra antes de empujar. El detalle está en [Cifrado local](./cifrado-local.md).
+
 ## Importación de movimientos (CSV y Excel)
 
 `packages/domain/src/csv.ts` concentra la lógica pura: tokeniza archivos con coma, punto y coma o tabulador respetando comillas, detecta presets por cabecera (`csvPresets`) con desambiguación explícita, localiza la fila de cabecera (`findHeaderRowIndex`), propone un mapeo manual y convierte fechas e importes a `YYYY-MM-DD` y unidad menor (`normalizeCsvRows`). `apps/web/src/lib/csv-file.ts` lee el CSV en el navegador —UTF-8 con reserva Windows-1252 y límite de 5 MB/5.000 filas—; `apps/web/src/lib/spreadsheet.ts` lee la primera hoja de un `.xlsx` con `read-excel-file` y la de un `.xls` con `@e965/xlsx`, convierte las celdas (`Date` a `DD/MM/YYYY`, números a decimal) y reutiliza `findHeaderRowIndex` para saltar las filas de título. `readMovementFile` despacha entre ambos formatos y `useCsvImportFlow` orquesta detección, vista previa y confirmación con `importMovements`, que deduplica y escribe en una transacción.

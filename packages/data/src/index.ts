@@ -10,11 +10,16 @@ export {
   backupToJson,
   backupTables,
   clearDatabase,
+  decryptBackup,
+  ENCRYPTED_BACKUP_FORMAT,
+  encryptBackup,
   exportBackup,
   importBackup,
+  isEncryptedBackup,
   validateBackup,
   type AkariBackup,
   type BackupWarning,
+  type EncryptedBackup,
 } from './backup.js';
 export {
   DEMO_SEED_VERSION,
@@ -35,11 +40,7 @@ export {
   storageErrorMessage,
   type StorageStatus,
 } from './lifecycle.js';
-export {
-  createSyncEngine,
-  type SyncEngine,
-  type SyncEngineOptions,
-} from './sync/engine.js';
+export { createSyncEngine, type SyncEngine, type SyncEngineOptions } from './sync/engine.js';
 export { createSupabaseGateway } from './sync/supabase-gateway.js';
 export { fromRemoteRow, toRemoteRow, type SyncEntity } from './sync/mapping.js';
 export {
@@ -65,3 +66,57 @@ export {
   type SyncStateRow,
   type SyncTable,
 } from './sync/types.js';
+export {
+  DATA_TABLES,
+  INDEXED_FIELDS,
+  isDataTable,
+  type DataTable,
+} from './tables.js';
+export {
+  base32ToBytes,
+  base64ToBytes,
+  bytesToBase32,
+  bytesToBase64,
+  formatRecoveryKey,
+  fromUtf8,
+  normalizeBase32,
+  randomBytes,
+  utf8,
+} from './crypto/encoding.js';
+export {
+  DEFAULT_AUTO_LOCK_MINUTES,
+  VAULT_FORMAT,
+  VAULT_ID,
+  VAULT_VERSION,
+  createVault,
+  isVaultRecord,
+  openVaultKey,
+  rewrapPasscode,
+  unwrapVaultWithPasscode,
+  unwrapVaultWithRecovery,
+  updateAutoLock,
+  type CreatedVault,
+  type KeyDerivation,
+  type VaultRecord,
+  type VaultRecovery,
+} from './crypto/vault.js';
+export {
+  PASSCODE_MIN_LENGTH,
+  PBKDF2_ITERATIONS,
+  derivePasscodeKey,
+  deriveRecoveryKey,
+  generateRecoveryKey,
+  importDek,
+  type WrappedKey,
+} from './crypto/keys.js';
+export { VaultError, type VaultErrorCode } from './crypto/errors.js';
+export { createCodec, type CodecMode, type DataCodec } from './crypto/codec.js';
+export {
+  isSealedRow,
+  openEntity,
+  sealEntity,
+  type SealedEntity,
+  type SealedRow,
+} from './crypto/sealed.js';
+export { countPlaintextRows, sealDatabase, type SealResult } from './crypto/seal-database.js';
+export { deleteVault, readVault, writeVault } from './vault-store.js';

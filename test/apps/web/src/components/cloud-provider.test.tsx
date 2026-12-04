@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import type { AkariRepositories } from '@akari/data';
+import { createCodec, type AkariRepositories } from '@akari/data';
 
 const mocks = vi.hoisted(() => {
   const sync = vi.fn();
@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('@akari/data', () => ({
+  createCodec: () => ({}),
   getSyncOwner: mocks.getSyncOwner,
   setSyncOwner: mocks.setSyncOwner,
   hasLocalData: mocks.hasLocalData,
@@ -84,6 +85,7 @@ function wrapper({ children }: { children: ReactNode }) {
     <CloudProvider
       db={db}
       repositories={repositories}
+      codec={createCodec() as never}
       ready
       subscribeLocalChanges={mocks.subscribe}
     >
@@ -201,7 +203,7 @@ describe('CloudProvider', () => {
 
     renderHook(() => useCloud(), { wrapper });
 
-    await waitFor(() => expect(mocks.discardDemoData).toHaveBeenCalledWith(db));
+    await waitFor(() => expect(mocks.discardDemoData).toHaveBeenCalledWith(db, expect.anything()));
   });
 
   it('rechaza una cuenta distinta a la dueña del dispositivo', async () => {
