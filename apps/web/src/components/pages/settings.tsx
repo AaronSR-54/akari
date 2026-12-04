@@ -9,9 +9,9 @@ import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-ac
 import { useDemoMode } from '../../hooks/screens/use-demo-mode';
 import { SettingsAppearanceCard } from '../../components/settings-appearance-card';
 import { SettingsDataSection } from '../../components/settings-data-section';
+import { SettingsIdentityCard } from '../../components/settings-identity-card';
 import { SettingsPaymentsCard } from '../../components/settings-payments-card';
 import { SettingsPrivacyCard } from '../../components/settings-privacy-card';
-import { SettingsProfileCard } from '../../components/settings-profile-card';
 import { SettingsProfileDialog } from '../../components/settings-profile-dialog';
 import { SettingsStorageCard } from '../../components/settings-storage-card';
 import { PageTitle } from '../../components/page-title';
@@ -22,7 +22,6 @@ import { storageErrorMessage } from '../../lib/storage-error';
 import { useData } from '../../components/providers';
 import { PageLoader } from '../../components/page-loader';
 import { useCloud } from '../../components/cloud-provider';
-import { CloudAccountCard } from '../../components/account-panel';
 
 export function SettingsScreen() {
   const settings = useSettings();
@@ -88,8 +87,8 @@ export function SettingsScreen() {
         ) : null}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div className="lg:col-start-1 lg:row-start-1">
-            <SettingsProfileCard
+          <div className="lg:col-span-2 lg:row-start-1">
+            <SettingsIdentityCard
               profileName={profileName}
               primaryCurrency={settings.primaryCurrency}
               primaryIncomeDay={settings.primaryIncomeDay}
@@ -101,10 +100,6 @@ export function SettingsScreen() {
                 })
               }
             />
-          </div>
-
-          <div className="lg:col-start-2 lg:row-start-1">
-            <CloudAccountCard variant="settings" />
           </div>
 
           <div className="lg:col-start-1 lg:row-start-2">

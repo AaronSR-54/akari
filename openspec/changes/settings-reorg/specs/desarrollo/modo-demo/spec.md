@@ -38,7 +38,7 @@ En desarrollo, Ajustes SHALL ofrecer un control para activar o desactivar el mod
 
 ### Requirement: Salida visible del modo demo
 
-Con el modo demo activo, Ajustes SHALL mostrar una acción «Salir del modo demo» en el aviso de demo y la tarjeta de cuenta SHALL mostrar ese mismo estado con una acción equivalente. La salida MUST desactivar el modo y recargar la app con la base normal sin borrar la base de ejemplo ni los datos reales.
+Con el modo demo activo, Ajustes SHALL mostrar una acción «Salir del modo demo» en el aviso de demo, y la caja de identidad SHALL mostrar ese mismo estado con una acción «Cerrar sesión» equivalente. La salida MUST desactivar el modo y recargar la app con la base normal sin borrar la base de ejemplo ni los datos reales.
 
 #### Scenario: Aviso de Ajustes
 
@@ -46,10 +46,11 @@ Con el modo demo activo, Ajustes SHALL mostrar una acción «Salir del modo demo
 - **THEN** el aviso «Modo demo» incluye la acción «Salir del modo demo»
 - **AND** al pulsarla se vuelve a la base normal
 
-#### Scenario: Tarjeta de cuenta
+#### Scenario: Caja de identidad
 
-- **WHEN** se consulta la tarjeta de cuenta con el modo demo activo
-- **THEN** indica «Modo demo» y ofrece la acción «Salir del modo demo»
+- **WHEN** se consulta la caja de identidad con el modo demo activo
+- **THEN** indica «Modo demo» y ofrece la acción «Cerrar sesión»
+- **AND** esa acción desactiva el modo demo y recarga con la base normal
 
 #### Scenario: Vuelta a la base normal sin sesión
 

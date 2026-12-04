@@ -21,7 +21,7 @@ Restricciones que condicionan el diseño:
 - Que cada sección sea localizable de un vistazo y que cada acción aparezca una sola vez.
 - Mantener intactos los flujos de perfil, tema, shell, pagos, nube, copia, demo y borrado.
 - Reutilizar las primitivas y el lenguaje visual del resto de pantallas (tarjetas, secciones, badges y controles segmentados).
-- Permitir entrar y salir del modo demo desde Ajustes, con una salida visible en la tarjeta de cuenta y en el aviso de demo.
+- Permitir entrar y salir del modo demo desde Ajustes, con una salida visible en la caja de identidad y en el aviso de demo.
 - Dejar la pantalla lista para crecer por secciones sin volver a una lista única.
 
 **Non-Goals:**
@@ -39,13 +39,15 @@ Cada sección es una `Card` con `SectionHeader` y, dentro, filas `SettingRow` o 
 
 ### Una sola fuente por control
 
-- Cuenta y sincronización: se reutiliza `CloudAccountCard` tal cual (estado, pendientes, último sync, sincronizar, cerrar sesión y conectar). Se eliminan las filas equivalentes de «Sincronización», «Sesión» y «Ubicación de los datos» del panel antiguo.
+- Cuenta y sincronización: la caja de identidad compone el estado y las acciones con `useCloud` y `cloudStatusInfo` (pendientes, último sync, sincronizar, iniciar y cerrar sesión), en lugar de incrustar una tarjeta ajena. `CloudAccountCard` sigue cubriendo el alta en onboarding. Se eliminan las filas equivalentes de «Sincronización», «Sesión» y «Ubicación de los datos» del panel antiguo.
 - Datos y copia: exportar, importar, demo y borrar viven solo aquí. Se retira el botón «Exportar copia» de la cabecera para no duplicarlo.
 - El estado de almacenamiento se muestra una sola vez, en su tarjeta.
 
-### Identidad en dos tarjetas niveladas
+### Caja de identidad compacta
 
-Perfil y cuenta se mantienen como dos `Card` independientes en la primera fila de la rejilla, con proporción 1.4/1. Ambas usan `h-full` para compartir la altura de la fila y no dejar huecos, pero conservan su propio contorno, `SectionHeader` y acciones: no se fusionan en una sola caja. En móvil se apilan en el orden del DOM.
+Perfil y cuenta comparten una sola `Card` a todo el ancho con una cabecera compacta: `SectionHeader` «Perfil» con Editar, y debajo una fila con avatar, nombre, subtítulo, badge de estado y la acción de sesión. Los datos se resuelven en cuatro campos —divisa, ingreso, cuenta y sincronización— y la nota de estado y «Sincronizar ahora» cierran la tarjeta. No hay franjas apiladas ni una tarjeta dentro de otra.
+
+La caja usa `useCloud` y `cloudStatusInfo` para el estado y las acciones. En modo demo el badge es «Modo demo», la cuenta es «Base de ejemplo», la sincronización es «Nube desactivada» y la acción de sesión es «Cerrar sesión», que sale del modo demo y recarga con la base normal; así el patrón de sesión se mantiene aunque la nube esté apagada. `CloudAccountCard` sigue siendo la pieza de alta de onboarding.
 
 Debajo, dos columnas: Apariencia y Pagos a la izquierda, Almacenamiento y Privacidad a la derecha, y «Datos y copia» a todo el ancho. En móvil el orden de lectura es Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos, usando el orden del DOM y colocación explícita en la rejilla `lg`. Se descarta duplicar marcado por breakpoint.
 
@@ -73,7 +75,7 @@ El aviso de copia sin cifrar y de ausencia de cifrado de extremo a extremo se mu
 
 ### Salida del modo demo
 
-La acción «Salir del modo demo» vive en el aviso de demo de Ajustes, en la tarjeta de cuenta y como fila de la sección «Datos y copia». Las tres escriben `0` en la preferencia y recargan. No borra `akari-demo` ni `akari`: solo cambia la base activa. Si al volver no hay sesión de nube ni temporal, la compuerta existente lleva a `/entrar`, que es el equivalente a «cerrar sesión» en modo demo.
+La acción «Salir del modo demo» vive en el aviso de demo de Ajustes y como fila de la sección «Datos y copia»; la caja de identidad muestra «Cerrar sesión» con el mismo efecto. Todas escriben `0` en la preferencia y recargan. No borra `akari-demo` ni `akari`: solo cambia la base activa. Si al volver no hay sesión de nube ni temporal, la compuerta existente lleva a `/entrar`.
 
 ## Risks / Trade-offs
 

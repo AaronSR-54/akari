@@ -73,10 +73,6 @@ vi.mock('@web/components/cloud-provider', () => ({
   }),
 }));
 
-vi.mock('@web/components/account-panel', () => ({
-  CloudAccountCard: () => <div data-testid="cloud-card" />,
-}));
-
 vi.mock('@web/hooks/screens/use-settings-storage', () => ({
   useSettingsStorage: () => ({
     storage,
@@ -128,15 +124,15 @@ describe('Ajustes', () => {
     render(<SettingsScreen />);
 
     expect(screen.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeInTheDocument();
-    const profile = document.querySelector('[data-profile="panel"]');
+    const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
     expect(profile?.textContent).toContain('Lucía');
     expect(profile?.textContent).toContain('día 25');
+    expect(within(profile).getByText('Solo este dispositivo')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Apariencia', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pagos', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Privacidad', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Datos y copia', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Disponible')).toBeInTheDocument();
-    expect(screen.getByTestId('cloud-card')).toBeInTheDocument();
   });
 
   it('edita el perfil con los valores actuales', async () => {
@@ -193,6 +189,17 @@ describe('Ajustes', () => {
     const exits = screen.getAllByRole('button', { name: 'Salir del modo demo' });
     expect(exits.length).toBeGreaterThan(0);
     await user.click(exits[0]!);
+
+    expect(setDemoMode).toHaveBeenCalledWith(false);
+  });
+
+  it('cierra la sesión demo desde la caja de identidad', async () => {
+    const user = userEvent.setup();
+    cloudState.demoMode = true;
+    render(<SettingsScreen />);
+
+    const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
+    await user.click(within(profile).getByRole('button', { name: 'Cerrar sesión' }));
 
     expect(setDemoMode).toHaveBeenCalledWith(false);
   });
