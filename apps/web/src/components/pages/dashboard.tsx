@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { formatMinor, type Overview } from '@akari/domain';
+import type { Overview } from '@akari/domain';
 import {
   Amount,
   Button,
@@ -14,7 +14,7 @@ import {
   Stack,
   StatePage,
 } from '@akari/ui';
-import { useOverview, useSettings } from '../hooks';
+import { useOverview, useSettings } from '../../hooks';
 import { AccountCard } from '../account-card';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
@@ -27,23 +27,13 @@ import { UpcomingInstallments } from '../upcoming-installments';
 import { BalanceMovementsWidget } from '../balance-movements-widget';
 import { StatsPanel } from '../stats-panel';
 import { CarouselDots } from '../carousel-dots';
-import { useCarousel } from '../../lib/use-carousel';
-import { useMinWidth } from '../../lib/use-min-width';
+import { useCarousel } from '../../hooks/layout/use-carousel';
+import { useMinWidth } from '../../hooks/layout/use-min-width';
 import { appNow } from '../../lib/clock';
 import { balanceOrZero } from '../../lib/balances';
 import { resolveProfileName } from '../../lib/profile';
-import {
-  formatFullDate,
-  formatWeekdayDate,
-  formatWeekdayFullDate,
-} from '../../lib/format';
-
-function greeting() {
-  const hour = appNow().getHours();
-  if (hour < 12) return 'Buenos días';
-  if (hour >= 20) return 'Buenas noches';
-  return 'Buenas tardes';
-}
+import { formatFullDate } from '../../lib/format';
+import { buildDashboardMonthView, greeting, plural } from '../../lib/dashboard';
 
 function DesktopAccountsCarousel({
   accounts,
@@ -124,31 +114,8 @@ function OverviewBody({
 
   const currency = overview.accounts[0]?.currency ?? 'EUR';
   const month = overview.month;
-  const projected = overview.projections.find((entry) => entry.currency === currency);
-  const plural = (count: number, one: string, many: string) =>
-    `${count} ${count === 1 ? one : many}`;
-  const monthDays = month.days.map((day) => ({
-    id: day.date,
-    label: formatWeekdayDate(day.date),
-    balanceMinor: day.balanceMinor,
-    total: formatMinor(day.balanceMinor, currency),
-    items: day.movements.map((movement) => ({
-      id: movement.id,
-      label: movement.concept,
-      value: formatMinor(
-        movement.type === 'income' ? movement.amountMinor : -movement.amountMinor,
-        currency,
-        { signed: true },
-      ),
-    })),
-    ariaLabel: `${formatWeekdayFullDate(day.date)}: saldo ${formatMinor(day.balanceMinor, currency)} con ${plural(day.count, 'movimiento', 'movimientos')}`,
-  }));
-  const estimatedTotal = projected
-    ? formatMinor(projected.minor, projected.currency)
-    : undefined;
-  const openingTotal = formatMinor(month.openingBalanceMinor, currency);
-  const openingLabel = formatWeekdayDate(month.openingDate);
-  const openingAriaLabel = `${formatWeekdayFullDate(month.openingDate)}: saldo de cierre ${openingTotal}`;
+  const { monthDays, estimatedTotal, openingTotal, openingLabel, openingAriaLabel } =
+    buildDashboardMonthView({ overview, currency });
   const totalBalances = balanceOrZero(overview.totalBalances, primaryCurrency);
   const multipleTotals = totalBalances.length > 1;
   const accountsTitle = (
@@ -336,7 +303,7 @@ export function DashboardScreen() {
     displayName: settings?.displayName,
     demoLoaded: settings?.demoLoaded,
   });
-  const greetingTitle = profileName ? `${greeting()}, ${profileName}` : greeting();
+  const greetingTitle = profileName ? `${greeting(appNow())}, ${profileName}` : greeting(appNow());
   const openAccountDialog = () => setCreatingAccount(true);
 
   if (!overview) {

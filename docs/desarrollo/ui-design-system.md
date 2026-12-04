@@ -20,7 +20,7 @@ Relacionado: `docs/desarrollo/mapa-diseno-codigo.md` (mapa pantalla → código)
 
 Fuente única: `packages/tokens/src/tokens.ts`. Generados (no editar a mano): `packages/tokens/generated/tokens.css`, `packages/tokens/generated/tailwind-preset.cjs`, `packages/tokens/generated/catalog.json`. Consumo en código vía clases de Tailwind generadas y variables CSS; nunca valores literales en componentes ni pantallas.
 
-> **Regla de oro:** si un color, espacio, tamaño, radio, sombra, tracking o breakpoint no está en tokens, se añade a `tokens.ts` y se regenera. No se escribe el valor a mano en el componente. `packages/tokens/src/no-arbitrary.test.ts` falla ante un `-[Npx]`, `#hex` o `rgb()` no justificado.
+> **Regla de oro:** si un color, espacio, tamaño, radio, sombra, tracking o breakpoint no está en tokens, se añade a `tokens.ts` y se regenera. No se escribe el valor a mano en el componente. `test/packages/tokens/src/no-arbitrary.test.ts` falla ante un `-[Npx]`, `#hex` o `rgb()` no justificado (y `test/packages/ui/catalog.test.ts` exige documentar cada componente exportado).
 
 ### 2.1 Colores
 
@@ -71,7 +71,7 @@ Regla: la UI consume **semánticos**, no primitivos, salvo componentes base del 
 
 De menor a mayor abstracción:
 
-1. **Primitivos**: piezas atómicas sin lógica de dominio ni datos. No importan entidades de dominio. Ejemplos: `Button`, `IconButton`, `Fab`, `Icon`, `Avatar`, `Badge`, `Card`, `Skeleton`, `Checkbox`, `Switch`, campos de formulario, `Modal`, `BottomSheet`, `FloatingScrim`, `Banner`, controles de navegación (`SegmentedControl`, `SlidingTabs`, `TabSwitch`), layout (`Grid`, `Stack`, `Inline`, `PageContainer`), `Link`, `Logo`, `CategoryDot`, visualización de datos (`Amount`, `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut`).
+1. **Primitivos**: piezas atómicas sin lógica de dominio ni datos. No importan entidades de dominio. Ejemplos: `Button`, `IconButton`, `Fab`, `Icon`, `Avatar`, `Badge`, `Card`, `Skeleton`, `Checkbox`, `Switch`, campos de formulario, `Modal`, `BottomSheet`, `FloatingScrim`, `Banner`, controles de navegación (`SegmentedControl`, `SlidingTabs`, `TabSwitch`), layout (`Grid`, `Stack`, `Inline`, `FormActions`, `PageContainer`), `Link`, `Logo`, `CategoryDot`, visualización de datos (`Amount`, `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut`).
 2. **Compuestos**: combinan primitivos para un propósito reutilizable y autocontenido. Ejemplos: `Calendar`, `MonthDayPicker`, `DateRangeField`, `StatePage`, `Toast` (provider + toast), `Modal` con scrim.
 3. **Patrones**: bloques de UI recurrentes ligados a un dominio o flujo. Ejemplos: `AccountCard`, `BalanceCard`, `BalanceSummary`, `Budget*`, `MovementList`, `MovementRow`, `MonthBalance`, `StatCard`, `TopExpenseList`, `InfoRow`, `DetailField`, `DetailColumns`, `SectionHeader`, `PageHeader`, `SettingRow`, `CategoryBreakdown`, y en `apps/web`: `AccountPanel`, `StatsPanel`, `BalanceMovementsWidget`, `TopExpensesView`, `UpcomingInstallments`, `ProgressInstallments`, `LoadingScreen`.
 4. **Plantillas**: estructuras de página completas. Ejemplos: `AppShell`, `StatePage` (layout `page`/`panel`), layouts de dashboard y detalle en `apps/web/src/components/pages/*`.
@@ -119,6 +119,7 @@ De menor a mayor abstracción:
 | `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
 | `SegmentedControl`, `SlidingTabs`, `TabSwitch` | Selección de vista | activo | Navegación dentro de una pantalla. |
 | `Grid`, `Stack`, `Inline` | Layout | — | Espaciado por tokens; no `style` con px. |
+| `FormActions` | Barra de acciones de un formulario | `padded` | Cierre de formularios; alinea a la derecha y separa las acciones del último campo. |
 | `PageContainer` | Ancho máximo y centrado | — | Raíz de página. |
 | `Link` | Navegación | — | Enlaces; no botones. |
 | `Logo` | Marca | formatos/tamaños | Cabeceras y onboarding. |
@@ -202,7 +203,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 - **Grupos** (`groups.tsx`, `group-detail.tsx`): formulario reagrupado, liquidación, historial.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
 - **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración.
-- Shell (`app-shell.tsx`, `sidebar.tsx`): navegación principal de escritorio, header alternativo, responsive 1024/768, atajos ⌘K/Ctrl+K y Escape.
+- Shell (`app-shell.tsx`, `sidebar-nav.tsx`, `desktop-header.tsx`, `header-nav.tsx`): navegación principal de escritorio, header alternativo, responsive 1024/768, atajos ⌘K/Ctrl+K y Escape.
 
 ---
 
@@ -234,7 +235,7 @@ Antes de mergear un cambio que toque UI:
 
 - [ ] ¿Los colores/espaciados/radios/sombras/tamaños provienen de tokens?
 - [ ] ¿Usaste utilidades semánticas (`h-header`, `w-sidebar-collapsed`, `h-avatar-xs`, `h-control-xs`, `h-hairline`, `h-row-relaxed`, `min-h-top-expense-min`, `tracking-overline`, `xs:`/`xxs:`, `text-ui-*`, `text-brand-logo-*`) en lugar de `-[Npx]`?
-- [ ] ¿Pasa `packages/tokens/src/no-arbitrary.test.ts` sin nuevas excepciones, o están justificadas en `ALLOWLIST`?
+- [ ] ¿Pasa `test/packages/tokens/src/no-arbitrary.test.ts` sin nuevas excepciones, o están justificadas en `ALLOWLIST`?
 - [ ] ¿El componente tiene nivel asignado y está en el catálogo (sección 4)?
 - [ ] ¿Se compone a partir de niveles iguales o inferiores sin redibujar primitivos?
 - [ ] ¿Los importes usan `Amount`/`Numeric/*` con cifras tabulares?
@@ -251,8 +252,8 @@ Antes de mergear un cambio que toque UI:
 
 - Este archivo se actualiza en el mismo cambio que introduce o modifica un token, componente o decisión.
 - Los cambios de UI deben referenciar este documento y pasar el checklist de la sección 9.
-- `packages/ui/src/catalog.test.ts` falla si un componente exportado de `packages/ui` no aparece documentado aquí.
-- `packages/tokens/src/no-arbitrary.test.ts` falla si aparece un `-[Npx]`, `#hex` o `rgb()` no justificado; la allowlist vive en ese mismo test con su motivo.
+- `test/packages/ui/catalog.test.ts` falla si un componente exportado de `packages/ui` no aparece documentado aquí.
+- `test/packages/tokens/src/no-arbitrary.test.ts` falla si aparece un `-[Npx]`, `#hex` o `rgb()` no justificado; la allowlist vive en ese mismo test con su motivo.
 - Las divergencias respecto al diseño histórico se registran en `docs/desarrollo/desviaciones.md`.
 - El mapa pantalla → código vive en `docs/desarrollo/mapa-diseno-codigo.md`.
 - Revisión periódica: auditar de nuevo cuando se añadan ≥5 componentes nuevos o cambie el design system.

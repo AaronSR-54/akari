@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { useGroupSummary, useGroups } from '../../components/hooks';
+import { useGroupSummary, useGroups } from '../../hooks';
 import { formatMinor } from '@akari/domain';
 import {
   Button,

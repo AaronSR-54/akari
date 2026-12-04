@@ -12,6 +12,18 @@ import type { PaymentCalendarEntry } from '../components/payment-calendar';
 const FUTURE_MONTHS = 24;
 const MAX_OCCURRENCES = 400;
 
+/** Índice de movimientos por recurrencia para no recorrer la lista completa. */
+export function groupMovementsByRecurrence(movements: Movement[]): Map<string, Movement[]> {
+  const groups = new Map<string, Movement[]>();
+  for (const movement of movements) {
+    if (!movement.recurrenceId) continue;
+    const group = groups.get(movement.recurrenceId);
+    if (group) group.push(movement);
+    else groups.set(movement.recurrenceId, [movement]);
+  }
+  return groups;
+}
+
 /** Pagos de una recurrencia: sus movimientos registrados y las próximas ocurrencias. */
 export function recurrencePaymentEntries(
   recurrence: Recurrence,

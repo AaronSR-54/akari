@@ -2,7 +2,7 @@
 
 import { PageHeader } from '@akari/ui';
 import { useEffect, type ComponentProps } from 'react';
-import { useSettings } from './hooks';
+import { useSettings } from '../hooks';
 import { usePageTitle } from './page-title';
 
 type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtMd'>;

@@ -1,15 +1,9 @@
 'use client';
 
-import { differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import {
-  conceptsLookAlike,
-  type Account,
-  type CsvPreviewRow,
-  type Movement,
-  type Recurrence,
-} from '@akari/domain';
+import type { Account, CsvPreviewRow, Movement, Recurrence } from '@akari/domain';
 import {
   Amount,
   Badge,
@@ -20,21 +14,16 @@ import {
   cn,
   useFloatingPanel,
 } from '@akari/ui';
+import {
+  movementMatchCandidates,
+  recurrenceFrequencyLabel,
+  recurrenceMatchCandidates,
+} from '../lib/csv-association';
 
 export type ImportCsvAssociationTarget =
   { kind: 'movement'; id: string } | { kind: 'recurrence'; id: string };
 
 export type ImportCsvMatchCloseReason = 'applied' | 'dismiss' | 'escape';
-
-const FREQUENCY_LABELS: Record<Recurrence['frequency'], string> = {
-  weekly: 'semanal',
-  monthly: 'mensual',
-  yearly: 'anual',
-};
-
-function normalize(value: string): string {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-}
 
 /**
  * Menú flotante anclado a la fila para elegir un movimiento o una recurrencia.
@@ -98,71 +87,27 @@ export function ImportCsvMatchPopover({
     return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [open]);
 
-  const needle = normalize(query);
+  const recurrenceCandidates = useMemo(
+    () =>
+      recurrenceMatchCandidates({
+        row,
+        account,
+        recurrences,
+        query,
+      }),
+    [account, query, recurrences, row],
+  );
 
-  const recurrenceCandidates = useMemo(() => {
-    if (!row || !account) return [];
-    if (!row.type) return [];
-    return recurrences
-      .filter(
-        (recurrence) =>
-          recurrence.accountId === account.id &&
-          recurrence.type === row.type &&
-          recurrence.currency.toUpperCase() === row.currency.toUpperCase(),
-      )
-      .filter((recurrence) => {
-        if (!needle) return true;
-        return normalize(`${recurrence.concept} ${recurrence.frequency}`).includes(needle);
-      })
-      .sort((left, right) => {
-        const leftConcept = conceptsLookAlike(row.concept, left.concept) ? 1 : 0;
-        const rightConcept = conceptsLookAlike(row.concept, right.concept) ? 1 : 0;
-        if (leftConcept !== rightConcept) return rightConcept - leftConcept;
-
-        const leftAmount = left.amountMinor === row.amountMinor ? 1 : 0;
-        const rightAmount = right.amountMinor === row.amountMinor ? 1 : 0;
-        if (leftAmount !== rightAmount) return rightAmount - leftAmount;
-
-        return left.nextDate.localeCompare(right.nextDate);
-      });
-  }, [account, needle, recurrences, row]);
-
-  const movementCandidates = useMemo(() => {
-    if (!row || !account) return [];
-    if (!row.type || row.amountMinor === null) return [];
-    return movements
-      .filter(
-        (movement) =>
-          movement.accountId === account.id &&
-          movement.type === row.type &&
-          movement.currency.toUpperCase() === row.currency.toUpperCase(),
-      )
-      .filter((movement) => {
-        if (!needle) return true;
-        return normalize(`${movement.concept} ${movement.category} ${movement.date}`).includes(
-          needle,
-        );
-      })
-      .sort((left, right) => {
-        const leftConcept = conceptsLookAlike(row.concept, left.concept) ? 1 : 0;
-        const rightConcept = conceptsLookAlike(row.concept, right.concept) ? 1 : 0;
-        if (leftConcept !== rightConcept) return rightConcept - leftConcept;
-
-        const leftAmount = left.amountMinor === row.amountMinor ? 1 : 0;
-        const rightAmount = right.amountMinor === row.amountMinor ? 1 : 0;
-        if (leftAmount !== rightAmount) return rightAmount - leftAmount;
-
-        const leftDistance = row.date
-          ? Math.abs(differenceInCalendarDays(parseISO(row.date), parseISO(left.date)))
-          : Number.MAX_SAFE_INTEGER;
-        const rightDistance = row.date
-          ? Math.abs(differenceInCalendarDays(parseISO(row.date), parseISO(right.date)))
-          : Number.MAX_SAFE_INTEGER;
-        if (leftDistance !== rightDistance) return leftDistance - rightDistance;
-        return right.date.localeCompare(left.date);
-      })
-      .slice(0, 200);
-  }, [account, movements, needle, row]);
+  const movementCandidates = useMemo(
+    () =>
+      movementMatchCandidates({
+        row,
+        account,
+        movements,
+        query,
+      }),
+    [account, movements, query, row],
+  );
 
   const choose = async (target: ImportCsvAssociationTarget) => {
     setBusyId(target.id);
@@ -277,7 +222,7 @@ export function ImportCsvMatchPopover({
                         ) : null}
                       </span>
                       <span className="truncate text-ui-10 text-text-secondary">
-                        {FREQUENCY_LABELS[recurrence.frequency]} · próxima{' '}
+                        {recurrenceFrequencyLabel(recurrence.frequency)} · próxima{' '}
                         {format(parseISO(recurrence.nextDate), 'd MMM yyyy', { locale: es })}
                       </span>
                     </span>

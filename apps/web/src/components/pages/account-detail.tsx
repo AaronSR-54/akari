@@ -2,14 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { endOfMonth, format, subMonths } from 'date-fns';
-import {
-  calculateAccountBalance,
-  currentMonthMovements,
-  formatMinor,
-  monthOverMonthExpenses,
-} from '@akari/domain';
+import { useRef, useState } from 'react';
+import { formatMinor } from '@akari/domain';
 import {
   Amount,
   Banner,
@@ -23,7 +17,8 @@ import {
   Stack,
   StatePage,
 } from '@akari/ui';
-import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecurrences } from '../../components/hooks';
+import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecurrences } from '../../hooks';
+import { useAccountDetailLayout } from '../../hooks/layout/use-account-detail-layout';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
@@ -43,11 +38,9 @@ import {
 } from '../../lib/format';
 import { appNow, appTodayKey } from '../../lib/clock';
 import { accountTypeOptions } from '../../lib/options';
+import { buildAccountMonthView, plural } from '../../lib/account-detail';
 
 const typeLabel = Object.fromEntries(accountTypeOptions.map((option) => [option.value, option.label]));
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const summary = useAccountSummary(accountId);
@@ -69,121 +62,17 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const rightRef = useRef<HTMLDivElement>(null);
   const rightPadRef = useRef<HTMLDivElement>(null);
 
-  // La cabecera de saldo y la columna izquierda quedan fijas en el scroll de la
-  // raíz; la derecha es la única que avanza. La gráfica se ajusta hasta su tope.
-  useLayoutEffect(() => {
-    if (!summary) return;
-    const left = leftRef.current;
-    const chart = chartRef.current;
-    const hero = heroRef.current;
-    const balance = balanceRef.current;
-    const details = detailsRef.current;
-    const row = rowRef.current;
-    const right = rightRef.current;
-    const scroll = row?.closest<HTMLElement>('[data-shell-scroll]');
-    if (!left || !chart || !hero || !balance || !details || !row || !scroll) return;
-    let frame = 0;
-    const clearMask = () => {
-      if (!right) return;
-      right.style.maskImage = '';
-      right.style.removeProperty('-webkit-mask-image');
-    };
-    const updateMask = () => {
-      if (!right) return;
-      if (!window.matchMedia('(min-width: 1024px)').matches) {
-        clearMask();
-        return;
-      }
-      // El límite superior lo pone ahora la cabecera con su difuminado: la
-      // columna puede subir hasta el borde de la raíz y pasa difuminada por
-      // detrás. La máscara solo funde la salida inferior, donde el contenido
-      // termina contra el borde del scroll.
-      const edge = 20;
-      const scrollRect = scroll.getBoundingClientRect();
-      const rightRect = right.getBoundingClientRect();
-      const height = right.offsetHeight;
-      const visibleBottom = Math.min(
-        Math.max(scrollRect.bottom - rightRect.top, 0),
-        height,
-      );
-      const bottomBand = Math.min(edge, height - visibleBottom);
-      if (bottomBand < 1) {
-        clearMask();
-        return;
-      }
-      const mask = `linear-gradient(to bottom, var(--color-overlay-scrim) ${visibleBottom - bottomBand}px, transparent ${visibleBottom}px)`;
-      right.style.maskImage = mask;
-      right.style.setProperty('-webkit-mask-image', mask);
-    };
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        updateMask();
-      });
-    };
-    const update = () => {
-      if (!window.matchMedia('(min-width: 1024px)').matches) {
-        hero.style.top = '';
-        left.style.top = '';
-        chart.style.height = '';
-        if (rightPadRef.current) rightPadRef.current.style.height = '';
-        updateMask();
-        return;
-      }
-      const scrollRect = scroll.getBoundingClientRect();
-      // Los topes de sticky se miden desde la caja de contenido del scroller
-      // (tras su padding superior), no desde el borde de la caja.
-      const padTop = Number.parseFloat(window.getComputedStyle(scroll).paddingTop) || 0;
-      const contentTop = scrollRect.top + padTop;
-      const rowTop = row.getBoundingClientRect().top - contentTop + scroll.scrollTop;
-      // El saldo se queda donde está: su tope de sticky es su propia posición
-      // natural, sin desplazarlo sobre la fila.
-      const heroTop = Math.max(rowTop - hero.offsetHeight, 0);
-      hero.style.top = `${heroTop}px`;
-      left.style.top = `${rowTop}px`;
-      const available = Math.max(scroll.clientHeight - padTop - rowTop - 16, 0);
-      const gap = 16;
-      const minChart = 128;
-      const maxChart = 356;
-      const height = available - balance.offsetHeight - details.offsetHeight - gap;
-      chart.style.height = `${Math.min(Math.max(height, minChart), maxChart)}px`;
-      // La columna derecha termina donde termina la izquierda: el último panel
-      // no debe quedar por debajo. El relleno solo aparece si su contenido
-      // desborda; así el final del scroll coincide con el borde de la columna
-      // izquierda.
-      const leftBottom = left.getBoundingClientRect().bottom - contentTop;
-      const visibleHeight = scroll.clientHeight - padTop;
-      const spacer = rightPadRef.current;
-      if (right) {
-        const currentPad = spacer ? Number.parseFloat(spacer.style.height) || 0 : 0;
-        const contentHeight = right.offsetHeight - currentPad;
-        const nextPad =
-          contentHeight > leftBottom
-            ? Math.max(0, Math.round(visibleHeight - leftBottom))
-            : 0;
-        if (spacer && spacer.style.height !== `${nextPad}px`) {
-          spacer.style.height = `${nextPad}px`;
-        }
-      }
-      updateMask();
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(scroll);
-    observer.observe(hero);
-    observer.observe(balance);
-    observer.observe(details);
-    if (right) observer.observe(right);
-    scroll.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      observer.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      scroll.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', update);
-    };
-  }, [summary]);
+  useAccountDetailLayout({
+    leftRef,
+    chartRef,
+    heroRef,
+    balanceRef,
+    detailsRef,
+    rowRef,
+    rightRef,
+    rightPadRef,
+    enabled: Boolean(summary),
+  });
 
   if (summary === undefined || accounts === undefined) {
     return <PageLoader />;
@@ -203,50 +92,21 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
 
   const { account, movements, plans, projected } = summary;
   const activeAccounts = accounts.filter((candidate) => !candidate.archivedAt);
-  const balance = calculateAccountBalance(account, movements, appTodayKey());
-  const monthDate = appNow();
-  const previousMonthEnd = format(endOfMonth(subMonths(monthDate, 1)), 'yyyy-MM-dd');
-  const openingBalanceMinor = calculateAccountBalance(
+  const {
+    balance,
+    monthData,
+    monthDays,
+    openingBalanceMinor,
+    openingTotal,
+    balanceTone,
+    monthMovements,
+    comparisonLabel,
+  } = buildAccountMonthView({
     account,
     movements,
-    previousMonthEnd,
-  ).minor;
-  const monthData = currentMonthMovements(
-    movements,
-    account.currency,
-    monthDate,
-    openingBalanceMinor,
-  );
-  const monthDays = monthData.days.map((day) => ({
-    id: day.date,
-    label: formatWeekdayDate(day.date),
-    balanceMinor: day.balanceMinor,
-    total: formatMinor(day.balanceMinor, account.currency),
-    items: day.movements.map((movement) => ({
-      id: movement.id,
-      label: movement.concept,
-      value: formatMinor(
-        movement.type === 'income' ? movement.amountMinor : -movement.amountMinor,
-        account.currency,
-        { signed: true },
-      ),
-    })),
-    ariaLabel: `${formatWeekdayFullDate(day.date)}: saldo ${formatMinor(day.balanceMinor, account.currency)} con ${plural(day.count, 'movimiento', 'movimientos')}`,
-  }));
-  const openingTotal = formatMinor(openingBalanceMinor, account.currency);
-  const balanceTone =
-    monthData.netMinor > 0
-      ? 'text-status-positive-text'
-      : monthData.netMinor < 0
-        ? 'text-status-danger-text'
-        : 'text-text-primary';
-  const monthKey = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
-  const monthMovements = movements.filter((movement) => movement.date.startsWith(monthKey));
-  const comparison = monthOverMonthExpenses(movements, monthDate, account.currency);
-  const comparisonLabel =
-    comparison.changePct === null
-      ? 'sin comparación'
-      : `${comparison.changePct >= 0 ? '+' : ''}${comparison.changePct} % frente al anterior`;
+    now: appNow(),
+    today: appTodayKey(),
+  });
 
   return (
     <div>
