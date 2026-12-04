@@ -16,7 +16,7 @@ export function SettingsProfileCard({
   onEdit: () => void;
 }) {
   return (
-    <Card padding="md" className="flex flex-col gap-4" data-profile="panel">
+    <Card padding="md" className="flex h-full flex-col gap-4" data-profile="panel">
       <SectionHeader
         title="Perfil"
         action={
@@ -41,7 +41,7 @@ export function SettingsProfileCard({
           }
         />
       </div>
-      <p className="text-ui-10 text-text-secondary">
+      <p className="mt-auto text-ui-10 text-text-secondary">
         Se sincroniza con tu perfil si hay una cuenta conectada. La foto se representa con
         iniciales y no se almacenan imágenes.
       </p>

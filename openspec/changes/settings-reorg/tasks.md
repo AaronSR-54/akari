@@ -7,7 +7,7 @@
 
 ## 2. Perfil y tarjetas laterales
 
-- [x] 2.1 Rehacer `settings-profile-card.tsx` con avatar, nombre, subtítulo, divisa e ingreso como `DetailField`, y la acción Editar en el `SectionHeader`; conservar `data-profile="panel"` y los textos que usan las pruebas. Verificar con `npm test -- settings`.
+- [x] 2.1 Rehacer `settings-profile-card.tsx` (avatar, nombre, subtítulo, divisa e ingreso como `DetailField`, acción Editar en el `SectionHeader`, `h-full` para nivelar la fila) y dejar `CloudAccountCard` como tarjeta independiente a su lado; conservar `data-profile="panel"` y los textos que usan las pruebas. Verificar con `npm test -- settings`.
 - [x] 2.2 Sustituir `settings-storage-cards.tsx` por `settings-storage-card.tsx`: estado, uso, persistencia y mensaje en una sola tarjeta; retirar las tarjetas de «Copia de seguridad» y «Límites de esta fase». Verificar con `npm run typecheck`.
 - [x] 2.3 Crear `settings-privacy-card.tsx` con el aviso de copia sin cifrar, la ausencia de contraseña local y el enlace a desviaciones. Verificar con `npm run typecheck` y `npm test -- settings`.
 

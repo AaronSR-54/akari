@@ -151,7 +151,7 @@ export function CloudAccountCard({
   }
 
   return (
-    <Card padding="md" className="flex flex-col gap-3" data-cloud="panel">
+    <Card padding="md" className="flex h-full flex-col gap-3" data-cloud="panel">
       {content}
     </Card>
   );

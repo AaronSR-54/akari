@@ -87,7 +87,7 @@ export function SettingsScreen() {
           </Banner>
         ) : null}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="lg:col-start-1 lg:row-start-1">
             <SettingsProfileCard
               profileName={profileName}

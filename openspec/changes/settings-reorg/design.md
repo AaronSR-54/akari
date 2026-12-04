@@ -43,9 +43,11 @@ Cada sección es una `Card` con `SectionHeader` y, dentro, filas `SettingRow` o 
 - Datos y copia: exportar, importar, demo y borrar viven solo aquí. Se retira el botón «Exportar copia» de la cabecera para no duplicarlo.
 - El estado de almacenamiento se muestra una sola vez, en su tarjeta.
 
-### Rejilla de dos columnas con orden móvil explícito
+### Identidad en dos tarjetas niveladas
 
-En escritorio: columna principal (Perfil, Apariencia, Pagos y Datos y copia) y columna lateral (Cuenta, Almacenamiento y Privacidad). En móvil el orden de lectura es Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos, usando el orden del DOM y colocación explícita en la rejilla `lg`. Se descarta duplicar marcado por breakpoint.
+Perfil y cuenta se mantienen como dos `Card` independientes en la primera fila de la rejilla, con proporción 1.4/1. Ambas usan `h-full` para compartir la altura de la fila y no dejar huecos, pero conservan su propio contorno, `SectionHeader` y acciones: no se fusionan en una sola caja. En móvil se apilan en el orden del DOM.
+
+Debajo, dos columnas: Apariencia y Pagos a la izquierda, Almacenamiento y Privacidad a la derecha, y «Datos y copia» a todo el ancho. En móvil el orden de lectura es Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos, usando el orden del DOM y colocación explícita en la rejilla `lg`. Se descarta duplicar marcado por breakpoint.
 
 ### Controles segmentados para apariencia
 
