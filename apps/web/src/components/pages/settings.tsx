@@ -6,10 +6,13 @@ import { Banner, Button, Modal, Stack, useToast, useTheme } from '@akari/ui';
 import { useSettings } from '../../hooks';
 import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
 import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
-import { SettingsDataPanel } from '../../components/settings-data-panel';
+import { SettingsAppearanceCard } from '../../components/settings-appearance-card';
+import { SettingsDataCard } from '../../components/settings-data-card';
+import { SettingsPaymentsCard } from '../../components/settings-payments-card';
+import { SettingsPrivacyCard } from '../../components/settings-privacy-card';
 import { SettingsProfileCard } from '../../components/settings-profile-card';
 import { SettingsProfileDialog } from '../../components/settings-profile-dialog';
-import { SettingsStorageCards } from '../../components/settings-storage-cards';
+import { SettingsStorageCard } from '../../components/settings-storage-card';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
@@ -19,7 +22,6 @@ import { useData } from '../../components/providers';
 import { PageLoader } from '../../components/page-loader';
 import { useCloud } from '../../components/cloud-provider';
 import { CloudAccountCard } from '../../components/account-panel';
-import { DEVIATIONS_DOCS_URL } from '../../lib/external-links';
 
 export function SettingsScreen() {
   const settings = useSettings();
@@ -60,15 +62,11 @@ export function SettingsScreen() {
     <div>
       <PageTitle title="Ajustes" />
       <Stack gap={5}>
-        <PageHeaderResponsive
-          title="Ajustes"
-          actions={
-            <Button variant="secondary" onClick={() => void data.exportData()}>
-              Exportar copia
-            </Button>
-          }
+        <PageHeaderResponsive title="Ajustes" />
+        <HeadingMeta
+          label="Perfil, preferencias y datos"
+          detail="guardados en este dispositivo; la nube es opcional"
         />
-        <HeadingMeta detail="Tu perfil y los datos guardados en este dispositivo, con una copia opcional en la nube." />
 
         {cloud.demoMode ? (
           <Banner tone="info" title="Modo demo">
@@ -77,62 +75,65 @@ export function SettingsScreen() {
           </Banner>
         ) : null}
 
-        <Banner tone="info" title="Sin cifrado de extremo a extremo">
-          Los datos se guardan en este navegador y, si conectas una cuenta, en Supabase. No hay
-          cifrado de extremo a extremo ni contraseña local. No uses datos reales sensibles.{' '}
-          <a
-            href={DEVIATIONS_DOCS_URL}
-            className="underline underline-offset-4"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ver desviaciones documentadas
-          </a>
-          .
-        </Banner>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+          <div className="lg:col-start-1 lg:row-start-1">
+            <SettingsProfileCard
+              profileName={profileName}
+              primaryCurrency={settings.primaryCurrency}
+              primaryIncomeDay={settings.primaryIncomeDay}
+              onEdit={() =>
+                profileEditor.start({
+                  displayName: profileName,
+                  primaryCurrency: settings.primaryCurrency ?? 'EUR',
+                  primaryIncomeDay: settings.primaryIncomeDay ?? null,
+                })
+              }
+            />
+          </div>
 
-        <SettingsProfileCard
-          profileName={profileName}
-          primaryCurrency={settings.primaryCurrency}
-          primaryIncomeDay={settings.primaryIncomeDay}
-          onEdit={() =>
-            profileEditor.start({
-              displayName: profileName,
-              primaryCurrency: settings.primaryCurrency ?? 'EUR',
-              primaryIncomeDay: settings.primaryIncomeDay ?? null,
-            })
-          }
-        />
+          <div className="lg:col-start-2 lg:row-start-1">
+            <CloudAccountCard variant="settings" />
+          </div>
 
-        <CloudAccountCard variant="settings" />
+          <div className="lg:col-start-1 lg:row-start-2">
+            <SettingsAppearanceCard
+              theme={preference}
+              shellMode={settings.shellMode}
+              onThemeChange={(next) => {
+                setPreference(next);
+                void update({ theme: next });
+              }}
+              onShellChange={(next) => void update({ shellMode: next })}
+            />
+          </div>
 
-        <div className="grid gap-4 lg:grid-cols-[1.06fr_1fr]">
-          <SettingsDataPanel
-            connected={connected}
-            email={cloud.user?.email}
-            theme={preference}
-            shellMode={settings.shellMode}
-            autoRegister={autoRegisterPaymentsEnabled(settings)}
-            importBusy={data.busy}
-            fileRef={fileRef}
-            onThemeChange={(next) => {
-              setPreference(next);
-              void update({ theme: next });
-            }}
-            onShellChange={(next) => void update({ shellMode: next })}
-            onAutoRegisterChange={(checked) => void update({ autoRegisterPayments: checked })}
-            onSignOut={() => {
-              void cloud.signOut().then(() => {
-                toast({ title: 'Sesión cerrada', tone: 'success' });
-              });
-            }}
-            onExport={() => void data.exportData()}
-            onImportClick={() => fileRef.current?.click()}
-            onImportFile={(file) => void data.importData(file)}
-            onDemo={() => data.setConfirm('demo')}
-            onReset={() => data.setConfirm('reset')}
-          />
-          <SettingsStorageCards storage={data.storage} />
+          <div className="lg:col-start-2 lg:row-start-2">
+            <SettingsStorageCard storage={data.storage} />
+          </div>
+
+          <div className="lg:col-start-1 lg:row-start-3">
+            <SettingsPaymentsCard
+              autoRegister={autoRegisterPaymentsEnabled(settings)}
+              onAutoRegisterChange={(checked) => void update({ autoRegisterPayments: checked })}
+            />
+          </div>
+
+          <div className="lg:col-start-2 lg:row-start-3">
+            <SettingsPrivacyCard connected={connected} />
+          </div>
+
+          <div className="lg:col-span-2 lg:row-start-4">
+            <SettingsDataCard
+              connected={connected}
+              importBusy={data.busy}
+              fileRef={fileRef}
+              onExport={() => void data.exportData()}
+              onImportClick={() => fileRef.current?.click()}
+              onImportFile={(file) => void data.importData(file)}
+              onDemo={() => data.setConfirm('demo')}
+              onReset={() => data.setConfirm('reset')}
+            />
+          </div>
         </div>
       </Stack>
 

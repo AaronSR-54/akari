@@ -116,13 +116,17 @@ beforeEach(() => {
 });
 
 describe('Ajustes', () => {
-  it('muestra el perfil, el almacenamiento y el panel de datos', () => {
+  it('muestra las secciones de perfil, apariencia, datos y almacenamiento', () => {
     render(<SettingsScreen />);
 
     expect(screen.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeInTheDocument();
     const profile = document.querySelector('[data-profile="panel"]');
     expect(profile?.textContent).toContain('Lucía');
     expect(profile?.textContent).toContain('día 25');
+    expect(screen.getByRole('heading', { name: 'Apariencia', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pagos', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Privacidad', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Datos y copia', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Disponible')).toBeInTheDocument();
     expect(screen.getByTestId('cloud-card')).toBeInTheDocument();
   });
@@ -158,8 +162,8 @@ describe('Ajustes', () => {
     await waitFor(() => expect(exportBackupJson).toHaveBeenCalled());
     expect(downloadTextFile).toHaveBeenCalledWith('{}', expect.stringContaining('akari-copia-'));
 
-    await user.click(screen.getByRole('combobox', { name: 'Tema' }));
-    await user.click(screen.getByRole('option', { name: 'Oscuro' }));
+    const theme = screen.getByRole('group', { name: 'Tema' });
+    await user.click(within(theme).getByRole('button', { name: 'Oscuro' }));
     expect(setPreference).toHaveBeenCalledWith('dark');
     await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ theme: 'dark' }));
   });

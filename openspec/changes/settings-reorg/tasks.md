@@ -1,0 +1,33 @@
+# Tasks
+
+## 1. Estructura de la pantalla
+
+- [x] 1.1 Componer `pages/settings.tsx` con `PageHeaderResponsive` sin acción ni subtítulo, `HeadingMeta`, banner de demo condicional y una rejilla de dos columnas en `lg` con orden móvil Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos. Verificar con `npm run typecheck`.
+- [x] 1.2 Crear `settings-appearance-card.tsx` con tema y navegación en `SegmentedControl`, y `settings-payments-card.tsx` con el `Switch` de registro automático, manteniendo los nombres accesibles actuales. Verificar con `npm run typecheck` y `npm test -- settings`.
+
+## 2. Perfil y tarjetas laterales
+
+- [x] 2.1 Rehacer `settings-profile-card.tsx` con avatar, nombre, subtítulo, divisa e ingreso como `DetailField`, y la acción Editar en el `SectionHeader`; conservar `data-profile="panel"` y los textos que usan las pruebas. Verificar con `npm test -- settings`.
+- [x] 2.2 Sustituir `settings-storage-cards.tsx` por `settings-storage-card.tsx`: estado, uso, persistencia y mensaje en una sola tarjeta; retirar las tarjetas de «Copia de seguridad» y «Límites de esta fase». Verificar con `npm run typecheck`.
+- [x] 2.3 Crear `settings-privacy-card.tsx` con el aviso de copia sin cifrar, la ausencia de contraseña local y el enlace a desviaciones. Verificar con `npm run typecheck` y `npm test -- settings`.
+
+## 3. Cuenta, datos y zona de riesgo
+
+- [x] 3.1 Reutilizar `CloudAccountCard` como única fuente de estado, sincronización, conexión y cierre de sesión; retirar esas filas del panel antiguo. Verificar con `npm test -- settings`.
+- [x] 3.2 Crear `settings-data-card.tsx` con grupos de copia (exportar/importar), datos de ejemplo y borrado local; mantener las guardas de cuenta conectada, la confirmación de demo/borrado y el input «Archivo de copia de seguridad». Verificar con `npm test -- settings`.
+- [x] 3.3 Retirar `settings-data-panel.tsx` y las referencias al panel antiguo, y comprobar que no quedan acciones duplicadas (exportar, cerrar sesión, sincronización). Verificar con `grep` de los textos y `npm run typecheck`.
+
+## 4. Pruebas
+
+- [x] 4.1 Actualizar `test/apps/web/src/components/pages/settings.test.tsx` para la nueva estructura, los controles segmentados y la ubicación de exportar, demo y borrado; verificar con `npm test -- settings`.
+- [x] 4.2 Actualizar `e2e/questions-settings.spec.ts` para tema, navegación y acciones en su nueva ubicación, sin ejecutarlo. Verificar con `npm run lint` y revisión del diff.
+
+## 5. Verificación final
+
+- [x] 5.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` y dejar constancia del resultado.
+- [x] 5.2 Dejar el frontal abierto en `npm run preview:worktree` y comprobar que `/ajustes` carga (HTTP 200); el repaso visual final de escritorio y móvil queda para la persona.
+
+## Workflow follow-up
+
+- Ejecutar `npm run e2e` o `npm run e2e:worktree` solo cuando la persona lo pida.
+- Archivar el change y abrir la PR solo cuando la persona lo pida explícitamente.

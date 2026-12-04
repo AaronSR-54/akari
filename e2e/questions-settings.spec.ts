@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseOption, expectGreetingForViewport, seedDemo } from './helpers';
+import { expectGreetingForViewport, seedDemo } from './helpers';
 
 test.describe('ajustes', () => {
   test('el perfil aparece al entrar desde el avatar', async ({ page }) => {
@@ -46,12 +46,18 @@ test.describe('ajustes', () => {
   test('cambia tema y shell y persiste el tema', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/ajustes');
-    await chooseOption(page, 'Tema', 'Oscuro');
+    await page
+      .getByRole('group', { name: 'Tema' })
+      .getByRole('button', { name: 'Oscuro' })
+      .click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await page
+      .getByRole('group', { name: 'Navegación de escritorio' })
+      .getByRole('button', { name: 'Header' })
+      .click();
     await expect(page.locator('aside')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Navegación principal' }).first()).toBeVisible();
   });
