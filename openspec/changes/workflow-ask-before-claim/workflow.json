@@ -1,0 +1,12 @@
+{
+  "changeId": "workflow-ask-before-claim",
+  "branch": "workflow-ask-before-claim",
+  "cards": [
+    {
+      "publicId": "ulk7oulp5n1t",
+      "title": "[workflow-ask-before-claim] preguntar qué tarjetas reclamar antes de empezar"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-04T19:23:19.678Z"
+}
