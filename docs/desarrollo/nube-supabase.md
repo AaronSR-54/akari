@@ -63,12 +63,14 @@ Todas las tablas de datos llevan `user_id`, `created_at`, `updated_at` y `delete
 - El acceso con Google usa OAuth de Supabase: el proveedor debe estar habilitado en el proyecto y `${origin}/entrar` debe estar autorizado como URL de redirección.
 - `user_id` tiene `default auth.uid()` y las políticas comprueban el propietario en lectura, alta, actualización y borrado.
 - Verificación manual con dos usuarios en [`supabase/README.md`](../../supabase/README.md).
+- El espacio local está cifrado con contraseña, pero la sincronización descifra en memoria antes de empujar: Supabase recibe y devuelve las filas en claro. El motor no sincroniza mientras el espacio está bloqueado.
+- Ver [`Cifrado local`](./cifrado-local.md) para el modelo de amenaza y los formatos.
 
-No hay cifrado de extremo a extremo: Supabase cifra en tránsito y en reposo según su infraestructura, pero el contenido es legible para quien administre el proyecto. No uses datos sensibles reales hasta que exista cifrado de extremo a extremo.
+No hay cifrado de extremo a extremo: Supabase cifra en tránsito y en reposo según su infraestructura, pero el contenido es legible para quien administre el proyecto. El cifrado local protege el dispositivo y las copias, no la nube.
 
 ## Acceso y sesión
 
-- Las rutas del grupo `(app)` requieren un usuario de nube o una sesión temporal local. Sin ninguno, `AppShell` redirige a `/entrar`; la compuerta espera a que Supabase responda para no rebotar una sesión activa y no se aplica a `/entrar`, `/onboarding` ni al modo demo de desarrollo.
+- Las rutas del grupo `(app)` requieren un usuario de nube o una sesión temporal local y, si existe contraseña local, el espacio desbloqueado. Sin sesión, `AppShell` redirige a `/entrar`; la compuerta espera a que Supabase responda para no rebotar una sesión activa y no se aplica a `/entrar`, `/onboarding` ni al modo demo de desarrollo.
 - «Continuar sin registrarte» crea una sesión temporal en `localStorage` (`akari:temporary-session`) con un identificador y la fecha de inicio. No crea cuenta, no se sincroniza, sobrevive a recargas y se descarta al conectar una cuenta.
 - Al cerrar sesión o perder la sesión de Supabase se vuelve a `/entrar`; los datos locales siguen en el dispositivo y se recuperan al continuar sin cuenta o al volver a iniciar sesión.
 - Un dispositivo que ya tenía datos antes de esta compuerta verá `/entrar` una vez; al continuar sin cuenta recupera su espacio local intacto. No hay migración de IndexedDB ni SQL.

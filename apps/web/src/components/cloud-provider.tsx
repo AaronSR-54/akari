@@ -22,6 +22,7 @@ import {
   setSyncOwner,
   type AkariDB,
   type AkariRepositories,
+  type DataCodec,
   type LocalChangeListener,
   type SyncEngine,
 } from '@akari/data';
@@ -38,6 +39,7 @@ import {
   type TemporarySession,
 } from '../lib/temporary-session';
 import { resolveProfileName } from '../lib/profile';
+import { VaultContext } from './vault-context';
 import {
   CLOUD_OWNERSHIP_MESSAGE,
   clearConnectIntent,
@@ -97,6 +99,7 @@ const CloudContext = createContext<CloudContextValue | null>(null);
 type CloudProviderProps = {
   db: AkariDB;
   repositories: AkariRepositories;
+  codec: DataCodec;
   ready: boolean;
   subscribeLocalChanges: (listener: LocalChangeListener) => () => void;
   children: ReactNode;
@@ -105,10 +108,15 @@ type CloudProviderProps = {
 export function CloudProvider({
   db,
   repositories,
+  codec,
   ready,
   subscribeLocalChanges,
   children,
 }: CloudProviderProps) {
+  const vault = useContext(VaultContext);
+  // Mientras el espacio local está bloqueado no se leen ni se empujan datos.
+  // Fuera del VaultProvider (pruebas aisladas) se asume un espacio legible.
+  const vaultReady = !vault || (vault.status !== 'locked' && vault.status !== 'loading');
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [clientReady, setClientReady] = useState(!cloudEnabled || demoModeEnabled);
   const [status, setStatus] = useState<CloudStatus>(
@@ -170,8 +178,8 @@ export function CloudProvider({
   const lastPushedProfileRef = useRef<string | null>(null);
 
   const settings = useLiveQuery(
-    async () => (ready ? repositories.settings.get() : undefined),
-    [repositories, ready],
+    async () => (ready && vaultReady ? repositories.settings.get() : undefined),
+    [repositories, ready, vaultReady],
   );
 
   const startTemporarySession = useCallback(() => {
@@ -243,7 +251,7 @@ export function CloudProvider({
       // La demo es un espacio de prueba local: al vincular una cuenta se
       // descarta para que no se suba ni se quede como datos de la cuenta.
       if (settingsBefore.demoLoaded) {
-        await discardDemoData(db);
+        await discardDemoData(db, codec);
       }
       if (adopting && mode === 'download') {
         await clearSyncedData(db);
@@ -356,9 +364,6 @@ export function CloudProvider({
 
       const account = { id: nextUser.id, email: nextUser.email ?? null };
       setUser(account);
-
-      const owner = await getSyncOwner(db);
-      await handleSession(account, cloudConnectMode(owner));
     };
 
     void client.auth
@@ -399,6 +404,33 @@ export function CloudProvider({
     };
   }, [client, clientReady, db, handleSession, refreshCounters]);
 
+  // La conexión se completa cuando el espacio local está desbloqueado; así una
+  // sesión iniciada en /entrar no intenta leer datos cifrados.
+  useEffect(() => {
+    if (!vaultReady || !user) return;
+    if (connectedUserRef.current === user.id) return;
+    let active = true;
+    void getSyncOwner(db)
+      .then((owner) => {
+        if (!active) return;
+        return handleSession(user, cloudConnectMode(owner));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [db, handleSession, user, vaultReady]);
+
+  useEffect(() => {
+    if (vaultReady) return;
+    engineRef.current = null;
+    connectedUserRef.current = null;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, [vaultReady]);
+
   // Cambios locales: cuenta pendientes y sincroniza con un pequeño retardo.
   useCloudLocalChanges({ subscribeLocalChanges, refreshCounters, scheduleSync });
 
@@ -407,7 +439,7 @@ export function CloudProvider({
 
   // Cambios del perfil en local se reflejan en el perfil remoto.
   useEffect(() => {
-    if (!client || !user) return;
+    if (!client || !user || !vaultReady) return;
     const profile = {
       displayName: resolveProfileName({
         displayName: settings?.displayName,
@@ -423,7 +455,14 @@ export function CloudProvider({
     void saveProfile(client, user.id, profile).catch((profileError: unknown) => {
       setError(cloudErrorMessage(profileError));
     });
-  }, [client, settings?.displayName, settings?.primaryCurrency, settings?.primaryIncomeDay, user]);
+  }, [
+    client,
+    settings?.displayName,
+    settings?.primaryCurrency,
+    settings?.primaryIncomeDay,
+    user,
+    vaultReady,
+  ]);
 
   const signUp = useCallback(
     async (email: string, password: string, displayName: string): Promise<AuthResult> => {

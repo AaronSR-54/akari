@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RefObject } from 'react';
 
 const exportBackupJson = vi.hoisted(() => vi.fn());
-const importBackupFile = vi.hoisted(() => vi.fn());
+const readBackupFile = vi.hoisted(() => vi.fn());
+const importEncrypted = vi.hoisted(() => vi.fn());
+const importLegacy = vi.hoisted(() => vi.fn());
 const loadDemo = vi.hoisted(() => vi.fn());
 const reset = vi.hoisted(() => vi.fn());
 const setBusy = vi.hoisted(() => vi.fn());
@@ -20,7 +22,9 @@ vi.mock('@web/hooks/screens/use-settings-storage', () => ({
     busy: false,
     setBusy,
     exportBackupJson,
-    importBackupFile,
+    readBackupFile,
+    importEncrypted,
+    importLegacy,
     loadDemo,
     reset,
     refresh: vi.fn(),
@@ -43,52 +47,85 @@ function fileRef(): RefObject<HTMLInputElement | null> {
 }
 
 beforeEach(() => {
-  for (const fn of [exportBackupJson, importBackupFile, loadDemo, reset, setBusy, downloadTextFile, replace, push, toast]) {
+  for (const fn of [
+    exportBackupJson,
+    readBackupFile,
+    importEncrypted,
+    importLegacy,
+    loadDemo,
+    reset,
+    setBusy,
+    downloadTextFile,
+    replace,
+    push,
+    toast,
+  ]) {
     fn.mockReset();
   }
   exportBackupJson.mockResolvedValue('{}');
-  importBackupFile.mockResolvedValue({ imported: 12 });
+  importEncrypted.mockResolvedValue({ imported: 12 });
+  importLegacy.mockResolvedValue({ imported: 7 });
   loadDemo.mockResolvedValue(undefined);
   reset.mockResolvedValue(undefined);
 });
 
 describe('acciones de datos de Ajustes', () => {
-  it('exporta el JSON y avisa de que no está cifrado', async () => {
+  it('exporta con la contraseña local y avisa de que la copia está cifrada', async () => {
     const { result } = renderHook(() =>
       useSettingsDataActions({ connected: false, fileRef: fileRef() }),
     );
 
     await act(() => result.current.exportData());
+    await act(() => result.current.submitExport('contraseña-larga'));
 
+    expect(exportBackupJson).toHaveBeenCalledWith('contraseña-larga');
     expect(downloadTextFile).toHaveBeenCalledWith('{}', expect.stringContaining('akari-copia-'));
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Copia exportada',
-        description: 'Recuerda que no está cifrada.',
-      }),
+      expect.objectContaining({ title: 'Copia cifrada exportada' }),
+    );
+    expect(result.current.passcodeMode).toBeNull();
+  });
+
+  it('pide la contraseña para una copia cifrada y la importa', async () => {
+    readBackupFile.mockResolvedValue({ kind: 'encrypted', payload: { ciphertext: 'x' } });
+    const ref = fileRef();
+    const { result } = renderHook(() => useSettingsDataActions({ connected: false, fileRef: ref }));
+
+    await act(() => result.current.importData(new File(['{}'], 'copia.json')));
+    expect(result.current.passcodeMode).toBe('import');
+
+    await act(() => result.current.submitImport('contraseña-larga'));
+    expect(importEncrypted).toHaveBeenCalledWith({ ciphertext: 'x' }, 'contraseña-larga');
+    expect(ref.current?.value).toBe('');
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Copia importada' }),
     );
   });
 
-  it('bloquea la importación con cuenta conectada y limpia el input al importar', async () => {
-    const connected = renderHook(() =>
+  it('avisa antes de importar una copia legada sin cifrar', async () => {
+    readBackupFile.mockResolvedValue({ kind: 'legacy', payload: { app: 'akari' } });
+    const { result } = renderHook(() =>
+      useSettingsDataActions({ connected: false, fileRef: fileRef() }),
+    );
+
+    await act(() => result.current.importData(new File(['{}'], 'copia.json')));
+    expect(result.current.confirm).toBe('import-legacy');
+    expect(importLegacy).not.toHaveBeenCalled();
+
+    await act(() => result.current.importLegacy());
+    expect(importLegacy).toHaveBeenCalled();
+    expect(result.current.confirm).toBeNull();
+  });
+
+  it('bloquea la importación con cuenta conectada', async () => {
+    const { result } = renderHook(() =>
       useSettingsDataActions({ connected: true, fileRef: fileRef() }),
     );
-    await act(() => connected.result.current.importData(new File(['{}'], 'copia.json')));
-    expect(importBackupFile).not.toHaveBeenCalled();
+    await act(() => result.current.importData(new File(['{}'], 'copia.json')));
+    expect(readBackupFile).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
       title: 'Desconecta la cuenta para importar',
       tone: 'info',
-    });
-
-    const ref = fileRef();
-    const { result } = renderHook(() => useSettingsDataActions({ connected: false, fileRef: ref }));
-    await act(() => result.current.importData(new File(['{}'], 'copia.json')));
-    expect(importBackupFile).toHaveBeenCalled();
-    expect(ref.current?.value).toBe('');
-    expect(toast).toHaveBeenCalledWith({
-      title: 'Copia importada',
-      description: '12 registros restaurados.',
-      tone: 'success',
     });
   });
 

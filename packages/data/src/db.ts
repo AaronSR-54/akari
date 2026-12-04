@@ -13,8 +13,9 @@ import type {
   Transfer,
 } from '@akari/domain';
 import type { SyncMetaRow, SyncStateRow } from './sync/types.js';
+import type { VaultRecord } from './crypto/vault.js';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export class AkariDB extends Dexie {
   accounts!: Table<Account, string>;
@@ -29,6 +30,7 @@ export class AkariDB extends Dexie {
   settings!: Table<Settings, string>;
   syncState!: Table<SyncStateRow, string>;
   syncMeta!: Table<SyncMetaRow, string>;
+  vault!: Table<VaultRecord, string>;
 
   constructor(name = 'akari') {
     super(name);
@@ -142,6 +144,24 @@ export class AkariDB extends Dexie {
           await table.put(category);
         }
       });
+
+    // v7 añade la bóveda y deja como índices solo los campos que las consultas
+    // siguen necesitando; el resto de la entidad se cifra en reposo.
+    this.version(7).stores({
+      accounts: 'id',
+      movements: 'id, accountId, date, recurrenceId, [accountId+date]',
+      recurrences: 'id',
+      installments: 'id, accountId',
+      categoryBudgets: 'id',
+      categories: 'id',
+      groups: 'id',
+      groupExpenses: 'id, groupId, date, [groupId+date]',
+      transfers: 'id, groupId',
+      settings: 'id',
+      syncState: 'key, table, dirty, updatedAt',
+      syncMeta: 'key',
+      vault: 'id',
+    });
   }
 }
 

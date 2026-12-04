@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAccount, deleteAccount, recordMovement, ValidationError } from '@akari/domain';
 import { AkariDB } from '@data/db.js';
+import { createCodec } from '@data/crypto/codec.js';
+import { importDek } from '@data/crypto/keys.js';
+import { createVault } from '@data/crypto/vault.js';
 import { createRepositories } from '@data/repositories.js';
 
 let db: AkariDB;
@@ -97,6 +100,56 @@ describe('repositories', () => {
       }),
     ).rejects.toThrow('fallo simulado');
     expect(await repositories.accounts.list()).toHaveLength(0);
+  });
+
+  it('cifra las filas al escribir y las descifra al leer', async () => {
+    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const codec = createCodec();
+    codec.unlock(await importDek(created.dek));
+    const encrypted = createRepositories(db, codec);
+
+    await encrypted.accounts.put({
+      id: 'acc-secret',
+      name: 'Cuenta secreta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 9900,
+      includeInTotal: true,
+      createdAt: '2026-11-10T00:00:00.000Z',
+      updatedAt: '2026-11-10T00:00:00.000Z',
+    });
+
+    const raw = await db.accounts.get('acc-secret');
+    expect((raw as unknown as { __enc?: string })?.__enc).toBeTruthy();
+    expect(JSON.stringify(raw)).not.toContain('Cuenta secreta');
+
+    const listed = await encrypted.accounts.list();
+    expect(listed[0]?.name).toBe('Cuenta secreta');
+    expect(listed[0]?.initialBalanceMinor).toBe(9900);
+  });
+
+  it('mantiene la transacción viva al cifrar dentro de ella', async () => {
+    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const codec = createCodec();
+    codec.unlock(await importDek(created.dek));
+    const encrypted = createRepositories(db, codec);
+
+    await encrypted.transaction!(async () => {
+      await encrypted.accounts.put({
+        id: 'acc-1',
+        name: 'Primera',
+        type: 'personal',
+        currency: 'EUR',
+        initialBalanceMinor: 100,
+        includeInTotal: true,
+        createdAt: '2026-11-10T00:00:00.000Z',
+        updatedAt: '2026-11-10T00:00:00.000Z',
+      });
+      await encrypted.settings.update({ onboardingCompleted: true });
+    });
+
+    expect(await encrypted.accounts.list()).toHaveLength(1);
+    expect((await encrypted.settings.get()).onboardingCompleted).toBe(true);
   });
 
   it('guarda y borra límites de gasto por categoría', async () => {

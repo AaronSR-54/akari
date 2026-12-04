@@ -9,8 +9,12 @@ const setPreference = vi.hoisted(() => vi.fn());
 const exportBackupJson = vi.hoisted(() => vi.fn());
 const loadDemo = vi.hoisted(() => vi.fn());
 const resetDatabase = vi.hoisted(() => vi.fn());
-const importBackupFile = vi.hoisted(() => vi.fn());
+const readBackupFile = vi.hoisted(() => vi.fn());
+const importEncrypted = vi.hoisted(() => vi.fn());
+const importLegacy = vi.hoisted(() => vi.fn());
 const downloadTextFile = vi.hoisted(() => vi.fn());
+const lock = vi.hoisted(() => vi.fn());
+const changePasscode = vi.hoisted(() => vi.fn());
 
 const settings: Settings = vi.hoisted(() => ({
   id: 'app',
@@ -75,13 +79,29 @@ vi.mock('@web/components/account-panel', () => ({
   CloudAccountCard: () => <div data-testid="cloud-card" />,
 }));
 
+vi.mock('@web/components/vault-context', () => ({
+  useVault: () => ({
+    status: 'unlocked',
+    busy: false,
+    lock,
+    changePasscode,
+    error: null,
+    record: null,
+    plaintextRows: 0,
+    recoveryKey: null,
+    autoLockMinutes: 15,
+  }),
+}));
+
 vi.mock('@web/hooks/screens/use-settings-storage', () => ({
   useSettingsStorage: () => ({
     storage,
     busy: false,
     setBusy: vi.fn(),
     exportBackupJson,
-    importBackupFile,
+    readBackupFile,
+    importEncrypted,
+    importLegacy,
     loadDemo,
     reset: resetDatabase,
     refresh: vi.fn(),
@@ -107,6 +127,11 @@ beforeEach(() => {
   replace.mockReset();
   exportBackupJson.mockReset();
   exportBackupJson.mockResolvedValue('{}');
+  readBackupFile.mockReset();
+  importEncrypted.mockReset();
+  importLegacy.mockReset();
+  lock.mockReset();
+  changePasscode.mockReset();
   loadDemo.mockReset();
   loadDemo.mockResolvedValue(undefined);
   resetDatabase.mockReset();
@@ -155,7 +180,10 @@ describe('Ajustes', () => {
     render(<SettingsScreen />);
 
     await user.click(screen.getByRole('button', { name: 'Exportar copia' }));
-    await waitFor(() => expect(exportBackupJson).toHaveBeenCalled());
+    const exportDialog = screen.getByRole('dialog');
+    await user.type(within(exportDialog).getByLabelText(/Contraseña local/), 'contraseña-larga');
+    await user.click(within(exportDialog).getByRole('button', { name: 'Exportar' }));
+    await waitFor(() => expect(exportBackupJson).toHaveBeenCalledWith('contraseña-larga'));
     expect(downloadTextFile).toHaveBeenCalledWith('{}', expect.stringContaining('akari-copia-'));
 
     await user.click(screen.getByRole('combobox', { name: 'Tema' }));

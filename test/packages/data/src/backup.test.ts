@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AkariDB } from '@data/db.js';
 import { backupToJson, exportBackup, importBackup, validateBackup } from '@data/backup.js';
+import { createCodec } from '@data/crypto/codec.js';
+import { importDek } from '@data/crypto/keys.js';
+import { createVault } from '@data/crypto/vault.js';
 import { createRepositories } from '@data/repositories.js';
 import { seedDemoData } from '@data/seed.js';
 
@@ -31,7 +34,7 @@ describe('backup', () => {
     const backup = await exportBackup(db);
     expect(backup.warning.encrypted).toBe(false);
     expect(backup.warning.message).toMatch(/NO está cifrada/);
-    expect(backup.schemaVersion).toBe(6);
+    expect(backup.schemaVersion).toBe(7);
 
     await db.accounts.clear();
     await db.categoryBudgets.clear();
@@ -41,6 +44,33 @@ describe('backup', () => {
     expect((await db.categoryBudgets.get('budget-backup'))?.amountMinor).toBe(40000);
     const joint = await db.movements.get('demo-mov-joint-groceries');
     expect(joint?.memberId).toBe('demo-mem-ana');
+  });
+
+  it('exporta datos descifrados e importa filas cifradas con un códec desbloqueado', async () => {
+    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const codec = createCodec();
+    codec.unlock(await importDek(created.dek));
+    const repositories = createRepositories(db, codec);
+    await repositories.accounts.put({
+      id: 'acc-enc',
+      name: 'Cuenta cifrada',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 12300,
+      includeInTotal: true,
+      createdAt: '2026-11-10T00:00:00.000Z',
+      updatedAt: '2026-11-10T00:00:00.000Z',
+    });
+
+    const backup = await exportBackup(db, codec);
+    expect((backup.data.accounts[0] as { name: string }).name).toBe('Cuenta cifrada');
+
+    await db.accounts.clear();
+    await importBackup(db, backup, codec);
+    const raw = await db.accounts.get('acc-enc');
+    expect((raw as unknown as { __enc?: string })?.__enc).toBeTruthy();
+    expect(JSON.stringify(raw)).not.toContain('Cuenta cifrada');
+    expect((await repositories.accounts.get('acc-enc'))?.initialBalanceMinor).toBe(12300);
   });
 
   it('importa copias v2 sin autor en los movimientos', async () => {

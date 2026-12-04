@@ -5,8 +5,14 @@ import { DEVIATIONS_DOCS_URL } from '../lib/external-links';
 import { formatBytes, storageUsagePercent } from '../lib/format';
 import type { StorageStatus } from '../lib/storage-error';
 
-/** Columna derecha de Ajustes: estado, copia sin cifrar y límites. */
-export function SettingsStorageCards({ storage }: { storage: StorageStatus | null }) {
+/** Columna derecha de Ajustes: estado, copia cifrada y límites. */
+export function SettingsStorageCards({
+  storage,
+  encrypted,
+}: {
+  storage: StorageStatus | null;
+  encrypted: boolean;
+}) {
   const usagePercent = storageUsagePercent(storage?.usage ?? null, storage?.quota ?? null);
 
   return (
@@ -43,19 +49,22 @@ export function SettingsStorageCards({ storage }: { storage: StorageStatus | nul
 
       <Card padding="md" className="flex flex-col gap-1.5">
         <p className="text-ui-11 text-text-secondary">Copia de seguridad</p>
-        <p className="text-ui-24-bold text-text-primary">Sin cifrar</p>
+        <p className="text-ui-24-bold text-text-primary">
+          {encrypted ? 'Cifrada' : 'Sin cifrar'}
+        </p>
         <p className="text-ui-10 text-text-secondary">
-          El archivo se puede leer con cualquier editor. Guárdalo en un lugar seguro o espera al
-          cambio de cifrado.
+          {encrypted
+            ? 'Se abre con tu contraseña local. Si la cambias, las copias anteriores seguirán pidiendo la contraseña con la que se exportaron.'
+            : 'El archivo se puede leer con cualquier editor. Guárdalo en un lugar seguro.'}
         </p>
       </Card>
 
       <Card padding="md" className="flex flex-col gap-1.5">
         <SectionHeader title="Límites de esta fase" />
         <p className="text-ui-10 text-text-secondary">
-          Sin cifrado de extremo a extremo ni app móvil. Los datos viven en IndexedDB y, si conectas
-          una cuenta, se sincronizan con Supabase. Los grupos compartidos entre usuarios llegarán
-          en un cambio posterior.
+          Sin cifrado de extremo a extremo ni app móvil. IndexedDB y las copias están cifradas en
+          este dispositivo; si conectas una cuenta, Supabase recibe las filas en claro. Los grupos
+          compartidos entre usuarios llegarán en un cambio posterior.
         </p>
         <Inline className="pt-1">
           <a

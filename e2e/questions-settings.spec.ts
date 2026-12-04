@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseOption, expectGreetingForViewport, seedDemo } from './helpers';
+import { E2E_PASSCODE, chooseOption, expectGreetingForViewport, seedDemo } from './helpers';
 
 test.describe('ajustes', () => {
   test('el perfil aparece al entrar desde el avatar', async ({ page }) => {
@@ -59,14 +59,20 @@ test.describe('ajustes', () => {
   test('exporta e importa una copia y reinicia los datos', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/ajustes');
-    const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Exportar copia' }).click();
+    const exportDialog = page.getByRole('dialog', { name: 'Cifrar la copia' });
+    await exportDialog.getByLabel(/Contraseña local/).fill(E2E_PASSCODE);
+    const downloadPromise = page.waitForEvent('download');
+    await exportDialog.getByRole('button', { name: 'Exportar' }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^akari-copia-\d{4}-\d{2}-\d{2}\.json$/);
     const backupPath = await download.path();
     expect(backupPath).toBeTruthy();
 
     await page.getByLabel('Archivo de copia de seguridad').setInputFiles(backupPath!);
+    const importDialog = page.getByRole('dialog', { name: 'Descifrar la copia' });
+    await importDialog.getByLabel(/Contraseña local/).fill(E2E_PASSCODE);
+    await importDialog.getByRole('button', { name: 'Importar' }).click();
     await expect(page.getByText('Copia importada')).toBeVisible();
 
     await page.getByRole('button', { name: 'Borrar', exact: true }).click();

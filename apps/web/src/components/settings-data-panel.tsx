@@ -6,6 +6,7 @@ import { Badge, Button, Card, SelectPill, SettingRow, Switch, type ThemePreferen
 /** Panel de sistema: apariencia, cuenta, copias y datos locales. */
 export function SettingsDataPanel({
   connected,
+  encrypted,
   email,
   theme,
   shellMode,
@@ -21,8 +22,11 @@ export function SettingsDataPanel({
   onImportFile,
   onDemo,
   onReset,
+  onLock,
+  onChangePasscode,
 }: {
   connected: boolean;
+  encrypted: boolean;
   email: string | null | undefined;
   theme: ThemePreference;
   shellMode: 'sidebar' | 'header';
@@ -38,6 +42,8 @@ export function SettingsDataPanel({
   onImportFile: (file: File | null) => void;
   onDemo: () => void;
   onReset: () => void;
+  onLock: () => void;
+  onChangePasscode: () => void;
 }) {
   return (
     <Card padding="none" className="px-5 py-2">
@@ -46,8 +52,10 @@ export function SettingsDataPanel({
           title="Ubicación de los datos"
           description={
             connected
-              ? 'IndexedDB en este dispositivo + copia en Supabase'
-              : 'Base local en este dispositivo · IndexedDB, sin cifrar'
+              ? 'IndexedDB cifrado en este dispositivo + copia en claro en Supabase'
+              : encrypted
+                ? 'Base local cifrada en este dispositivo · IndexedDB'
+                : 'Base local en este dispositivo · IndexedDB, sin cifrar'
           }
           action={
             <Badge tone={connected ? 'positive' : 'neutral'}>
@@ -123,21 +131,38 @@ export function SettingsDataPanel({
           />
         ) : null}
         <SettingRow
-          title="Contraseña"
+          title="Contraseña local"
           description={
-            connected
-              ? 'La gestiona Supabase; Akari no guarda tu contraseña'
-              : 'Sin contraseña local · el cifrado de la base local sigue pendiente'
+            encrypted
+              ? 'Protege IndexedDB y las copias. La nube la gestiona Supabase y Akari no guarda tu contraseña.'
+              : connected
+                ? 'La nube la gestiona Supabase; el espacio local aún no tiene contraseña'
+                : 'Sin contraseña local en este espacio (modo demo o migración pendiente)'
           }
           action={
-            <Badge tone={connected ? 'info' : 'warning'}>
-              {connected ? 'Supabase' : 'Pendiente'}
-            </Badge>
+            encrypted ? (
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="tertiary" size="sm" onClick={onChangePasscode}>
+                  Cambiar
+                </Button>
+                <Button variant="tertiary" size="sm" onClick={onLock}>
+                  Bloquear ahora
+                </Button>
+              </div>
+            ) : (
+              <Badge tone={connected ? 'info' : 'warning'}>
+                {connected ? 'Supabase' : 'Pendiente'}
+              </Badge>
+            )
           }
         />
         <SettingRow
           title="Exportar copia"
-          description="Archivo JSON legible con todos los datos, sin cifrar"
+          description={
+            encrypted
+              ? 'Archivo cifrado con tu contraseña local'
+              : 'Archivo JSON legible con todos los datos, sin cifrar'
+          }
           action={
             <Button variant="secondary" size="sm" onClick={onExport}>
               Exportar

@@ -5,10 +5,10 @@ Este documento registra las diferencias entre el diseño aprobado (`docs/diseno/
 ## 1. Cifrado y contraseña local
 
 - **Diseño:** la base local se cifra con una contraseña (M02/M03) y no hay recuperación remota.
-- **Implementación:** IndexedDB sin cifrado y sin pantalla de contraseña.
-- **Motivo:** esta fase prioriza validar el producto y los flujos con datos locales reales; el cifrado exige un cambio propio con migración de datos y revisión de seguridad.
-- **Consecuencia:** no introduzcas datos personales sensibles reales. La exportación se advierte como no cifrada.
-- **Cierre:** un cambio futuro deberá migrar el esquema, añadir desbloqueo y actualizar las specs `producto/datos-locales` y `diseno/pantallas-movil`.
+- **Implementación:** IndexedDB cifrada por fila con AES-GCM, contraseña local con PBKDF2, clave de recuperación, bloqueo por inactividad y copias cifradas. El detalle está en [Cifrado local](./cifrado-local.md).
+- **Consecuencia:** el administrador de Supabase sigue pudiendo leer los datos sincronizados: no hay cifrado de extremo a extremo. Los identificadores, fechas y relaciones cuenta/grupo quedan legibles en IndexedDB; los importes, conceptos, nombres y repartos no.
+- **Rollback:** una versión anterior no puede leer filas cifradas. Volver atrás exige restaurar una copia exportada antes de la migración.
+- **Cierre:** el cifrado de extremo a extremo, el cifrado de la demo y la app móvil quedan para changes posteriores.
 
 ## 2. Sincronización
 

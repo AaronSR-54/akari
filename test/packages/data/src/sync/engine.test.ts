@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAccount, deleteAccount, type Account } from '@akari/domain';
 import { AkariDB } from '@data/db.js';
+import { createCodec } from '@data/crypto/codec.js';
+import { importDek } from '@data/crypto/keys.js';
+import { createVault } from '@data/crypto/vault.js';
 import { discardDemoData, loadDemoDatabase } from '@data/lifecycle.js';
 import { createRepositories } from '@data/repositories.js';
 import { createSyncEngine, type SyncEngine } from '@data/sync/engine.js';
 import {
   bootstrapLocalState,
+  clearSyncedData,
   countPendingChanges,
   getSyncOwner,
   setSyncOwner,
@@ -280,5 +284,96 @@ describe('motor de sincronización', () => {
     expect(await getSyncOwner(db)).toBeNull();
     await setSyncOwner(db, 'user-1');
     expect(await getSyncOwner(db)).toBe('user-1');
+  });
+});
+
+describe('motor de sincronización con espacio cifrado', () => {
+  async function encryptedSetup() {
+    const database = new AkariDB(`sync-crypto-${Math.random().toString(36).slice(2)}`);
+    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const codec = createCodec();
+    codec.unlock(await importDek(created.dek));
+    const encryptedRepositories = createTrackedRepositories(
+      createRepositories(database, codec),
+      database,
+    );
+    const memory = new MemoryGateway(clock);
+    const encryptedEngine = createSyncEngine({
+      db: database,
+      gateway: memory,
+      codec,
+      now: clock,
+    });
+    return { database, codec, repositories: encryptedRepositories, gateway: memory, engine: encryptedEngine };
+  }
+
+  it('sube los datos descifrados y guarda las filas locales cifradas', async () => {
+    const setup = await encryptedSetup();
+    try {
+      const account = await createAccount(setup.repositories, {
+        name: 'Cuenta cifrada',
+        type: 'personal',
+        currency: 'EUR',
+        initialBalanceMinor: 4200,
+      });
+
+      const raw = await setup.database.accounts.get(account.id);
+      expect(JSON.stringify(raw)).not.toContain('Cuenta cifrada');
+
+      const result = await setup.engine.sync();
+      expect(result.pushed).toBe(1);
+      expect(setup.gateway.get('accounts', account.id)?.name).toBe('Cuenta cifrada');
+    } finally {
+      await setup.database.delete();
+    }
+  });
+
+  it('cifra en local las filas que llegan de la nube', async () => {
+    const setup = await encryptedSetup();
+    try {
+      setup.gateway.seed('accounts', {
+        id: 'acc-remote',
+        name: 'Desde la nube',
+        type: 'personal',
+        currency: 'EUR',
+        initial_balance_minor: 900,
+        include_in_total: true,
+        members: null,
+        archived_at: null,
+        created_at: clock(),
+        updated_at: clock(),
+        deleted_at: null,
+      });
+
+      const result = await setup.engine.sync();
+      expect(result.pulled).toBe(1);
+
+      const raw = await setup.database.accounts.get('acc-remote');
+      expect(JSON.stringify(raw)).not.toContain('Desde la nube');
+      expect((await setup.repositories.accounts.get('acc-remote'))?.initialBalanceMinor).toBe(900);
+    } finally {
+      await setup.database.delete();
+    }
+  });
+
+  it('bootstrap y borrado de datos sincronizados funcionan con sobres', async () => {
+    const setup = await encryptedSetup();
+    try {
+      await createAccount(setup.repositories, {
+        name: 'Propia',
+        type: 'personal',
+        currency: 'EUR',
+        initialBalanceMinor: 100,
+      });
+
+      expect(await bootstrapLocalState(setup.database)).toBe(1);
+      expect(await countPendingChanges(setup.database)).toBe(1);
+
+      await clearSyncedData(setup.database);
+      expect(await setup.database.accounts.count()).toBe(0);
+      expect(await countPendingChanges(setup.database)).toBe(0);
+    } finally {
+      await setup.database.delete();
+    }
   });
 });
