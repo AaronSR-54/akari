@@ -11,6 +11,8 @@ const loadDemo = vi.hoisted(() => vi.fn());
 const resetDatabase = vi.hoisted(() => vi.fn());
 const importBackupFile = vi.hoisted(() => vi.fn());
 const downloadTextFile = vi.hoisted(() => vi.fn());
+const setDemoMode = vi.hoisted(() => vi.fn());
+const cloudState = vi.hoisted(() => ({ demoMode: false }));
 
 const settings: Settings = vi.hoisted(() => ({
   id: 'app',
@@ -51,7 +53,7 @@ vi.mock('@web/hooks', () => ({
 vi.mock('@web/components/cloud-provider', () => ({
   useCloud: () => ({
     enabled: false,
-    demoMode: false,
+    demoMode: cloudState.demoMode,
     status: 'disabled',
     user: null,
     lastSyncedAt: null,
@@ -88,6 +90,10 @@ vi.mock('@web/hooks/screens/use-settings-storage', () => ({
   }),
 }));
 
+vi.mock('@web/hooks/screens/use-demo-mode', () => ({
+  useDemoMode: () => ({ selectable: true, setEnabled: setDemoMode }),
+}));
+
 vi.mock('@web/lib/download', () => ({ downloadTextFile }));
 
 vi.mock('@akari/ui', async () => {
@@ -113,6 +119,8 @@ beforeEach(() => {
   resetDatabase.mockResolvedValue(undefined);
   setPreference.mockReset();
   downloadTextFile.mockReset();
+  setDemoMode.mockReset();
+  cloudState.demoMode = false;
 });
 
 describe('Ajustes', () => {
@@ -166,6 +174,27 @@ describe('Ajustes', () => {
     await user.click(within(theme).getByRole('button', { name: 'Oscuro' }));
     expect(setPreference).toHaveBeenCalledWith('dark');
     await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ theme: 'dark' }));
+  });
+
+  it('activa el modo demo desde datos y copia', async () => {
+    const user = userEvent.setup();
+    render(<SettingsScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Activar modo demo' }));
+
+    expect(setDemoMode).toHaveBeenCalledWith(true);
+  });
+
+  it('sale del modo demo desde el aviso y la fila de datos', async () => {
+    const user = userEvent.setup();
+    cloudState.demoMode = true;
+    render(<SettingsScreen />);
+
+    const exits = screen.getAllByRole('button', { name: 'Salir del modo demo' });
+    expect(exits.length).toBeGreaterThan(0);
+    await user.click(exits[0]!);
+
+    expect(setDemoMode).toHaveBeenCalledWith(false);
   });
 
   it('confirma la carga de datos de ejemplo', async () => {

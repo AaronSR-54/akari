@@ -4,6 +4,8 @@
 
 Ajustes ha crecido por acumulación: perfil, apariencia, pagos, cuenta y datos conviven en una sola lista larga; el estado de sincronización, la exportación y el cierre de sesión aparecen dos veces; y dos avisos permanentes compiten con el contenido. La pantalla no sigue la jerarquía del resto de la app (cabecera y tarjetas con sección) y cuesta encontrar cada ajuste.
 
+Además, el modo demo solo se puede activar desde el entorno y, cuando está activo, no hay una salida visible: no hay «cerrar sesión» que devuelva a los datos reales.
+
 ## What Changes
 
 - **Secciones con jerarquía visual.** Ajustes se divide en tarjetas independientes con `SectionHeader`: Perfil, Apariencia, Pagos, Cuenta y sincronización, Almacenamiento, Datos y copia, y Privacidad.
@@ -13,7 +15,9 @@ Ajustes ha crecido por acumulación: perfil, apariencia, pagos, cuenta y datos c
 - **Datos y copia con zona de riesgo.** Exportar e importar comparten grupo; los datos de ejemplo y el borrado local se separan, y el borrado queda visualmente marcado como destructivo y con confirmación.
 - **Privacidad sin banner permanente.** El aviso de copia sin cifrar y la ausencia de cifrado de extremo a extremo pasan a una tarjeta compacta con enlace a desviaciones. El aviso de modo demo se mantiene, pero solo cuando la demo está activa.
 - **Rejilla adaptable.** En escritorio, dos columnas con las tarjetas de contenido a la izquierda y cuenta, almacenamiento y privacidad a la derecha; en móvil, una sola columna en orden Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos.
-- **Sin cambios de comportamiento.** Se conservan las mismas acciones, guardas, confirmaciones, textos de estado y persistencia; solo cambia su ubicación y presentación. No se añaden ajustes nuevos ni se toca `domain`, `data` ni `ui`.
+- **Modo demo seleccionable desde Ajustes.** En desarrollo se puede activar o salir del modo demo desde la interfaz, sin tocar el entorno. La elección se guarda en el navegador y la app se recarga con la base aislada `akari-demo` o con la normal. `--no-demo` sigue forzando el apagado.
+- **Salida visible del modo demo.** La tarjeta de cuenta y el aviso de Ajustes muestran «Salir del modo demo», que devuelve a la base normal sin borrar ni la demo ni los datos reales.
+- **Sin cambios en los flujos de datos.** Se conservan las mismas acciones, guardas, confirmaciones, textos de estado y persistencia; los cambios de comportamiento se limitan a la selección y salida del modo demo.
 
 ## Capabilities
 
@@ -23,13 +27,14 @@ Ninguna.
 
 ### Modified Capabilities
 
-Ninguna. `.openspec.yaml` declara `skip_specs: true`: es una reorganización visual sin cambios de comportamiento observable.
+- `desarrollo/modo-demo`: el modo demo se puede activar y desactivar desde Ajustes en desarrollo, la elección persiste en el navegador, `--no-demo` mantiene la precedencia y Ajustes y la tarjeta de cuenta ofrecen una salida visible.
 
 ## Impact
 
 - `apps/web/src/components/pages/settings.tsx`: composición de la pantalla y rejilla.
 - `apps/web/src/components/settings-profile-card.tsx`: nueva jerarquía visual del perfil.
 - `apps/web/src/components/settings-data-panel.tsx` y `settings-storage-cards.tsx`: se sustituyen por tarjetas por sección (`settings-appearance-card`, `settings-payments-card`, `settings-data-card`, `settings-privacy-card`, `settings-storage-card`).
-- `test/apps/web/src/components/pages/settings.test.tsx`: estructura, secciones y controles nuevos.
-- `e2e/questions-settings.spec.ts`: localizadores de tema, navegación y acciones en su nueva ubicación.
+- `apps/web/src/lib/demo-mode.ts`, `providers.tsx` y `cloud-provider.tsx`: modo demo resuelto en tiempo de ejecución y elección persistida.
+- `apps/web/src/hooks/screens/use-demo-mode.ts` y `cloud-account-card.tsx`: activación y salida visibles.
+- `test/apps/web/src/components/pages/settings.test.tsx`, `cloud-provider.test.tsx` y E2E de Ajustes.
 - Sin cambios en `packages/*`, en la base de datos ni en la API.

@@ -6,6 +6,7 @@ import { Banner, Button, Modal, Stack, useToast, useTheme } from '@akari/ui';
 import { useSettings } from '../../hooks';
 import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
 import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
+import { useDemoMode } from '../../hooks/screens/use-demo-mode';
 import { SettingsAppearanceCard } from '../../components/settings-appearance-card';
 import { SettingsDataCard } from '../../components/settings-data-card';
 import { SettingsPaymentsCard } from '../../components/settings-payments-card';
@@ -33,6 +34,7 @@ export function SettingsScreen() {
   const profileEditor = useProfileEditor();
   const fileRef = useRef<HTMLInputElement>(null);
   const data = useSettingsDataActions({ connected, fileRef });
+  const demo = useDemoMode();
 
   if (!settings) {
     return <PageLoader />;
@@ -69,7 +71,17 @@ export function SettingsScreen() {
         />
 
         {cloud.demoMode ? (
-          <Banner tone="info" title="Modo demo">
+          <Banner
+            tone="info"
+            title="Modo demo"
+            action={
+              demo.selectable ? (
+                <Button variant="secondary" size="sm" onClick={() => demo.setEnabled(false)}>
+                  Salir del modo demo
+                </Button>
+              ) : undefined
+            }
+          >
             Estás usando una base local separada con datos de ejemplo. La nube está desactivada y
             nada de lo que hagas aquí se sube a tu cuenta.
           </Banner>
@@ -127,6 +139,9 @@ export function SettingsScreen() {
               connected={connected}
               importBusy={data.busy}
               fileRef={fileRef}
+              demoSelectable={demo.selectable}
+              demoMode={cloud.demoMode}
+              onDemoModeChange={demo.setEnabled}
               onExport={() => void data.exportData()}
               onImportClick={() => fileRef.current?.click()}
               onImportFile={(file) => void data.importData(file)}

@@ -4,11 +4,14 @@
 
 Ver `proposal.md` - Why. La pantalla actual (`pages/settings.tsx`) compone un banner de cifrado permanente, la tarjeta de perfil, la tarjeta de nube y una rejilla de dos columnas con un panel único de filas y tres tarjetas de almacenamiento. Las acciones de nube y de copia están repartidas entre esos bloques.
 
+El modo demo actual es una constante de entorno (`NEXT_PUBLIC_AKARI_DEMO_MODE=1`) evaluada al cargar el módulo. `providers.tsx` la usa para elegir la base `akari-demo` al montar, y `cloud-provider.tsx` la usa para desactivar la nube y la compuerta de sesión. No hay forma de activarlo ni de salir desde la interfaz.
+
 Restricciones que condicionan el diseño:
 
 - `apps/web/src/components` es presentacional; el estado y el I/O viven en hooks. La reorganización no debe mover lógica nueva a componentes.
 - Las primitivas existentes (`Card`, `SectionHeader`, `SettingRow`, `SegmentedControl`, `Switch`, `Badge`, `DetailField`, `Avatar`, `Banner`, `Button`, `Inline`) ya cubren las formas necesarias; no hace falta tocar `packages/ui`, lo que además evita solaparse con `ui-audit-design-system`.
 - `producto/shell-web` exige que `/ajustes` use «Ajustes» como `h1`, que la cabecera no muestre subtítulo y que el cuerpo describa el perfil y los datos del dispositivo. Se mantiene `PageHeaderResponsive` sin `description` y `HeadingMeta` en el cuerpo.
+- `desarrollo/modo-demo` limita el modo demo al desarrollo, lo aísla en `akari-demo` y exige que `--no-demo` pueda forzar el apagado.
 - Los contratos de pruebas se conservan: `data-profile="panel"`, el encabezado «Perfil», «Cuenta local», el texto «día 25», los nombres accesibles «Tema», «Navegación de escritorio», «Exportar copia» y «Archivo de copia de seguridad».
 
 ## Goals / Non-Goals
@@ -18,14 +21,15 @@ Restricciones que condicionan el diseño:
 - Que cada sección sea localizable de un vistazo y que cada acción aparezca una sola vez.
 - Mantener intactos los flujos de perfil, tema, shell, pagos, nube, copia, demo y borrado.
 - Reutilizar las primitivas y el lenguaje visual del resto de pantallas (tarjetas, secciones, badges y controles segmentados).
+- Permitir entrar y salir del modo demo desde Ajustes, con una salida visible en la tarjeta de cuenta y en el aviso de demo.
 - Dejar la pantalla lista para crecer por secciones sin volver a una lista única.
 
 **Non-Goals:**
 
-- Añadir ajustes, preferencias o acciones nuevas.
 - Cambiar reglas de negocio, persistencia, sincronización o textos legales.
 - Introducir navegación lateral de secciones o anclas.
 - Modificar `packages/ui` ni los tokens.
+- Ofrecer el modo demo en producción o en los E2E; sigue siendo una herramienta de desarrollo.
 
 ## Decisions
 
@@ -55,16 +59,33 @@ El aviso de copia sin cifrar y de ausencia de cifrado de extremo a extremo se mu
 
 «Borrar base local» se separa del resto de acciones con un contenedor teñido con `status-danger-soft` y `SettingRow danger`, manteniendo el botón, la guarda de cuenta conectada y la confirmación actual. Los datos de ejemplo quedan en su propio grupo, no en la zona de riesgo.
 
+### Modo demo resuelto en tiempo de ejecución
+
+`lib/demo-mode.ts` pasa de exportar una constante a resolver el modo al arrancar:
+
+1. En producción o con `NEXT_PUBLIC_AKARI_DEMO_MODE=0` (lo que fija `--no-demo`), el modo demo está apagado y el control no aparece.
+2. En desarrollo, la elección guardada en `localStorage` (`akari-demo-mode`: `1`/`0`) manda sobre el valor por defecto del entorno.
+3. Sin elección guardada, el valor por defecto es el de `NEXT_PUBLIC_AKARI_DEMO_MODE=1` (worktrees y preview) o apagado.
+
+`Providers` resuelve el modo antes de abrir la base y pasa `demoMode` a `CloudProvider`, que deja de leer la constante. Cambiar la elección escribe en `localStorage` y recarga la página: la base se elige al montar, así que no se puede cambiar en caliente sin reabrir el espacio. Se descarta un contexto reactivo con dos bases abiertas a la vez porque complica el ciclo de vida de IndexedDB y la sincronización sin aportar nada a un ajuste de desarrollo.
+
+### Salida del modo demo
+
+La acción «Salir del modo demo» vive en el aviso de demo de Ajustes, en la tarjeta de cuenta y como fila del bloque «Datos y copia». Las tres escriben `0` en la preferencia y recargan. No borra `akari-demo` ni `akari`: solo cambia la base activa. Si al volver no hay sesión de nube ni temporal, la compuerta existente lleva a `/entrar`, que es el equivalente a «cerrar sesión» en modo demo.
+
 ## Risks / Trade-offs
 
+- **Hidratación con distinto valor servidor/cliente** → El valor se resuelve en el inicializador de estado; el shell no pinta contenido dependiente de la demo hasta que los datos están listos, así que el HTML inicial coincide. Se comprueba que no aparezcan avisos de hidratación en el preview.
+- **`localStorage` no disponible** (modo privado) → Lectura y escritura envueltas en `try/catch`; si falla, se usa el valor del entorno y el control sigue funcionando en memoria hasta recargar.
+- **La elección guardada pisa el valor del entorno** → Es intencionado; `--no-demo` se trata como bloqueo duro y gana siempre. La interfaz no permite activar el modo en ese caso.
 - **Cambio de control de tema/navegación** → Se actualizan la prueba de página y el E2E; los nombres accesibles se mantienen para que el cambio sea localizado.
 - **Pérdida de un texto informativo al eliminar filas** → La información de contraseña, cifrado y ubicación se conserva en Privacidad y en la tarjeta de nube; se revisa que no desaparezca ninguna advertencia.
 - **Rejilla con alturas desiguales** → Se usa `items-start` y tarjetas autocontenidas; el orden móvil no depende de la altura.
-- **Solapamiento con `ui-audit-design-system`** → No se toca `packages/ui`; los cambios se limitan a `apps/web/src/components` y sus pruebas.
+- **Solapamiento con `ui-audit-design-system`** → No se toca `packages/ui`; los cambios se limitan a `apps/web/src/components`, `lib` y sus pruebas.
 
 ## Migration Plan
 
-No hay migración de datos ni de esquema. El cambio es de presentación y se despliega con la web. Revertir consiste en restaurar los componentes de la pantalla; no afecta a IndexedDB ni a Supabase.
+No hay migración de datos ni de esquema. Las bases `akari` y `akari-demo` se conservan. El único estado nuevo es la clave `akari-demo-mode` en `localStorage`; si no existe, se usa el entorno. Revertir consiste en restaurar los componentes y volver a la constante de entorno.
 
 ## Open Questions
 

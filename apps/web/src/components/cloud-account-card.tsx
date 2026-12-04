@@ -6,6 +6,7 @@ import { Badge, Banner, Button, Card, Inline, SectionHeader, useToast } from '@a
 import { useCloud } from './cloud-provider';
 import { cloudStatusInfo, formatLastSync } from '../lib/cloud-status';
 import { CloudAuthDialog } from './cloud-auth-dialog';
+import { useDemoMode } from '../hooks/screens/use-demo-mode';
 
 export function CloudAccountCard({
   variant = 'settings',
@@ -22,6 +23,7 @@ export function CloudAccountCard({
   const cloud = useCloud();
   const router = useRouter();
   const { toast } = useToast();
+  const demo = useDemoMode();
   const [dialogOpen, setDialogOpen] = useState(false);
   const info = cloud.demoMode
     ? {
@@ -37,20 +39,29 @@ export function CloudAccountCard({
       <SectionHeader title={title} action={<Badge tone={info.tone}>{info.label}</Badge>} />
 
       {!cloud.enabled ? (
-        <p className="text-ui-11 text-text-secondary">
-          {cloud.demoMode ? (
-            <>
-              Estás en modo demo: los datos de ejemplo se guardan en una base local aparte y la
-              nube está desactivada. Nada de lo que hagas aquí se sube a tu cuenta.
-            </>
-          ) : (
-            <>
-              La nube no está configurada en esta instalación. Define{' '}
-              <code>NEXT_PUBLIC_SUPABASE_URL</code> y <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{' '}
-              para activarla. Mientras tanto, todo se guarda en este dispositivo.
-            </>
-          )}
-        </p>
+        <>
+          <p className="text-ui-11 text-text-secondary">
+            {cloud.demoMode ? (
+              <>
+                Estás en modo demo: los datos de ejemplo se guardan en una base local aparte y la
+                nube está desactivada. Nada de lo que hagas aquí se sube a tu cuenta.
+              </>
+            ) : (
+              <>
+                La nube no está configurada en esta instalación. Define{' '}
+                <code>NEXT_PUBLIC_SUPABASE_URL</code> y <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{' '}
+                para activarla. Mientras tanto, todo se guarda en este dispositivo.
+              </>
+            )}
+          </p>
+          {cloud.demoMode && demo.selectable ? (
+            <Inline>
+              <Button variant="tertiary" size="sm" onClick={() => demo.setEnabled(false)}>
+                Salir del modo demo
+              </Button>
+            </Inline>
+          ) : null}
+        </>
       ) : cloud.user ? (
         <>
           <p className="text-ui-11 text-text-secondary">{info.text}</p>

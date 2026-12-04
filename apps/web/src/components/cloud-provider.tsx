@@ -29,7 +29,6 @@ import { useCloudCounters } from '../hooks/cloud/use-cloud-counters';
 import { useCloudLocalChanges } from '../hooks/cloud/use-cloud-local-changes';
 import { useCloudPolling } from '../hooks/cloud/use-cloud-polling';
 import { cloudEnabled, getSupabaseClient } from '../lib/supabase';
-import { demoModeEnabled } from '../lib/demo-mode';
 import { fetchProfile, saveProfile } from '../lib/cloud-profile';
 import {
   clearTemporarySession,
@@ -98,6 +97,7 @@ type CloudProviderProps = {
   db: AkariDB;
   repositories: AkariRepositories;
   ready: boolean;
+  demoMode: boolean;
   subscribeLocalChanges: (listener: LocalChangeListener) => () => void;
   children: ReactNode;
 };
@@ -106,13 +106,14 @@ export function CloudProvider({
   db,
   repositories,
   ready,
+  demoMode,
   subscribeLocalChanges,
   children,
 }: CloudProviderProps) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
-  const [clientReady, setClientReady] = useState(!cloudEnabled || demoModeEnabled);
+  const [clientReady, setClientReady] = useState(!cloudEnabled || demoMode);
   const [status, setStatus] = useState<CloudStatus>(
-    demoModeEnabled ? 'disabled' : cloudEnabled ? 'checking' : 'disabled',
+    demoMode ? 'disabled' : cloudEnabled ? 'checking' : 'disabled',
   );
   const [user, setUser] = useState<CloudUser | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +140,7 @@ export function CloudProvider({
   // El SDK de la nube se carga en un chunk aparte. Hasta que esté listo no se
   // comprueba la sesión, para no expulsar a una cuenta válida por ir deprisa.
   useEffect(() => {
-    if (demoModeEnabled || !cloudEnabled) {
+    if (demoMode || !cloudEnabled) {
       setClientReady(true);
       return;
     }
@@ -160,7 +161,7 @@ export function CloudProvider({
     return () => {
       active = false;
     };
-  }, []);
+  }, [demoMode]);
 
   const engineRef = useRef<SyncEngine | null>(null);
   const connectedUserRef = useRef<string | null>(null);
@@ -558,8 +559,8 @@ export function CloudProvider({
   return (
     <CloudContext.Provider
       value={{
-        enabled: cloudEnabled && !demoModeEnabled,
-        demoMode: demoModeEnabled,
+        enabled: cloudEnabled && !demoMode,
+        demoMode,
         status,
         user,
         lastSyncedAt,

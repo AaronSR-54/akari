@@ -8,6 +8,9 @@ export function SettingsDataCard({
   connected,
   importBusy,
   fileRef,
+  demoSelectable,
+  demoMode,
+  onDemoModeChange,
   onExport,
   onImportClick,
   onImportFile,
@@ -17,6 +20,9 @@ export function SettingsDataCard({
   connected: boolean;
   importBusy: boolean;
   fileRef: RefObject<HTMLInputElement | null>;
+  demoSelectable: boolean;
+  demoMode: boolean;
+  onDemoModeChange: (enabled: boolean) => void;
   onExport: () => void;
   onImportClick: () => void;
   onImportFile: (file: File | null) => void;
@@ -68,6 +74,26 @@ export function SettingsDataCard({
             </Button>
           }
         />
+        {demoSelectable ? (
+          <SettingRow
+            title="Modo demo"
+            description={
+              demoMode
+                ? 'Base local aparte con datos de ejemplo. La nube está desactivada y tus datos reales no se tocan.'
+                : 'Abre una base local aparte con datos de ejemplo y desactiva la nube. La app se recargará.'
+            }
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={demoMode ? 'Salir del modo demo' : 'Activar modo demo'}
+                onClick={() => onDemoModeChange(!demoMode)}
+              >
+                {demoMode ? 'Salir' : 'Activar'}
+              </Button>
+            }
+          />
+        ) : null}
       </div>
       <input
         ref={fileRef}

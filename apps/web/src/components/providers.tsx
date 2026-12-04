@@ -23,7 +23,7 @@ import {
   type LocalChangeListener,
 } from '@akari/data';
 import { appNow } from '../lib/clock';
-import { demoDatabaseName, demoModeEnabled } from '../lib/demo-mode';
+import { demoDatabaseName, resolveCurrentDemoMode } from '../lib/demo-mode';
 import { CloudProvider } from './cloud-provider';
 
 type DataContextValue = {
@@ -37,7 +37,8 @@ type DataContextValue = {
 const DataContext = createContext<DataContextValue | null>(null);
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [db] = useState(() => openDatabase(demoModeEnabled ? demoDatabaseName : undefined));
+  const [demoMode] = useState(() => resolveCurrentDemoMode());
+  const [db] = useState(() => openDatabase(demoMode ? demoDatabaseName : undefined));
   const listeners = useRef(new Set<LocalChangeListener>());
   const [repositories] = useState(() =>
     createTrackedRepositories(createRepositories(db), db, (table) => {
@@ -61,7 +62,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
     const prepare = async () => {
       await db.open();
-      if (!demoModeEnabled) return;
+      if (!demoMode) return;
       const settings = await repositories.settings.get();
       if (settings.demoLoaded) return;
       if (await hasLocalData(db)) return;
@@ -79,7 +80,7 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [db, attempt, repositories]);
+  }, [db, attempt, repositories, demoMode]);
 
   useEffect(() => {
     if (!ready) return;
@@ -112,6 +113,7 @@ export function Providers({ children }: { children: ReactNode }) {
             db={db}
             repositories={repositories}
             ready={ready}
+            demoMode={demoMode}
             subscribeLocalChanges={subscribeLocalChanges}
           >
             <div data-retry={attempt} className="contents">
