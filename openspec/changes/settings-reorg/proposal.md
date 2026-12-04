@@ -12,7 +12,7 @@ Además, el modo demo solo se puede activar desde el entorno y, cuando está act
 - **Una sola fuente por control.** El estado y las acciones de la cuenta viven solo en la tarjeta de cuenta; exportar, importar, demo y borrado viven solo en Datos y copia. Se retiran las filas duplicadas del panel actual.
 - **Perfil como tarjeta de identidad.** Avatar, nombre, subtítulo, divisa principal y día de ingreso en campos de detalle, con la acción Editar en la cabecera de la tarjeta.
 - **Apariencia y pagos separados.** Tema y navegación de escritorio pasan a controles segmentados dentro de Apariencia; el registro automático de pagos tiene su propia tarjeta.
-- **Datos y copia con zona de riesgo.** Exportar e importar comparten grupo; los datos de ejemplo y el borrado local se separan, y el borrado queda visualmente marcado como destructivo y con confirmación.
+- **Datos y copia con filas de movimiento y zona de riesgo.** Exportar, importar, datos de ejemplo, modo demo y borrado local son filas dentro de una tarjeta, con icono circular, título, descripción y acción a la derecha, como el listado de movimientos. El borrado lleva icono y título en tono destructivo y mantiene su confirmación.
 - **Privacidad sin banner permanente.** El aviso de copia sin cifrar y la ausencia de cifrado de extremo a extremo pasan a una tarjeta compacta con enlace a desviaciones. El aviso de modo demo se mantiene, pero solo cuando la demo está activa.
 - **Rejilla adaptable.** En escritorio, dos columnas con las tarjetas de contenido a la izquierda y cuenta, almacenamiento y privacidad a la derecha; en móvil, una sola columna en orden Perfil → Cuenta → Apariencia → Almacenamiento → Pagos → Privacidad → Datos.
 - **Modo demo seleccionable desde Ajustes.** En desarrollo se puede activar o salir del modo demo desde la interfaz, sin tocar el entorno. La elección se guarda en el navegador y la app se recarga con la base aislada `akari-demo` o con la normal. `--no-demo` sigue forzando el apagado.
@@ -33,7 +33,7 @@ Ninguna.
 
 - `apps/web/src/components/pages/settings.tsx`: composición de la pantalla y rejilla.
 - `apps/web/src/components/settings-profile-card.tsx`: nueva jerarquía visual del perfil.
-- `apps/web/src/components/settings-data-panel.tsx` y `settings-storage-cards.tsx`: se sustituyen por tarjetas por sección (`settings-appearance-card`, `settings-payments-card`, `settings-data-card`, `settings-privacy-card`, `settings-storage-card`).
+- `apps/web/src/components/settings-data-panel.tsx` y `settings-storage-cards.tsx`: se sustituyen por tarjetas por sección (`settings-appearance-card`, `settings-payments-card`, `settings-data-section`, `settings-privacy-card`, `settings-storage-card`).
 - `apps/web/src/lib/demo-mode.ts`, `providers.tsx` y `cloud-provider.tsx`: modo demo resuelto en tiempo de ejecución y elección persistida.
 - `apps/web/src/hooks/screens/use-demo-mode.ts` y `cloud-account-card.tsx`: activación y salida visibles.
 - `test/apps/web/src/components/pages/settings.test.tsx`, `cloud-provider.test.tsx` y E2E de Ajustes.

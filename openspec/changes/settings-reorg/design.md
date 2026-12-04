@@ -35,7 +35,7 @@ Restricciones que condicionan el diseño:
 
 ### Tarjetas por sección en lugar de una lista única
 
-Cada sección es una `Card` con `SectionHeader` y, dentro, filas `SettingRow` o campos de detalle. Frente a una única tarjeta con `divide-y`, permite ordenar por importancia, reutilizar la tarjeta de nube existente y aislar la zona destructiva.
+Cada sección es una `Card` con `SectionHeader` y, dentro, filas `SettingRow` o campos de detalle. Frente a una única tarjeta con `divide-y`, permite ordenar por importancia, reutilizar la tarjeta de nube existente y aislar la zona destructiva. En «Datos y copia» las filas siguen el formato del listado de movimientos: icono circular, título, descripción y acción a la derecha, dentro de una `Card padding="none"` con separadores y hover.
 
 ### Una sola fuente por control
 
@@ -57,7 +57,7 @@ El aviso de copia sin cifrar y de ausencia de cifrado de extremo a extremo se mu
 
 ### Zona de riesgo separada
 
-«Borrar base local» se separa del resto de acciones con un contenedor teñido con `status-danger-soft` y `SettingRow danger`, manteniendo el botón, la guarda de cuenta conectada y la confirmación actual. Los datos de ejemplo quedan en su propio grupo, no en la zona de riesgo.
+«Borrar base local» se separa del resto con una fila cuyo icono y título usan el tono destructivo, manteniendo el botón, la guarda de cuenta conectada y la confirmación actual. Los datos de ejemplo y el modo demo quedan en sus propias filas, no en la zona de riesgo.
 
 ### Modo demo resuelto en tiempo de ejecución
 
@@ -71,7 +71,7 @@ El aviso de copia sin cifrar y de ausencia de cifrado de extremo a extremo se mu
 
 ### Salida del modo demo
 
-La acción «Salir del modo demo» vive en el aviso de demo de Ajustes, en la tarjeta de cuenta y como fila del bloque «Datos y copia». Las tres escriben `0` en la preferencia y recargan. No borra `akari-demo` ni `akari`: solo cambia la base activa. Si al volver no hay sesión de nube ni temporal, la compuerta existente lleva a `/entrar`, que es el equivalente a «cerrar sesión» en modo demo.
+La acción «Salir del modo demo» vive en el aviso de demo de Ajustes, en la tarjeta de cuenta y como fila de la sección «Datos y copia». Las tres escriben `0` en la preferencia y recargan. No borra `akari-demo` ni `akari`: solo cambia la base activa. Si al volver no hay sesión de nube ni temporal, la compuerta existente lleva a `/entrar`, que es el equivalente a «cerrar sesión» en modo demo.
 
 ## Risks / Trade-offs
 

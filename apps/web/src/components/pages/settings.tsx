@@ -8,7 +8,7 @@ import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
 import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
 import { useDemoMode } from '../../hooks/screens/use-demo-mode';
 import { SettingsAppearanceCard } from '../../components/settings-appearance-card';
-import { SettingsDataCard } from '../../components/settings-data-card';
+import { SettingsDataSection } from '../../components/settings-data-section';
 import { SettingsPaymentsCard } from '../../components/settings-payments-card';
 import { SettingsPrivacyCard } from '../../components/settings-privacy-card';
 import { SettingsProfileCard } from '../../components/settings-profile-card';
@@ -135,7 +135,7 @@ export function SettingsScreen() {
           </div>
 
           <div className="lg:col-span-2 lg:row-start-4">
-            <SettingsDataCard
+            <SettingsDataSection
               connected={connected}
               importBusy={data.busy}
               fileRef={fileRef}
