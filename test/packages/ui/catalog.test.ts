@@ -3,8 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const uiSrcDir = path.dirname(fileURLToPath(import.meta.url));
-const catalogPath = path.resolve(uiSrcDir, '../../../docs/desarrollo/ui-design-system.md');
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const uiSrcDir = path.join(repo, 'packages/ui/src');
+const catalogPath = path.join(repo, 'docs/desarrollo/ui-design-system.md');
 
 /**
  * Nombres exportados que son componentes (PascalCase alfanumérico).

@@ -64,7 +64,7 @@ Regla: la UI consume **semánticos**, no primitivos, salvo componentes base del 
 
 De menor a mayor abstracción:
 
-1. **Primitivos**: piezas atómicas sin lógica de dominio ni datos. No importan entidades de dominio. Ejemplos: `Button`, `IconButton`, `Fab`, `Icon`, `Avatar`, `Badge`, `Card`, `Skeleton`, `Checkbox`, `Switch`, campos de formulario, `Modal`, `BottomSheet`, `FloatingScrim`, `Banner`, controles de navegación (`SegmentedControl`, `SlidingTabs`, `TabSwitch`), layout (`Grid`, `Stack`, `Inline`, `PageContainer`), `Link`, `Logo`, `CategoryDot`, visualización de datos (`Amount`, `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut`).
+1. **Primitivos**: piezas atómicas sin lógica de dominio ni datos. No importan entidades de dominio. Ejemplos: `Button`, `IconButton`, `Fab`, `Icon`, `Avatar`, `Badge`, `Card`, `Skeleton`, `Checkbox`, `Switch`, campos de formulario, `Modal`, `BottomSheet`, `FloatingScrim`, `Banner`, controles de navegación (`SegmentedControl`, `SlidingTabs`, `TabSwitch`), layout (`Grid`, `Stack`, `Inline`, `FormActions`, `PageContainer`), `Link`, `Logo`, `CategoryDot`, visualización de datos (`Amount`, `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut`).
 2. **Compuestos**: combinan primitivos para un propósito reutilizable y autocontenido. Ejemplos: `Calendar`, `MonthDayPicker`, `DateRangeField`, `StatePage`, `Toast` (provider + toast), `Modal` con scrim.
 3. **Patrones**: bloques de UI recurrentes ligados a un dominio o flujo. Ejemplos: `AccountCard`, `BalanceCard`, `BalanceSummary`, `Budget*`, `MovementList`, `MovementRow`, `MonthBalance`, `StatCard`, `TopExpenseList`, `InfoRow`, `DetailField`, `DetailColumns`, `SectionHeader`, `PageHeader`, `SettingRow`, `CategoryBreakdown`, y en `apps/web`: `AccountPanel`, `StatsPanel`, `BalanceMovementsWidget`, `TopExpensesView`, `UpcomingInstallments`, `ProgressInstallments`, `LoadingScreen`.
 4. **Plantillas**: estructuras de página completas. Ejemplos: `AppShell`, `StatePage` (layout `page`/`panel`), layouts de dashboard y detalle en `apps/web/src/components/pages/*`.
@@ -112,6 +112,7 @@ De menor a mayor abstracción:
 | `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
 | `SegmentedControl`, `SlidingTabs`, `TabSwitch` | Selección de vista | activo | Navegación dentro de una pantalla. |
 | `Grid`, `Stack`, `Inline` | Layout | — | Espaciado por tokens; no `style` con px. |
+| `FormActions` | Barra de acciones de un formulario | `padded` | Cierre de formularios; alinea a la derecha y separa las acciones del último campo. |
 | `PageContainer` | Ancho máximo y centrado | — | Raíz de página. |
 | `Link` | Navegación | — | Enlaces; no botones. |
 | `Logo` | Marca | formatos/tamaños | Cabeceras y onboarding. |
