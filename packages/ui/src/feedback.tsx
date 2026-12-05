@@ -161,7 +161,7 @@ export function Modal({
             className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden"
           />
         ) : null}
-        <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6">
+        <div className="flex items-center justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6">
           <h2 id={titleId} className="text-ui-20-bold text-text-primary">
             {title}
           </h2>
@@ -169,8 +169,8 @@ export function Modal({
             size="md"
             onClick={onClose}
             aria-label="Cerrar"
-            icon={<IconClose size={20} />}
-            className="-mr-2 -mt-1 shrink-0"
+            icon={<IconClose size={20} strokeWidth={2.5} />}
+            className="-mr-2 shrink-0"
           />
         </div>
         <div
