@@ -147,6 +147,19 @@ test.describe('shell web', () => {
     await expect(header).toBeVisible();
   });
 
+  test('la cabecera de pagos muestra solo el título', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    const header = page.locator('header.h-header');
+    await expect(header.getByRole('heading', { name: 'Pagos', level: 1 })).toBeVisible();
+    await expect(header).not.toContainText('Tus suscripciones, facturas y compras a plazos');
+    await expect(page.getByText('Tus suscripciones, facturas y compras a plazos')).toHaveCount(0);
+    await expect(page.locator('main [data-hero="payments"]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pagos', level: 1 })).toHaveCount(1);
+  });
+
   test('el resumen lleva el saludo sin subtítulo en la cabecera', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);

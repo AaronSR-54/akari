@@ -235,6 +235,12 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 - **THEN** la cabecera muestra únicamente el saludo como `h1`, centrado verticalmente y sin subtítulo debajo
 - **AND** el buscador y el botón de avisos siguen a la derecha y el `h1` sigue siendo el único visible en la página
 
+#### Scenario: Pagos sin subtítulo en la cabecera
+
+- **WHEN** se abre `/pagos` en escritorio, tanto con la variante sidebar como con la variante header del shell
+- **THEN** la cabecera muestra únicamente «Pagos» como `h1`, centrado verticalmente y sin subtítulo descriptivo debajo
+- **AND** el hero del compromiso mensual, el filtro por tipo y el calendario siguen visibles en el cuerpo
+
 #### Scenario: Sin encabezado duplicado en el contenido
 
 - **WHEN** el shell está en modo sidebar y la ventana está en breakpoint de escritorio
