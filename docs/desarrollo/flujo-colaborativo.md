@@ -124,7 +124,7 @@ Reglas:
 
 El worktree no contiene `.env`: `kan-sync` lee el del checkout principal a través del directorio común de Git y falla con un mensaje claro si no puede resolverlo; nunca busca secretos en el worktree. `claim` crea un `node_modules` propio en el worktree: las dependencias de terceros se enlazan desde el checkout principal y los paquetes `@akari/*` se enlazan a `packages/*` y `apps/web` del propio worktree, de modo que desarrollo, tipos, build, pruebas y E2E usan siempre el código del worktree. Instala o actualiza dependencias en el checkout principal (`npm install` / `npm ci` allí): ejecutar `npm ci` dentro de un worktree reescribiría esos enlaces. Los worktrees creados antes de este flujo se reparan al repetir `claim` sobre el mismo change.
 
-## Proponer, aplicar y archivar
+## Proponer, confirmar y aplicar
 
 Desde el worktree del claim:
 
@@ -134,7 +134,10 @@ opencode .
 ```
 
 - `/opsx-propose`: si el claim ya creó el scaffold, continúa ese change; no ejecutes `openspec new change` para duplicarlo.
-- `/opsx-apply`: abre el frontal con `npm run preview:worktree` antes de implementar las tareas y deja la URL impresa para revisar. No es un paso manual: lo hace el agente.
+- Al terminar el propose, presenta la propuesta, los deltas de specs y las tareas, y **detente**. El usuario revisa y decide.
+- El agente MUST NOT ejecutar `/opsx-apply`, editar `apps/` ni `packages/`, ni empezar la implementación hasta que el usuario lo pida expresamente después de revisar el propose.
+- Si el usuario pide ajustes, actualiza el change con `/opsx-update` y vuelve a presentarlo.
+- `/opsx-apply`: solo bajo petición explícita del usuario. Abre el frontal con `npm run preview:worktree` antes de implementar las tareas y deja la URL impresa para revisar.
 - `npm run preview:worktree:status`: imprime la URL si el frontal sigue activo. `npm run e2e:worktree` lo detiene y lo reanuda solo.
 - `openspec archive`: ejecuta `npm run preview:worktree:stop` y archiva el change en la rama. El frontal se cierra en ese momento.
 
