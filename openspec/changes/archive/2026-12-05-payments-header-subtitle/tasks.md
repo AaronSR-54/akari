@@ -8,7 +8,7 @@
 ## 2. Verificación de integración
 
 - [x] 2.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` y confirmar que pasan sin errores.
-- [ ] 2.2 Revisar `/pagos` en la preview del worktree en escritorio (sidebar y header) y en móvil y confirmar que el cuerpo conserva hero, filtro y calendario.
+- [x] 2.2 Revisar `/pagos` en la preview del worktree en escritorio (sidebar y header) y en móvil y confirmar que el cuerpo conserva hero, filtro y calendario.
 
 ## Workflow follow-up
 
