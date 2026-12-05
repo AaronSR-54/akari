@@ -63,8 +63,8 @@ El archivo de diseño (Figma/FigCraft) se ha quedado obsoleto y **no bloquea** l
 
 Cada trabajo nuevo empieza en una tarjeta de `TO DO` del tablero autoalojado de Kan.bn (`akari/akari`). El flujo canónico es:
 
-1. Revisar la cola.
-2. Reclamar una o varias tarjetas con `claim`.
+1. Revisar la cola y preguntar al usuario qué tarjetas reclamar.
+2. Reclamar una o varias tarjetas con `claim`, solo tras la elección explícita.
 3. Trabajar en el worktree y la sesión que imprime el claim.
 4. Proponer, aplicar y archivar el change.
 5. Abrir la PR, mover las tarjetas a `DONE` y limpiar el claim.
@@ -79,7 +79,9 @@ El id del change es corto (≤30 caracteres), en inglés, en minúsculas y con g
 
 `node scripts/kan-sync.mjs queue --json` es una consulta de solo lectura. Devuelve `todo` (tarjetas libres y su `claimable`) y `claimed` (tarjetas con change, rama y persona). No mueve ni asigna nada.
 
-Los disparadores son: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero» y `/kan-queue`. Ante cualquiera de ellos, ejecuta `queue --json`, resume las tarjetas libres y reclamadas, y espera a que se pida un `claim` explícito.
+Los disparadores son: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero», `/kan-queue`, «inicia alguna tarea», «empieza con algo» y «elige tú». Ante cualquiera de ellos, ejecuta `queue --json`, presenta las tarjetas libres y reclamadas y **pregunta siempre al usuario qué tarjeta o tarjetas quiere reclamar antes de tocar el tablero**.
+
+El agente MUST NOT elegir tarjetas por su cuenta ni ejecutar `claim` sin una elección explícita del usuario. Si el usuario responde «alguna», «la que sea», «tú decides» o similar, no interpretes eso como permiso para escoger: vuelve a mostrar la lista de tarjetas libres y pide que concrete cuál o cuáles.
 
 ### Reclamar
 

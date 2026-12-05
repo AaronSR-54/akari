@@ -36,15 +36,19 @@ node scripts/kan-sync.mjs queue --json
 }
 ```
 
-`claimable` se calcula contra la identidad de `kan_CURRENT_USER`. Los agentes deben usar `queue --json` antes de proponer un claim y no inventar `publicId`. Con `kan-sync whoami` comprueban qué email están usando; con `kan-sync comment <change-id> "<texto>"` escriben comentarios firmados con ese email.
+`claimable` se calcula contra la identidad de `kan_CURRENT_USER`. Los agentes deben usar `queue --json` antes de proponer un claim y no inventar `publicId`; la elección de la tarjeta la hace siempre el usuario (ver «Disparadores para el agente»). Con `kan-sync whoami` comprueban qué email están usando; con `kan-sync comment <change-id> "<texto>"` escriben comentarios firmados con ese email.
 
 ### Disparadores para el agente
 
-En `AGENTS.md` están documentadas estas frases: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero» y `/kan-queue`. Todas significan: ejecutar `queue --json`, resumir y no escribir en el tablero.
+En `AGENTS.md` están documentadas estas frases: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero», `/kan-queue`, «inicia alguna tarea», «empieza con algo» y «elige tú». Todas significan: ejecutar `queue --json`, resumir y no escribir en el tablero.
+
+Después de resumir la cola, el agente **pregunta siempre al usuario qué tarjeta o tarjetas quiere reclamar**. No elige por su cuenta ni ejecuta `claim` sin una elección explícita. Respuestas como «alguna», «la que sea» o «tú decides» no son una elección: el agente vuelve a listar las tarjetas libres y pide que concrete cuál o cuáles.
 
 El atajo de OpenCode `/kan-queue` envuelve la misma consulta.
 
 ## Reclamar una tarea
+
+Ejecuta `claim` solo después de que el usuario haya elegido explícitamente la tarjeta o tarjetas. No reclames por iniciativa propia ni porque la tarea parezca pequeña o evidente.
 
 ```bash
 # Una tarjeta: el id se deriva del título.
