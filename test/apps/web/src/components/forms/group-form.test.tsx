@@ -189,7 +189,8 @@ describe('GroupDialog', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Nuevo grupo' });
     expect(within(dialog).getAllByRole('button', { name: 'Crear grupo' })).toHaveLength(1);
-    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Cerrar' })).toBeVisible();
 
     await user.type(within(dialog).getByRole('textbox', { name: /Nombre del grupo/ }), 'Viaje');
     await user.type(within(dialog).getByRole('textbox', { name: 'Miembro 1' }), 'Ana');

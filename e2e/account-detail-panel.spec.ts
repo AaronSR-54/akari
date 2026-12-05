@@ -113,7 +113,7 @@ test.describe('panel de cuenta', () => {
     const sheet = await dialog.boundingBox();
     expect(sheet).not.toBeNull();
     expect(Math.round(sheet!.y + sheet!.height)).toBe(844);
-    expect(sheet!.y).toBeLessThan(200);
+    expect(sheet!.height).toBeLessThanOrEqual(844 * 0.9 + 2);
     await dialog.getByRole('button', { name: /Cuenta conjunta/ }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Cuenta conjunta', exact: true }).first()).toBeVisible();

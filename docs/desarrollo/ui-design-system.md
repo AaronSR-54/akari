@@ -128,7 +128,7 @@ De menor a mayor abstracción:
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy» | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
@@ -190,6 +190,7 @@ De menor a mayor abstracción:
 | UI-016 | Favicon = icono compacto (trazo «ı» + círculo), no monograma «a» | Identidad de marca | `apps/web` (favicon) | 2026-03 |
 | UI-017 | Cuatro niveles de componentes con reglas de composición | Evitar duplicación y clarificar uso | Sección 3 de este documento | 2026-12 |
 | UI-018 | Referencia única AI-readable en `docs/desarrollo/ui-design-system.md` | Fuente consultable por agentes | Este archivo | 2026-12 |
+| UI-019 | Modales: cierre único con ✕ de 44 px, alto adaptable hasta 90dvh y selectores anclados dentro de modales | Evitar capas apiladas y botones de cierre duplicados | `Modal`, `AnchoredSelectProvider`, `DateField`, `SelectField` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 

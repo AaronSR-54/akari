@@ -428,8 +428,9 @@ test.describe('cuentas y movimientos', () => {
     const accountDialog = page.getByRole('dialog', { name: 'Cuenta' });
     await expect(accountDialog).toBeVisible();
     const accountSheetBox = await accountDialog.boundingBox();
-    expect(accountSheetBox?.y ?? 0).toBeGreaterThanOrEqual(40);
-    expect(accountSheetBox?.y ?? 0).toBeLessThanOrEqual(90);
+    const sheetBottom = (accountSheetBox?.y ?? 0) + (accountSheetBox?.height ?? 0);
+    expect(sheetBottom).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 844) - 1);
+    expect(accountSheetBox?.height ?? 0).toBeLessThanOrEqual((page.viewportSize()?.height ?? 844) * 0.9 + 2);
     const dialogZ = await accountDialog.evaluate((el) =>
       Number(getComputedStyle(el.parentElement!).zIndex),
     );
@@ -600,7 +601,7 @@ test.describe('cuentas y movimientos', () => {
     }
   });
 
-  test('en móvil los selectores abren una hoja inferior', async ({ page }) => {
+  test('en móvil los selectores dentro de la hoja abren un panel anclado', async ({ page }) => {
     test.skip(
       test.info().project.name !== 'mobile-web',
       'Cobertura específica de la hoja inferior móvil',
@@ -612,20 +613,24 @@ test.describe('cuentas y movimientos', () => {
     await expect(filtersSheet.getByRole('searchbox')).toHaveCount(0);
     const sheetBox = await filtersSheet.boundingBox();
     const viewport = page.viewportSize();
-    expect(sheetBox?.y ?? 0).toBeGreaterThanOrEqual(40);
-    expect(sheetBox?.y ?? 0).toBeLessThanOrEqual((viewport?.height ?? 844) * 0.2);
+    expect((sheetBox?.y ?? 0) + (sheetBox?.height ?? 0)).toBeGreaterThanOrEqual(
+      (viewport?.height ?? 844) - 1,
+    );
+    expect(sheetBox?.height ?? 0).toBeLessThanOrEqual((viewport?.height ?? 844) * 0.9 + 2);
     await expect(page.getByRole('dialog', { name: 'Filtros' }).getByLabel('Cuenta')).toHaveCount(0);
 
     await page.getByRole('combobox', { name: 'Categoría' }).click();
-    const sheet = page.getByRole('dialog', { name: 'Categoría' });
+    const sheet = page.getByRole('listbox', { name: 'Categoría' });
     await expect(sheet).toBeVisible();
-    await expect(sheet).toHaveAttribute('aria-modal', 'true');
+    await expect(filtersSheet).toBeVisible();
     await sheet.getByRole('option', { name: 'Ocio' }).click();
     await expect(page.getByRole('combobox', { name: 'Categoría' })).toHaveText(/Ocio/);
-    await expect(page.getByRole('dialog', { name: 'Categoría' })).toHaveCount(0);
+    await expect(page.getByRole('listbox', { name: 'Categoría' })).toHaveCount(0);
   });
 
-  test('en móvil los diálogos ocupan todo el ancho y el 90 % del alto', async ({ page }) => {
+  test('en móvil los diálogos ocupan todo el ancho y crecen hasta el 90 % del alto', async ({
+    page,
+  }) => {
     test.skip(
       test.info().project.name !== 'mobile-web',
       'Cobertura específica de la hoja inferior móvil',
@@ -641,7 +646,7 @@ test.describe('cuentas y movimientos', () => {
     expect(box!.x).toBeLessThanOrEqual(1);
     expect(box!.width).toBeGreaterThanOrEqual(viewport!.width - 1);
     expect(box!.y).toBeGreaterThanOrEqual(40);
-    expect(Math.abs(box!.height - viewport!.height * 0.9)).toBeLessThanOrEqual(2);
+    expect(box!.height).toBeLessThanOrEqual(viewport!.height * 0.9 + 2);
     expect(box!.y + box!.height).toBeGreaterThanOrEqual(viewport!.height - 1);
     const topRadius = await dialog.evaluate(
       (element) => getComputedStyle(element).borderTopLeftRadius,

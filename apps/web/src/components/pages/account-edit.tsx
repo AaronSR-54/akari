@@ -90,9 +90,6 @@ export function AccountEditScreen({ accountId }: { accountId: string }) {
         title="Eliminar cuenta"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => setConfirmDelete(false)}>
-              Cancelar
-            </Button>
             <Button onClick={remove} loading={busy}>
               Eliminar cuenta
             </Button>

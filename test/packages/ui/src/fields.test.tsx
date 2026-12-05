@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import {
   AmountField,
-  AnchoredSelectProvider,
   Checkbox,
   DateField,
   DateRangeField,
@@ -16,6 +15,7 @@ import {
   TextField,
   TextareaField,
 } from '@ui/fields.js';
+import { AnchoredSelectProvider } from '@ui/anchored-select.js';
 import type { BusinessDateRange } from '@ui/dates.js';
 import { Modal } from '@ui/feedback.js';
 
@@ -255,7 +255,7 @@ describe('fields', () => {
     }
   });
 
-  it('dentro de un modal, Escape cierra solo la hoja de fecha', async () => {
+  it('dentro de un modal, Escape cierra solo el panel de fecha', async () => {
     const media = stubMatchMedia(true);
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -266,7 +266,9 @@ describe('fields', () => {
         </Modal>,
       );
       await user.click(screen.getByRole('button', { name: /Fecha/ }));
-      expect(screen.getByRole('dialog', { name: /Fecha/ })).toBeInTheDocument();
+      const panel = screen.getByRole('dialog', { name: /Fecha/ });
+      expect(panel).toHaveAttribute('aria-modal', 'false');
+      expect(within(panel).queryByRole('button', { name: 'Cerrar' })).toBeNull();
 
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('dialog', { name: /Fecha/ })).not.toBeInTheDocument();
@@ -276,7 +278,7 @@ describe('fields', () => {
 
       await user.click(within(parent).getByRole('button', { name: /Fecha/ }));
       const reopened = screen.getByRole('dialog', { name: /Fecha/ });
-      within(reopened).getByRole('button', { name: 'Cerrar' }).focus();
+      within(reopened).getByRole('button', { name: 'Mes anterior' }).focus();
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('dialog', { name: /Fecha/ })).not.toBeInTheDocument();
       expect(screen.getByRole('dialog', { name: 'Editar movimiento' })).toBeInTheDocument();

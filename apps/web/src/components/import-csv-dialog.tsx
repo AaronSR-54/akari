@@ -201,7 +201,6 @@ export function ImportCsvDialog({
             step={flow.step}
             busy={flow.busy}
             canConfirm={canConfirm}
-            onCancel={onClose}
             onPickFile={() => fileRef.current?.click()}
             onShowPreview={flow.showPreview}
             onEditMapping={flow.editMapping}
