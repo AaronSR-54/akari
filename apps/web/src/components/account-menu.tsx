@@ -139,11 +139,6 @@ export function AccountMenu({
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
         title="Cambiar de cuenta"
-        footer={
-          <Button variant="secondary" onClick={() => setMobileOpen(false)}>
-            Cerrar
-          </Button>
-        }
       >
         <div className="flex flex-col gap-2">
           {accounts.map((account) => (

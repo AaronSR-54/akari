@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Account } from '@akari/domain';
 import {
-  Button,
   FieldShell,
   IconChevronDown,
   Modal,
@@ -207,11 +206,6 @@ export function AccountPicker({
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
         title={ariaLabel}
-        footer={
-          <Button variant="secondary" onClick={() => setMobileOpen(false)}>
-            Cerrar
-          </Button>
-        }
       >
         <div
           id={mobileOpen ? listboxId : undefined}

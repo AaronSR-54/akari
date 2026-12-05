@@ -33,9 +33,6 @@ export function RecurrenceDialog({
       width="wide"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
-            Cancelar
-          </Button>
           <Button type="submit" form={FORM_ID} loading={saving}>
             {editing ? 'Guardar cambios' : 'Crear recurrencia'}
           </Button>
