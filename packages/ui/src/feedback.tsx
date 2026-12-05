@@ -169,7 +169,7 @@ export function Modal({
             size="md"
             onClick={onClose}
             aria-label="Cerrar"
-            icon={<IconClose size={20} strokeWidth={2.5} />}
+            icon={<IconClose size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />}
             className="-mr-2 shrink-0"
           />
         </div>
