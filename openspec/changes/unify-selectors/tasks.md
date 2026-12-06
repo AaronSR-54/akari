@@ -14,6 +14,7 @@
 - [x] 2.3 Actualizar los E2E del selector de cuenta en detalle, filtros de movimientos, formularios, grupos e importación CSV, conservando los nombres accesibles «Cuentas» y «Cambiar de cuenta» donde ya existían. Verificar con `npx playwright test e2e/account-detail-panel.spec.ts e2e/accounts-movements.spec.ts e2e/movement-dialog.spec.ts e2e/groups.spec.ts e2e/csv-import.spec.ts`.
 - [x] 2.4 Documentar `AccountSelect` como patrón de cuenta en `docs/desarrollo/ui-design-system.md` y retirar las entradas de `AccountMenu`/`AccountPicker`. Verificar que `npm test -- test/packages/ui/catalog.test.ts` pasa.
 - [x] 2.5 Añadir la variante `subtitle` a `AccountSelect` (banco, nombre y chevron sin caja) y usarla en el filtro de cuenta de movimientos, conservando el panel de tarjetas. Verificar con una prueba unitaria de la variante y la revisión visual en claro y oscuro.
+- [x] 2.6 En modales, hacer que el panel de `AccountSelect` en variante `field` iguale el ancho del disparador, en lugar de ajustarse al contenido. Verificar con el E2E de importación CSV comparando ambos anchos.
 
 ## 3. Columnas y panel de filtros compartidos
 

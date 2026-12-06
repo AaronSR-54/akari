@@ -3,7 +3,16 @@ import { expect, test } from './base';
 import { chooseOption, openNewAccount, startEmpty } from './helpers';
 
 async function chooseAccount(page: Page, dialog: Locator, name: string) {
-  await dialog.getByRole('combobox', { name: /Cuenta destino/ }).click();
+  const trigger = dialog.getByRole('combobox', { name: /Cuenta destino/ });
+  const triggerBox = await trigger.boundingBox();
+  await trigger.click();
+  const listbox = page
+    .getByRole('listbox', { name: /Cuenta destino/ })
+    .filter({ visible: true })
+    .first();
+  await expect(listbox).toBeVisible();
+  const panelBox = await listbox.boundingBox();
+  expect(Math.abs((panelBox?.width ?? 0) - (triggerBox?.width ?? 0))).toBeLessThanOrEqual(1);
   await page
     .getByRole('option', { name: new RegExp(name) })
     .filter({ visible: true })

@@ -93,8 +93,9 @@ export function AccountSelect({
     panelRef,
     minWidth: 320,
     maxHeight: anchored ? Number.POSITIVE_INFINITY : 420,
-    expandWidth: anchored && isMobile,
-    fitContent: anchored && !isMobile,
+    expandWidth: anchored && isMobile && variant !== 'field',
+    // El panel de un campo iguala el ancho del disparador; la pastilla puede crecer al contenido.
+    fitContent: anchored && !isMobile && variant !== 'field',
     maxWidth: anchored ? 600 : undefined,
     viewportMargin: anchored ? 16 : undefined,
     onDismiss: () => setOpen(false),

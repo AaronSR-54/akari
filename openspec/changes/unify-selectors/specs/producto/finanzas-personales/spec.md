@@ -22,6 +22,7 @@ La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas 
 
 - **WHEN** se elige la cuenta de un movimiento, una recurrencia, un plan de cuotas o un miembro de grupo
 - **THEN** el campo abre el mismo selector de tarjetas y conserva el valor elegido al cerrarse
+- **AND** en un modal, el panel de tarjetas del campo tiene el mismo ancho que el disparador
 - **AND** donde la cuenta sea opcional aparece la opción de dejarla vacía con su texto correspondiente
 
 #### Scenario: Hoja inferior en móvil
