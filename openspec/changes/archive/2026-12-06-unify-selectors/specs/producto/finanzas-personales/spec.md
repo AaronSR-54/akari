@@ -4,7 +4,7 @@
 
 ### Requirement: Selector de cuenta común
 
-La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas con banco, nombre, divisa y tipo, y con el saldo cuando el contexto lo tenga. En escritorio SHALL abrir un panel anclado al disparador; en móvil, una hoja inferior con las mismas tarjetas. SHALL usarse en el detalle de cuenta, los filtros y los formularios que eligen cuenta, y MUST NOT abrir el desplegable nativo ni un listado simple distinto. El disparador SHALL adaptarse al contexto: encabezado con banco en el detalle, subtítulo sin caja en el filtro de movimientos, pastilla o campo donde corresponda.
+La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas con banco, nombre, divisa, tipo y saldo cuando exista. En escritorio SHALL abrir un panel anclado; en móvil, una hoja inferior con las mismas tarjetas. SHALL usarse en detalle, filtros y formularios, y MUST NOT abrir el desplegable nativo. El disparador SHALL adaptarse al contexto: encabezado, subtítulo, pastilla o campo.
 
 #### Scenario: Detalle de cuenta
 
