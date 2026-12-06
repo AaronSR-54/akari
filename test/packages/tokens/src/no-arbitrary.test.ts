@@ -23,9 +23,6 @@ const ALLOWLIST: Array<{ file: string; match: string; reason: string }> = [
   { file: 'apps/web/src/components/cloud-auth-form.tsx', match: '#1976D2', reason: 'marca externa de Google' },
   { file: 'packages/ui/src/logo.tsx', match: 'translate-y-[1px]', reason: 'ajuste óptico de línea base' },
   { file: 'packages/ui/src/data-display.tsx', match: 'rounded-[1px]', reason: 'ajuste óptico de la punta del tooltip' },
-  { file: 'apps/web/src/components/pages/movements.tsx', match: 'mt-[23px]', reason: 'ajuste óptico de alineación del listado' },
-  { file: 'apps/web/src/components/pages/movements.tsx', match: 'mt-[31px]', reason: 'ajuste óptico de alineación del listado' },
-  { file: 'apps/web/src/components/pages/movements.tsx', match: 'mt-[41px]', reason: 'ajuste óptico de alineación del listado' },
   { file: 'apps/web/src/hooks/layout/use-near-viewport.ts', match: "'600px'", reason: 'margen técnico de la ventana de montaje, no una medida de diseño' },
 ];
 

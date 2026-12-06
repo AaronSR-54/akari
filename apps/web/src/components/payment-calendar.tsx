@@ -9,7 +9,7 @@ import {
   Card,
   Icon,
   SectionHeader,
-  TabSwitch,
+  SlidingTabs,
   cn,
 } from '@akari/ui';
 import { appTodayKey } from '../lib/clock';
@@ -81,7 +81,7 @@ export function PaymentCalendar({
         }
       />
 
-      <TabSwitch
+      <SlidingTabs
         ariaLabel="Vista del calendario de pagos"
         className="w-full"
         options={[

@@ -14,7 +14,7 @@ import {
   Stack,
   TextField,
 } from '@akari/ui';
-import { AccountPicker } from '../account-picker';
+import { AccountSelect } from '../account-select';
 import { splitModeOptions } from '../../lib/options';
 import { formatLongDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
@@ -127,7 +127,7 @@ export function GroupExpenseForm({
                 onValueChange={setCurrency}
                 options={currencyChoices}
               />
-              <AccountPicker
+              <AccountSelect
                 ariaLabel="Cuenta de origen"
                 label="Cuenta de origen"
                 help="Sin cuenta no se mueve ningún saldo hasta liquidar."
@@ -162,7 +162,7 @@ export function GroupExpenseForm({
               options={splitModeOptions}
               value={mode}
               onChange={setMode}
-              compact
+              size="sm"
             />
             {mode === 'income' ? (
               <p className="split-hint-in text-ui-10 text-text-secondary">

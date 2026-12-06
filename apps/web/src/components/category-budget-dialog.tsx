@@ -16,7 +16,7 @@ import {
   CategoryDot,
   Button,
   Modal,
-  SegmentedControl,
+  SlidingTabs,
   SelectField,
   useToast,
 } from '@akari/ui';
@@ -195,7 +195,7 @@ export function CategoryBudgetDialog({
         ) : null}
         <div className="flex flex-col gap-2">
           <p className="text-ui-11-strong text-text-primary">Periodo</p>
-          <SegmentedControl
+          <SlidingTabs
             ariaLabel="Periodo del límite"
             options={periodOptions}
             value={period}

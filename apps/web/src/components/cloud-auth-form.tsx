@@ -5,7 +5,6 @@ import {
   Banner,
   Button,
   Inline,
-  SegmentedControl,
   SlidingTabs,
   Stack,
   TextField,
@@ -73,7 +72,7 @@ function LocalDataSelector({
 }) {
   return (
     <Stack gap={2}>
-      <SegmentedControl
+      <SlidingTabs
         ariaLabel="Qué hacer con los datos locales"
         options={[
           { value: 'sync', label: 'Sincronizar' },
@@ -83,7 +82,6 @@ function LocalDataSelector({
         onChange={onChange}
         disabled={disabled}
         size="md"
-        fill
       />
       <p className="text-ui-10 text-text-tertiary">
         {value === 'sync'

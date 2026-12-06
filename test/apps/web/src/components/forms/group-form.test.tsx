@@ -114,7 +114,7 @@ describe('GroupForm', () => {
 
     const accountSelects = screen.getAllByRole('combobox', { name: 'Cuenta de la app' });
     await user.click(accountSelects[0]!);
-    await user.click(screen.getByRole('option', { name: 'Cuenta diaria · EUR' }));
+    await user.click(screen.getByRole('option', { name: /Cuenta diaria/ }));
 
     expect(screen.getByText('2.400,00 €/mes')).toBeVisible();
     expect(screen.getAllByLabelText(/Ingreso mensual/)).toHaveLength(1);

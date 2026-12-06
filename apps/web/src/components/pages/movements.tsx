@@ -13,6 +13,7 @@ import {
   Card,
   CategoryDot,
   cn,
+  DetailColumns,
   IconDownload,
   IconSliders,
   IconUpload,
@@ -20,7 +21,6 @@ import {
   Modal,
   MovementList,
   SearchField,
-  SelectLabel,
   SelectPill,
   Stack,
   StatePage,
@@ -38,6 +38,7 @@ import {
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { BankIcon } from '../../components/bank-icon';
+import { AccountSelect } from '../../components/account-select';
 import { useMovementComposer } from '../../components/movement-composer';
 import { useImportCsv } from '../../components/import-csv-composer';
 import { PageLoader } from '../../components/page-loader';
@@ -119,6 +120,17 @@ export function MovementsScreen() {
     );
   }, [accounts, movements, accountId, balances, historicalKey, primaryCurrency]);
 
+  const accountBalances = useMemo(
+    () =>
+      Object.fromEntries(
+        (accounts ?? []).map((account) => [
+          account.id,
+          { minor: calculateAccountBalance(account, movements ?? [], todayKey).minor },
+        ]),
+      ),
+    [accounts, movements, todayKey],
+  );
+
   const exportCsv = useCallback(() => {
     const name = (id: string) => accounts?.find((account) => account.id === id)?.name ?? '—';
     downloadCsv(
@@ -181,7 +193,7 @@ export function MovementsScreen() {
   );
 
   const calendar = (
-    <div data-calendar-filter className="rounded-xl border-transparent bg-surface-sunken">
+    <div data-calendar-filter className="rounded-xl border border-border-subtle bg-surface-sunken">
       <Calendar range={period} onRangeChange={changePeriod} showToday={false} />
     </div>
   );
@@ -195,25 +207,20 @@ export function MovementsScreen() {
       onChange={(event) => {
         setQuery(event.target.value);
       }}
-      className="min-w-0 flex-1 !rounded-xl !border-0 !bg-surface-sunken md:w-72 md:flex-none lg:w-full"
+      className="min-w-0 flex-1 !rounded-xl !bg-surface-sunken md:w-72 md:flex-none lg:w-full"
     />
   );
 
-  const accountOptions = [
-    { value: '', label: 'Todas las cuentas' },
-    ...accounts.map((account) => ({
-      value: account.id,
-      label: account.name,
-      icon: <BankIcon bankId={account.bankId} size={16} />,
-    })),
-  ];
-
   const accountLabel = (
-    <SelectLabel
+    <AccountSelect
       ariaLabel="Cuenta"
       value={accountId}
-      onChange={(value) => setAccountId(value)}
-      options={accountOptions}
+      onChange={setAccountId}
+      accounts={accounts ?? []}
+      balances={accountBalances}
+      emptyLabel="Todas las cuentas"
+      allowEmpty
+      showIcon
     />
   );
 
@@ -223,7 +230,7 @@ export function MovementsScreen() {
         <SelectPill
           ariaLabel="Tipo"
           placeholder="Tipo"
-          className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
+          className="w-full !rounded-xl !bg-surface-sunken md:w-auto lg:w-full"
           value={type}
           onChange={(value) => {
             setType(value as MovementTypeFilter);
@@ -233,7 +240,7 @@ export function MovementsScreen() {
         <SelectPill
           ariaLabel="Categoría"
           placeholder="Categorías"
-          className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
+          className="w-full !rounded-xl !bg-surface-sunken md:w-auto lg:w-full"
           value={category}
           onChange={(value) => {
             setCategory(value);
@@ -304,26 +311,32 @@ export function MovementsScreen() {
         <div className="hidden md:block">
           <PageHeaderResponsive title="Movimientos" />
         </div>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
-          <Stack gap={5} data-side-panel className="min-w-0 self-start lg:sticky lg:top-0">
-            <div ref={balanceRef}>
-              <BalanceCard
-                label={baseBalanceLabel}
-                dateLabel={formatFullDate()}
-                balances={balances}
-                labelControl={
-                  compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel
-                }
-                bare
-              />
-            </div>
-            <div className="hidden md:block">
-              {filterFields}
-              {clearFiltersButton}
-            </div>
-          </Stack>
-          <div className="min-w-0 lg:flex lg:flex-col lg:self-stretch">
-            <div className="lg:mt-[23px] xl:mt-[41px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+        <DetailColumns
+          className="lg:items-start"
+          asideClassName="lg:self-stretch"
+          mainClassName="lg:flex lg:flex-col lg:self-stretch"
+          aside={
+            <Stack gap={5} data-side-panel className="min-w-0 self-start lg:sticky lg:top-0">
+              <div ref={balanceRef}>
+                <BalanceCard
+                  label={baseBalanceLabel}
+                  dateLabel={formatFullDate()}
+                  balances={balances}
+                  labelControl={
+                    compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel
+                  }
+                  bare
+                />
+              </div>
+              <div className="hidden md:block">
+                {filterFields}
+                {clearFiltersButton}
+              </div>
+            </Stack>
+          }
+        >
+          <div data-movements-main className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+            <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               {isMobile ? (
                 <div data-mobile-toolbar className={cn('mb-3', compactBalance && 'invisible')}>
                   {mobileFilters}
@@ -332,7 +345,7 @@ export function MovementsScreen() {
                 <div className="mb-3 flex items-center justify-end gap-2">{actionButtons}</div>
               )}
               {filtered.length === 0 ? (
-                <div className="lg:mt-[31px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+                <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
                   <StatePage
                     layout="panel"
                     type="empty"
@@ -381,7 +394,7 @@ export function MovementsScreen() {
               )}
             </div>
           </div>
-        </div>
+        </DetailColumns>
       </div>
       {compactBalance ? (
         <div

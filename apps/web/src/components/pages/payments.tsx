@@ -9,7 +9,7 @@ import {
   Icon,
   SectionHeader,
   Stack,
-  TabSwitch,
+  SlidingTabs,
   StatePage,
 } from '@akari/ui';
 import { usePaymentsScreen } from '../../hooks/screens/use-payments-screen';
@@ -90,39 +90,41 @@ export function PaymentsScreen() {
               </div>
             </div>
 
-            <TabSwitch
-              ariaLabel="Tipo de pago"
-              options={[
-                { value: 'all', label: 'Todo' },
-                { value: 'recurrences', label: 'Recurrentes' },
-                { value: 'installments', label: 'A plazos' },
-              ]}
-              value={filter}
-              onChange={(value) => setFilter(value as PaymentsFilter)}
-            />
+            <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
+              <SlidingTabs
+                ariaLabel="Tipo de pago"
+                options={[
+                  { value: 'all', label: 'Todo' },
+                  { value: 'recurrences', label: 'Recurrentes' },
+                  { value: 'installments', label: 'A plazos' },
+                ]}
+                value={filter}
+                onChange={(value) => setFilter(value as PaymentsFilter)}
+              />
 
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="w-full"
-                icon={<Icon name="add" size={16} />}
-                onClick={() => setCreatingRecurrence(true)}
-              >
-                <span className="md:hidden">Recurrente</span>
-                <span className="hidden md:inline">Añadir recurrente</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="w-full"
-                icon={<Icon name="add" size={16} />}
-                onClick={() => setCreatingPlan(true)}
-              >
-                <span className="md:hidden">A plazos</span>
-                <span className="hidden md:inline">Añadir a plazos</span>
-              </Button>
-            </div>
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  icon={<Icon name="add" size={16} />}
+                  onClick={() => setCreatingRecurrence(true)}
+                >
+                  <span className="md:hidden">Recurrente</span>
+                  <span className="hidden md:inline">Añadir recurrente</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  icon={<Icon name="add" size={16} />}
+                  onClick={() => setCreatingPlan(true)}
+                >
+                  <span className="md:hidden">A plazos</span>
+                  <span className="hidden md:inline">Añadir a plazos</span>
+                </Button>
+              </div>
+            </Card>
 
             <Card padding="md" className="flex flex-col gap-2.5" data-payments-calendar>
               <SectionHeader title="Calendario" />

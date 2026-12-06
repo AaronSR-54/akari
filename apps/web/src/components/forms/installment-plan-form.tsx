@@ -14,7 +14,8 @@ import {
 } from '@akari/ui';
 import { useInstallmentPlanForm } from '../../hooks/forms/use-installment-plan-form';
 import { splitModeOptions } from '../../lib/installment-plan-form';
-import { accountOptions, frequencyOptions } from '../../lib/options';
+import { frequencyOptions } from '../../lib/options';
+import { AccountSelect } from '../account-select';
 
 export function InstallmentPlanForm({
   accounts,
@@ -87,11 +88,16 @@ export function InstallmentPlanForm({
           onChange={setSplit}
         />
         {account || (plan && accounts.length < 2) ? null : (
-          <SelectField
+          <AccountSelect
+            ariaLabel="Cuenta"
             label="Cuenta"
             value={accountId}
-            onValueChange={setAccountId}
-            options={accountOptions(accounts)}
+            onChange={setAccountId}
+            accounts={accounts}
+            emptyLabel="Selecciona una cuenta"
+            allowEmpty={false}
+            showIcon
+            variant="field"
             error={errors.accountId}
             required
           />

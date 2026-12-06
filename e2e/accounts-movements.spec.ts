@@ -247,11 +247,14 @@ test.describe('cuentas y movimientos', () => {
     await seedDemo(page);
     await page.goto('/movimientos');
 
-    const filterCard = page.locator('[data-filters-panel]');
+    const balanceCard = page.locator('[data-balance]');
     const firstDayCard = page.locator('[data-day-card]').first();
-    const filterCardBox = await filterCard.boundingBox();
+    const mainColumn = page.locator('[data-movements-main]');
+    const balanceBox = await balanceCard.boundingBox();
+    const mainBox = await mainColumn.boundingBox();
     const dayCardBox = await firstDayCard.boundingBox();
-    expect(Math.abs((filterCardBox?.y ?? 0) - (dayCardBox?.y ?? 0))).toBeLessThan(4);
+    expect(Math.abs((balanceBox?.y ?? 0) - (mainBox?.y ?? 0))).toBeLessThan(4);
+    expect(dayCardBox?.y ?? 0).toBeGreaterThan(mainBox?.y ?? 0);
 
     const panel = page.locator('[data-side-panel]');
     const list = page.locator('[data-movements-list]:visible');
@@ -287,8 +290,8 @@ test.describe('cuentas y movimientos', () => {
     const card = page.getByRole('heading', { name: 'Ningún movimiento coincide' }).locator('xpath=../..');
     const cardBox = await card.boundingBox();
     expect(filterBox && asideBox && cardBox).toBeTruthy();
-    expect(Math.abs((cardBox?.y ?? 0) - (filterBox?.y ?? 0))).toBeLessThan(4);
     expect(cardBox?.x ?? 0).toBeGreaterThan((filterBox?.x ?? 0) + (filterBox?.width ?? 0));
+    expect(cardBox?.y ?? 0).toBeGreaterThanOrEqual(asideBox?.y ?? 0);
     expect((cardBox?.height ?? 0)).toBeGreaterThan(400);
     expect(
       Math.abs(

@@ -15,7 +15,7 @@ import {
   SectionHeader,
   Stack,
   StatePage,
-  TabSwitch,
+  SlidingTabs,
   cn,
 } from '@akari/ui';
 import { useCategoryColors, useRecurrenceDetail } from '../../hooks';
@@ -239,7 +239,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
             </p>
             <div className="flex flex-col gap-1.5">
               <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
-              <TabSwitch
+              <SlidingTabs
                 ariaLabel="Fecha del movimiento"
                 options={[
                   { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
