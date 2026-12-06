@@ -207,7 +207,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 - **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, panel de estadísticas, próximas cuotas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
-- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; mismas columnas que pagos.
+- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
 - **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes.
 - **Grupos** (`groups.tsx`, `group-detail.tsx`): formulario reagrupado, liquidación, historial.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.

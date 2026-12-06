@@ -21,6 +21,7 @@
 - [x] 3.2 Agrupar el filtro Todo/Recurrentes/A plazos, las acciones de alta y el calendario de `payments.tsx` en una `Card data-filters-panel padding="sm"` con el estilo del panel de movimientos, usando `SlidingTabs` y una superficie `bg-surface-sunken` para el calendario; retirar los overrides `!border-0` del buscador y selectores hundidos de movimientos para que tengan límite visible en tema oscuro. Verificar con `npx playwright test e2e/payments.spec.ts e2e/accounts-movements.spec.ts` y revisar el panel en claro y oscuro.
 - [x] 3.3 Actualizar `docs/desarrollo/ui-design-system.md` con el panel de filtros compartido y las columnas unificadas, y ajustar `docs/desarrollo/mapa-diseno-codigo.md` si la descripción de pagos/movimientos queda desactualizada. Verificar que los documentos citados coinciden con las pantallas implementadas.
 - [x] 3.4 Extraer `CalendarPanel` y usarlo en movimientos, pagos y detalle de movimiento: misma superficie hundida, radio, padding y densidad de celdas, sin borde ni cabecera «Calendario». Verificar con una prueba E2E que compara los estilos calculados en movimientos y pagos y con la revisión visual en claro y oscuro.
+- [x] 3.5 En el modal de filtros de movimientos en móvil, apilar los selectores de tipo y categoría a ancho completo, igual que el calendario. Verificar con el E2E de la hoja inferior y la revisión visual.
 
 ## 4. Verificación integral
 

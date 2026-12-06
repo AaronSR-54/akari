@@ -226,9 +226,15 @@ export function MovementsScreen() {
     />
   );
 
-  const advancedFilters = (
+  const advancedFilters = (stacked = false) => (
     <>
-      <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:ml-auto lg:grid lg:ml-0 lg:w-full">
+      <div
+        className={
+          stacked
+            ? 'grid grid-cols-1 gap-2'
+            : 'grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:ml-auto lg:grid lg:ml-0 lg:w-full'
+        }
+      >
         <SelectPill
           ariaLabel="Tipo"
           placeholder="Tipo"
@@ -264,7 +270,7 @@ export function MovementsScreen() {
     <Card data-filters-panel padding="sm" className="hidden md:block">
       <div className="flex flex-col gap-2.5 lg:items-stretch">
         {searchControl}
-        {advancedFilters}
+        {advancedFilters()}
       </div>
     </Card>
   );
@@ -443,7 +449,7 @@ export function MovementsScreen() {
           }
         >
           <div className="flex flex-col gap-2.5">
-            {advancedFilters}
+            {advancedFilters(true)}
             {clearFiltersButton}
           </div>
         </Modal>

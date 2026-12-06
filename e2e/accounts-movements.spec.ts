@@ -622,6 +622,13 @@ test.describe('cuentas y movimientos', () => {
     expect(sheetBox?.y ?? 0).toBeLessThanOrEqual((viewport?.height ?? 844) * 0.2);
     await expect(page.getByRole('dialog', { name: 'Filtros' }).getByLabel('Cuenta')).toHaveCount(0);
 
+    const typeBox = await filtersSheet.getByRole('combobox', { name: 'Tipo' }).boundingBox();
+    const categoryBox = await filtersSheet.getByRole('combobox', { name: 'Categoría' }).boundingBox();
+    const calendarBox = await filtersSheet.locator('[data-calendar-filter]').boundingBox();
+    expect(typeBox?.width ?? 0).toBeCloseTo(categoryBox?.width ?? 0, 0);
+    expect(typeBox?.width ?? 0).toBeCloseTo(calendarBox?.width ?? 0, 0);
+    expect(categoryBox?.y ?? 0).toBeGreaterThan(typeBox?.y ?? 0);
+
     await page.getByRole('combobox', { name: 'Categoría' }).click();
     const sheet = page.getByRole('dialog', { name: 'Categoría' });
     await expect(sheet).toBeVisible();

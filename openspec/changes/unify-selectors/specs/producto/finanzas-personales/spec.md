@@ -56,6 +56,7 @@ Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de fil
 
 - **WHEN** se consulta cualquiera de las dos pantallas en móvil
 - **THEN** el filtro y las acciones siguen accesibles sin desbordamiento horizontal
+- **AND** en el modal de filtros de movimientos los selectores de tipo y categoría se apilan a todo el ancho, igual que el calendario
 
 ## MODIFIED Requirements
 
