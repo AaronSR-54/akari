@@ -2,8 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Calendar, MonthDayPicker } from '@ui/calendar.js';
-import { formatBusinessDate, parseBusinessDate, todayBusinessKey, type BusinessDateRange } from '@ui/dates.js';
+import { Calendar, CalendarPanel, MonthDayPicker } from '@ui/calendar.js';
+import {
+  formatBusinessDate,
+  parseBusinessDate,
+  todayBusinessKey,
+  type BusinessDateRange,
+} from '@ui/dates.js';
 
 const NOVEMBER_25 = '2026-11-25';
 
@@ -389,5 +394,23 @@ describe('month day picker', () => {
     expect(
       cells.slice(0, firstDayIndex).every((cell) => cell.getAttribute('aria-hidden') === 'true'),
     ).toBe(true);
+  });
+
+  it('CalendarPanel aplica la superficie hundida, el borde y el padding comunes', () => {
+    render(
+      <CalendarPanel data-testid="panel" className="extra">
+        <span>Calendario</span>
+      </CalendarPanel>,
+    );
+
+    const panel = screen.getByTestId('panel');
+    expect(panel).toHaveClass(
+      'rounded-xl',
+      'border',
+      'border-border-subtle',
+      'bg-surface-sunken',
+      'p-4',
+      'extra',
+    );
   });
 });

@@ -135,6 +135,7 @@ De menor a mayor abstracción:
 | Componente | Propósito | Cuándo usar |
 | --- | --- | --- |
 | `AnchoredSelectProvider` / `useAnchoredSelect` | Anclaje de panel de selector al documento | Selectores complejos. |
+| `CalendarPanel` | Superficie hundida, con borde y padding, para calendarios embebidos | Calendarios de movimientos, pagos y detalle de movimiento; sin cabecera propia. |
 | `MonthDayPicker` | Selector de día con calendario | Fechas únicas. |
 | `StatePage` (layout `page`/`panel`) | Estado vacío/error/carga de pantalla | Pantallas y paneles sin datos. |
 | `Toast` (vía `ToastProvider`/`useToast`) | Feedback transitorio con duración | Confirmaciones y avisos breves. |
@@ -194,7 +195,8 @@ De menor a mayor abstracción:
 | UI-019 | Un único selector segmentado (`SlidingTabs`) para vistas y filtros | Evitar tres variantes equivalentes y unificar aspecto y teclado | `packages/ui/src/segmented.tsx` | 2026-12 |
 | UI-020 | Carril segmentado con borde semántico y controles hundidos con límite visible en ambos temas | En oscuro `surface/sunken` coincide con el lienzo y el control desaparecía | `SlidingTabs`, panel de filtros | 2026-12 |
 | UI-021 | Un único selector de cuenta (`AccountSelect`) con tarjetas, panel anclado y hoja inferior | Evitar `AccountMenu`/`AccountPicker` duplicados y unificar el aspecto en detalle, filtros y formularios | `apps/web/src/components/account-select.tsx` | 2026-12 |
-| UI-022 | Movimientos y pagos comparten `DetailColumns` (7/13) y el panel `data-filters-panel` en tarjeta; en pagos el calendario vive dentro de esa tarjeta sobre `surface/sunken` | Un solo patrón de dos columnas y de filtros para ambas pantallas, con el calendario integrado | `movements.tsx`, `payments.tsx` | 2026-12 |
+| UI-022 | Movimientos y pagos comparten `DetailColumns` (7/13) y el panel `data-filters-panel` en tarjeta; en pagos el calendario vive dentro de esa tarjeta | Un solo patrón de dos columnas y de filtros para ambas pantallas, con el calendario integrado | `movements.tsx`, `payments.tsx` | 2026-12 |
+| UI-023 | Los calendarios embebidos usan `CalendarPanel` (superficie hundida, borde sutil y padding común) y no llevan cabecera propia | Evitar que movimientos y pagos muestren el mismo calendario con borde, padding y encabezados distintos | `packages/ui/src/calendar.tsx`, `movements.tsx`, `payments.tsx`, `movement-detail.tsx` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -204,7 +206,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 - **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, panel de estadísticas, próximas cuotas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
-- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta, tabla y alta en modal; mismas columnas que pagos.
+- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; mismas columnas que pagos.
 - **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes.
 - **Grupos** (`groups.tsx`, `group-detail.tsx`): formulario reagrupado, liquidación, historial.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.

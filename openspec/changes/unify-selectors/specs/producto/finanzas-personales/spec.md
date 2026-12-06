@@ -32,7 +32,7 @@ La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas 
 
 ### Requirement: Columnas y panel de filtros compartidos
 
-Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de filtros. Movimientos SHALL usar el mismo ancho de columnas que pagos y pagos SHALL presentar su filtro, sus acciones y el calendario en el mismo panel en tarjeta que movimientos, con los mismos controles hundidos y sin desbordar en móvil. El calendario SHALL ocupar una superficie hundida dentro de esa tarjeta.
+Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de filtros. Movimientos SHALL usar el mismo ancho de columnas que pagos y pagos SHALL presentar su filtro, sus acciones y el calendario en el mismo panel en tarjeta que movimientos, con los mismos controles hundidos y sin desbordar en móvil. El calendario de ambas pantallas SHALL usar el mismo panel: superficie hundida, borde sutil, padding común y sin cabecera propia.
 
 #### Scenario: Columnas alineadas en escritorio
 
@@ -44,7 +44,13 @@ Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de fil
 - **WHEN** la persona consulta el panel lateral de pagos en escritorio
 - **THEN** el filtro por tipo, las acciones de alta y el calendario aparecen agrupados en una única tarjeta de panel de filtros como en movimientos
 - **AND** los controles comparten el estilo hundido y el selector segmentado común
-- **AND** el calendario se apoya en una superficie hundida dentro de la tarjeta
+- **AND** el calendario se apoya en el mismo panel hundido que el de movimientos
+
+#### Scenario: Calendario unificado
+
+- **WHEN** se comparan los calendarios de movimientos y pagos
+- **THEN** comparten fondo hundido, borde sutil, radio y padding
+- **AND** ninguno muestra una cabecera «Calendario»
 
 #### Scenario: Filtros sin desbordar en móvil
 

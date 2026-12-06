@@ -10,6 +10,7 @@ import {
   BalanceCard,
   Button,
   Calendar,
+  CalendarPanel,
   Card,
   CategoryDot,
   cn,
@@ -193,9 +194,9 @@ export function MovementsScreen() {
   );
 
   const calendar = (
-    <div data-calendar-filter className="rounded-xl border border-border-subtle bg-surface-sunken">
+    <CalendarPanel data-calendar-filter>
       <Calendar range={period} onRangeChange={changePeriod} showToday={false} />
-    </div>
+    </CalendarPanel>
   );
 
   const searchControl = (

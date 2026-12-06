@@ -14,6 +14,7 @@ import {
   Amount,
   Button,
   Calendar,
+  CalendarPanel,
   Card,
   CategoryDot,
   DetailColumns,
@@ -259,14 +260,15 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
             rootRef={columnsRef}
             aside={
               <Card padding="md" className="flex h-full min-h-0 flex-col gap-2.5">
-                <SectionHeader title="Calendario" />
-                <Calendar
-                  value={movement.date}
-                  showToday={false}
-                  dayBadges={dayBadges}
-                  dense
-                  fill
-                />
+                <CalendarPanel className="min-h-0 flex-1">
+                  <Calendar
+                    value={movement.date}
+                    showToday={false}
+                    dayBadges={dayBadges}
+                    dense
+                    fill
+                  />
+                </CalendarPanel>
               </Card>
             }
           >

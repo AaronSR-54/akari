@@ -4,10 +4,10 @@ import { formatMinor } from '@akari/domain';
 import {
   Button,
   Calendar,
+  CalendarPanel,
   Card,
   DetailColumns,
   Icon,
-  SectionHeader,
   Stack,
   SlidingTabs,
   StatePage,
@@ -125,11 +125,7 @@ export function PaymentsScreen() {
                   </Button>
                 </div>
 
-                <div
-                  data-payments-calendar
-                  className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-4"
-                >
-                  <SectionHeader title="Calendario" />
+                <CalendarPanel data-payments-calendar>
                   <Calendar dayBadges={calendarBadges} dense showToday={false} />
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
                     <span className="inline-flex items-center gap-1">
@@ -148,7 +144,7 @@ export function PaymentsScreen() {
                       Vencido
                     </span>
                   </div>
-                </div>
+                </CalendarPanel>
               </Card>
             </div>
           }
