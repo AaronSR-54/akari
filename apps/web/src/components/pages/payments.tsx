@@ -74,137 +74,143 @@ export function PaymentsScreen() {
               className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
             >
               <div data-hero="payments" className="flex flex-col gap-1">
-              <p className="text-ui-13-bold-tall text-text-primary">
-                Compromiso mensual
-                <span className="font-normal italic"> · {formatMonthYear()}</span>
-              </p>
-              <div className="flex flex-wrap items-baseline gap-x-4">
-                {balanceOrZero(monthly, settings?.primaryCurrency ?? 'EUR').map((value) => (
-                  <TickerNumber
-                    key={value.currency}
-                    value={value.minor}
-                    format={(minor) => formatMinor(minor, value.currency)}
-                    className="font-tabular text-ui-40-bold-tight text-text-primary xl:text-ui-52-bold-tight"
-                  />
-                ))}
+                <p className="text-ui-13-bold-tall text-text-primary">
+                  Compromiso mensual
+                  <span className="font-normal italic"> · {formatMonthYear()}</span>
+                </p>
+                <div className="flex flex-wrap items-baseline gap-x-4">
+                  {balanceOrZero(monthly, settings?.primaryCurrency ?? 'EUR').map((value) => (
+                    <TickerNumber
+                      key={value.currency}
+                      value={value.minor}
+                      format={(minor) => formatMinor(minor, value.currency)}
+                      className="font-tabular text-ui-40-bold-tight text-text-primary xl:text-ui-52-bold-tight"
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
-              <SlidingTabs
-                ariaLabel="Tipo de pago"
-                options={[
-                  { value: 'all', label: 'Todo' },
-                  { value: 'recurrences', label: 'Recurrentes' },
-                  { value: 'installments', label: 'A plazos' },
-                ]}
-                value={filter}
-                onChange={(value) => setFilter(value as PaymentsFilter)}
-              />
+              <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
+                <SlidingTabs
+                  ariaLabel="Tipo de pago"
+                  options={[
+                    { value: 'all', label: 'Todo' },
+                    { value: 'recurrences', label: 'Recurrentes' },
+                    { value: 'installments', label: 'A plazos' },
+                  ]}
+                  value={filter}
+                  onChange={(value) => setFilter(value as PaymentsFilter)}
+                />
 
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="w-full"
-                  icon={<Icon name="add" size={16} />}
-                  onClick={() => setCreatingRecurrence(true)}
+                <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    icon={<Icon name="add" size={16} />}
+                    onClick={() => setCreatingRecurrence(true)}
+                  >
+                    <span className="md:hidden">Recurrente</span>
+                    <span className="hidden md:inline">Añadir recurrente</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    icon={<Icon name="add" size={16} />}
+                    onClick={() => setCreatingPlan(true)}
+                  >
+                    <span className="md:hidden">A plazos</span>
+                    <span className="hidden md:inline">Añadir a plazos</span>
+                  </Button>
+                </div>
+
+                <div
+                  data-payments-calendar
+                  className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-4"
                 >
-                  <span className="md:hidden">Recurrente</span>
-                  <span className="hidden md:inline">Añadir recurrente</span>
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="w-full"
-                  icon={<Icon name="add" size={16} />}
-                  onClick={() => setCreatingPlan(true)}
-                >
-                  <span className="md:hidden">A plazos</span>
-                  <span className="hidden md:inline">Añadir a plazos</span>
-                </Button>
-              </div>
-            </Card>
-
-            <Card padding="md" className="flex flex-col gap-2.5" data-payments-calendar>
-              <SectionHeader title="Calendario" />
-              <Calendar dayBadges={calendarBadges} dense showToday={false} />
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />
-                  Pagado
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-accent-default" aria-hidden="true" />
-                  Pendiente
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-status-danger" aria-hidden="true" />
-                  Vencido
-                </span>
-              </div>
-            </Card>
+                  <SectionHeader title="Calendario" />
+                  <Calendar dayBadges={calendarBadges} dense showToday={false} />
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
+                    <span className="inline-flex items-center gap-1">
+                      <span
+                        className="h-2 w-2 rounded-full bg-status-positive"
+                        aria-hidden="true"
+                      />
+                      Pagado
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-accent-default" aria-hidden="true" />
+                      Pendiente
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-status-danger" aria-hidden="true" />
+                      Vencido
+                    </span>
+                  </div>
+                </div>
+              </Card>
             </div>
           }
         >
           {empty ? (
-              <StatePage
-                layout="panel"
-                type="empty"
-                title={
-                  entries.length === 0
-                    ? 'Todavía no hay pagos programados'
-                    : 'No hay pagos de este tipo'
-                }
-                description={
-                  entries.length === 0
-                    ? 'Añade una suscripción, una factura o una compra a plazos para verla aquí y en tu calendario.'
-                    : 'Cambia el filtro o añade un pago nuevo.'
-                }
-                primaryAction={
-                  <Button onClick={() => setCreatingRecurrence(true)}>Añadir un pago</Button>
-                }
-              />
-            ) : (
-              <Stack gap={5}>
-                {monthGroups.map((group, index) => (
-                  <PaymentMonthSection
-                    key={group.key}
-                    group={group}
-                    today={today}
-                    categoryColors={categoryColors}
-                    priority={index < 2}
-                  />
-                ))}
+            <StatePage
+              layout="panel"
+              type="empty"
+              title={
+                entries.length === 0
+                  ? 'Todavía no hay pagos programados'
+                  : 'No hay pagos de este tipo'
+              }
+              description={
+                entries.length === 0
+                  ? 'Añade una suscripción, una factura o una compra a plazos para verla aquí y en tu calendario.'
+                  : 'Cambia el filtro o añade un pago nuevo.'
+              }
+              primaryAction={
+                <Button onClick={() => setCreatingRecurrence(true)}>Añadir un pago</Button>
+              }
+            />
+          ) : (
+            <Stack gap={5}>
+              {monthGroups.map((group, index) => (
+                <PaymentMonthSection
+                  key={group.key}
+                  group={group}
+                  today={today}
+                  categoryColors={categoryColors}
+                  priority={index < 2}
+                />
+              ))}
 
-                {pausedEntries.length > 0 ? (
-                  <PaymentStatusSection
-                    title="Pausadas"
-                    entries={pausedEntries}
-                    today={today}
-                    categoryColors={categoryColors}
-                  />
-                ) : null}
+              {pausedEntries.length > 0 ? (
+                <PaymentStatusSection
+                  title="Pausadas"
+                  entries={pausedEntries}
+                  today={today}
+                  categoryColors={categoryColors}
+                />
+              ) : null}
 
-                {completedEntries.length > 0 ? (
-                  <PaymentStatusSection
-                    title="Completados"
-                    entries={completedEntries}
-                    today={today}
-                    categoryColors={categoryColors}
-                  />
-                ) : null}
+              {completedEntries.length > 0 ? (
+                <PaymentStatusSection
+                  title="Completados"
+                  entries={completedEntries}
+                  today={today}
+                  categoryColors={categoryColors}
+                />
+              ) : null}
 
-                {finishedEntries.length > 0 ? (
-                  <PaymentStatusSection
-                    title="Finalizados"
-                    entries={finishedEntries}
-                    today={today}
-                    categoryColors={categoryColors}
-                  />
-                ) : null}
-              </Stack>
-            )}
+              {finishedEntries.length > 0 ? (
+                <PaymentStatusSection
+                  title="Finalizados"
+                  entries={finishedEntries}
+                  today={today}
+                  categoryColors={categoryColors}
+                />
+              ) : null}
+            </Stack>
+          )}
         </DetailColumns>
       </div>
 

@@ -32,7 +32,7 @@ La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas 
 
 ### Requirement: Columnas y panel de filtros compartidos
 
-Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de filtros. Movimientos SHALL usar el mismo ancho de columnas que pagos y pagos SHALL presentar su filtro y acciones en el mismo panel en tarjeta que movimientos, con los mismos controles hundidos y sin desbordar en móvil.
+Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de filtros. Movimientos SHALL usar el mismo ancho de columnas que pagos y pagos SHALL presentar su filtro, sus acciones y el calendario en el mismo panel en tarjeta que movimientos, con los mismos controles hundidos y sin desbordar en móvil. El calendario SHALL ocupar una superficie hundida dentro de esa tarjeta.
 
 #### Scenario: Columnas alineadas en escritorio
 
@@ -42,8 +42,9 @@ Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de fil
 #### Scenario: Panel de filtros de pagos
 
 - **WHEN** la persona consulta el panel lateral de pagos en escritorio
-- **THEN** el filtro por tipo y las acciones de alta aparecen agrupados en una tarjeta de panel de filtros como en movimientos
+- **THEN** el filtro por tipo, las acciones de alta y el calendario aparecen agrupados en una única tarjeta de panel de filtros como en movimientos
 - **AND** los controles comparten el estilo hundido y el selector segmentado común
+- **AND** el calendario se apoya en una superficie hundida dentro de la tarjeta
 
 #### Scenario: Filtros sin desbordar en móvil
 
@@ -136,7 +137,7 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 #### Scenario: Calendario en el panel
 
 - **WHEN** la persona abre `/pagos`
-- **THEN** debajo de las acciones de alta ve un calendario con los pagos recurrentes y a plazos, pasados y futuros
+- **THEN** debajo de las acciones de alta ve, dentro de la misma tarjeta, un calendario con los pagos recurrentes y a plazos, pasados y futuros, sobre una superficie hundida
 - **AND** cada día con pago muestra su importe y el mismo fondo por estado que el detalle: verde para los pagados, acento para los pendientes y aviso para los vencidos
 - **AND** al filtrar por recurrentes o por plazos, el calendario se acota al tipo elegido
 
