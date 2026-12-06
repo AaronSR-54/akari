@@ -4,7 +4,7 @@
 
 ### Requirement: Selector de cuenta común
 
-La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas con banco, nombre, divisa y tipo, y con el saldo cuando el contexto lo tenga. En escritorio SHALL abrir un panel anclado al disparador; en móvil, una hoja inferior con las mismas tarjetas. SHALL usarse en el detalle de cuenta, los filtros y los formularios que eligen cuenta, y MUST NOT abrir el desplegable nativo ni un listado simple distinto.
+La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas con banco, nombre, divisa y tipo, y con el saldo cuando el contexto lo tenga. En escritorio SHALL abrir un panel anclado al disparador; en móvil, una hoja inferior con las mismas tarjetas. SHALL usarse en el detalle de cuenta, los filtros y los formularios que eligen cuenta, y MUST NOT abrir el desplegable nativo ni un listado simple distinto. El disparador SHALL adaptarse al contexto: encabezado con banco en el detalle, subtítulo sin caja en el filtro de movimientos, pastilla o campo donde corresponda.
 
 #### Scenario: Detalle de cuenta
 
@@ -16,7 +16,7 @@ La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas 
 
 - **WHEN** la persona abre el filtro de cuenta del listado de movimientos
 - **THEN** ve la opción «Todas las cuentas» y las cuentas en tarjetas con su saldo
-- **AND** al elegir una se aplica el filtro y el disparador muestra su nombre y banco
+- **AND** al elegir una se aplica el filtro y el disparador muestra su banco y su nombre como subtítulo, sin pastilla
 
 #### Scenario: Formularios
 
@@ -32,7 +32,7 @@ La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas 
 
 ### Requirement: Columnas y panel de filtros compartidos
 
-Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de filtros. Movimientos SHALL usar el mismo ancho de columnas que pagos y pagos SHALL presentar su filtro, sus acciones y el calendario en el mismo panel en tarjeta que movimientos, con los mismos controles hundidos y sin desbordar en móvil. El calendario de ambas pantallas SHALL usar el mismo panel: superficie hundida, borde sutil, padding común y sin cabecera propia.
+Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de filtros. Movimientos SHALL usar el mismo ancho de columnas que pagos y pagos SHALL presentar su filtro, sus acciones y el calendario en el mismo panel en tarjeta que movimientos, con los mismos controles hundidos y sin desbordar en móvil. El calendario de ambas pantallas SHALL usar el mismo panel: superficie hundida, padding común, sin borde ni cabecera propia, y la misma densidad de celdas.
 
 #### Scenario: Columnas alineadas en escritorio
 
@@ -49,8 +49,8 @@ Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de fil
 #### Scenario: Calendario unificado
 
 - **WHEN** se comparan los calendarios de movimientos y pagos
-- **THEN** comparten fondo hundido, borde sutil, radio y padding
-- **AND** ninguno muestra una cabecera «Calendario»
+- **THEN** comparten fondo hundido, radio, padding y altura de celda
+- **AND** ninguno tiene borde ni muestra una cabecera «Calendario»
 
 #### Scenario: Filtros sin desbordar en móvil
 

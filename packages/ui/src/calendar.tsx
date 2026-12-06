@@ -101,7 +101,7 @@ export function CalendarPanel({ className, ...props }: CalendarPanelProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-surface-sunken p-4',
+        'flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-4',
         className,
       )}
       {...props}

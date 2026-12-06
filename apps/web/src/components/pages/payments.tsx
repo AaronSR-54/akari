@@ -126,7 +126,7 @@ export function PaymentsScreen() {
                 </div>
 
                 <CalendarPanel data-payments-calendar>
-                  <Calendar dayBadges={calendarBadges} dense showToday={false} />
+                  <Calendar dayBadges={calendarBadges} showToday={false} />
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
                     <span className="inline-flex items-center gap-1">
                       <span

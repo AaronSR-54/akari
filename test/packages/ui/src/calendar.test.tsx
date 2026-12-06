@@ -404,13 +404,7 @@ describe('month day picker', () => {
     );
 
     const panel = screen.getByTestId('panel');
-    expect(panel).toHaveClass(
-      'rounded-xl',
-      'border',
-      'border-border-subtle',
-      'bg-surface-sunken',
-      'p-4',
-      'extra',
-    );
+    expect(panel).toHaveClass('rounded-xl', 'bg-surface-sunken', 'p-4', 'extra');
+    expect(panel).not.toHaveClass('border');
   });
 });

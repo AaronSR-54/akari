@@ -481,14 +481,17 @@ test.describe('cuentas y movimientos', () => {
         const style = getComputedStyle(element);
         return {
           backgroundColor: style.backgroundColor,
-          borderColor: style.borderTopColor,
           borderWidth: style.borderTopWidth,
         };
       });
     const calendarBox = page.locator('[data-calendar-filter]:visible').first();
     await expect(calendarBox).toBeVisible();
     const typePill = page.getByRole('combobox', { name: 'Tipo' });
-    expect(await readFilterStyle(calendarBox)).toEqual(await readFilterStyle(typePill));
+    const calendarStyle = await readFilterStyle(calendarBox);
+    const typeStyle = await readFilterStyle(typePill);
+    expect(calendarStyle.backgroundColor).toBe(typeStyle.backgroundColor);
+    expect(calendarStyle.borderWidth).toBe('0px');
+    expect(typeStyle.borderWidth).toBe('1px');
 
     await calendar.getByRole('button', { name: '01 nov 2026' }).click();
     await calendar.getByRole('button', { name: '02 nov 2026' }).click();

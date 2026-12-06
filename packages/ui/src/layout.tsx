@@ -20,7 +20,7 @@ const paddingClass = { none: '', sm: 'p-4', md: 'p-5', lg: 'p-6' } as const;
 const variantClass = {
   default: 'bg-surface-default border border-border-subtle',
   raised: 'bg-surface-raised border border-border-subtle elevation-2',
-  sunken: 'bg-surface-sunken border border-border-subtle',
+  sunken: 'bg-surface-sunken',
 } as const;
 
 export function Card({ className, variant = 'default', padding = 'md', children, ...props }: CardProps) {

@@ -62,7 +62,7 @@ export function AccountSelect({
   allowEmpty?: boolean;
   /** Muestra el banco de la cuenta seleccionada en el disparador cerrado. */
   showIcon?: boolean;
-  variant?: 'heading' | 'pill' | 'field';
+  variant?: 'heading' | 'pill' | 'subtitle' | 'field';
   /** Título e icono del disparador cuando el selector sustituye a un encabezado. */
   heading?: { title: string; icon?: ReactNode };
   /** Acción opcional para crear una cuenta desde el panel. */
@@ -222,7 +222,9 @@ export function AccountSelect({
       className={cn(
         variant === 'field'
           ? 'flex h-12 items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-default px-3.5 text-left text-ui-14 text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
-          : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+          : variant === 'subtitle'
+            ? 'flex items-center justify-between gap-1 text-left text-ui-13-semibold-tall text-text-primary transition-colors duration-fast hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
+            : 'flex h-8 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-default px-3 text-left text-ui-10-strong text-text-primary transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
         error && 'border-status-danger focus-visible:border-status-danger',
         disabled && 'cursor-not-allowed opacity-60',
         open && 'relative z-50',

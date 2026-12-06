@@ -172,4 +172,25 @@ describe('AccountSelect', () => {
     await user.click(screen.getByRole('button', { name: 'Cuenta diaria' }));
     expect(screen.getByRole('dialog', { name: 'Cambiar de cuenta' })).toBeVisible();
   });
+
+  it('muestra la variante subtítulo sin pastilla, con banco y nombre', () => {
+    stubViewport(false);
+    render(
+      <AccountSelect
+        ariaLabel="Cuenta"
+        variant="subtitle"
+        value="acc-day"
+        onChange={() => {}}
+        accounts={accounts}
+        emptyLabel="Todas las cuentas"
+        showIcon
+      />,
+    );
+
+    const trigger = screen.getByRole('combobox', { name: 'Cuenta' });
+    expect(trigger).toHaveTextContent('Cuenta diaria');
+    expect(trigger.className).toContain('text-ui-13-semibold-tall');
+    expect(trigger).not.toHaveClass('rounded-full');
+    expect(trigger).not.toHaveClass('border');
+  });
 });

@@ -219,7 +219,7 @@ describe('PaymentsScreen', () => {
     const panel = document.querySelector('[data-payments-calendar]');
     expect(panel).not.toBeNull();
     expect(panel?.className).toContain('bg-surface-sunken');
-    expect(panel?.className).toContain('border-border-subtle');
+    expect(panel?.className).not.toContain('border-border-subtle');
     expect(screen.queryByRole('heading', { name: 'Calendario' })).toBeNull();
     expect(document.querySelector('[data-filters-panel]')?.contains(panel)).toBe(true);
     const day = within(panel as HTMLElement).getByRole('button', {

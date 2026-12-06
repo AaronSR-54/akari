@@ -215,6 +215,7 @@ export function MovementsScreen() {
   const accountLabel = (
     <AccountSelect
       ariaLabel="Cuenta"
+      variant="subtitle"
       value={accountId}
       onChange={setAccountId}
       accounts={accounts ?? []}
