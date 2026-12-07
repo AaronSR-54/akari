@@ -2,6 +2,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AppNotification } from '@akari/domain';
 import { NotificationsPanel } from '@web/components/shell/notifications-panel';
@@ -134,12 +135,47 @@ describe('NotificationsPanel', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('ofrece la salida a Pagos desde el pie del panel', () => {
-    const { onClose } = renderPanel();
-    const link = screen.getByRole('link', { name: 'Ver todos los pagos' });
-    expect(link.getAttribute('href')).toBe('/pagos');
-    fireEvent.click(link);
-    expect(onClose).toHaveBeenCalled();
+  it('ofrece la limpieza de la bandeja junto a la ✕ y la vacía', () => {
+    function InteractivePanel() {
+      const [items, setItems] = useState(notifications);
+      return (
+        <NotificationsPanel
+          notifications={items}
+          onClose={() => undefined}
+          onClear={() => setItems([])}
+        />
+      );
+    }
+
+    render(<InteractivePanel />);
+    const clear = screen.getByRole('button', { name: 'Limpiar notificaciones' });
+    expect(clear.textContent).toBe('Limpiar');
+    expect(screen.getAllByRole('button').indexOf(clear)).toBeLessThan(
+      screen.getAllByRole('button').indexOf(screen.getByRole('button', { name: 'Cerrar' })),
+    );
+
+    fireEvent.click(clear);
+
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(screen.getByText('No hay avisos')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Limpiar notificaciones' })).toBeNull();
+  });
+
+  it('no ofrece limpiar cuando no hay avisos', () => {
+    renderPanel({ notifications: [] });
+    expect(screen.queryByRole('button', { name: 'Limpiar notificaciones' })).toBeNull();
+  });
+
+  it('usa el fondo elevado del panel en el icono de cada aviso', () => {
+    renderPanel();
+    const link = screen.getByRole('link', { name: /Cuota vencida/ });
+    const icon = link.querySelector('[data-notification-icon]');
+    expect(icon?.className).toContain('bg-surface-raised/90');
+  });
+
+  it('no incluye el enlace «Ver todos los pagos»', () => {
+    renderPanel();
+    expect(screen.queryByRole('link', { name: 'Ver todos los pagos' })).toBeNull();
   });
 
   it('muestra un mensaje de carga mientras no hay datos', () => {

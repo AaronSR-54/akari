@@ -5,7 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
 import { useCloud } from '../cloud-provider';
-import { useMarkNotificationsSeen, useNotifications, useSettings } from '../../hooks';
+import {
+  useClearNotifications,
+  useMarkNotificationsSeen,
+  useNotifications,
+  useSettings,
+} from '../../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
 import { routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
@@ -59,6 +64,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const settings = useSettings();
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
+  const clearNotifications = useClearNotifications();
   useAutoRegisterPayments();
   const router = useRouter();
   const pathname = usePathname();
@@ -121,6 +127,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
     <NotificationsPanel
       notifications={notifications}
       onClose={() => setNotificationsOpen(false)}
+      onClear={() => {
+        if (!notifications) return;
+        void clearNotifications(notifications.map((notification) => notification.id)).catch(
+          () => undefined,
+        );
+      }}
     />
   ) : null;
 

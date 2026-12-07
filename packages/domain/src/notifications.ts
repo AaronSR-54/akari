@@ -47,6 +47,8 @@ export type BuildNotificationsInput = {
   today: Date;
   currentMemberName: string;
   seenIds?: string[];
+  /** Identificadores de avisos descartados con «Limpiar». */
+  dismissedIds?: string[];
   /** Días de antelación para pagos y actividad. */
   days?: number;
   /** Días hacia atrás para actividad conjunta y liquidaciones recibidas. */
@@ -75,10 +77,12 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
     today,
     currentMemberName,
     seenIds = [],
+    dismissedIds = [],
     days = 14,
     activityDays = 7,
   } = input;
   const seen = new Set(seenIds);
+  const dismissed = new Set(dismissedIds);
   const todayKey = dayKey(today);
   const sinceKey = daysAgo(today, activityDays);
   const activeAccounts = accounts.filter((account) => !account.archivedAt);
@@ -211,7 +215,7 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
     }
   }
 
-  return notifications.sort(
-    (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'es'),
-  );
+  return notifications
+    .filter((notification) => !dismissed.has(notification.id))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'es'));
 }

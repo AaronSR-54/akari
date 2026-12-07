@@ -288,4 +288,23 @@ describe('buildNotifications', () => {
     expect(withSeen.slice(0, 2).every((item) => item.seen)).toBe(true);
     expect(withSeen.slice(2).some((item) => item.seen)).toBe(false);
   });
+
+  it('excluye los avisos descartados', () => {
+    const all = build();
+    const dismissedIds = all.slice(0, 2).map((item) => item.id);
+    const remaining = build({ dismissedIds });
+    expect(remaining).toHaveLength(all.length - dismissedIds.length);
+    expect(remaining.some((item) => dismissedIds.includes(item.id))).toBe(false);
+  });
+
+  it('vuelve a listar un aviso cuando cambia su identificador', () => {
+    const dismissed = build().find((item) => item.kind === 'payment' && item.id.includes('plan-laptop'));
+    expect(dismissed).toBeDefined();
+    const nextMonth = build({
+      dismissedIds: [dismissed!.id],
+      installments: [{ ...installment, paidInstallments: 3 }],
+    }).filter((item) => item.kind === 'payment');
+    expect(nextMonth).toHaveLength(2);
+    expect(nextMonth.every((item) => item.id !== dismissed!.id)).toBe(true);
+  });
 });
