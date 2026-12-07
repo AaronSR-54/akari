@@ -938,8 +938,15 @@ test.describe('navegación de carruseles', () => {
     const statsCarousel = stats.locator('[data-stats-carousel]');
     await statsCarousel.scrollIntoViewIfNeeded();
     await statsCarousel.hover();
-    await page.mouse.wheel(0, 160);
+    await page.mouse.wheel(160, 0);
     await expect(stats.getByRole('heading', { name: 'Límites de gasto' })).toBeVisible();
+    await expect(stats.getByRole('button', { name: 'Ir a 2 de 3' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    // La rueda vertical no pagina: la página se desplaza con normalidad.
+    await page.mouse.wheel(0, 160);
     await expect(stats.getByRole('button', { name: 'Ir a 2 de 3' })).toHaveAttribute(
       'aria-current',
       'true',

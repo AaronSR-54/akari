@@ -231,6 +231,10 @@ describe('PaymentsScreen', () => {
     expect(screen.getByText('Compromiso mensual')).not.toBeNull();
     const hero = document.querySelector('[data-hero="payments"]');
     expect(hero?.textContent?.replace(/\u00a0/g, ' ')).toContain('112,99 €');
+    const subtitle = screen.getByText('Compromiso mensual').closest('p');
+    expect(subtitle?.previousElementSibling?.textContent?.replace(/\u00a0/g, ' ')).toContain(
+      '112,99 €',
+    );
     expect(screen.queryByText(/recurrentes activas/)).toBeNull();
     expect(screen.queryByText(/Ingresos recurrentes/)).toBeNull();
   });
