@@ -17,29 +17,18 @@ export async function vaultState(page: Page): Promise<string | null> {
   return page.locator('[data-vault-state]').first().getAttribute('data-vault-state');
 }
 
-/** Crea la contraseña local si el espacio todavía no está protegido. */
+/** El vault se crea y abre solo; solo espera a que la app termine de hidratar. */
 export async function createVaultIfNeeded(page: Page) {
-  if ((await vaultState(page)) !== 'setup') return;
-  await page.getByLabel(/^Contraseña/).fill(E2E_PASSCODE);
-  await page.getByLabel(/Repite la contraseña/).fill(E2E_PASSCODE);
-  await page.getByRole('button', { name: 'Crear contraseña' }).click();
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  await vaultState(page);
   await expect(page.locator('[data-vault-state]').first()).toHaveAttribute(
     'data-vault-state',
     'unlocked',
   );
 }
 
-/** Desbloquea el espacio tras una recarga o una navegación completa. */
+/** Compatibilidad: ya no hay pantalla de desbloqueo que atender. */
 export async function unlockIfLocked(page: Page) {
-  if ((await vaultState(page)) !== 'locked') return;
-  await page.getByLabel(/Contraseña local/).fill(E2E_PASSCODE);
-  await page.getByRole('button', { name: 'Desbloquear' }).click();
-  await expect(page.locator('[data-vault-state]').first()).toHaveAttribute(
-    'data-vault-state',
-    'unlocked',
-  );
+  return createVaultIfNeeded(page);
 }
 
 export async function unlockVault(page: Page) {

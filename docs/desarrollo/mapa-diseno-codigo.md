@@ -7,7 +7,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Código | Pantalla de diseño | Ruta / implementación | Estado |
 | --- | --- | --- | --- |
 | `M01` | Bienvenida | `/onboarding` | Implementada (sin contraseña) |
-| `M02` | Protección / contraseña | — | Diferida: cifrado y contraseña local |
+| `M02` | Protección / contraseña | — | Cifrado con clave de dispositivo, sin contraseña local |
 | `M03` | Desbloqueo | — | Diferida con el cifrado |
 | `M04` | Sincronización | `/onboarding` (nota informativa) | Diferida: sin nube |
 | `M05` | Resumen | `/` (`DashboardScreen`) | Implementada |

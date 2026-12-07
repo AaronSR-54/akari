@@ -49,7 +49,7 @@ Las mutaciones escriben con los casos de uso; `useLiveQuery` vuelve a leer y act
 
 Con una cuenta conectada, los repositorios de `Providers` registran cada cambio en `syncState` y el `CloudProvider` empuja los pendientes a Supabase y descarga los remotos. La nube es una copia de continuidad: la lectura y la escritura siguen siendo locales. El detalle está en [Nube y sincronización](./nube-supabase.md).
 
-Las tablas de datos guardan cada entidad como un sobre AES-GCM con solo los campos de índice en claro; `DataCodec` descifra al leer y cifra al escribir. `VaultProvider` mantiene la clave en memoria, la puerta de desbloqueo cubre las rutas con datos y el motor de sincronización descifra antes de empujar. El detalle está en [Cifrado local](./cifrado-local.md).
+Las tablas de datos guardan cada entidad como un sobre AES-GCM con solo los campos de índice en claro; `DataCodec` descifra al leer y cifra al escribir. `VaultProvider` crea el vault y lo abre solo con una clave de dispositivo no exportable persistida en IndexedDB; no hay pantalla de contraseña local y el motor de sincronización descifra antes de empujar. El detalle está en [Cifrado local](./cifrado-local.md).
 
 ## Importación de movimientos (CSV y Excel)
 

@@ -3,7 +3,7 @@ import { createAccount, deleteAccount, type Account } from '@akari/domain';
 import { AkariDB } from '@data/db.js';
 import { createCodec } from '@data/crypto/codec.js';
 import { importDek } from '@data/crypto/keys.js';
-import { createVault } from '@data/crypto/vault.js';
+import { createDeviceVault } from '@data/crypto/vault.js';
 import { discardDemoData, loadDemoDatabase } from '@data/lifecycle.js';
 import { createRepositories } from '@data/repositories.js';
 import { createSyncEngine, type SyncEngine } from '@data/sync/engine.js';
@@ -290,7 +290,7 @@ describe('motor de sincronización', () => {
 describe('motor de sincronización con espacio cifrado', () => {
   async function encryptedSetup() {
     const database = new AkariDB(`sync-crypto-${Math.random().toString(36).slice(2)}`);
-    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const created = await createDeviceVault();
     const codec = createCodec();
     codec.unlock(await importDek(created.dek));
     const encryptedRepositories = createTrackedRepositories(

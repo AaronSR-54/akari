@@ -11,7 +11,7 @@ import {
 } from '@data/lifecycle.js';
 import { wrapRepository } from '@data/repositories.js';
 import { DEMO_SEED_VERSION } from '@data/seed.js';
-import { createVault } from '@data/crypto/vault.js';
+import { createDeviceVault } from '@data/crypto/vault.js';
 import { readVault, writeVault } from '@data/vault-store.js';
 
 let db: AkariDB;
@@ -106,8 +106,8 @@ describe('lifecycle', () => {
     expect(settings.demoSeedVersion).toBeUndefined();
   });
 
-  it('el reinicio elimina la contraseña y la clave de recuperación', async () => {
-    const created = await createVault('contraseña-larga', { iterations: 10 });
+  it('el reinicio elimina el vault y su clave de dispositivo', async () => {
+    const created = await createDeviceVault();
     await writeVault(db, created.record);
     expect(await readVault(db)).not.toBeNull();
 
@@ -118,7 +118,7 @@ describe('lifecycle', () => {
   });
 
   it('cargar la demo conserva el vault del dispositivo', async () => {
-    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const created = await createDeviceVault();
     await writeVault(db, created.record);
 
     await loadDemoDatabase(db, new Date('2026-11-15T12:00:00.000Z'));

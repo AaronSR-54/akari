@@ -54,7 +54,7 @@ export function SettingsStorageCards({
         </p>
         <p className="text-ui-10 text-text-secondary">
           {encrypted
-            ? 'Se abre con tu contraseña local. Si la cambias, las copias anteriores seguirán pidiendo la contraseña con la que se exportaron.'
+            ? 'Se abre con la contraseña de la copia. Cada archivo conserva la que se usó al exportarlo.'
             : 'El archivo se puede leer con cualquier editor. Guárdalo en un lugar seguro.'}
         </p>
       </Card>

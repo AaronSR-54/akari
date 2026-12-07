@@ -1,0 +1,34 @@
+# Tasks
+
+## 1. Vault de datos
+
+- [x] 1.1 Implementar `createDeviceVault`, `unwrapVaultWithDevice` y `migrateVaultToDevice` en `packages/data/src/crypto/vault.ts`, con `version: 2`, clave de dispositivo no exportable y aceptación de v1; verificar con pruebas de criptografía.
+- [x] 1.2 Retirar `createVault`, `rewrapPasscode`, `updateAutoLock` y `DEFAULT_AUTO_LOCK_MINUTES` de la API pública, conservando el desbloqueo v1 con contraseña y clave de recuperación para migrar; verificar que el paquete compila y sus pruebas pasan.
+
+## 2. Proveedor y compuerta
+
+- [x] 2.1 Reescribir `VaultProvider` para crear y desbloquear automáticamente, migrar vaults v1 en un estado `migrate` y eliminar auto-lock, bloqueo manual, cambio de contraseña y `BroadcastChannel`; verificar con pruebas del proveedor.
+- [x] 2.2 Reducir `vault-context` y `vault-gate` a los estados `loading`/`disabled`/`migrate`/`unlocked`/`error` y dejar una única pantalla de migración; verificar con pruebas de la compuerta.
+- [x] 2.3 Eliminar las pantallas de creación, clave de recuperación y contraseña nueva, y actualizar los textos de onboarding; verificar que no quedan referencias a esas pantallas.
+
+## 3. Ajustes y copias
+
+- [x] 3.1 Quitar de Ajustes el bloqueo manual, el cambio de contraseña y sus diálogos, y mostrar solo el estado del cifrado; verificar con pruebas de Ajustes.
+- [x] 3.2 Renombrar el passcode de copias a «contraseña de la copia» en diálogos y textos, sin cambiar el cifrado del archivo; verificar con pruebas de exportación/importación.
+
+## 4. E2E y documentación
+
+- [x] 4.1 Simplificar `createVaultIfNeeded`/`unlockVault` en `e2e/helpers.ts` y reescribir `e2e/vault.spec.ts` para comprobar que no aparece ninguna contraseña local tras recargar.
+- [x] 4.2 Actualizar `docs/desarrollo/cifrado-local.md`, `arquitectura.md`, `nube-supabase.md`, `puesta-en-marcha.md` y `mapa-diseno-codigo.md` para describir el desbloqueo automático.
+
+## 5. Verificación
+
+- [x] 5.1 Ejecutar `npm run typecheck` y `npm run lint` sin errores.
+- [x] 5.2 Ejecutar `npm test` con todas las pruebas en verde.
+- [x] 5.3 Ejecutar `npm run build` correctamente.
+- [ ] 5.4 Ejecutar `npm run e2e:worktree` cuando la persona lo pida y confirmar que no aparece ninguna pantalla de clave.
+
+## Workflow follow-up
+
+- Archivar el change cuando la persona lo pida explícitamente.
+- Abrir la PR con `node scripts/kan-sync.mjs pr-body auto-unlock-vault` como borrador y mover la tarjeta a DONE tras publicarla.

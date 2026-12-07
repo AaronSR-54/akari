@@ -13,8 +13,6 @@ const readBackupFile = vi.hoisted(() => vi.fn());
 const importEncrypted = vi.hoisted(() => vi.fn());
 const importLegacy = vi.hoisted(() => vi.fn());
 const downloadTextFile = vi.hoisted(() => vi.fn());
-const lock = vi.hoisted(() => vi.fn());
-const changePasscode = vi.hoisted(() => vi.fn());
 
 const settings: Settings = vi.hoisted(() => ({
   id: 'app',
@@ -83,13 +81,8 @@ vi.mock('@web/components/vault-context', () => ({
   useVault: () => ({
     status: 'unlocked',
     busy: false,
-    lock,
-    changePasscode,
     error: null,
     record: null,
-    plaintextRows: 0,
-    recoveryKey: null,
-    autoLockMinutes: 15,
   }),
 }));
 
@@ -130,8 +123,6 @@ beforeEach(() => {
   readBackupFile.mockReset();
   importEncrypted.mockReset();
   importLegacy.mockReset();
-  lock.mockReset();
-  changePasscode.mockReset();
   loadDemo.mockReset();
   loadDemo.mockResolvedValue(undefined);
   resetDatabase.mockReset();
@@ -181,7 +172,7 @@ describe('Ajustes', () => {
 
     await user.click(screen.getByRole('button', { name: 'Exportar copia' }));
     const exportDialog = screen.getByRole('dialog');
-    await user.type(within(exportDialog).getByLabelText(/Contraseña local/), 'contraseña-larga');
+    await user.type(within(exportDialog).getByLabelText(/Contraseña de la copia/), 'contraseña-larga');
     await user.click(within(exportDialog).getByRole('button', { name: 'Exportar' }));
     await waitFor(() => expect(exportBackupJson).toHaveBeenCalledWith('contraseña-larga'));
     expect(downloadTextFile).toHaveBeenCalledWith('{}', expect.stringContaining('akari-copia-'));

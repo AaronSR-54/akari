@@ -46,10 +46,8 @@ const COMPONENT_IO_BASELINE = {
     'dexie-react-hooks',
   ],
   'apps/web/src/components/providers.tsx': ['@akari/data'],
-  'apps/web/src/components/settings-passcode-dialog.tsx': ['@akari/data'],
   'apps/web/src/components/vault-context.ts': ['@akari/data'],
   'apps/web/src/components/vault-provider.tsx': ['@akari/data'],
-  'apps/web/src/components/vault-screens.tsx': ['@akari/data'],
 };
 
 const COMPONENT_DIRECTORY = 'apps/web/src/components';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { autoRegisterPaymentsEnabled } from '@akari/domain';
 import { Banner, Button, Modal, Stack, useToast, useTheme } from '@akari/ui';
 import { useSettings } from '../../hooks';
@@ -20,10 +20,7 @@ import { PageLoader } from '../../components/page-loader';
 import { useCloud } from '../../components/cloud-provider';
 import { useVault } from '../../components/vault-context';
 import { CloudAccountCard } from '../../components/account-panel';
-import {
-  BackupPasscodeDialog,
-  ChangePasscodeDialog,
-} from '../../components/settings-passcode-dialog';
+import { BackupPasscodeDialog } from '../../components/settings-passcode-dialog';
 import { ENCRYPTION_DOCS_URL } from '../../lib/external-links';
 
 export function SettingsScreen() {
@@ -37,8 +34,6 @@ export function SettingsScreen() {
   const profileEditor = useProfileEditor();
   const fileRef = useRef<HTMLInputElement>(null);
   const data = useSettingsDataActions({ connected, fileRef });
-  const [changePasscodeOpen, setChangePasscodeOpen] = useState(false);
-  const [changePasscodeError, setChangePasscodeError] = useState<string | null>(null);
 
   if (!settings) {
     return <PageLoader />;
@@ -148,11 +143,6 @@ export function SettingsScreen() {
             onImportFile={(file) => void data.importData(file)}
             onDemo={() => data.setConfirm('demo')}
             onReset={() => data.setConfirm('reset')}
-            onLock={() => vault.lock()}
-            onChangePasscode={() => {
-              setChangePasscodeError(null);
-              setChangePasscodeOpen(true);
-            }}
           />
           <SettingsStorageCards storage={data.storage} encrypted={vault.status === 'unlocked'} />
         </div>
@@ -187,7 +177,7 @@ export function SettingsScreen() {
           ? 'Los datos actuales se sustituirán por cuentas, movimientos y grupos de ejemplo.'
           : data.confirm === 'import-legacy'
             ? 'Esta copia es un JSON antiguo sin cifrar: cualquiera con acceso al archivo puede leerla. Al importarla, sus datos quedarán cifrados en este dispositivo. ¿Quieres continuar?'
-            : 'Se borrarán todas las cuentas, movimientos y grupos de este navegador, junto con la contraseña local y la clave de recuperación. Exporta una copia antes si quieres conservarlos.'}
+            : 'Se borrarán todas las cuentas, movimientos y grupos de este navegador, junto con su clave de cifrado local. Exporta una copia antes si quieres conservarlos.'}
       </Modal>
 
       <BackupPasscodeDialog
@@ -201,24 +191,6 @@ export function SettingsScreen() {
             ? data.submitImport(passcode)
             : data.submitExport(passcode)
         }
-      />
-
-      <ChangePasscodeDialog
-        open={changePasscodeOpen}
-        busy={vault.busy}
-        error={changePasscodeError}
-        onClose={() => setChangePasscodeOpen(false)}
-        onSubmit={async (current, next) => {
-          try {
-            await vault.changePasscode(current, next);
-            setChangePasscodeOpen(false);
-            toast({ title: 'Contraseña actualizada', tone: 'success' });
-          } catch (error) {
-            setChangePasscodeError(
-              error instanceof Error ? error.message : 'No se ha podido cambiar la contraseña',
-            );
-          }
-        }}
       />
 
       <SettingsProfileDialog

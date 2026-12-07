@@ -22,8 +22,6 @@ export function SettingsDataPanel({
   onImportFile,
   onDemo,
   onReset,
-  onLock,
-  onChangePasscode,
 }: {
   connected: boolean;
   encrypted: boolean;
@@ -42,8 +40,6 @@ export function SettingsDataPanel({
   onImportFile: (file: File | null) => void;
   onDemo: () => void;
   onReset: () => void;
-  onLock: () => void;
-  onChangePasscode: () => void;
 }) {
   return (
     <Card padding="none" className="px-5 py-2">
@@ -131,36 +127,19 @@ export function SettingsDataPanel({
           />
         ) : null}
         <SettingRow
-          title="Contraseña local"
+          title="Cifrado local"
           description={
             encrypted
-              ? 'Protege IndexedDB y las copias. La nube la gestiona Supabase y Akari no guarda tu contraseña.'
-              : connected
-                ? 'La nube la gestiona Supabase; el espacio local aún no tiene contraseña'
-                : 'Sin contraseña local en este espacio (modo demo o migración pendiente)'
+              ? 'IndexedDB se cifra en este dispositivo con una clave automática. No hay contraseña local ni bloqueo.'
+              : 'El espacio local no está cifrado en este momento (modo demo).'
           }
-          action={
-            encrypted ? (
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="tertiary" size="sm" onClick={onChangePasscode}>
-                  Cambiar
-                </Button>
-                <Button variant="tertiary" size="sm" onClick={onLock}>
-                  Bloquear ahora
-                </Button>
-              </div>
-            ) : (
-              <Badge tone={connected ? 'info' : 'warning'}>
-                {connected ? 'Supabase' : 'Pendiente'}
-              </Badge>
-            )
-          }
+          action={<Badge tone={encrypted ? 'info' : 'neutral'}>{encrypted ? 'Automático' : 'Demo'}</Badge>}
         />
         <SettingRow
           title="Exportar copia"
           description={
             encrypted
-              ? 'Archivo cifrado con tu contraseña local'
+              ? 'Archivo cifrado con una contraseña de la copia'
               : 'Archivo JSON legible con todos los datos, sin cifrar'
           }
           action={
