@@ -1,0 +1,12 @@
+{
+  "changeId": "bank-sync",
+  "branch": "bank-sync",
+  "cards": [
+    {
+      "publicId": "yu0ur3n3fgo1",
+      "title": "[bank-sync] feat: sincronización open banking (sandbox)"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-07T22:12:08.384Z"
+}
