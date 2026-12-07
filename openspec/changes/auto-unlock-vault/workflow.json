@@ -1,0 +1,12 @@
+{
+  "changeId": "auto-unlock-vault",
+  "branch": "auto-unlock-vault",
+  "cards": [
+    {
+      "publicId": "4nr7vaopxej6",
+      "title": "feat: desbloqueo automático del vault local sin pantallas de clave"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-07T22:17:14.075Z"
+}
