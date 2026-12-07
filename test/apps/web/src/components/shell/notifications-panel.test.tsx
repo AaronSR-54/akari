@@ -166,11 +166,11 @@ describe('NotificationsPanel', () => {
     expect(screen.queryByRole('button', { name: 'Limpiar notificaciones' })).toBeNull();
   });
 
-  it('usa el fondo elevado del panel en el icono de cada aviso', () => {
+  it('usa el fondo hundido en el icono de cada aviso', () => {
     renderPanel();
     const link = screen.getByRole('link', { name: /Cuota vencida/ });
     const icon = link.querySelector('[data-notification-icon]');
-    expect(icon?.className).toContain('bg-surface-raised/90');
+    expect(icon?.className).toContain('bg-surface-sunken');
   });
 
   it('no incluye el enlace «Ver todos los pagos»', () => {

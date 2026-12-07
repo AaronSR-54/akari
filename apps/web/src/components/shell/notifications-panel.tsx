@@ -64,7 +64,7 @@ function NotificationRow({
     <>
       <span
         data-notification-icon
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full bg-surface-raised/90 text-text-secondary"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full bg-surface-sunken text-text-secondary"
       >
         <Icon name={icon} size={18} />
       </span>

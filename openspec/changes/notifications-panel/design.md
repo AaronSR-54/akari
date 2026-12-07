@@ -40,7 +40,7 @@ El hook reutiliza `repositories.settings.update` y combina los identificadores n
 
 ### Fondo del icono
 
-El disco del icono de cada fila pasa de `bg-surface-default` a `bg-surface-raised/90`, la utilidad que genera `rgb(var(--color-surface-raised-rgb) / 0.9)`, el mismo fondo del panel. Así el icono se integra con la superficie elevada en claro y oscuro en lugar de dibujar un disco opaco.
+El disco del icono de cada fila usa `bg-surface-sunken`, el mismo fondo que los discos de icono de la navegación lateral y del detalle de grupo. En claro queda un disco beige sobre las filas blancas y en oscuro un disco más profundo; en ambos casos el icono se lee, en lugar de desaparecer sobre una superficie del mismo color.
 
 ## Risks / Trade-offs
 
