@@ -2,23 +2,19 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
-  VaultError,
   countPlaintextRows,
   createDeviceVault,
   importDek,
   isLegacyVault,
-  migrateVaultToDevice,
   readVault,
+  resetDatabase,
   sealDatabase,
   unwrapVaultWithDevice,
-  unwrapVaultWithPasscode,
-  unwrapVaultWithRecovery,
   writeVault,
   type VaultRecord,
 } from '@akari/data';
 import { useData } from './providers';
 import { VaultContext, type VaultStatus } from './vault-context';
-import { clearUnlockFailures, registerUnlockFailure, unlockWaitMs } from '../lib/unlock-throttle';
 
 type VaultProviderProps = {
   ready: boolean;
@@ -31,7 +27,6 @@ export function VaultProvider({ ready, demoMode, children }: VaultProviderProps)
   const [status, setStatus] = useState<VaultStatus>('loading');
   const [record, setRecord] = useState<VaultRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const finishUnlock = useCallback(
     async (raw: Uint8Array<ArrayBuffer>, stored: VaultRecord) => {
@@ -42,12 +37,21 @@ export function VaultProvider({ ready, demoMode, children }: VaultProviderProps)
       if ((await countPlaintextRows(db)) > 0) {
         await sealDatabase(db, key);
       }
-      clearUnlockFailures();
       setError(null);
       setStatus('unlocked');
     },
     [codec, db],
   );
+
+  const createVault = useCallback(async () => {
+    const created = await createDeviceVault();
+    await writeVault(db, created.record);
+    const key = await importDek(created.dek);
+    await sealDatabase(db, key);
+    codec.unlock(key);
+    setRecord(created.record);
+    setStatus('unlocked');
+  }, [codec, db]);
 
   const load = useCallback(async () => {
     if (demoMode) {
@@ -56,27 +60,21 @@ export function VaultProvider({ ready, demoMode, children }: VaultProviderProps)
       return;
     }
     const stored = await readVault(db);
-    if (stored && isLegacyVault(stored)) {
-      setRecord(stored);
-      codec.lock();
-      setStatus('migrate');
+    if (!stored) {
+      await createVault();
       return;
     }
-    if (stored) {
-      // El vault se abre solo: la clave de dispositivo vive en IndexedDB.
-      const raw = await unwrapVaultWithDevice(stored);
-      await finishUnlock(raw, stored);
+    if (isLegacyVault(stored)) {
+      // Los vaults con contraseña de la versión anterior no se migran: se
+      // descarta el espacio local y se empieza de cero. La sesión de Supabase
+      // sigue siendo la única puerta y permite volver a bajar los datos.
+      await resetDatabase(db);
+      await createVault();
       return;
     }
-    // Primera apertura: se crea el espacio sin pedir ninguna clave.
-    const created = await createDeviceVault();
-    await writeVault(db, created.record);
-    const key = await importDek(created.dek);
-    await sealDatabase(db, key);
-    codec.unlock(key);
-    setRecord(created.record);
-    setStatus('unlocked');
-  }, [codec, db, demoMode, finishUnlock]);
+    const raw = await unwrapVaultWithDevice(stored);
+    await finishUnlock(raw, stored);
+  }, [codec, createVault, db, demoMode, finishUnlock]);
 
   useEffect(() => {
     // Sin almacenamiento no hay bóveda que abrir: la app muestra su error.
@@ -97,77 +95,13 @@ export function VaultProvider({ ready, demoMode, children }: VaultProviderProps)
     };
   }, [codec, dataError, load, ready]);
 
-  const waitForRetry = useCallback(() => {
-    const wait = unlockWaitMs();
-    if (wait <= 0) return false;
-    setError(`Espera ${Math.ceil(wait / 1000)} s antes de volver a intentarlo`);
-    return true;
-  }, []);
-
-  const migrate = useCallback(
-    async (raw: Uint8Array<ArrayBuffer>, stored: VaultRecord) => {
-      if (!isLegacyVault(stored)) {
-        await finishUnlock(raw, stored);
-        return;
-      }
-      const next = await migrateVaultToDevice(stored, raw);
-      await writeVault(db, next);
-      await finishUnlock(raw, next);
-    },
-    [db, finishUnlock],
-  );
-
-  const unlock = useCallback(
-    async (passcode: string) => {
-      if (!record || !isLegacyVault(record)) {
-        throw new VaultError('locked', 'No hay un espacio cifrado que migrar');
-      }
-      if (waitForRetry()) return;
-      setBusy(true);
-      setError(null);
-      try {
-        const raw = await unwrapVaultWithPasscode(record, passcode);
-        await migrate(raw, record);
-      } catch (unlockError) {
-        registerUnlockFailure();
-        setError('No se ha podido desbloquear el espacio local');
-        throw unlockError;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [migrate, record, waitForRetry],
-  );
-
-  const unlockWithRecovery = useCallback(
-    async (recoveryKey: string) => {
-      if (!record || !isLegacyVault(record)) {
-        throw new VaultError('locked', 'No hay un espacio cifrado que migrar');
-      }
-      if (waitForRetry()) return;
-      setBusy(true);
-      setError(null);
-      try {
-        const raw = await unwrapVaultWithRecovery(record, recoveryKey);
-        await migrate(raw, record);
-      } catch (unlockError) {
-        registerUnlockFailure();
-        setError('No se ha podido desbloquear el espacio local');
-        throw unlockError;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [migrate, record, waitForRetry],
-  );
-
   const refresh = useCallback(async () => {
     setError(null);
     await load();
   }, [load]);
 
   return (
-    <VaultContext.Provider value={{ status, record, error, busy, unlock, unlockWithRecovery, refresh }}>
+    <VaultContext.Provider value={{ status, record, error, refresh }}>
       {children}
     </VaultContext.Provider>
   );

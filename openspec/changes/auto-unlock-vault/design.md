@@ -30,9 +30,11 @@ Alternativas descartadas:
 - **Derivar la clave de la sesión de Supabase**: los tokens rotan y caducan; el vault quedaría ilegible tras un refresco o sin red, rompiendo el local-first.
 - **Seguir pidiendo la contraseña una vez por sesión**: es exactamente la fricción que se quiere quitar.
 
-### Migración única de vaults v1
+### Descarte de vaults v1
 
-Si `readVault` devuelve un registro v1, el proveedor entra en estado `migrate` y muestra una pantalla basada en la de desbloqueo actual, con passcode o clave de recuperación. Al validar, envuelve la DEK con una clave de dispositivo nueva, escribe el registro v2 (sin `kdf`, `wrappedDek`, `recovery` ni `autoLockMinutes`) y sigue con el arranque normal. Si falla, el registro v1 queda intacto.
+Si `readVault` devuelve un registro v1, el proveedor llama a `resetDatabase` (borra las tablas de datos y el vault, conserva el catálogo de categorías) y crea un vault v2 nuevo. No hay pantalla de migración ni se pide la contraseña antigua. La app sigue con onboarding o con la sesión de Supabase existente, que puede volver a descargar los datos remotos.
+
+Alternativa descartada: migrar el vault pidiendo la contraseña una vez. La persona pidió expresamente que la única pantalla sea el login previo y acepta que los datos locales antiguos se descarten.
 
 ### Sin bloqueo ni cambio de contraseña
 
@@ -46,13 +48,13 @@ Se eliminan `useAutoLock`, el `BroadcastChannel` de bloqueo, `lock`, `changePass
 
 - **La clave de dispositivo vive en el mismo navegador** → el cifrado protege de la lectura directa de IndexedDB, no de un atacante con ejecución en el origen; se documenta en los límites del cifrado.
 - **Borrar los datos del sitio deja el vault ilegible** → es el mismo resultado que perder la contraseña anterior; los usuarios con nube pueden volver a descargar sus datos.
-- **Un vault v1 sin contraseña ni clave de recuperación queda inaccesible** → se conserva la vía de recuperación solo en la pantalla de migración y los datos no se borran sin confirmación.
+- **Un vault v1 pierde sus datos locales al actualizar** → es una decisión explícita; con Supabase se recuperan desde la nube y sin nube se empieza de cero.
 - **CryptoKey en IndexedDB** → soportado por los navegadores objetivo y por `fake-indexeddb` en las pruebas; si el navegador no puede persistirla, se muestra el error de apertura sin tocar los datos.
 
 ## Migration Plan
 
 1. Desplegar el nuevo formato; no hay migración de esquema.
-2. Al abrir, v2 se auto-desbloquea, v1 pasa por la pantalla única de migración y los espacios sin vault se crean solos.
+2. Al abrir, v2 se auto-desbloquea, v1 se descarta y los espacios sin vault se crean solos.
 3. Revertir el código deja los vaults v2 ilegibles para la versión anterior; por eso la migración es irreversible y se avisa en la pantalla.
 
 ## Open Questions

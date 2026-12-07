@@ -55,24 +55,21 @@ La aplicación SHALL crear el espacio cifrado sin pedir contraseña y SHALL abri
 - **WHEN** el vault existe pero su clave de dispositivo no se puede leer
 - **THEN** la aplicación muestra el error de apertura con una acción para reintentar y MUST NOT borrar los datos guardados
 
-### Requirement: Migración de un espacio con contraseña
+### Requirement: Descarte de un vault antiguo
 
-Si existe un vault de la versión anterior con contraseña local, la aplicación SHALL pedirla una sola vez, o aceptar su clave de recuperación, para migrar la clave de datos a la clave de dispositivo. MUST conservar todas las entidades y MUST NOT volver a pedir la contraseña después de migrar.
+Si existe un vault de la versión anterior con contraseña local, la aplicación MUST NOT mostrar ninguna pantalla de clave. SHALL descartar el espacio local antiguo, crear un vault nuevo con clave de dispositivo y continuar; los datos locales antiguos se pierden y la sesión de Supabase permite volver a sincronizarlos.
 
-#### Scenario: Migración correcta
+#### Scenario: Apertura con un vault antiguo
 
-- **WHEN** una persona con un vault anterior introduce su contraseña local o su clave de recuperación
-- **THEN** la aplicación envuelve la clave de datos con la clave de dispositivo, elimina la contraseña y la clave de recuperación del vault y abre la ruta solicitada
+- **WHEN** la persona abre la aplicación y existe un vault de la versión anterior con contraseña
+- **THEN** la aplicación no pide ninguna clave, descarta los datos locales antiguos y crea un vault nuevo con clave de dispositivo
+- **AND** la ruta sigue el flujo normal: onboarding si faltan ajustes o la app si ya hay sesión
 
-#### Scenario: Contraseña incorrecta durante la migración
+#### Scenario: Datos locales descartados
 
-- **WHEN** la contraseña o la clave de recuperación no son válidas
-- **THEN** se muestra el error uniforme, no se migra nada y los datos siguen intactos
-
-#### Scenario: Siguiente apertura tras migrar
-
-- **WHEN** la persona vuelve a abrir la aplicación después de migrar
-- **THEN** el espacio se abre solo, sin pedir contraseña ni clave
+- **WHEN** se descarta el vault antiguo
+- **THEN** las cuentas, movimientos, grupos y ajustes locales anteriores dejan de estar disponibles en este dispositivo
+- **AND** con una cuenta de Supabase conectada se pueden volver a descargar desde la nube
 
 ## REMOVED Requirements
 
@@ -92,7 +89,7 @@ Si existe un vault de la versión anterior con contraseña local, la aplicación
 
 **Reason**: El espacio se abre automáticamente con la clave de dispositivo.
 
-**Migration**: La pantalla de desbloqueo solo aparece una vez en vaults antiguos, como paso de migración.
+**Migration**: Los vaults antiguos se descartan al abrir; no hay pantalla de desbloqueo.
 
 ### Requirement: Bloqueo por inactividad y manual
 

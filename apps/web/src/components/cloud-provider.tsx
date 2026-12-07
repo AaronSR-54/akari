@@ -114,9 +114,9 @@ export function CloudProvider({
   children,
 }: CloudProviderProps) {
   const vault = useContext(VaultContext);
-  // Mientras el espacio local espera la migración no se leen ni se empujan datos.
+  // Mientras el espacio local termina de cargar no se leen ni se empujan datos.
   // Fuera del VaultProvider (pruebas aisladas) se asume un espacio legible.
-  const vaultReady = !vault || (vault.status !== 'migrate' && vault.status !== 'loading');
+  const vaultReady = !vault || vault.status !== 'loading';
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [clientReady, setClientReady] = useState(!cloudEnabled || demoModeEnabled);
   const [status, setStatus] = useState<CloudStatus>(

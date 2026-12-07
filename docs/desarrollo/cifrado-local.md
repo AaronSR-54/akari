@@ -27,7 +27,7 @@ La demo de desarrollo queda fuera del cifrado porque son datos de ejemplo.
 
 La DEK se envuelve con AES-GCM usando la clave de dispositivo. Al arrancar se recupera esa clave y se desenvuelve la DEK sin pedir nada. AAD usado: `akari:vault:device:v1`.
 
-Un vault antiguo con contraseña podía envolver la DEK con PBKDF2 y una clave de recuperación; ese formato solo se acepta durante la migración única.
+Un vault antiguo con contraseña (versión 1) se descarta al abrir: no se migra, no se pide su contraseña y sus datos locales dejan de estar disponibles.
 
 ## Formato del vault
 
@@ -47,7 +47,7 @@ Fila `id: 'vault'` en la tabla `vault`:
 
 `deviceKey` no es JSON: IndexedDB la guarda mediante structured clone. El tag de AES-GCM detecta una clave o un vault manipulados.
 
-Un vault de la versión 1 conserva `kdf`, `wrappedDek`, `recovery` y `autoLockMinutes`. La app lo detecta, pide la contraseña o la clave de recuperación una sola vez, envuelve la DEK con una clave de dispositivo nueva y escribe el registro v2 sin esos campos.
+Un vault de la versión 1 conserva `kdf`, `wrappedDek`, `recovery` y `autoLockMinutes`. La app lo detecta, borra el espacio local y crea un vault v2 limpio. Los datos locales antiguos no se recuperan; con Supabase se vuelven a descargar de la nube.
 
 ## Formato de fila
 
@@ -86,7 +86,7 @@ Se acepta la fuga de metadatos: se puede ver cuántas entidades hay, sus fechas 
 ## Migración y rollback
 
 1. La versión 7 de Dexie añade la tabla `vault` y reduce los índices; no cifra nada por sí sola.
-2. Al abrir sin vault, la app crea la clave de datos y la clave de dispositivo, sella las filas y entra sin pedir contraseña.
+2. Al abrir sin vault, la app crea la clave de datos y la clave de dispositivo, sella las filas y entra sin pedir contraseña. Si encuentra un vault v1, descarta el espacio local y crea uno nuevo.
 3. `sealDatabase` calcula todos los sobres fuera de la transacción y luego los escribe de una vez; es idempotente y salta las filas que ya tienen `__enc`.
 4. El vault se escribe al final. Si algo falla antes, las filas siguen en claro y la migración se puede reintentar en la siguiente apertura.
 5. Rollback: una versión anterior no puede leer filas selladas ni un vault v2. Volver atrás exige restaurar una copia exportada desde la versión anterior.
@@ -98,7 +98,7 @@ Riesgo de despliegue: una pestaña con la versión antigua abierta durante la mi
 - No hay contraseña local, clave de recuperación ni bloqueo por inactividad o manual.
 - La clave de datos se desenvuelve en cada arranque con la clave de dispositivo.
 - Si la clave de dispositivo no se puede leer, la app muestra el error de apertura y no borra los datos.
-- Los intentos fallidos solo aplican a la migración de un vault v1, con la misma espera creciente que antes.
+- No hay intentos fallidos ni espera creciente: no existe ninguna clave que introducir.
 
 ## Copias
 

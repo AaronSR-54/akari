@@ -7,9 +7,9 @@
 
 ## 2. Proveedor y compuerta
 
-- [x] 2.1 Reescribir `VaultProvider` para crear y desbloquear automáticamente, migrar vaults v1 en un estado `migrate` y eliminar auto-lock, bloqueo manual, cambio de contraseña y `BroadcastChannel`; verificar con pruebas del proveedor.
-- [x] 2.2 Reducir `vault-context` y `vault-gate` a los estados `loading`/`disabled`/`migrate`/`unlocked`/`error` y dejar una única pantalla de migración; verificar con pruebas de la compuerta.
-- [x] 2.3 Eliminar las pantallas de creación, clave de recuperación y contraseña nueva, y actualizar los textos de onboarding; verificar que no quedan referencias a esas pantallas.
+- [x] 2.1 Reescribir `VaultProvider` para crear y desbloquear automáticamente, descartar vaults v1 sin pantalla y eliminar auto-lock, bloqueo manual, cambio de contraseña y `BroadcastChannel`; verificar con pruebas del proveedor.
+- [x] 2.2 Reducir `vault-context` y `vault-gate` a los estados `loading`/`disabled`/`unlocked`/`error`, sin ninguna pantalla de clave; verificar con pruebas de la compuerta.
+- [x] 2.3 Eliminar todas las pantallas de clave y el código de migración, y actualizar los textos de onboarding; verificar que no quedan referencias a esas pantallas.
 
 ## 3. Ajustes y copias
 

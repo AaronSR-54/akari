@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { Button, StatePage } from '@akari/ui';
 import { PageLoader } from './page-loader';
 import { useVaultOptional } from './vault-context';
-import { VaultMigrationScreen } from './vault-screens';
 
 export function VaultGate({ children }: { children: ReactNode }) {
   const vault = useVaultOptional();
@@ -14,15 +13,6 @@ export function VaultGate({ children }: { children: ReactNode }) {
   if (vault) {
     if (vault.status === 'loading') {
       content = <PageLoader />;
-    } else if (vault.status === 'migrate') {
-      content = (
-        <VaultMigrationScreen
-          busy={vault.busy}
-          error={vault.error}
-          onUnlock={vault.unlock}
-          onRecovery={vault.unlockWithRecovery}
-        />
-      );
     } else if (vault.status === 'error') {
       content = (
         <main className="flex min-h-dvh items-center justify-center bg-surface-sunken p-4">

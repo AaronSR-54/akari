@@ -8,8 +8,8 @@ El espacio local cifrado pide demasiadas claves para un flujo que ya está prote
 
 - **Sin contraseña local**: el espacio cifrado se crea solo la primera vez y se abre automáticamente al arrancar. Desaparecen las pantallas de creación, desbloqueo, clave de recuperación, cambio de contraseña, bloqueo manual y bloqueo por inactividad.
 - **Cifrado local intacto**: los datos siguen cifrados en IndexedDB. La clave de datos se envuelve con una clave de dispositivo no exportable guardada en IndexedDB, así que no hay clave que recordar.
-- **Sin clave de recuperación**: no se genera ni se muestra para espacios nuevos. La clave de recuperación antigua solo se acepta, si existe, durante la migración de un espacio anterior.
-- **Migración única**: un espacio creado con la versión anterior pide su contraseña una sola vez (o su clave de recuperación) para pasar la clave al dispositivo; después no vuelve a pedirla. Los datos se conservan.
+- **Sin clave de recuperación**: no se genera, no se muestra y no se acepta ninguna clave antigua.
+- **Sin migración visible**: un espacio creado con la versión anterior se descarta al abrir y se crea un vault nuevo con clave de dispositivo; no aparece ninguna pantalla de clave. Los datos locales antiguos se pierden y se pueden volver a bajar de Supabase.
 - **Copias de seguridad**: la exportación e importación mantienen su propia contraseña de copia, porque el archivo sale del dispositivo y es independiente del vault local.
 - **Reinicio**: reiniciar el espacio elimina el vault y su clave de dispositivo; la siguiente apertura crea uno nuevo sin pedir nada.
 
