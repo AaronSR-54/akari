@@ -99,12 +99,17 @@ export function PaymentCalendar({
         <p className="py-8 text-center text-ui-11 text-text-secondary">{emptyMessage}</p>
       ) : view === 'calendar' ? (
         <div className="flex flex-col gap-3">
-          <Calendar
-            value={selectedDate}
-            onSelect={setSelectedDate}
-            dayBadges={dayBadges}
-            showToday={false}
-          />
+          <div
+            data-calendar-filter
+            className="rounded-xl border-transparent bg-surface-sunken p-2.5"
+          >
+            <Calendar
+              value={selectedDate}
+              onSelect={setSelectedDate}
+              dayBadges={dayBadges}
+              showToday={false}
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ui-10 text-text-secondary">
             <LegendDot className="bg-status-positive" label="Pagado" />
             <LegendDot className="bg-accent-default" label="Pendiente" />

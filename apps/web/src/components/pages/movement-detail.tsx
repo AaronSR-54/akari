@@ -260,11 +260,16 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
             aside={
               <Card padding="md" className="flex h-full min-h-0 flex-col gap-2.5">
                 <SectionHeader title="Calendario" />
-                <Calendar
-                  value={movement.date}
-                  showToday={false}
-                  dayBadges={dayBadges}
-                />
+                <div
+                  data-calendar-filter
+                  className="rounded-xl border-transparent bg-surface-sunken p-2.5"
+                >
+                  <Calendar
+                    value={movement.date}
+                    showToday={false}
+                    dayBadges={dayBadges}
+                  />
+                </div>
               </Card>
             }
           >

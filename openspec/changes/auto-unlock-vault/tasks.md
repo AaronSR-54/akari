@@ -38,6 +38,7 @@
 - [x] 6.4 Unificar el calendario al tamaño compacto de Pagos (celda `h-9`, cabecera `h-6`, sin `dense`/`fill`) y llevar la proporción de columnas `7fr`/`13fr` a Movimientos y al detalle de cuenta; cubierto con pruebas del calendario y del sistema de diseño.
 - [x] 6.5 Agrupar en Pagos el selector de tipo, las acciones de alta y el calendario en un mismo panel, como los filtros de Movimientos; cubierto con prueba de componente.
 - [x] 6.6 Dar al calendario de Pagos el fondo hundido de Movimientos y añadir la variante `comfortable` para el rango de Movimientos; cubierto con pruebas del calendario y de Pagos.
+- [x] 6.7 Extender el fondo hundido con padding a los calendarios del detalle de movimiento, recurrencia y plan de cuotas; cubierto con pruebas de ambos componentes.
 
 ## Workflow follow-up
 

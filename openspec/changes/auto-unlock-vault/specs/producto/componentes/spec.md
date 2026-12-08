@@ -16,7 +16,7 @@ Los calendarios de la aplicación SHALL usar el tamaño compacto de Pagos, con c
 - **WHEN** se abre el filtro de periodo en Movimientos
 - **THEN** el calendario usa filas algo más altas que el compacto y mantiene el fondo hundido del panel de filtros
 
-#### Scenario: Calendario de Pagos sobre fondo hundido
+#### Scenario: Calendarios de panel sobre fondo hundido
 
-- **WHEN** se abre Pagos
+- **WHEN** se abre Pagos, el detalle de un movimiento, una recurrencia o un plan de cuotas
 - **THEN** el calendario se dibuja sobre una superficie hundida redondeada con padding interior, como el calendario de rango de Movimientos
