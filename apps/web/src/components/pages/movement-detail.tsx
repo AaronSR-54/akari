@@ -264,8 +264,6 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
                   value={movement.date}
                   showToday={false}
                   dayBadges={dayBadges}
-                  dense
-                  fill
                 />
               </Card>
             }

@@ -71,7 +71,7 @@ export function PaymentsScreen() {
             <div
               ref={leftColumnRef}
               data-payments-aside
-              className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
+              className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain"
             >
               <div data-hero="payments" className="flex flex-col gap-1">
               <div className="flex flex-wrap items-baseline gap-x-4">
@@ -126,7 +126,7 @@ export function PaymentsScreen() {
 
             <Card padding="md" className="flex flex-col gap-2.5" data-payments-calendar>
               <SectionHeader title="Calendario" />
-              <Calendar dayBadges={calendarBadges} dense showToday={false} />
+              <Calendar dayBadges={calendarBadges} showToday={false} />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />

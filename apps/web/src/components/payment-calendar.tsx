@@ -104,7 +104,6 @@ export function PaymentCalendar({
             onSelect={setSelectedDate}
             dayBadges={dayBadges}
             showToday={false}
-            dense
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ui-10 text-text-secondary">
             <LegendDot className="bg-status-positive" label="Pagado" />

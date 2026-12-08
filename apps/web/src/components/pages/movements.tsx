@@ -252,7 +252,7 @@ export function MovementsScreen() {
   ) : null;
 
   const filterFields = (
-    <Card data-filters-panel padding="sm" className="hidden md:block">
+    <Card data-filters-panel padding="md" className="hidden md:block">
       <div className="flex flex-col gap-2.5 lg:items-stretch">
         {searchControl}
         {advancedFilters}
@@ -304,7 +304,7 @@ export function MovementsScreen() {
         <div className="hidden md:block">
           <PageHeaderResponsive title="Movimientos" />
         </div>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)] lg:items-start">
           <Stack gap={5} data-side-panel className="min-w-0 self-start lg:sticky lg:top-0">
             <div ref={balanceRef}>
               <BalanceCard

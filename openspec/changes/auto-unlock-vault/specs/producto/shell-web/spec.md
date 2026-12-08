@@ -89,3 +89,19 @@ La cabecera superior y el primer bloque del contenido SHALL mantener la misma se
 - **WHEN** se abre el resumen en desktop con la navegación lateral
 - **THEN** el marco del shell no aplica `overflow: clip` y mantiene el desbordamiento visible
 - **AND** `<main>` conserva el scroll interno, el documento no scrollea y no aparece desbordamiento horizontal
+
+## ADDED Requirements
+
+### Requirement: Columnas de detalle uniformes
+
+Las pantallas con panel lateral SHALL usar la misma proporción de columnas que Pagos (`7fr`/`13fr`) y el detalle de una cuenta SHALL usar esa misma proporción aunque no incluya calendario. Las medidas fijas por pantalla MUST NOT sustituir esa proporción.
+
+#### Scenario: Detalle de una cuenta
+
+- **WHEN** se abre el detalle de una cuenta en escritorio
+- **THEN** la columna izquierda ocupa la misma anchura que el panel lateral de Pagos y la derecha recibe el resto
+
+#### Scenario: Pantallas con calendario
+
+- **WHEN** se comparan Pagos, Movimientos y el detalle de un movimiento
+- **THEN** el panel lateral mide lo mismo en las tres y el calendario mantiene el mismo tamaño

@@ -15,6 +15,7 @@ El espacio local cifrado pide demasiadas claves para un flujo que ya está prote
 - **Logo de carga uniforme**: el logo de la pantalla de carga conserva el mismo tamaño en el arranque y dentro del contenido, sin cambiar su animación.
 - **Avisos**: la bandeja se limpia desde la cabecera del panel y los discos de icono usan el fondo hundido, sin el enlace «Ver todos los pagos».
 - **Separación y carruseles**: todas las pantallas comparten la separación del Resumen y los carruseles de escritorio paginan con el gesto horizontal del trackpad.
+- **Calendarios y columnas**: todos los calendarios usan el tamaño compacto de Pagos y las pantallas con panel lateral, incluido el detalle de cuenta, comparten la proporción de columnas `7fr`/`13fr`.
 
 ## Capabilities
 
@@ -28,6 +29,7 @@ El espacio local cifrado pide demasiadas claves para un flujo que ya está prote
 - `producto/acceso`: la compuerta ya no exige desbloquear el espacio local; la sesión de Supabase o la sesión temporal siguen siendo la única puerta.
 - `producto/datos-locales`: el reinicio recrea el vault automáticamente y las copias usan una contraseña propia de la copia.
 - `producto/avisos`: limpieza persistente de la bandeja, sin enlace de salida y con discos de icono visibles.
+- `producto/componentes`: tamaño compacto único del calendario, sin variantes que estiren la rejilla.
 - `producto/shell-web`: separación cabecera-contenido única y tamaño de logo de carga unificado.
 - `producto/dashboard-hero` y `producto/estadisticas`: carruseles de escritorio con gesto horizontal de trackpad.
 

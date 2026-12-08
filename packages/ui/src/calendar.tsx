@@ -88,10 +88,6 @@ export type CalendarProps = {
   showToday?: boolean;
   /** Marcadores compactos por día, por ejemplo el importe de un pago. */
   dayBadges?: Record<string, CalendarDayBadge>;
-  /** Reduce la altura de las celdas para paneles que deben caber sin scroll. */
-  dense?: boolean;
-  /** Estira la rejilla para ocupar el alto disponible de su contenedor. */
-  fill?: boolean;
 };
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
@@ -108,8 +104,6 @@ export function Calendar({
   onRangeChange,
   showToday = true,
   dayBadges,
-  dense = false,
-  fill = false,
 }: CalendarProps) {
   const monthLabelId = useId();
   const tooltipIdPrefix = useId();
@@ -293,10 +287,7 @@ export function Calendar({
     view === 'years' ? 'Década siguiente' : view === 'months' ? 'Año siguiente' : 'Mes siguiente';
 
   return (
-    <div
-      className={cn('flex w-full flex-col gap-3', fill && 'h-full min-h-0')}
-      onKeyDown={handleKeyDown}
-    >
+    <div className="flex w-full flex-col gap-3" onKeyDown={handleKeyDown}>
       <div className="flex items-center justify-between gap-2">
         <IconButton
           icon={<IconChevronLeft size={16} />}
@@ -320,37 +311,23 @@ export function Calendar({
         />
       </div>
 
-      <div
-        data-testid="calendar-body"
-        className={cn('flex flex-1 flex-col justify-center', dense ? 'min-h-0' : 'min-h-80')}
-      >
+      <div data-testid="calendar-body" className="flex min-h-0 flex-1 flex-col justify-center">
       {view === 'days' ? (
-        <div
-          role="grid"
-          aria-labelledby={gridLabel}
-          className={cn('flex flex-col gap-1', fill && 'min-h-0 flex-1')}
-        >
+        <div role="grid" aria-labelledby={gridLabel} className="flex flex-col gap-1">
           <div role="row" className="grid grid-cols-7">
             {WEEKDAYS.map((weekday) => (
               <div
                 key={weekday.long}
                 role="columnheader"
                 aria-label={weekday.long}
-                className={cn(
-                  'flex items-center justify-center text-ui-10 text-text-tertiary',
-                  dense ? 'h-6' : 'h-8',
-                )}
+                className="flex h-6 items-center justify-center text-ui-10 text-text-tertiary"
               >
                 {weekday.short}
               </div>
             ))}
           </div>
           {Array.from({ length: 6 }, (_, row) => (
-            <div
-              key={row}
-              role="row"
-              className={cn('grid grid-cols-7', fill && 'min-h-0 flex-1')}
-            >
+            <div key={row} role="row" className="grid grid-cols-7">
               {days.slice(row * 7, row * 7 + 7).map((day, column) => {
                 const key = toBusinessKey(day);
                 const outside = day.getMonth() !== month.getMonth();
@@ -404,7 +381,6 @@ export function Calendar({
                     data-range-end={rangeMode && key === rangeEnd ? true : undefined}
                     className={cn(
                       'group relative flex items-center justify-center',
-                      fill && 'min-h-0',
                       badge && 'px-0.5',
                     )}
                   >
@@ -428,8 +404,7 @@ export function Calendar({
                       aria-current={isToday ? 'date' : undefined}
                       onClick={() => selectDay(key)}
                       className={cn(
-                        'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
-                        fill ? 'h-full min-h-9' : dense ? 'h-9' : 'h-11',
+                        'flex h-9 w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(

@@ -46,6 +46,26 @@ describe('sistema de espaciado', () => {
 });
 
 
+describe('columnas de detalle', () => {
+  it('comparte la proporción de Pagos entre las pantallas con panel lateral', () => {
+    const detail = readFileSync(path.join(UI_SRC, 'layout.tsx'), 'utf8');
+    expect(detail).toContain('lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]');
+
+    const payments = readFileSync(path.join(WEB_SRC, 'components/pages/payments.tsx'), 'utf8');
+    expect(payments).toContain('<DetailColumns');
+
+    const movements = readFileSync(path.join(WEB_SRC, 'components/pages/movements.tsx'), 'utf8');
+    expect(movements).toContain('lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]');
+    expect(movements).not.toContain('xl:grid-cols-[');
+
+    const account = readFileSync(
+      path.join(WEB_SRC, 'components/pages/account-detail.tsx'),
+      'utf8',
+    );
+    expect(account).toContain('lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]');
+  });
+});
+
 describe('pantalla de carga', () => {
   it('usa un único tamaño de logo en todas las variantes', () => {
     const css = readFileSync(path.join(root, 'apps/web/app/globals.css'), 'utf8');

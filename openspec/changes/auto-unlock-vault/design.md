@@ -6,7 +6,7 @@ Ver `proposal.md` — Why. El vault v1 envuelve la clave de datos (DEK) con una 
 
 ## Alcance combinado
 
-Este change absorbe también las correcciones de avisos (limpieza persistente, sin enlace de salida y con disco de icono hundido), la separación única cabecera-contenido, el subtítulo del hero de Pagos, el gesto horizontal del trackpad en los carruseles y el tamaño único del logo de carga. Sus deltas viven en `specs/producto/{avisos,dashboard-hero,estadisticas,shell-web}` y el código llega en los mismos commits.
+Este change absorbe también las correcciones de avisos (limpieza persistente, sin enlace de salida y con disco de icono hundido), la separación única cabecera-contenido, el subtítulo del hero de Pagos, el gesto horizontal del trackpad en los carruseles, el tamaño único del logo de carga y la unificación de calendarios y columnas de detalle. Sus deltas viven en `specs/producto/{avisos,componentes,dashboard-hero,estadisticas,shell-web}` y el código llega en los mismos commits.
 
 ## Goals / Non-Goals
 

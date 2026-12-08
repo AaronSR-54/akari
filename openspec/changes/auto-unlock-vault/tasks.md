@@ -35,6 +35,7 @@
 - [x] 6.1 Panel de avisos: botón «Limpiar notificaciones», sin «Ver todos los pagos» y disco de icono con `bg-surface-sunken`; probado en dominio, componente y E2E.
 - [x] 6.2 Separación única cabecera-contenido y subtítulo del hero de Pagos; probado en componente y E2E.
 - [x] 6.3 Carruseles de escritorio con gesto horizontal de trackpad y rueda vertical libre; probado en el hook, el helper y E2E.
+- [x] 6.4 Unificar el calendario al tamaño compacto de Pagos (celda `h-9`, cabecera `h-6`, sin `dense`/`fill`) y llevar la proporción de columnas `7fr`/`13fr` a Movimientos y al detalle de cuenta; cubierto con pruebas del calendario y del sistema de diseño.
 
 ## Workflow follow-up
 
