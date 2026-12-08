@@ -197,6 +197,7 @@ De menor a mayor abstracción:
 | UI-023 | Pagos y los calendarios de detalle (movimiento, recurrencia y cuotas) muestran el calendario sobre el fondo hundido con padding interior, igual que el calendario de rango de Movimientos | Coherencia visual entre todos los calendarios de panel | `payments.tsx`, `payment-calendar.tsx`, `movement-detail.tsx` | 2026-12 |
 | UI-024 | El panel de pagos anima el cambio entre calendario y lista con una transición de altura; con `prefers-reduced-motion` la transición desaparece | Evitar saltos bruscos en el detalle y respetar la preferencia de movimiento | `useAnimatedHeight`, `payment-calendar.tsx` | 2026-12 |
 | UI-025 | El widget de balance muestra tres movimientos y alterna el saldo estimado entre total, cambio previsto, media diaria y variación con un control «Cambiar» | Presentar el mismo dato del mes sin añadir otra tarjeta | `balance-movements-widget.tsx` (`BALANCE_MOVEMENT_LIMIT`) | 2026-12 |
+| UI-026 | «Próximos pagos» muestra cuatro pagos por página en escritorio y pagina todos los activos, sin tope total | Que ningún pago quede fuera del resumen | `UpcomingInstallments` (`DASHBOARD_DESKTOP_PAGE_SIZE`) | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 

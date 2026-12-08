@@ -31,7 +31,7 @@ const FITTED_ROW_HEIGHT = 92;
 /** Pagos completos por página del carrusel móvil. */
 const MOBILE_PAGE_SIZE = 2;
 /** Pagos completos por página del panel del resumen en escritorio. */
-const DASHBOARD_DESKTOP_PAGE_SIZE = 3;
+const DASHBOARD_DESKTOP_PAGE_SIZE = 4;
 
 function PlanRow({ plan }: { plan: InstallmentPlan }) {
   const [mode, setMode] = useState<ProgressMode>('fraction');

@@ -164,8 +164,6 @@ function OverviewBody({
           plans={overview.installments}
           recurrences={overview.recurrences}
           title="Próximos pagos"
-          limit={4}
-          mobileLimit={4}
           fitToHeight
           hideEmptyOnMobile
           emptyMessage="No tienes pagos activos. Añade una suscripción o un pago a plazos desde Pagos."

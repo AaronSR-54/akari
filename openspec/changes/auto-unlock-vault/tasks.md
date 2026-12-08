@@ -54,6 +54,7 @@
 - [x] 8.1 Subir a tres los movimientos recientes del widget de balance y actualizar su prueba.
 - [x] 8.2 Rediseñar la vista de balance para alternar balance neto, ingresos, gastos y gasto estimado con un control «Cambiar», conservando el saldo estimado como pie; cubierto con prueba del widget.
 - [x] 8.3 Enlazar `apps/web/.env.local` desde el checkout principal al crear o arrancar un worktree para que Supabase quede configurado por defecto; documentado en `.env.example` y en las guías de puesta en marcha y nube.
+- [x] 8.4 Subir a cuatro los pagos por página de «Próximos pagos» en escritorio y paginar todos los activos sin tope; cubierto con pruebas del componente.
 
 ## Workflow follow-up
 

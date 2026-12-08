@@ -65,7 +65,7 @@ El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la
 
 ### Requirement: Próximos pagos en el hero
 
-El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en escritorio y después de cuentas en móvil, combinando planes activos y recurrentes de gasto en filas enlazadas a su detalle. En escritorio SHALL mostrar tres pagos completos por página y en móvil dos, hasta cuatro. Sin pagos, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
+El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en escritorio y después de cuentas en móvil, combinando planes activos y recurrentes de gasto en filas enlazadas a su detalle. En escritorio SHALL mostrar cuatro pagos completos por página y en móvil dos, sin tope total: todos los pagos activos SHALL estar disponibles en la paginación. Sin pagos, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
 
 #### Scenario: Próximos pagos en el hero
 
@@ -78,11 +78,17 @@ El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en
 
 #### Scenario: Páginas de tres pagos en escritorio
 
-- **WHEN** hay más de tres pagos activos
-- **THEN** cada página muestra tres pagos completos, con la fecha más cercana primero
-- **AND** el alto del panel se ajusta a esas tres filas y no se estira para llenar la columna derecha
+- **WHEN** hay más de cuatro pagos activos
+- **THEN** cada página muestra cuatro pagos completos, con la fecha más cercana primero
+- **AND** el alto del panel se ajusta a esas cuatro filas y no se estira para llenar la columna derecha
 - **AND** los puntos de paginación pasan a la siguiente página de pagos
 - **AND** no se recorta una fila a medias ni aparece scroll vertical interno
+
+#### Scenario: Todos los pagos en la paginación
+
+- **WHEN** hay más pagos activos que los que caben en una página
+- **THEN** los puntos recorren todos los pagos activos sin un tope de cuatro
+- **AND** el encabezado indica el total de pagos activos, no solo los visibles
 
 #### Scenario: Navegación con ratón y teclado en escritorio
 
@@ -95,7 +101,7 @@ El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en
 #### Scenario: Carrusel de pagos en móvil
 
 - **WHEN** se abre el resumen en viewport estrecho con más de dos pagos activos
-- **THEN** se listan como máximo cuatro pagos y cada página muestra dos pagos completos, uno debajo de otro, a todo el ancho, alineados con el relleno de la tarjeta
+- **THEN** se listan todos los pagos activos y cada página muestra dos pagos completos, uno debajo de otro, a todo el ancho, alineados con el relleno de la tarjeta
 - **AND** los puntos de paginación pasan a la siguiente pareja de pagos
 - **AND** el resto de pagos sigue completo en `/pagos` y en su detalle
 
