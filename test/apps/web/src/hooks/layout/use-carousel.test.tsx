@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 describe('useCarousel', () => {
-  it('pasa de página con el gesto horizontal y respeta el enfriamiento', () => {
+  it('pasa de página con el gesto horizontal y espera al siguiente gesto', () => {
     render(<TestCarousel />);
     const carousel = screen.getByTestId('carousel');
 
@@ -56,6 +56,24 @@ describe('useCarousel', () => {
     expect(screen.getByTestId('index')).toHaveTextContent('1');
 
     vi.setSystemTime(1000);
+    fireEvent.wheel(carousel, { deltaX: 120 });
+    expect(screen.getByTestId('index')).toHaveTextContent('2');
+  });
+
+  it('avanza una sola página aunque el impulso del trackpad siga llegando', () => {
+    render(<TestCarousel />);
+    const carousel = screen.getByTestId('carousel');
+
+    // Un gesto real llega como una ráfaga continua de deltas: el impulso de
+    // macOS puede seguir varios cientos de milisegundos tras levantar los dedos.
+    for (const time of [0, 80, 160, 240, 320, 400]) {
+      vi.setSystemTime(time);
+      fireEvent.wheel(carousel, { deltaX: 120 });
+      expect(screen.getByTestId('index')).toHaveTextContent('1');
+    }
+
+    // Pasado el silencio, el siguiente gesto vuelve a mover una página.
+    vi.setSystemTime(700);
     fireEvent.wheel(carousel, { deltaX: 120 });
     expect(screen.getByTestId('index')).toHaveTextContent('2');
   });

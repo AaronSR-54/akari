@@ -11,7 +11,12 @@ import {
 import { easeInOutSmooth, wheelDelta } from '../../lib/carousel';
 
 const WHEEL_THRESHOLD = 40;
-const WHEEL_COOLDOWN_MS = 420;
+/**
+ * Un gesto del trackpad dura hasta que deja de emitir deltas: el impulso de
+ * macOS sigue llegando después de levantar los dedos. Pasado este silencio se
+ * considera un gesto nuevo y se permite otra página.
+ */
+const WHEEL_GESTURE_GAP_MS = 250;
 const DRAG_THRESHOLD_PX = 6;
 const MIN_SCROLL_MS = 320;
 const MAX_SCROLL_MS = 820;
@@ -162,7 +167,10 @@ export function useCarousel(
     const element = ref.current;
     if (!element || total <= 1) return;
     let accumulated = 0;
-    let lockedUntil = 0;
+    let lastWheelAt = Number.NEGATIVE_INFINITY;
+    // Un gesto completo mueve una sola página: el impulso del trackpad llega
+    // como una ráfaga de deltas y no debe encadenar páginas de golpe.
+    let gestureUsed = false;
 
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -171,23 +179,32 @@ export function useCarousel(
       const delta = wheelDelta(event);
       if (delta === 0) return;
 
+      const now = Date.now();
+      if (now - lastWheelAt > WHEEL_GESTURE_GAP_MS) {
+        accumulated = 0;
+        gestureUsed = false;
+      }
+      lastWheelAt = now;
+
       const direction = delta > 0 ? 1 : -1;
       const current = indexRef.current;
       const canMove = direction > 0 ? current < total - 1 : current > 0;
-      if (!canMove) return;
+      if (!canMove) {
+        accumulated = 0;
+        return;
+      }
 
       // Captura el gesto completo: sin esto la página avanzaría a tirones
-      // mientras se acumula el umbral.
+      // mientras se acumula el umbral o después de cambiar de página.
       event.preventDefault();
-      const now = Date.now();
-      if (now < lockedUntil) return;
+      if (gestureUsed) return;
 
       if (Math.sign(accumulated) !== direction) accumulated = 0;
       accumulated += delta;
       if (Math.abs(accumulated) < WHEEL_THRESHOLD) return;
 
       accumulated = 0;
-      lockedUntil = now + WHEEL_COOLDOWN_MS;
+      gestureUsed = true;
       goTo(current + direction);
     };
 

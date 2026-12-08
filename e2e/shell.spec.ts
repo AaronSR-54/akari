@@ -116,12 +116,12 @@ test.describe('shell web', () => {
     const header = page.locator('header.h-header');
     await expect(header).toBeVisible();
     await expect(header).toContainText('Ajustes');
-    await expect(header).not.toContainText('Tu perfil y los datos guardados en este dispositivo');
+    await expect(header).not.toContainText('Perfil, preferencias y datos');
     await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toHaveCount(1);
     await expect(header.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
     await expect(page).toHaveTitle('Ajustes · akari', { timeout: 30_000 });
     await expect(
-      page.locator('main').getByText('Tu perfil y los datos guardados en este dispositivo', {
+      page.locator('main').getByText('Perfil, preferencias y datos', {
         exact: false,
       }),
     ).toBeVisible();

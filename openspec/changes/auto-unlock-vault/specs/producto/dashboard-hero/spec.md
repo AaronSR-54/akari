@@ -23,6 +23,7 @@ El resumen SHALL reunir los últimos movimientos y el balance del mes en una sol
 
 - **WHEN** la persona usa el gesto horizontal del trackpad sobre el widget, lo arrastra con el ratón o pulsa las flechas con el carrusel enfocado
 - **THEN** el carrusel avanza o retrocede una vista y los puntos marcan la vista visible
+- **AND** un gesto continuo del trackpad, impulso incluido, mueve una sola página
 - **AND** la rueda vertical no se captura y la página se desplaza con normalidad
 - **AND** el gesto horizontal deja de paginar en la primera o la última vista
 - **AND** el arrastre termina con la vista alineada y no abre por accidente la fila de un movimiento

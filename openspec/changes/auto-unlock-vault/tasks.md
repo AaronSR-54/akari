@@ -28,7 +28,7 @@
 - [x] 5.1 Ejecutar `npm run typecheck` y `npm run lint` sin errores.
 - [x] 5.2 Ejecutar `npm test` con todas las pruebas en verde.
 - [x] 5.3 Ejecutar `npm run build` correctamente.
-- [ ] 5.4 Ejecutar `npm run e2e:worktree` cuando la persona lo pida y confirmar que no aparece ninguna pantalla de clave.
+- [x] 5.4 Ejecutar `npm run e2e:worktree` cuando la persona lo pida y confirmar que no aparece ninguna pantalla de clave.
 
 ## 6. Correcciones absorbidas
 
@@ -56,6 +56,7 @@
 - [x] 8.3 Enlazar `apps/web/.env.local` desde el checkout principal al crear o arrancar un worktree para que Supabase quede configurado por defecto; documentado en `.env.example` y en las guías de puesta en marcha y nube.
 - [x] 8.4 Subir a cuatro los pagos por página de «Próximos pagos» en escritorio y paginar todos los activos sin tope; cubierto con pruebas del componente.
 - [x] 8.5 Cerrar la vista de balance con el resumen de ingresos, gastos y neto del mes para repartir el alto de la tarjeta y eliminar el hueco vacío; cubierto con pruebas del widget.
+- [x] 8.6 Limitar el gesto horizontal del trackpad a una página por gesto aunque el impulso siga llegando; cubierto con prueba del carrusel.
 
 ## Workflow follow-up
 
