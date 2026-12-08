@@ -193,7 +193,7 @@ describe('calendar', () => {
     renderCalendar();
     const body = screen.getByTestId('calendar-body');
     expect(body).toHaveClass('min-h-0');
-    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('h-9');
+    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('h-10');
     expect(screen.getAllByRole('columnheader')[0]).toHaveClass('h-6');
 
     await user.click(screen.getByRole('button', { name: /Elegir mes y año/ }));
@@ -205,7 +205,7 @@ describe('calendar', () => {
 
   it('ofrece una variante cómoda algo más alta para el rango de Movimientos', () => {
     renderCalendar({ size: 'comfortable' });
-    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('h-10');
+    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('h-11');
     expect(screen.getAllByRole('columnheader')[0]).toHaveClass('h-7');
   });
 
