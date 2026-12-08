@@ -4,9 +4,19 @@
 
 ### Requirement: Tamaño único del calendario
 
-Todos los calendarios de la aplicación SHALL usar el mismo tamaño compacto en cualquier pantalla y vista, con celdas de día de 36 px de alto y cabecera de 24 px, tomando el calendario de Pagos como referencia. La rejilla MUST NOT estirarse para rellenar el alto disponible.
+Los calendarios de la aplicación SHALL usar el tamaño compacto de Pagos, con celdas de día de 36 px de alto y cabecera de 24 px, en Pagos, el detalle de un movimiento, una recurrencia y un plan de cuotas. El calendario de rango de Movimientos SHALL usar una variante `comfortable` algo más alta, con celdas de 40 px y cabecera de 28 px. La rejilla MUST NOT estirarse para rellenar el alto disponible.
 
-#### Scenario: Calendario en cualquier pantalla
+#### Scenario: Calendario de Pagos y de detalle
 
-- **WHEN** se compara el calendario de Pagos con el de Movimientos, el detalle de un movimiento, una recurrencia o un plan de cuotas
+- **WHEN** se compara el calendario de Pagos con el del detalle de un movimiento, una recurrencia o un plan de cuotas
 - **THEN** las celdas y la cabecera miden lo mismo y la rejilla conserva su altura compacta aunque el contenedor sea más alto
+
+#### Scenario: Calendario de rango de Movimientos
+
+- **WHEN** se abre el filtro de periodo en Movimientos
+- **THEN** el calendario usa filas algo más altas que el compacto y mantiene el fondo hundido del panel de filtros
+
+#### Scenario: Calendario de Pagos sobre fondo hundido
+
+- **WHEN** se abre Pagos
+- **THEN** el calendario se dibuja sobre una superficie hundida redondeada, como el calendario de rango de Movimientos

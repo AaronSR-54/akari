@@ -37,6 +37,7 @@
 - [x] 6.3 Carruseles de escritorio con gesto horizontal de trackpad y rueda vertical libre; probado en el hook, el helper y E2E.
 - [x] 6.4 Unificar el calendario al tamaño compacto de Pagos (celda `h-9`, cabecera `h-6`, sin `dense`/`fill`) y llevar la proporción de columnas `7fr`/`13fr` a Movimientos y al detalle de cuenta; cubierto con pruebas del calendario y del sistema de diseño.
 - [x] 6.5 Agrupar en Pagos el selector de tipo, las acciones de alta y el calendario en un mismo panel, como los filtros de Movimientos; cubierto con prueba de componente.
+- [x] 6.6 Dar al calendario de Pagos el fondo hundido de Movimientos y añadir la variante `comfortable` para el rango de Movimientos; cubierto con pruebas del calendario y de Pagos.
 
 ## Workflow follow-up
 

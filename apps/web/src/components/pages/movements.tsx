@@ -182,7 +182,7 @@ export function MovementsScreen() {
 
   const calendar = (
     <div data-calendar-filter className="rounded-xl border-transparent bg-surface-sunken">
-      <Calendar range={period} onRangeChange={changePeriod} showToday={false} />
+      <Calendar range={period} onRangeChange={changePeriod} showToday={false} size="comfortable" />
     </div>
   );
 

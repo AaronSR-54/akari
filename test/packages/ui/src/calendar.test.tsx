@@ -203,6 +203,12 @@ describe('calendar', () => {
     expect(screen.getByTestId('calendar-body')).toHaveClass('min-h-0');
   });
 
+  it('ofrece una variante cómoda algo más alta para el rango de Movimientos', () => {
+    renderCalendar({ size: 'comfortable' });
+    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('h-10');
+    expect(screen.getAllByRole('columnheader')[0]).toHaveClass('h-7');
+  });
+
   it('un tercer clic en la cabecera vuelve a la rejilla de días', async () => {
     const user = userEvent.setup();
     renderCalendar();

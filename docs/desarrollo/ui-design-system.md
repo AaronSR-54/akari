@@ -192,8 +192,9 @@ De menor a mayor abstracción:
 | UI-018 | Referencia única AI-readable en `docs/desarrollo/ui-design-system.md` | Fuente consultable por agentes | Este archivo | 2026-12 |
 | UI-019 | Avisos: la bandeja se limpia con un botón de cabecera y la limpieza persiste; el disco del icono usa el fondo hundido | Coherencia con el panel y control explícito de la bandeja | `useClearNotifications`, `dismissedNotificationIds`, `bg-surface-sunken` | 2026-12 |
 | UI-020 | Todas las pantallas comparten la separación cabecera-contenido del Resumen y los carruseles de escritorio paginan con el gesto horizontal del trackpad | Consistencia del shell y scroll vertical natural de la página | `app-shell.tsx`, `useCarousel`, `wheelDelta` | 2026-12 |
-| UI-021 | Las pantallas con panel lateral y el detalle de cuenta comparten la proporción de columnas de Pagos (`7fr`/`13fr`), y todos los calendarios usan el mismo tamaño compacto | Alinear anchos y alturas entre pantallas sin depender de medidas fijas | `DetailColumns`, `Calendar`, `account-detail.tsx` | 2026-12 |
+| UI-021 | Las pantallas con panel lateral y el detalle de cuenta comparten la proporción de columnas de Pagos (`7fr`/`13fr`); los calendarios usan el tamaño compacto de Pagos salvo el rango de Movimientos, que usa la variante `comfortable` algo más alta | Alinear anchos y alturas entre pantallas sin depender de medidas fijas | `DetailColumns`, `Calendar`, `account-detail.tsx` | 2026-12 |
 | UI-022 | Pagos agrupa el selector de tipo, las acciones de alta y el calendario en un único panel blanco, como los filtros de Movimientos | Un solo bloque de control y consulta en el panel lateral | `payments.tsx` (`data-payments-panel`) | 2026-12 |
+| UI-023 | Pagos muestra el calendario sobre el fondo hundido, igual que el calendario de rango de Movimientos | Coherencia visual entre los dos calendarios de panel | `payments.tsx`, `Calendar` (`size`) | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 

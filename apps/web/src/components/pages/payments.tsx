@@ -127,7 +127,12 @@ export function PaymentsScreen() {
 
               <div className="flex flex-col gap-2.5" data-payments-calendar>
                 <SectionHeader title="Calendario" />
-                <Calendar dayBadges={calendarBadges} showToday={false} />
+                <div
+                  data-calendar-filter
+                  className="rounded-xl border-transparent bg-surface-sunken"
+                >
+                  <Calendar dayBadges={calendarBadges} showToday={false} />
+                </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />

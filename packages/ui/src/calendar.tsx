@@ -88,6 +88,8 @@ export type CalendarProps = {
   showToday?: boolean;
   /** Marcadores compactos por día, por ejemplo el importe de un pago. */
   dayBadges?: Record<string, CalendarDayBadge>;
+  /** Altura de las filas: compacta por defecto o algo más holgada para filtros. */
+  size?: 'compact' | 'comfortable';
 };
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
@@ -104,7 +106,9 @@ export function Calendar({
   onRangeChange,
   showToday = true,
   dayBadges,
+  size = 'compact',
 }: CalendarProps) {
+  const comfortable = size === 'comfortable';
   const monthLabelId = useId();
   const tooltipIdPrefix = useId();
   const todayKey = todayBusinessKey();
@@ -320,7 +324,10 @@ export function Calendar({
                 key={weekday.long}
                 role="columnheader"
                 aria-label={weekday.long}
-                className="flex h-6 items-center justify-center text-ui-10 text-text-tertiary"
+                className={cn(
+                  'flex items-center justify-center text-ui-10 text-text-tertiary',
+                  comfortable ? 'h-7' : 'h-6',
+                )}
               >
                 {weekday.short}
               </div>
@@ -404,7 +411,8 @@ export function Calendar({
                       aria-current={isToday ? 'date' : undefined}
                       onClick={() => selectDay(key)}
                       className={cn(
-                        'flex h-9 w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        comfortable ? 'h-10' : 'h-9',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(

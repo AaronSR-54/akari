@@ -236,6 +236,8 @@ describe('PaymentsScreen', () => {
     expect(scope.getByText('Añadir a plazos')).not.toBeNull();
     expect(scope.queryByTestId('calendar-body')).not.toBeNull();
     expect(scope.getByText('Calendario')).not.toBeNull();
+    const hollow = scope.queryByTestId('calendar-body')?.closest('[data-calendar-filter]');
+    expect(hollow?.className).toContain('bg-surface-sunken');
   });
 
   it('resume el compromiso mensual sin contar pausadas', () => {
