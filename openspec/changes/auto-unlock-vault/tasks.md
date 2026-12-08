@@ -30,6 +30,12 @@
 - [x] 5.3 Ejecutar `npm run build` correctamente.
 - [ ] 5.4 Ejecutar `npm run e2e:worktree` cuando la persona lo pida y confirmar que no aparece ninguna pantalla de clave.
 
+## 6. Correcciones absorbidas
+
+- [x] 6.1 Panel de avisos: botón «Limpiar notificaciones», sin «Ver todos los pagos» y disco de icono con `bg-surface-sunken`; probado en dominio, componente y E2E.
+- [x] 6.2 Separación única cabecera-contenido y subtítulo del hero de Pagos; probado en componente y E2E.
+- [x] 6.3 Carruseles de escritorio con gesto horizontal de trackpad y rueda vertical libre; probado en el hook, el helper y E2E.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida explícitamente.

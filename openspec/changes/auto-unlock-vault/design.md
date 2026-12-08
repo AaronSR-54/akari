@@ -4,6 +4,10 @@
 
 Ver `proposal.md` — Why. El vault v1 envuelve la clave de datos (DEK) con una clave derivada por PBKDF2 de una contraseña local y guarda una segunda envoltura con una clave de recuperación. El códec de datos solo descifra en modo `unlocked`; el proveedor pide la contraseña en `VaultGate` y bloquea por inactividad.
 
+## Alcance combinado
+
+Este change absorbe también las correcciones de avisos (limpieza persistente, sin enlace de salida y con disco de icono hundido), la separación única cabecera-contenido, el subtítulo del hero de Pagos, el gesto horizontal del trackpad en los carruseles y el tamaño único del logo de carga. Sus deltas viven en `specs/producto/{avisos,dashboard-hero,estadisticas,shell-web}` y el código llega en los mismos commits.
+
 ## Goals / Non-Goals
 
 **Goals:**

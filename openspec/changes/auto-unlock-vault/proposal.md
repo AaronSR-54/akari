@@ -13,6 +13,8 @@ El espacio local cifrado pide demasiadas claves para un flujo que ya está prote
 - **Copias de seguridad**: la exportación e importación mantienen su propia contraseña de copia, porque el archivo sale del dispositivo y es independiente del vault local.
 - **Reinicio**: reiniciar el espacio elimina el vault y su clave de dispositivo; la siguiente apertura crea uno nuevo sin pedir nada.
 - **Logo de carga uniforme**: el logo de la pantalla de carga conserva el mismo tamaño en el arranque y dentro del contenido, sin cambiar su animación.
+- **Avisos**: la bandeja se limpia desde la cabecera del panel y los discos de icono usan el fondo hundido, sin el enlace «Ver todos los pagos».
+- **Separación y carruseles**: todas las pantallas comparten la separación del Resumen y los carruseles de escritorio paginan con el gesto horizontal del trackpad.
 
 ## Capabilities
 
@@ -25,10 +27,13 @@ El espacio local cifrado pide demasiadas claves para un flujo que ya está prote
 - `producto/cifrado-local`: el vault se crea y desbloquea solo con una clave de dispositivo; se eliminan la contraseña local, la clave de recuperación, el bloqueo y el cambio de contraseña.
 - `producto/acceso`: la compuerta ya no exige desbloquear el espacio local; la sesión de Supabase o la sesión temporal siguen siendo la única puerta.
 - `producto/datos-locales`: el reinicio recrea el vault automáticamente y las copias usan una contraseña propia de la copia.
+- `producto/avisos`: limpieza persistente de la bandeja, sin enlace de salida y con discos de icono visibles.
+- `producto/shell-web`: separación cabecera-contenido única y tamaño de logo de carga unificado.
+- `producto/dashboard-hero` y `producto/estadisticas`: carruseles de escritorio con gesto horizontal de trackpad.
 
 ## Impact
 
 - `packages/data`: nuevo formato de vault v2 con clave de dispositivo, creación y migración; se retiran `createVault`, `rewrapPasscode` y `updateAutoLock`.
-- `apps/web`: proveedor y compuerta del vault, pantalla única de migración, ajustes sin bloqueo ni cambio de contraseña, textos de onboarding y almacenamiento.
+- `apps/web`: proveedor y compuerta del vault, ajustes sin bloqueo ni cambio de contraseña, panel de avisos, separación del shell, hero de Pagos, carruseles y textos de onboarding y almacenamiento.
 - Pruebas de criptografía, proveedor, compuerta, ajustes y E2E de acceso.
 - Sin cambios en Supabase, SQL, Dexie, copias JSON ni grupos.
