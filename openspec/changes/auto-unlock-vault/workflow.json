@@ -5,6 +5,10 @@
     {
       "publicId": "4nr7vaopxej6",
       "title": "feat: desbloqueo automático del vault local sin pantallas de clave"
+    },
+    {
+      "publicId": "lc7ruca2d1fp",
+      "title": "fix: mantener el logo de carga siempre del mismo tamaño"
     }
   ],
   "prUrl": null,
