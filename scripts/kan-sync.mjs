@@ -12,6 +12,8 @@ import {
 } from './lib/config.mjs';
 import { KanSyncError } from './lib/errors.mjs';
 import { linkWorktreeEnv } from './lib/worktree-env.mjs';
+
+export { linkWorktreeEnv };
 import {
   DEFAULT_TIMEOUT_MS,
   addCardComment,
