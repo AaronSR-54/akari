@@ -145,23 +145,31 @@ export class AkariDB extends Dexie {
         }
       });
 
-    // v7 añade la bóveda y deja como índices solo los campos que las consultas
-    // siguen necesitando; el resto de la entidad se cifra en reposo.
-    this.version(7).stores({
-      accounts: 'id',
-      movements: 'id, accountId, date, recurrenceId, [accountId+date]',
-      recurrences: 'id',
-      installments: 'id, accountId',
-      categoryBudgets: 'id',
-      categories: 'id',
-      groups: 'id',
-      groupExpenses: 'id, groupId, date, [groupId+date]',
-      transfers: 'id, groupId',
-      settings: 'id',
-      syncState: 'key, table, dirty, updatedAt',
-      syncMeta: 'key',
-      vault: 'id',
-    });
+    // v7 añade la bóveda, deja como índices solo los campos que las consultas
+    // siguen necesitando y retira el selector de navegación: el escritorio
+    // vuelve siempre a la barra lateral.
+    this.version(7)
+      .stores({
+        accounts: 'id',
+        movements: 'id, accountId, date, recurrenceId, [accountId+date]',
+        recurrences: 'id',
+        installments: 'id, accountId',
+        categoryBudgets: 'id',
+        categories: 'id',
+        groups: 'id',
+        groupExpenses: 'id, groupId, date, [groupId+date]',
+        transfers: 'id, groupId',
+        settings: 'id',
+        syncState: 'key, table, dirty, updatedAt',
+        syncMeta: 'key',
+        vault: 'id',
+      })
+      .upgrade(async (transaction) => {
+        const table = transaction.table<Settings>('settings');
+        const settings = await table.get('app');
+        if (!settings || settings.shellMode === 'sidebar') return;
+        await table.put({ ...settings, shellMode: 'sidebar' });
+      });
   }
 }
 

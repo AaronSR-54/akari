@@ -1,5 +1,5 @@
 import { expect, test } from './base';
-import { chooseOption, seedDemo, startEmpty } from './helpers';
+import { seedDemo, setShellMode, startEmpty } from './helpers';
 
 test.describe('shell web', () => {
   test('sidebar y móvil sin desbordamiento', async ({ page }) => {
@@ -208,8 +208,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 600 });
     await seedDemo(page);
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
-    await expect(page.getByLabel('Navegación de escritorio')).toHaveAttribute('data-value', 'header');
+    await setShellMode(page, 'header');
 
     const nav = page.locator('header.sticky.top-0:visible');
     await expect(nav).toBeVisible();
@@ -236,8 +235,7 @@ test.describe('shell web', () => {
     await expect(page.getByRole('button', { name: 'Buscar' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
 
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
-    await expect(page.getByLabel('Navegación de escritorio')).toHaveAttribute('data-value', 'header');
+    await setShellMode(page, 'header');
     await expect(page.locator('aside')).toHaveCount(0);
     await expect(
       page.locator('header.sticky.top-0:visible').getByRole('img', { name: 'Marta' }),
@@ -255,7 +253,7 @@ test.describe('shell web', () => {
 
     await accederAjustes();
 
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
     await page.goto('/');
     await accederAjustes();
 
@@ -463,7 +461,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
 
     const bells = page.getByRole('button', { name: /^Avisos/ });
     await expect(bells).toHaveCount(1);
@@ -522,7 +520,7 @@ test.describe('shell web', () => {
     expect(await overflow()).toBeLessThanOrEqual(1);
 
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
     await expect.poll(() => navHeight('header nav a:visible')).toBe(44);
     const headerAvatar = page.locator('header.sticky.top-0:visible [role="img"][aria-label="Marta"]');
     expect(Math.round((await headerAvatar.boundingBox())?.width ?? 0)).toBe(40);
@@ -549,7 +547,7 @@ test.describe('shell web', () => {
     await expect.poll(logoHeight).toBe(32);
 
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
     await expect(page.locator('header.sticky.top-0:visible')).toBeVisible();
     await expect.poll(logoHeight).toBe(32);
   });

@@ -266,7 +266,7 @@ describe('migrations', () => {
     expect(migrated.verno).toBe(7);
   });
 
-  it('migra de v6 a v7 conservando las filas y añade la bóveda vacía', async () => {
+  it('migra de v6 a v7 conservando las filas, añade la bóveda vacía y devuelve la navegación al lateral', async () => {
     const name = `migration-v7-${Math.random().toString(36).slice(2)}`;
     const legacy = new V6DB(name);
     current = legacy;
@@ -291,6 +291,13 @@ describe('migrations', () => {
       category: 'Ocio',
       createdAt: '2026-01-02T00:00:00.000Z',
     });
+    await legacy.table('settings').put({
+      id: 'app',
+      theme: 'dark',
+      shellMode: 'header',
+      onboardingCompleted: true,
+      demoLoaded: false,
+    });
     legacy.close();
 
     const migrated = new AkariDB(name);
@@ -299,5 +306,9 @@ describe('migrations', () => {
     expect((await migrated.accounts.get('acc-1'))?.name).toBe('Cuenta v6');
     expect((await migrated.movements.get('mov-1'))?.concept).toBe('Cena v6');
     expect(await migrated.vault.count()).toBe(0);
+    const settings = await migrated.settings.get('app');
+    expect(settings?.shellMode).toBe('sidebar');
+    expect(settings?.theme).toBe('dark');
+    expect(await migrated.accounts.count()).toBe(1);
   });
 });

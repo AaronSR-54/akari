@@ -41,6 +41,14 @@
 - [x] 6.7 Extender el fondo hundido con padding a los calendarios del detalle de movimiento, recurrencia y plan de cuotas; cubierto con pruebas de ambos componentes.
 - [x] 6.8 Animar el cambio de altura entre calendario y lista en el detalle de pagos con `useAnimatedHeight` y `duration-slow`, respetando `prefers-reduced-motion`; cubierto con prueba del componente.
 
+## 7. Reorganización de Ajustes
+
+- [x] 7.1 Componer Ajustes en tarjetas por sección —Perfil y cuenta, Apariencia, Pagos, Almacenamiento, Datos y copia y Privacidad— con rejilla adaptable y orden móvil; sustituir el panel único y las tarjetas de almacenamiento antiguas.
+- [x] 7.2 Reunir perfil y cuenta en una sola caja de identidad, mover el tema a `SelectPill`, separar Apariencia y Pagos y retirar el control de navegación de escritorio.
+- [x] 7.3 Mantener la copia cifrada con su propia contraseña en la sección de datos y actualizar los textos de privacidad al cifrado automático con clave de dispositivo.
+- [x] 7.4 Resolver el modo demo en tiempo de ejecución, persistir la elección, añadir su control en Ajustes y la salida visible en el aviso y en la caja de identidad.
+- [x] 7.5 Ampliar la migración v7 para normalizar `shellMode` a `sidebar` sin perder las filas existentes; cubierto con la prueba de migración.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida explícitamente.

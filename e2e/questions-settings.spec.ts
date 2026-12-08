@@ -49,17 +49,13 @@ test.describe('ajustes', () => {
     await expectGreetingForViewport(page);
   });
 
-  test('cambia tema y shell y persiste el tema', async ({ page }) => {
+  test('cambia el tema y lo persiste', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/ajustes');
     await chooseOption(page, 'Tema', 'Oscuro');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
-    await expect(page.locator('aside')).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Navegación principal' }).first()).toBeVisible();
   });
 
   test('exporta e importa una copia y reinicia los datos', async ({ page }) => {

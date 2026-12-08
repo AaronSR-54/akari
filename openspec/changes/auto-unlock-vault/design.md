@@ -8,6 +8,10 @@ Ver `proposal.md` — Why. El vault v1 envuelve la clave de datos (DEK) con una 
 
 Este change absorbe también las correcciones de avisos (limpieza persistente, sin enlace de salida y con disco de icono hundido), la separación única cabecera-contenido, el subtítulo del hero de Pagos, el gesto horizontal del trackpad en los carruseles, el tamaño único del logo de carga y la unificación de calendarios y columnas de detalle. Sus deltas viven en `specs/producto/{avisos,componentes,dashboard-hero,estadisticas,shell-web}` y el código llega en los mismos commits.
 
+## Ajustes por secciones
+
+Ajustes se reorganiza en tarjetas con `SectionHeader`: Perfil y cuenta, Apariencia, Pagos, Almacenamiento, Datos y copia y Privacidad. La caja de identidad reúne perfil y estado de cuenta con una acción de sesión; el tema vuelve a `SelectPill`; la exportación, la importación, los datos de ejemplo, el modo demo y el borrado viven solo en Datos y copia, con la zona de riesgo separada. La copia conserva su contraseña propia y el aviso de privacidad describe el cifrado automático con clave de dispositivo y la nube en claro. El escritorio usa siempre la barra lateral y la migración v7 devuelve `shellMode` a `sidebar`. El modo demo se resuelve en tiempo de ejecución desde el navegador, se puede activar y salir desde Ajustes y `--no-demo` mantiene la precedencia.
+
 ## Goals / Non-Goals
 
 **Goals:**
