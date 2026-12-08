@@ -9,6 +9,26 @@
     {
       "publicId": "lc7ruca2d1fp",
       "title": "fix: mantener el logo de carga siempre del mismo tamaño"
+    },
+    {
+      "publicId": "rh50agsh3nu2",
+      "title": "fix: eliminar ver todos los pagos en panel notificaciones"
+    },
+    {
+      "publicId": "ww1cbw8juy2p",
+      "title": "fix: iconos en panel de notificaciones"
+    },
+    {
+      "publicId": "p0uhg0n3jzu3",
+      "title": "fix: arreglar espaciados entre paginas, del componente main"
+    },
+    {
+      "publicId": "vokwmoy4409q",
+      "title": "fix: bajar subtitulo del hero en pagos"
+    },
+    {
+      "publicId": "fr4g20246xe8",
+      "title": "fix: arreglar scroll paginacion widgets dashboard trackpad"
     }
   ],
   "prUrl": null,
