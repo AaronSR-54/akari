@@ -19,4 +19,4 @@ Los calendarios de la aplicación SHALL usar el tamaño compacto de Pagos, con c
 #### Scenario: Calendario de Pagos sobre fondo hundido
 
 - **WHEN** se abre Pagos
-- **THEN** el calendario se dibuja sobre una superficie hundida redondeada, como el calendario de rango de Movimientos
+- **THEN** el calendario se dibuja sobre una superficie hundida redondeada con padding interior, como el calendario de rango de Movimientos

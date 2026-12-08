@@ -129,7 +129,7 @@ export function PaymentsScreen() {
                 <SectionHeader title="Calendario" />
                 <div
                   data-calendar-filter
-                  className="rounded-xl border-transparent bg-surface-sunken"
+                  className="rounded-xl border-transparent bg-surface-sunken p-2.5"
                 >
                   <Calendar dayBadges={calendarBadges} showToday={false} />
                 </div>
