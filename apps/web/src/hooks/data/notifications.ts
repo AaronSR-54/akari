@@ -8,6 +8,18 @@ import { parseDateOnly } from '../../lib/format';
 import { useData } from '../../components/providers';
 import { useLiveQuery } from './live-query';
 
+const SEEN_LIMIT = 100;
+const DISMISSED_LIMIT = 200;
+
+/** Une identificadores sin duplicados y conserva los más recientes hasta el límite. */
+export function mergeRecentNotificationIds(
+  existing: string[] | undefined,
+  incoming: string[],
+  limit: number,
+): string[] {
+  return [...new Set([...(existing ?? []), ...incoming])].slice(-limit);
+}
+
 export function useNotifications(): AppNotification[] | undefined {
   const { repositories, ready } = useData();
   const key = appTodayKey();
@@ -35,6 +47,7 @@ export function useNotifications(): AppNotification[] | undefined {
       today: parseDateOnly(key),
       currentMemberName: CURRENT_USER.name,
       seenIds: settings.seenNotificationIds,
+      dismissedIds: settings.dismissedNotificationIds,
     });
   }, [repositories, ready, key]);
 }
@@ -45,8 +58,32 @@ export function useMarkNotificationsSeen() {
     async (ids: string[]) => {
       if (ids.length === 0) return;
       const settings = await repositories.settings.get();
-      const merged = [...new Set([...(settings.seenNotificationIds ?? []), ...ids])].slice(-100);
+      const merged = mergeRecentNotificationIds(settings.seenNotificationIds, ids, SEEN_LIMIT);
       await repositories.settings.update({ seenNotificationIds: merged });
+    },
+    [repositories],
+  );
+}
+
+/** Descarta los avisos indicados y los marca como vistos para vaciar la campana. */
+export function useClearNotifications() {
+  const { repositories } = useData();
+  return useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return;
+      const settings = await repositories.settings.get();
+      await repositories.settings.update({
+        dismissedNotificationIds: mergeRecentNotificationIds(
+          settings.dismissedNotificationIds,
+          ids,
+          DISMISSED_LIMIT,
+        ),
+        seenNotificationIds: mergeRecentNotificationIds(
+          settings.seenNotificationIds,
+          ids,
+          SEEN_LIMIT,
+        ),
+      });
     },
     [repositories],
   );

@@ -357,10 +357,7 @@ test.describe('shell web', () => {
     await expect(payment).toContainText('Saldo');
     await expect(payment).toContainText('Cuenta conjunta');
     await expect(dialog.getByText('Pagar')).toHaveCount(0);
-    await expect(dialog.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
-      'href',
-      '/pagos',
-    );
+    await expect(dialog.getByRole('link', { name: 'Ver todos los pagos' })).toHaveCount(0);
 
     const clearedBell = page.getByRole('button', { name: 'Avisos' });
     await expect(clearedBell).toBeVisible();

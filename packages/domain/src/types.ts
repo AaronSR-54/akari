@@ -270,6 +270,8 @@ export type Settings = {
   demoSeedVersion?: number;
   /** Identificadores de avisos ya vistos; se recorta a los más recientes. */
   seenNotificationIds?: string[];
+  /** Identificadores de avisos descartados con «Limpiar»; se recortan a los más recientes. */
+  dismissedNotificationIds?: string[];
   /** Mapeos CSV guardados en este dispositivo. */
   csvImportProfiles?: CsvImportProfile[];
   /** Vínculos recordados entre filas del banco y movimientos existentes. */
