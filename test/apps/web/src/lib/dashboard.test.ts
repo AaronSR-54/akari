@@ -22,6 +22,7 @@ describe('buildDashboardMonthView', () => {
     const overview = {
       accounts: [{ currency: 'EUR' }],
       projections: [{ currency: 'EUR', minor: 250000 }],
+      totalBalances: [{ currency: 'EUR', minor: 180000 }],
       month: {
         openingDate: '2026-10-31',
         openingBalanceMinor: 100000,
@@ -51,16 +52,18 @@ describe('buildDashboardMonthView', () => {
     expect(view.monthDays[0]?.items[0]?.value).toContain('20,00');
     expect(view.openingTotal).toContain('1.000,00');
     expect(view.openingLabel).toBe('sáb 31 oct');
-    expect(view.estimatedTotal).toContain('2.500,00');
+    expect(view.estimatedTotalMinor).toBe(250000);
+    expect(view.currentTotalMinor).toBe(180000);
   });
 
   it('deja la estimación vacía si no hay proyección para la divisa', () => {
     const overview = {
       accounts: [],
       projections: [],
+      totalBalances: [],
       month: { openingDate: '2026-10-31', openingBalanceMinor: 0, days: [] },
     } as unknown as Overview;
 
-    expect(buildDashboardMonthView({ overview, currency: 'EUR' }).estimatedTotal).toBeUndefined();
+    expect(buildDashboardMonthView({ overview, currency: 'EUR' }).estimatedTotalMinor).toBeUndefined();
   });
 });

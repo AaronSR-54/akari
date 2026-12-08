@@ -114,8 +114,14 @@ function OverviewBody({
 
   const currency = overview.accounts[0]?.currency ?? 'EUR';
   const month = overview.month;
-  const { monthDays, estimatedTotal, openingTotal, openingLabel, openingAriaLabel } =
-    buildDashboardMonthView({ overview, currency });
+  const {
+    monthDays,
+    estimatedTotalMinor,
+    currentTotalMinor,
+    openingTotal,
+    openingLabel,
+    openingAriaLabel,
+  } = buildDashboardMonthView({ overview, currency });
   const totalBalances = balanceOrZero(overview.totalBalances, primaryCurrency);
   const multipleTotals = totalBalances.length > 1;
   const accountsTitle = (
@@ -196,9 +202,10 @@ function OverviewBody({
 
         <div className="relative z-10 -mt-2" data-hero="balance-widget">
           <BalanceMovementsWidget
-            netMinor={month.netMinor}
             currency={currency}
-            estimatedTotal={estimatedTotal}
+            estimatedTotalMinor={estimatedTotalMinor}
+            currentTotalMinor={currentTotalMinor}
+            remainingDays={month.estimate.remainingDays}
             movements={overview.recentMovements}
             bankIdFor={bankIdFor}
             onSelectMovement={openMovementDetail}

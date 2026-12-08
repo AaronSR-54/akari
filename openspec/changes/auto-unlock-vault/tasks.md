@@ -49,6 +49,12 @@
 - [x] 7.4 Resolver el modo demo en tiempo de ejecución, persistir la elección, añadir su control en Ajustes y la salida visible en el aviso y en la caja de identidad.
 - [x] 7.5 Ampliar la migración v7 para normalizar `shellMode` a `sidebar` sin perder las filas existentes; cubierto con la prueba de migración.
 
+## 8. Balance del resumen y entorno de los worktrees
+
+- [x] 8.1 Subir a tres los movimientos recientes del widget de balance y actualizar su prueba.
+- [x] 8.2 Rediseñar la vista de balance para alternar balance neto, ingresos, gastos y gasto estimado con un control «Cambiar», conservando el saldo estimado como pie; cubierto con prueba del widget.
+- [x] 8.3 Enlazar `apps/web/.env.local` desde el checkout principal al crear o arrancar un worktree para que Supabase quede configurado por defecto; documentado en `.env.example` y en las guías de puesta en marcha y nube.
+
 ## Workflow follow-up
 
 - Archivar el change cuando la persona lo pida explícitamente.

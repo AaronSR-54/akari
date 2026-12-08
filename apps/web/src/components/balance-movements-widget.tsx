@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { formatMinor, type Account, type Movement } from '@akari/domain';
-import { Card, MovementRow, SectionHeader, cn } from '@akari/ui';
+import { Card, IconArrows, MovementRow, SectionHeader, cn } from '@akari/ui';
 import { ActionButton } from './action-link';
 import { BankIcon } from './bank-icon';
 import { CarouselDots } from './carousel-dots';
@@ -14,19 +15,34 @@ import {
   balanceToneClass,
 } from '../lib/stats';
 
+type BalanceView = 'total' | 'change' | 'daily' | 'percent';
+
+const BALANCE_VIEWS: BalanceView[] = ['total', 'change', 'daily', 'percent'];
+
+const signedPercent = (value: number) =>
+  new Intl.NumberFormat('es-ES', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+    signDisplay: 'always',
+  })
+    .format(value)
+    .replace('-', '−');
+
 export function BalanceMovementsWidget({
-  netMinor,
   currency,
-  estimatedTotal,
+  estimatedTotalMinor,
+  currentTotalMinor,
+  remainingDays = 0,
   movements,
   bankIdFor,
   onSelectMovement,
   onAddMovement,
   className,
 }: {
-  netMinor: number;
   currency: string;
-  estimatedTotal?: string;
+  estimatedTotalMinor?: number;
+  currentTotalMinor?: number;
+  remainingDays?: number;
   movements: Movement[];
   bankIdFor: (accountId: string) => Account['bankId'];
   onSelectMovement: (id: string) => void;
@@ -35,7 +51,50 @@ export function BalanceMovementsWidget({
 }) {
   const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(BALANCE_WIDGET_SLIDES.length);
   const shown = movements.slice(0, BALANCE_MOVEMENT_LIMIT);
-  const tone = balanceToneClass(netMinor);
+  const hasEstimate = estimatedTotalMinor != null;
+  const currentTotal = currentTotalMinor ?? 0;
+  const projectedTotal = estimatedTotalMinor ?? currentTotal;
+  const change = projectedTotal - currentTotal;
+  const dailyChange = Math.round(change / Math.max(remainingDays, 1));
+  const percentChange = currentTotal !== 0 ? change / currentTotal : null;
+  const [view, setView] = useState<BalanceView>('total');
+  const views = BALANCE_VIEWS.filter((candidate) => {
+    if (!hasEstimate) return candidate === 'total';
+    if (candidate === 'percent') return percentChange != null;
+    return true;
+  });
+  const changeView = () => {
+    const current = Math.max(views.indexOf(view), 0);
+    setView(views[(current + 1) % views.length]!);
+  };
+  const metric = (() => {
+    switch (view) {
+      case 'change':
+        return {
+          label: 'Cambio previsto',
+          value: formatMinor(change, currency, { signed: true }),
+          tone: balanceToneClass(change),
+        };
+      case 'daily':
+        return {
+          label: 'Media diaria',
+          value: formatMinor(dailyChange, currency, { signed: true }),
+          tone: balanceToneClass(dailyChange),
+        };
+      case 'percent':
+        return {
+          label: 'Variación prevista',
+          value: percentChange == null ? '—' : signedPercent(percentChange),
+          tone: balanceToneClass(change),
+        };
+      default:
+        return {
+          label: 'Saldo estimado',
+          value: hasEstimate ? formatMinor(projectedTotal, currency) : '—',
+          tone: 'text-text-primary',
+        };
+    }
+  })();
 
   return (
     <Card
@@ -103,14 +162,51 @@ export function BalanceMovementsWidget({
           )}
         </div>
         <div className="flex w-full shrink-0 snap-start flex-col gap-1.5 px-5">
-          <SectionHeader id="balance-movimientos" title="Balance del mes" />
-          <p className="font-tabular text-ui-28-bold text-text-primary">
-            <span className={tone}>{formatMinor(netMinor, currency, { signed: true })}</span>
+          <SectionHeader
+            id="balance-movimientos"
+            title="Balance del mes"
+            action={
+              <button
+                type="button"
+                onClick={changeView}
+                aria-label={`Cambiar la vista del balance. Vista actual: ${metric.label}.`}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-ui-10 text-text-secondary transition-colors duration-fast hover:bg-surface-sunken hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <IconArrows size={16} />
+                <span>Cambiar</span>
+              </button>
+            }
+          />
+          <p className="text-ui-10 uppercase tracking-overline text-text-secondary">
+            {metric.label}
           </p>
-          {estimatedTotal ? (
+          <p className="font-tabular text-ui-28-bold text-text-primary">
+            <span className={metric.tone}>{metric.value}</span>
+          </p>
+          {hasEstimate ? (
             <p className="text-ui-10 text-text-secondary">
-              Saldo total estimado a fin de mes:{' '}
-              <span className="font-tabular text-text-primary">{estimatedTotal}</span>
+              Ahora:{' '}
+              <span className="font-tabular text-text-primary">
+                {formatMinor(currentTotal, currency)}
+              </span>
+              {view === 'total' ? null : (
+                <>
+                  {' '}
+                  · Estimado:{' '}
+                  <span className="font-tabular text-text-primary">
+                    {formatMinor(projectedTotal, currency)}
+                  </span>
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="text-ui-10 text-text-secondary">
+              Sin datos suficientes para estimar el cierre del mes.
+            </p>
+          )}
+          {view === 'daily' ? (
+            <p className="text-ui-10 text-text-secondary">
+              {remainingDays > 0 ? `Quedan ${remainingDays} días de mes` : 'Último día del mes'}
             </p>
           ) : null}
         </div>

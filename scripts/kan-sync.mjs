@@ -11,6 +11,7 @@ import {
   resolveMainRoot,
 } from './lib/config.mjs';
 import { KanSyncError } from './lib/errors.mjs';
+import { linkWorktreeEnv } from './lib/worktree-env.mjs';
 import {
   DEFAULT_TIMEOUT_MS,
   addCardComment,
@@ -453,6 +454,7 @@ export async function claimCommand({
         );
       }
       linkNodeModules({ mainRoot, worktree });
+      linkWorktreeEnv({ mainRoot, worktree });
       manifest = readManifest(worktree, resolvedChangeId);
       if (!manifest) {
         throw new KanSyncError(
@@ -463,6 +465,7 @@ export async function claimCommand({
     } else {
       createWorktree({ runGit, mainRoot, worktree, branch, base: `origin/${branch}` });
       linkNodeModules({ mainRoot, worktree });
+      linkWorktreeEnv({ mainRoot, worktree });
       manifest = readManifest(worktree, resolvedChangeId);
       if (!manifest) {
         throw new KanSyncError(
@@ -482,6 +485,7 @@ export async function claimCommand({
   } else {
     createWorktree({ runGit, mainRoot, worktree, branch });
     linkNodeModules({ mainRoot, worktree });
+    linkWorktreeEnv({ mainRoot, worktree });
     try {
       ensureChangeScaffold({ worktree, changeId: resolvedChangeId });
       manifest = createManifest({ changeId: resolvedChangeId, cards });

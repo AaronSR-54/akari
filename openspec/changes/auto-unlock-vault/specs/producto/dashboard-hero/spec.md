@@ -4,7 +4,7 @@
 
 ### Requirement: Widget único de balance y movimientos
 
-El resumen SHALL reunir los últimos movimientos y el balance del mes en una sola superficie con dos vistas en carrusel horizontal paginado: «Movimientos» y «Balance». La vista por defecto SHALL ser «Movimientos», el carrusel SHALL mostrar puntos de paginación y el alto de la superficie SHALL adaptarse a su contenido, sin altura fija y sin cambiar al pasar de una vista a otra. La vista de movimientos SHALL mostrar como máximo dos filas y el enlace «Ver todos» hacia `/movimientos`.
+El resumen SHALL reunir los últimos movimientos y el balance del mes en una sola superficie con dos vistas en carrusel horizontal paginado: «Movimientos» y «Balance». La vista por defecto SHALL ser «Movimientos», el carrusel SHALL mostrar puntos de paginación y el alto de la superficie SHALL adaptarse a su contenido, sin altura fija y sin cambiar al pasar de una vista a otra. La vista de movimientos SHALL mostrar como máximo tres filas y el enlace «Ver todos» hacia `/movimientos`. La vista de balance SHALL presentar el saldo estimado a fin de mes y SHALL permitir alternar la misma cifra entre saldo estimado, cambio previsto desde hoy, media diaria hasta el cierre y variación porcentual con un control «Cambiar»; el saldo actual SHALL permanecer visible como pie.
 
 #### Scenario: Cambio de vista
 
@@ -30,13 +30,20 @@ El resumen SHALL reunir los últimos movimientos y el balance del mes en una sol
 #### Scenario: Vista de balance
 
 - **WHEN** la vista activa es «Balance»
-- **THEN** muestra el neto del mes firmado y coloreado y el saldo total estimado a fin de mes
+- **THEN** muestra el saldo estimado a fin de mes y el saldo actual como pie
 - **AND** conserva el comportamiento de la tarjeta de balance descrito en este capability
+
+#### Scenario: Cambio de métrica del balance
+
+- **WHEN** la persona pulsa «Cambiar» en la vista de balance
+- **THEN** la cifra principal alterna entre saldo estimado, cambio previsto, media diaria y variación prevista
+- **AND** el saldo actual sigue visible como pie y el estimado se añade en las vistas derivadas
+- **AND** en la media diaria se indica cuántos días quedan de mes
 
 #### Scenario: Últimos dos movimientos
 
 - **WHEN** hay más de dos movimientos recientes
-- **THEN** la vista de movimientos muestra solo los dos más recientes
+- **THEN** la vista de movimientos muestra los tres más recientes
 - **AND** conserva el enlace «Ver todos» hacia `/movimientos`
 - **AND** no aparece scroll interno ni se recorta una fila a medias
 
@@ -45,6 +52,16 @@ El resumen SHALL reunir los últimos movimientos y el balance del mes en una sol
 - **WHEN** todavía no hay movimientos
 - **THEN** la vista de movimientos muestra su estado vacío con la acción de añadir un movimiento
 - **AND** la altura del widget la determina el contenido de la vista más alta
+
+### Requirement: Tarjeta del balance del mes
+
+El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la gráfica, alineada con ella y con su misma anchura, con el saldo estimado a fin de mes como cifra principal y el saldo actual como pie. La cifra principal SHALL poder alternar entre saldo estimado, cambio previsto, media diaria y variación porcentual. Esta posición SHALL cumplirse tanto en escritorio como en móvil.
+
+#### Scenario: Tarjeta de balance
+
+- **WHEN** el mes tiene ingresos o gastos
+- **THEN** la tarjeta muestra el saldo estimado a fin de mes y el saldo actual
+- **AND** queda justo debajo de la gráfica, compartiendo su columna y su anchura en escritorio y en móvil
 
 ### Requirement: Próximos pagos en el hero
 

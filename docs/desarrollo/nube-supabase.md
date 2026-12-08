@@ -16,7 +16,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-public-key>
 
 Sin estas variables la app arranca en modo local y el panel de cuenta explica que la nube no está disponible. Nunca uses la `service_role` key en el cliente.
 
-En un worktree, crea `apps/web/.env.local` dentro de ese worktree. Si prefieres tener un único archivo en la raíz, puedes hacer que `apps/web/.env.local` sea un enlace simbólico a `../../.env.local`.
+Los worktrees enlazan automáticamente `apps/web/.env.local` desde el checkout principal al reclamar o al arrancar el frontal. Si un worktree necesita credenciales distintas, puede sustituir el enlace por su propio `.env.local`.
 
 ## Arquitectura
 

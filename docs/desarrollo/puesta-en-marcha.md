@@ -54,7 +54,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-public-key>
 
 Sin esas variables la app arranca en modo local y la tarjeta de cuenta aparece como «Sin configurar». Nunca uses la `service_role` key en el cliente. La guía completa está en [Nube y sincronización](./nube-supabase.md) y en [`supabase/README.md`](../../supabase/README.md).
 
-En un worktree, crea `apps/web/.env.local` dentro de ese worktree para probar la nube.
+Los worktrees enlazan automáticamente `apps/web/.env.local` desde el checkout principal al reclamar o al arrancar el frontal, así que la nube queda configurada sin copiar el archivo. Si ese worktree necesita credenciales distintas, puede sustituir el enlace por su propio `.env.local`.
 
 ## Build de producción
 
