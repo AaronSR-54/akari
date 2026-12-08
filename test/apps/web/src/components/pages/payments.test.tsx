@@ -224,6 +224,20 @@ describe('PaymentsScreen', () => {
     expect(day.className).toContain('bg-status-positive-soft');
   });
 
+  it('agrupa el selector, las acciones y el calendario en un mismo panel', () => {
+    load();
+    render(<PaymentsScreen />);
+
+    const panel = document.querySelector('[data-payments-panel]');
+    expect(panel).not.toBeNull();
+    const scope = within(panel as HTMLElement);
+    expect(scope.getByRole('tab', { name: 'Recurrentes' })).not.toBeNull();
+    expect(scope.getByText('Añadir recurrente')).not.toBeNull();
+    expect(scope.getByText('Añadir a plazos')).not.toBeNull();
+    expect(scope.queryByTestId('calendar-body')).not.toBeNull();
+    expect(scope.getByText('Calendario')).not.toBeNull();
+  });
+
   it('resume el compromiso mensual sin contar pausadas', () => {
     load();
     render(<PaymentsScreen />);
