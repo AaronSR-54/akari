@@ -1,5 +1,5 @@
 import { expect, test } from './base';
-import { chooseOption, seedDemo, startEmpty } from './helpers';
+import { chooseOption, openIndividualMovement, seedDemo, startEmpty } from './helpers';
 
 test.describe('shell web', () => {
   test('sidebar y móvil sin desbordamiento', async ({ page }) => {
@@ -450,9 +450,7 @@ test.describe('shell web', () => {
     await expect(page.getByRole('dialog', { name: 'Avisos' })).toBeHidden();
 
     await page.goto('/cuentas/demo-acc-joint');
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-    const movementDialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(movementDialog).toBeVisible();
+    const movementDialog = await openIndividualMovement(page);
     await expect(movementDialog.getByText('Registrado por')).toBeVisible();
     await movementDialog.getByLabel('Importe').fill('10');
     await movementDialog.getByLabel('Concepto').fill('Cena nueva');

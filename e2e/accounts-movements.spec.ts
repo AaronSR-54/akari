@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './base';
-import { chooseOption, openNewAccount, seedDemo, startEmpty } from './helpers';
+import {
+  chooseOption,
+  openIndividualMovement,
+  openNewAccount,
+  seedDemo,
+  startEmpty,
+} from './helpers';
 
 function visible(page: Page, text: string | RegExp) {
   return page.getByText(text).filter({ visible: true }).first();
@@ -57,13 +63,7 @@ test.describe('cuentas y movimientos', () => {
     await expect(page.getByText(/600,00/).first()).toBeVisible();
 
     const accountUrl = page.url();
-    await page
-      .getByRole('button', { name: 'Añadir movimiento' })
-      .filter({ visible: true })
-      .first()
-      .click();
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
     await expect(page).toHaveURL(accountUrl);
     await expect(dialog.getByLabel('Cuenta')).toContainText('Ahorro');
     await dialog.getByLabel('Importe').fill('50');
@@ -133,13 +133,7 @@ test.describe('cuentas y movimientos', () => {
     await expect(page.getByLabel('Banco')).toHaveAttribute('data-value', 'other');
 
     await page.goto(accountUrl);
-    await page
-      .getByRole('button', { name: 'Añadir movimiento' })
-      .filter({ visible: true })
-      .first()
-      .click();
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
     await dialog.getByLabel('Importe').fill('20');
     await dialog.getByLabel('Concepto').fill('Café');
     await chooseOption(page, 'Categoría', 'Alimentación');
@@ -632,9 +626,7 @@ test.describe('cuentas y movimientos', () => {
     );
     await seedDemo(page);
     await page.goto('/movimientos');
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
     const box = await dialog.boundingBox();
     const viewport = page.viewportSize();
     expect(box && viewport).toBeTruthy();
@@ -697,13 +689,7 @@ test.describe('cuentas y movimientos', () => {
     await expect(page).toHaveURL(/\/cuentas\/acc_/);
     const accountUrl = page.url();
 
-    await page
-      .getByRole('button', { name: 'Añadir movimiento' })
-      .filter({ visible: true })
-      .first()
-      .click();
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
     await dialog.getByLabel('Importe').fill('700');
     await dialog.getByLabel('Concepto').fill('Alquiler extra');
     await dialog.getByRole('switch', { name: 'Repetir este movimiento' }).click();

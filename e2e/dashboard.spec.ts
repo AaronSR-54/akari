@@ -2,6 +2,7 @@ import { expect, test } from './base';
 import {
   chooseOption,
   expectGreetingForViewport,
+  openIndividualMovement,
   openNewAccount,
   seedDemo,
   startEmpty,
@@ -313,13 +314,10 @@ test.describe('dashboard hero', () => {
     const addNavButton = page.locator(
       'nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]',
     );
-    if (await addNavButton.isVisible()) {
-      await addNavButton.click();
-    } else {
-      await page.getByRole('button', { name: 'Nuevo movimiento' }).first().click();
-    }
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const trigger = (await addNavButton.isVisible())
+      ? addNavButton
+      : page.getByRole('button', { name: 'Nuevo movimiento' }).first();
+    const dialog = await openIndividualMovement(page, trigger);
     await expect(page).toHaveURL(/\/$/);
     await dialog.getByLabel('Importe').fill('25');
     await dialog.getByLabel('Concepto').fill('Entradas');
@@ -687,13 +685,10 @@ test.describe('dashboard hero', () => {
     const addNavButton = page.locator(
       'nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]',
     );
-    if (await addNavButton.isVisible()) {
-      await addNavButton.click();
-    } else {
-      await page.getByRole('button', { name: 'Nuevo movimiento' }).first().click();
-    }
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const trigger = (await addNavButton.isVisible())
+      ? addNavButton
+      : page.getByRole('button', { name: 'Nuevo movimiento' }).first();
+    const dialog = await openIndividualMovement(page, trigger);
     await dialog.getByLabel('Importe').fill('5');
     await dialog.getByLabel('Concepto').fill('Café');
     await chooseOption(page, 'Categoría', 'Ocio');

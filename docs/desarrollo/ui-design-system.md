@@ -115,9 +115,9 @@ De menor a mayor abstracción:
 | `SelectField`, `SelectPill`, `SelectInline`, `SelectLabel` | Selección única con panel propio | open, focus, disabled | Nunca el desplegable nativo. |
 | `SearchField` | Búsqueda | — | Filtros y búsqueda. |
 | `FieldShell` | Envoltura de campo (label, ayuda, error) | — | Reutilizar en campos nuevos. |
-| `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. |
+| `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. Las modales de contenido animan el cambio de alto. |
 | `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
-| `SegmentedControl`, `SlidingTabs`, `TabSwitch` | Selección de vista | activo | Navegación dentro de una pantalla. |
+| `SegmentedControl`, `SlidingTabs`, `TabSwitch` | Selección de vista | activo | Navegación dentro de una pantalla. El carril lleva borde propio para distinguirse del lienzo. |
 | `Grid`, `Stack`, `Inline` | Layout | — | Espaciado por tokens; no `style` con px. |
 | `FormActions` | Barra de acciones de un formulario | `padded` | Cierre de formularios; alinea a la derecha y separa las acciones del último campo. |
 | `PageContainer` | Ancho máximo y centrado | — | Raíz de página. |
@@ -128,7 +128,7 @@ De menor a mayor abstracción:
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy» | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
@@ -155,6 +155,10 @@ De menor a mayor abstracción:
 | `AccountPanel`, `StatsPanel` (`apps/web`) | Paneles de cuenta y estadísticas. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments`, `ProgressInstallments` (`apps/web`) | Próximas cuotas. |
+| `GroupSummaryStats`, `GroupSettlement`, `GroupExpenseList`, `GroupMembersCard` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen, Gastos y Miembros. |
+| `GroupsWidget` (`apps/web`) | Widget del dashboard con la posición personal en los grupos pendientes. |
+| `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
+| `ContactsDialog` (`apps/web`) | Libreta local de contactos con dos apartados: invitación propia (QR/código) y alta por código o cámara. |
 | `LoadingScreen` (`apps/web`) | Pantalla de carga de marca. |
 
 ### 4.4 Plantillas (`packages/ui` y `apps/web`)
@@ -176,7 +180,7 @@ De menor a mayor abstracción:
 | UI-002 | Tema claro/oscuro vía tokens semánticos | Adaptación sin reescribir estilos; contraste AA | `theme.tsx`, `theme-script.ts`, CSS generado | 2026-03 |
 | UI-003 | Inter con escala editorial + UI compacta; cifras tabulares en importes | Jerarquía tipográfica y estabilidad de importes | `tokens.ts` (`textStyles`), `@fontsource-variable/inter` | 2026-03 |
 | UI-004 | Espaciado de 4 px, radios por función, layout con ancho máximo | Ritmo visual y responsive | `space`, `radius`, `grids` | 2026-03 |
-| UI-005 | Animar solo opacidad y transformaciones; respetar movimiento reducido | Rendimiento y accesibilidad | `motion/*`, `prefers-reduced-motion` | 2026-03 |
+| UI-005 | Animar opacidad y transformaciones; el alto de las modales es la excepción medida para evitar saltos; respetar movimiento reducido | Rendimiento, continuidad visual y accesibilidad | `motion/*`, `Modal`, `prefers-reduced-motion` | 2026-03 |
 | UI-006 | Iconos de trazo coherente en tamaños tokenizados | Consistencia visual | `icons.tsx`, `size/icon-*` | 2026-03 |
 | UI-007 | Paleta de gráficos con color + segundo canal (patrón/marcador/etiqueta) | Accesibilidad en claro/oscuro | `chart/*`, `data/*` | 2026-03 |
 | UI-008 | Selectores con panel propio, sin desplegable nativo | Control total de UX y accesibilidad | `SelectField`, `SelectPill` | 2026-03 |
@@ -190,6 +194,11 @@ De menor a mayor abstracción:
 | UI-016 | Favicon = icono compacto (trazo «ı» + círculo), no monograma «a» | Identidad de marca | `apps/web` (favicon) | 2026-03 |
 | UI-017 | Cuatro niveles de componentes con reglas de composición | Evitar duplicación y clarificar uso | Sección 3 de este documento | 2026-12 |
 | UI-018 | Referencia única AI-readable en `docs/desarrollo/ui-design-system.md` | Fuente consultable por agentes | Este archivo | 2026-12 |
+| UI-019 | Contactos en un modal con dos apartados —«Tu invitación» y «Añadir contacto»—, QR y código numérico de 8 dígitos; el modal de contenido corto no se estira al 90 % del viewport | Un único flujo para Grupos y Ajustes, invitar y añadir sin mezclar acciones, código fácil de dictar y una altura proporcionada | `contacts-dialog.tsx` (`SlidingTabs`), `feedback.tsx` (`height="content"`) | 2026-12 |
+| UI-020 | El alta de movimiento elige entre individual y grupal; el gasto grupal se registra en modal | Un único punto de entrada y la página del grupo queda informativa | `movement-composer.tsx`, `group-expense-dialog.tsx`, `group-detail.tsx` | 2026-12 |
+| UI-021 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
+| UI-022 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
+| UI-023 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; las hojas inferiores de alto fijo no se animan y `prefers-reduced-motion` lo desactiva | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -197,10 +206,11 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 ## 6. Patrones de pantalla y plantillas
 
-- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, panel de estadísticas, próximas cuotas.
+- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximas cuotas, widget de grupos y panel de estadísticas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
 - **Movimientos** (`movements.tsx`): chips, tabla, paginación, alta en modal.
-- **Grupos** (`groups.tsx`, `group-detail.tsx`): formulario reagrupado, liquidación, historial.
+- **Grupos** (`groups.tsx`, `group-detail.tsx`): posición personal («Te deben»/«Debes»/«Saldado») con punto de estado y «Contactos» como acción secundaria. El detalle mantiene la posición y «Registrar gasto» arriba y reparte el contenido en `SlidingTabs`: **Resumen** (datos, liquidación con las transferencias propias primero, historial y últimos gastos), **Gastos** (lista completa) y **Miembros** (lectura + `GroupMembersDialog`).
+- **Contactos** (`contacts-dialog.tsx`): QR y código propio, alta por código o cámara, lista de pendientes.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
 - **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración.
 - Shell (`app-shell.tsx`, `sidebar-nav.tsx`, `desktop-header.tsx`, `header-nav.tsx`): navegación principal de escritorio, header alternativo, responsive 1024/768, atajos ⌘K/Ctrl+K y Escape.

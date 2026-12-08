@@ -29,6 +29,25 @@ function ModalHarness({ wide = false }: { wide?: boolean }) {
   );
 }
 
+function ContentModalHarness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Abrir contenido
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Contactos"
+        height="content"
+      >
+        Contenido corto
+      </Modal>
+    </>
+  );
+}
+
 function StackedModalHarness() {
   const [first, setFirst] = useState(false);
   const [second, setSecond] = useState(false);
@@ -134,6 +153,17 @@ describe('feedback', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+
+  it('prepara la transición de alto en los modales de contenido', async () => {
+    const user = userEvent.setup();
+    render(<ContentModalHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir contenido' }));
+    const dialog = screen.getByRole('dialog', { name: 'Contactos' });
+
+    expect(dialog).toHaveClass('transition-[height]');
+    expect(dialog).toHaveClass('duration-base');
+    expect(dialog).toHaveClass('motion-reduce:transition-none');
   });
 
   it('el modal ancho amplía el panel', async () => {

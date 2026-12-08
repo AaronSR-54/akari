@@ -63,8 +63,9 @@ export function SettingsStorageCards({
         <SectionHeader title="Límites de esta fase" />
         <p className="text-ui-10 text-text-secondary">
           Sin cifrado de extremo a extremo ni app móvil. IndexedDB y las copias están cifradas en
-          este dispositivo; si conectas una cuenta, Supabase recibe las filas en claro. Los grupos
-          compartidos entre usuarios llegarán en un cambio posterior.
+          este dispositivo; si conectas una cuenta, Supabase recibe las filas en claro. Los
+          contactos son locales: compartir grupos y cuentas conjuntas llegará en un cambio
+          posterior.
         </p>
         <Inline className="pt-1">
           <a

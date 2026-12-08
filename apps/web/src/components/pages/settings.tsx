@@ -7,6 +7,7 @@ import { useSettings } from '../../hooks';
 import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
 import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
 import { SettingsDataPanel } from '../../components/settings-data-panel';
+import { SettingsContactsCard } from '../../components/settings-contacts-card';
 import { SettingsProfileCard } from '../../components/settings-profile-card';
 import { SettingsProfileDialog } from '../../components/settings-profile-dialog';
 import { SettingsStorageCards } from '../../components/settings-storage-cards';
@@ -24,6 +25,7 @@ import {
   BackupPasscodeDialog,
   ChangePasscodeDialog,
 } from '../../components/settings-passcode-dialog';
+import { ContactsDialog } from '../../components/contacts-dialog';
 import { ENCRYPTION_DOCS_URL } from '../../lib/external-links';
 
 export function SettingsScreen() {
@@ -39,6 +41,7 @@ export function SettingsScreen() {
   const data = useSettingsDataActions({ connected, fileRef });
   const [changePasscodeOpen, setChangePasscodeOpen] = useState(false);
   const [changePasscodeError, setChangePasscodeError] = useState<string | null>(null);
+  const [contactsOpen, setContactsOpen] = useState(false);
 
   if (!settings) {
     return <PageLoader />;
@@ -119,6 +122,8 @@ export function SettingsScreen() {
             })
           }
         />
+
+        <SettingsContactsCard onOpen={() => setContactsOpen(true)} />
 
         <CloudAccountCard variant="settings" />
 
@@ -202,6 +207,8 @@ export function SettingsScreen() {
             : data.submitExport(passcode)
         }
       />
+
+      {contactsOpen ? <ContactsDialog open onClose={() => setContactsOpen(false)} /> : null}
 
       <ChangePasscodeDialog
         open={changePasscodeOpen}

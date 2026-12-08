@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './base';
-import { seedDemo } from './helpers';
+import { openIndividualMovement, seedDemo } from './helpers';
 
 function visible(page: Page, text: string) {
   return page.getByText(text).filter({ visible: true }).first();
@@ -31,9 +31,7 @@ test.describe('calendario de fecha en móvil', () => {
     mobileOnly();
     await seedDemo(page);
     await page.goto('/movimientos');
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
     await dialog.getByLabel('Importe').fill('25');
     await dialog.getByLabel('Concepto').fill('Cena móvil');
 
@@ -75,11 +73,14 @@ test.describe('calendario de fecha en móvil', () => {
     mobileOnly();
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');
-    await page.getByLabel('Concepto').fill('Tarta');
-    await page.getByLabel('Importe').fill('18');
+    await page.getByRole('button', { name: 'Registrar gasto' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo gasto grupal' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Concepto').fill('Tarta');
+    await dialog.getByLabel('Importe').fill('18');
 
     const { pickedDate } = await pickDay(page, 12);
-    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     const row = page.getByRole('button', { name: 'Ver detalle de Tarta' });
     await expect(row).toBeVisible();
     await expect(row.getByText(new RegExp(`^${pickedDate.split(' ')[0]} `))).toBeVisible();

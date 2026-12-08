@@ -22,6 +22,9 @@ vi.mock('@web/components/category-budgets-panel', () => ({
 vi.mock('@web/components/stats-panel', () => ({
   StatsPanel: () => <div data-testid="stats" />,
 }));
+vi.mock('@web/components/groups-widget', () => ({
+  GroupsWidget: () => <div data-testid="groups-widget" />,
+}));
 vi.mock('@web/components/balance-movements-widget', () => ({
   BalanceMovementsWidget: () => <div data-testid="widget" />,
 }));
@@ -139,13 +142,14 @@ function classesOf(element: Element | null) {
 }
 
 describe('composición del dashboard', () => {
-  it('ordena los bloques en móvil: saldo, panel con gráfico, accesos, cuentas, cuotas y estadísticas', () => {
+  it('ordena los bloques en móvil: saldo, panel con gráfico, accesos, cuentas, cuotas, grupos y estadísticas', () => {
     const { container } = render(<DashboardScreen />);
     const balance = container.querySelector('[data-hero="balance"]');
     const group = container.querySelector('[data-hero="balance-group"]');
     const quick = container.querySelector('[data-hero="quick"]');
     const accounts = container.querySelector('section[aria-labelledby="cuentas"]');
     const installments = container.querySelector('[data-hero="upcoming-slot"]');
+    const groups = container.querySelector('section[aria-labelledby="grupos-widget"]');
     const stats = container.querySelector('section[aria-labelledby="estadisticas"]');
 
     expect(classesOf(balance)).toContain('order-1');
@@ -155,7 +159,8 @@ describe('composición del dashboard', () => {
     expect(classesOf(quick)).toContain('max-lg:mt-5.5');
     expect(classesOf(accounts)).toContain('order-4');
     expect(classesOf(installments)).toContain('order-5');
-    expect(classesOf(stats)).toContain('order-6');
+    expect(classesOf(groups)).toContain('order-6');
+    expect(classesOf(stats)).toContain('order-7');
   });
 
   it('coloca la gráfica arriba y al fondo, el balance encima y los accesos debajo', () => {
@@ -165,6 +170,7 @@ describe('composición del dashboard', () => {
     const widget = screen.getByTestId('widget').parentElement;
     const group = container.querySelector('[data-hero="balance-group"]');
     const quick = container.querySelector('[data-hero="quick"]');
+    const groups = container.querySelector('section[aria-labelledby="grupos-widget"]');
     const stats = container.querySelector('section[aria-labelledby="estadisticas"]');
 
     expect(classesOf(group)).toContain('lg:col-start-2');
@@ -181,13 +187,16 @@ describe('composición del dashboard', () => {
     expect(classesOf(chart)).not.toContain('z-0');
     expect(classesOf(widget)).toContain('z-10');
     expect(classesOf(quick)).toContain('order-3');
+    expect(classesOf(groups)).toContain('lg:col-start-2');
+    expect(classesOf(groups)).toContain('lg:row-start-6');
     expect(classesOf(stats)).toContain('lg:col-start-1');
     expect(classesOf(stats)).toContain('lg:row-start-6');
   });
 
-  it('renderiza el widget de balance/movimientos, el panel de estadísticas y las cuentas', () => {
+  it('renderiza los widgets de balance, grupos y estadísticas y las cuentas', () => {
     render(<DashboardScreen />);
     expect(screen.getByTestId('widget')).toBeInTheDocument();
+    expect(screen.getByTestId('groups-widget')).toBeInTheDocument();
     expect(screen.getByTestId('stats')).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Cuentas del dispositivo' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);

@@ -14,18 +14,19 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M06` | Alta de cuenta | Modal `AccountDialog` desde el resumen y el selector; edición en `/cuentas/[id]/editar` | Implementada (alta en modal) |
 | `M07` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector de cuentas) |
 | `M08` | Movimientos | `/movimientos` con alta en modal y detalle/edición del movimiento | Implementada |
-| `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas y barra móvil) | Implementada en modal |
+| `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas y barra móvil) | Implementada (elección individual/grupal en modal) |
 | `M10` | Plazos | Sección «Próximas cuotas» en `/cuentas/[id]` | Implementada (consulta y enlace al detalle del plan) |
-| `M11` | Gasto grupal | Formulario «Registrar gasto» en `/grupos/[id]` | Implementada (formulario reagrupado) |
+| `M11` | Gasto grupal | Modal `GroupExpenseDialog` desde «Registrar gasto» en `/grupos/[id]` y desde el alta general | Implementada (modal con selector de grupo) |
 | `M12` | Liquidación | Sección «Liquidación» en `/grupos/[id]` | Implementada (deuda protagonista y transferencias con avatar) |
 | `M13` | Mayores gastos | Ranking del panel de estadísticas en `/` | Implementada |
 | `M14` | Cuenta conjunta / miembros | Miembros y roles locales en `/grupos/[id]` | Parcial: sin invitaciones remotas |
 | `M15` | Avisos | Banner de próximo pago en `/` | Parcial: sin notificaciones del sistema |
 | `M16` | Widget nativo | — | Diferida a la app móvil |
 | `M17` | Ajustes | `/ajustes` | Implementada (sin sync) |
+| `M18` | Contactos | Modal `ContactsDialog` desde Grupos y Ajustes, con apartados «Tu invitación» y «Añadir contacto» | Implementada (local, sin sync real) |
 | `M18` | Movimientos vacío | `StatePage` con `layout="panel"` en las pantallas de lista y detalle; referencia en `/movimientos` | Implementada (panel global) |
 | `M19` | Sin conexión | Local-first; estado disponible en `StatePage` | Parcial: sin cola de sincronización |
-| `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, widget único de balance/movimientos, próximas cuotas en el hero, panel de cuentas en carrusel y panel de estadísticas; sin gráfico semanal) |
+| `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, widget único de balance/movimientos, próximas cuotas en el hero, panel de cuentas en carrusel, widget de grupos y panel de estadísticas; sin gráfico semanal) |
 | `W02` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector, balance del mes y altas de plazos y recurrentes) |
 | `W03` | Movimientos (tabla) | `/movimientos` | Implementada (chips, tabla y paginación) |
 | `W04` | Gasto grupal (web) | `/grupos/[id]` | Implementada (formulario reagrupado + liquidación) |
@@ -94,6 +95,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Saldo diario del mes y base a día 1 | `currentMonthMovements`, `getOverview.month`, apertura en `getOverview` | `accounts.test.ts`, `services.test.ts`, E2E `dashboard.spec.ts` |
 | Gráfica de saldo con detalle diario | `MonthBalance` | `month-balance.test.tsx`, `accessibility.test.tsx`, axe, E2E `dashboard.spec.ts` |
 | Balance del mes con saldo total estimado | `BalanceMovementsWidget`, `overview.projections` | `balance-movements-widget.test.tsx`, E2E `dashboard.spec.ts` |
+| Widget de grupos | `GroupsWidget`, `useGroupsOverview`, `groupPositionView`; hasta tres grupos pendientes con posición personal y enlace a `/grupos` | `groups-widget.test.tsx`, `dashboard.test.tsx` |
 | Entrada animada | `@keyframes hero-chart-emerge`, `globals.css` | E2E `dashboard.spec.ts` (movimiento reducido) |
 | Retirada del gráfico semanal | eliminación de `ChartArea` del dashboard | E2E `dashboard.spec.ts` |
 
@@ -101,14 +103,28 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 
 | Requisito | Implementación | Verificación |
 | --- | --- | --- |
-| Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen` | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen`; pestaña Miembros con `GroupMembersCard` de lectura y `GroupMembersDialog` para roles, cuentas e ingresos | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Pestañas del detalle | `SlidingTabs` con Resumen, Gastos y Miembros; la posición y «Registrar gasto» quedan fuera del panel | `group-detail.test.tsx`, E2E `groups` |
+| Posición en grupos | `groupPositionView` en `lib/group-position.ts`; «Te deben», «Debes», «Pendiente entre otros» o «Saldado» en lista y detalle | `groups.test.tsx`, `group-detail.test.tsx`, `group.test.ts` |
 | Reparto editable | `GroupExpenseForm`, `group.ts` | `group-expense-form.test.tsx`, `group.test.ts`, E2E porcentaje |
 | Reparto según ingresos | `Member.accountId`/`monthlyIncomeMinor`, `monthlyIncomeFromRecurrences`, `splitByIncome`, selector «Según ingresos» y vinculación en el detalle | `group.test.ts`, `services.test.ts`, `group-form.test.tsx`, `group-expense-form.test.tsx`, E2E ingresos |
 | Gasto sin cuenta asociada | opción «Sin cuenta» en formulario | `group.test.ts`, E2E grupo |
-| Gastos y liquidación | filas al estilo de Pagos: gastos en una sola tarjeta sin fechas, pendientes sin cabecera e historial con recuento, icono/avatar, importe y fecha o «Marcar saldada»; cada gasto abre `GroupExpenseDialog` para editarlo | `group-detail.test.tsx`, E2E `groups` |
+| Gastos y liquidación | resumen con datos, liquidación e historial y últimos tres gastos; pestaña Gastos con la lista completa; filas al estilo de Pagos, pendientes sin cabecera, icono/avatar, importe y fecha o «Marcar saldada»; las transferencias propias se anteponen y se leen como «Tú pagas a…» o «… te paga»; cada gasto abre `GroupExpenseDialog` para editarlo | `group-detail.test.tsx`, E2E `groups` |
+| Registro de gasto grupal | `GroupExpenseDialog` en modal, abierto desde «Registrar gasto» o desde la elección «Gasto grupal»; `MovementComposerProvider` guarda el paso de elección | `movement-composer.test.tsx`, `group-detail.test.tsx`, E2E `groups` y `movement-dialog` |
 | Liquidación entre participantes | panel de liquidación, `computeSettlement` | `group.test.ts`, `group-detail.test.tsx`, E2E liquidación |
 | Cuenta de cobro y divisas | cuenta de cobro informativa en cada transferencia, `AccountPicker` con saldos en «Cuenta de origen» y en cada miembro, tipo de cambio en formulario | `group.test.ts` (`convertMinor`), `group-detail.test.tsx`, E2E `groups` |
 | Historial y estado del gasto | estado en la cabecera del panel y del resumen; historial en `/grupos/[id]` | `group-detail.test.tsx`, E2E `groups` |
+
+### `producto/contactos`
+
+| Requisito | Implementación | Verificación |
+| --- | --- | --- |
+| Libreta de contactos local | `Contact` en `packages/domain/src/types.ts`, tabla `contacts` cifrada y `createContact`/`deleteContact` | `services.test.ts`, E2E `contacts` |
+| Invitación propia por QR y código numérico | `Settings.contactCode`, `createContactInviteToken`/`parseContactInvite`, `ContactsDialog` con apartado «Tu invitación» y `qrcode.react` | `services.test.ts`, E2E `contacts` |
+| Alta separada de la invitación | Apartado «Añadir contacto» con `SlidingTabs`; la libreta queda debajo de ambos apartados | E2E `contacts` |
+| Alta por QR o código | `useContactsManager` y `@zxing/browser` en importación dinámica | E2E `contacts` (código); cámara manual |
+| Acceso desde Grupos y Ajustes | Botón «Contactos» en `groups.tsx` y tarjeta `SettingsContactsCard` | `groups.test.tsx`, `settings.test.tsx`, E2E `contacts` |
+| Límites de esta fase | Contactos marcados como pendientes y aviso en el modal | E2E `contacts` |
 
 ### `producto/datos-locales`
 

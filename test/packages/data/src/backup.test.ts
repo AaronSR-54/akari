@@ -30,18 +30,29 @@ describe('backup', () => {
       createdAt: '2026-11-15T12:00:00.000Z',
       updatedAt: '2026-11-15T12:00:00.000Z',
     });
+    await repositories.contacts.put({
+      id: 'contact-backup',
+      name: 'Ana',
+      inviteCode: '1234-5678',
+      status: 'pending',
+      source: 'code',
+      createdAt: '2026-11-15T12:00:00.000Z',
+      updatedAt: '2026-11-15T12:00:00.000Z',
+    });
     const before = await db.accounts.count();
     const backup = await exportBackup(db);
     expect(backup.warning.encrypted).toBe(false);
     expect(backup.warning.message).toMatch(/NO está cifrada/);
-    expect(backup.schemaVersion).toBe(7);
+    expect(backup.schemaVersion).toBe(8);
 
     await db.accounts.clear();
     await db.categoryBudgets.clear();
+    await db.contacts.clear();
     const result = await importBackup(db, JSON.parse(backupToJson(backup)));
     expect(result.imported).toBeGreaterThan(0);
     expect(await db.accounts.count()).toBe(before);
     expect((await db.categoryBudgets.get('budget-backup'))?.amountMinor).toBe(40000);
+    expect((await repositories.contacts.get('contact-backup'))?.name).toBe('Ana');
     const joint = await db.movements.get('demo-mov-joint-groceries');
     expect(joint?.memberId).toBe('demo-mem-ana');
   });

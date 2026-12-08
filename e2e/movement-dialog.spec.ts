@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './base';
-import { seedDemo } from './helpers';
+import { openIndividualMovement, seedDemo } from './helpers';
 
 function visible(page: Page, text: string | RegExp) {
   return page.getByText(text).filter({ visible: true }).first();
@@ -30,9 +30,7 @@ test.describe('modal de movimiento', () => {
     await seedDemo(page);
     await page.goto('/movimientos');
 
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
     await expect(page).toHaveURL(/\/movimientos$/);
 
     await dialog.getByLabel('Importe').fill('42,50');

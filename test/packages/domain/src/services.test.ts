@@ -3,6 +3,8 @@ import {
   createAccount,
   createCategory,
   createCategoryBudget,
+  createContact,
+  createContactInviteToken,
   createGroup,
   createInstallmentPlan,
   createRecurrence,
@@ -14,20 +16,24 @@ import {
   categoryTotals,
   deleteCategory,
   deleteCategoryBudget,
+  deleteContact,
   deleteCsvImportLink,
   deleteCsvImportProfile,
   deleteInstallmentPlan,
   deleteRecurrence,
   finishInstallmentPlan,
+  generateContactCode,
   getGroupSummary,
   getOverview,
   importMovements,
   installmentAmounts,
   installmentProgress,
+  isContactCode,
   nextInstallment,
   normalizeLimitAmount,
   NotFoundError,
   payRecurrence,
+  parseContactInvite,
   periodRange,
   recordMovement,
   registerDuePayments,
@@ -54,6 +60,7 @@ import {
   type BankId,
   type Category,
   type CategoryBudget,
+  type Contact,
   type CsvImportRow,
   type CsvMapping,
   type Group,
@@ -88,6 +95,7 @@ function memoryRepositories() {
   const transfers = new Map<string, Transfer>();
   const categoryBudgets = new Map<string, CategoryBudget>();
   const categories = new Map<string, Category>();
+  const contacts = new Map<string, Contact>();
   let settings: Settings = {
     id: 'app',
     theme: 'system',
@@ -164,6 +172,12 @@ function memoryRepositories() {
       get: async (id) => categories.get(id),
       put: async (category) => void categories.set(category.id, category),
       delete: async (id) => void categories.delete(id),
+    },
+    contacts: {
+      list: async () => [...contacts.values()],
+      get: async (id) => contacts.get(id),
+      put: async (contact) => void contacts.set(contact.id, contact),
+      delete: async (id) => void contacts.delete(id),
     },
   };
 
@@ -2570,5 +2584,80 @@ describe('registro automático de pagos', () => {
 
     expect(await registerDuePayments(repositories, { today })).toHaveLength(0);
     expect(await repositories.movements.list()).toHaveLength(1);
+  });
+});
+
+describe('contactos', () => {
+  it('genera códigos legibles y valida su formato', () => {
+    const code = generateContactCode((bytes) => {
+      bytes.fill(0);
+      return bytes;
+    });
+    expect(code).toBe('0000-0000');
+    expect(isContactCode(code)).toBe(true);
+    expect(isContactCode('1234-5678')).toBe(true);
+    expect(isContactCode('12345678')).toBe(true);
+    expect(isContactCode('1234')).toBe(false);
+    expect(isContactCode('AAAA-AAAA')).toBe(false);
+  });
+
+  it('codifica y decodifica la invitación en token y en URL', () => {
+    const token = createContactInviteToken({ name: 'Lucía Ñ', code: '1234-5678' });
+    expect(parseContactInvite(token)).toEqual({ name: 'Lucía Ñ', code: '1234-5678' });
+    expect(
+      parseContactInvite('akari://contact?name=Luc%C3%ADa%20%C3%91&code=1234-5678'),
+    ).toEqual({ name: 'Lucía Ñ', code: '1234-5678' });
+    expect(parseContactInvite('AK1-no-es-valido')).toBeNull();
+    expect(parseContactInvite('')).toBeNull();
+  });
+
+  it('añade contactos pendientes, evita duplicados y permite eliminarlos', async () => {
+    const repositories = memoryRepositories();
+    const contact = await createContact(repositories, {
+      name: 'Ana',
+      inviteCode: '1234-5678',
+      source: 'qr',
+    });
+
+    expect(contact.status).toBe('pending');
+    expect(contact.source).toBe('qr');
+    expect(contact.nameResolved).toBe(true);
+    expect(await repositories.contacts.list()).toEqual([contact]);
+    await expect(
+      createContact(repositories, {
+        name: 'Ana otra vez',
+        inviteCode: '12345678',
+        source: 'code',
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    await deleteContact(repositories, contact.id);
+    expect(await repositories.contacts.list()).toHaveLength(0);
+  });
+
+  it('deja el nombre pendiente cuando solo hay código', async () => {
+    const repositories = memoryRepositories();
+    const contact = await createContact(repositories, {
+      inviteCode: '9876-5432',
+      source: 'code',
+    });
+
+    expect(contact.name).toBe('9876-5432');
+    expect(contact.nameResolved).toBe(false);
+  });
+
+  it('rechaza códigos inválidos y nombres demasiado largos', async () => {
+    const repositories = memoryRepositories();
+    await expect(
+      createContact(repositories, {
+        name: 'x'.repeat(41),
+        inviteCode: '1234-5678',
+        source: 'code',
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      createContact(repositories, { name: 'Ana', inviteCode: 'nope', source: 'code' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(await repositories.contacts.list()).toHaveLength(0);
   });
 });

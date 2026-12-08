@@ -4,6 +4,7 @@ import {
   getGroupSummary,
   type Group,
   type GroupExpense,
+  type GroupSummary,
   type Transfer,
 } from '@akari/domain';
 import { useData } from '../../components/providers';
@@ -49,6 +50,19 @@ export function useGroupSummary(groupId: string) {
     if (!ready) return undefined;
     return getGroupSummary(repositories, groupId);
   }, [repositories, ready, groupId]);
+}
+
+/** Resúmenes de todos los grupos en una sola consulta viva, para widgets agregados. */
+export function useGroupsOverview(): GroupSummary[] | undefined {
+  const { repositories, ready } = useData();
+  return useLiveQuery(async () => {
+    if (!ready) return undefined;
+    const groups = await repositories.groups.list();
+    const summaries = await Promise.all(
+      groups.map((group) => getGroupSummary(repositories, group.id)),
+    );
+    return summaries.filter((summary): summary is GroupSummary => summary !== null);
+  }, [repositories, ready]);
 }
 
 export function useTransfers(groupId?: string): Transfer[] | undefined {

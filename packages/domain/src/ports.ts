@@ -2,6 +2,7 @@ import type {
   Account,
   Category,
   CategoryBudget,
+  Contact,
   Group,
   GroupExpense,
   InstallmentPlan,
@@ -82,6 +83,13 @@ export interface CategoriesRepository {
   delete(id: string): Promise<void>;
 }
 
+export interface ContactRepository {
+  list(): Promise<Contact[]>;
+  get(id: string): Promise<Contact | undefined>;
+  put(contact: Contact): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
 export type Repositories = {
   accounts: AccountRepository;
   movements: MovementRepository;
@@ -93,6 +101,7 @@ export type Repositories = {
   settings: SettingsRepository;
   categoryBudgets: CategoryBudgetsRepository;
   categories: CategoriesRepository;
+  contacts: ContactRepository;
   /** Opcional: ejecuta varias escrituras de forma atómica. */
   transaction?: <T>(work: () => Promise<T>) => Promise<T>;
 };

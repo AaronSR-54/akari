@@ -2,6 +2,7 @@ import {
   defaultSettings,
   toStorageError,
   type Account,
+  type Contact,
   type Settings,
 } from '@akari/domain';
 import Dexie from 'dexie';
@@ -211,6 +212,21 @@ export function createRepositories(db: AkariDB, codec: DataCodec = createCodec()
     },
   };
 
+  const contacts = {
+    list: async (): Promise<Contact[]> =>
+      (await openAll('contacts', await db.contacts.toArray())).sort((a, b) =>
+        a.name.localeCompare(b.name, 'es'),
+      ),
+    get: async (id: string): Promise<Contact | undefined> =>
+      openOne('contacts', await db.contacts.get(id)),
+    put: async (contact: Contact) => {
+      await db.contacts.put(await sealRow('contacts', contact));
+    },
+    delete: async (id: string) => {
+      await db.contacts.delete(id);
+    },
+  };
+
   const settings = {
     get: async (): Promise<Settings> => {
       const stored = await openOne('settings', await db.settings.get('app'));
@@ -235,6 +251,7 @@ export function createRepositories(db: AkariDB, codec: DataCodec = createCodec()
     settings: wrapRepository(settings),
     categoryBudgets: wrapRepository(categoryBudgets),
     categories: wrapRepository(categories),
+    contacts: wrapRepository(contacts),
     transaction: <T>(work: () => Promise<T>) => db.transaction('rw', db.tables, work),
   };
 }

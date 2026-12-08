@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   computeSettlement,
   convertMinor,
+  findMemberByName,
   memberIncomeMinor,
+  memberSettlementPosition,
   minimizeTransfers,
   monthlyIncomeFromRecurrences,
   splitByFixed,
@@ -218,6 +220,32 @@ describe('settlement', () => {
       ]),
     );
     expect(transfers.reduce((sum, entry) => sum + entry.amountMinor, 0)).toBe(500);
+  });
+
+  it('resume la posición pendiente de cada persona', () => {
+    const transfers = computeSettlement(group, [expense()], []);
+    expect(memberSettlementPosition(transfers, 'ana')).toEqual({
+      incomingMinor: 6000,
+      outgoingMinor: 0,
+      netMinor: 6000,
+    });
+    expect(memberSettlementPosition(transfers, 'marta')).toEqual({
+      incomingMinor: 0,
+      outgoingMinor: 3000,
+      netMinor: -3000,
+    });
+    expect(memberSettlementPosition(transfers, undefined)).toEqual({
+      incomingMinor: 0,
+      outgoingMinor: 0,
+      netMinor: 0,
+    });
+  });
+
+  it('encuentra a una persona por su nombre sin distinguir mayúsculas', () => {
+    expect(findMemberByName(group, '  mArTa ')?.id).toBe('marta');
+    expect(findMemberByName(group, 'Ana')?.id).toBe('ana');
+    expect(findMemberByName(group, '')).toBeUndefined();
+    expect(findMemberByName(group, 'Pedro')).toBeUndefined();
   });
 
   it('convierte divisas con redondeo entero', () => {

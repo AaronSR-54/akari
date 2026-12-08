@@ -14,6 +14,8 @@ import {
 import { createPortal } from 'react-dom';
 import { cn } from './cn.js';
 import { Button } from './buttons.js';
+import { useMediaQuery } from './media.js';
+import { useAnimatedModalHeight } from './modal-height.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
 
 export type ModalPlacement = 'responsive' | 'center' | 'bottom';
@@ -25,6 +27,11 @@ export type ModalProps = {
   children: ReactNode;
   footer?: ReactNode;
   width?: 'default' | 'wide';
+  /**
+   * `full` (por defecto) fija la hoja al 90 % del viewport en móvil.
+   * `content` deja que el panel mida lo que mida su contenido, hasta ese máximo.
+   */
+  height?: 'full' | 'content';
   className?: string;
   /**
    * `responsive` (por defecto) centra el diálogo en escritorio y lo convierte
@@ -53,17 +60,33 @@ export function Modal({
   children,
   footer,
   width = 'default',
+  height = 'full',
   className,
   bodyClassName,
   spacing = 'default',
   placement = 'responsive',
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const overlayId = useId();
   const compactSpacing = spacing === 'compact';
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const canAnimateHeight =
+    height === 'content' || placement === 'center' || (placement !== 'bottom' && isDesktop);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  useAnimatedModalHeight({
+    open,
+    enabled: canAnimateHeight,
+    panelRef,
+    headerRef,
+    bodyRef,
+    footerRef,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -114,7 +137,10 @@ export function Modal({
   if (!open) return null;
 
   const bottom = placement === 'bottom';
-  const sheetHeight = 'h-[90dvh] max-h-[90dvh] md:h-auto md:max-h-[90vh]';
+  const sheetHeight =
+    height === 'content'
+      ? 'max-h-[90dvh] md:h-auto md:max-h-[90vh]'
+      : 'h-[90dvh] max-h-[90dvh] md:h-auto md:max-h-[90vh]';
   const panelShape =
     placement === 'responsive'
       ? cn(
@@ -148,6 +174,8 @@ export function Modal({
         tabIndex={-1}
         className={cn(
           'flex w-full flex-col overflow-hidden bg-surface-raised elevation-3',
+          canAnimateHeight &&
+            'transition-[height] duration-base ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
           panelShape,
           className,
         )}
@@ -158,7 +186,10 @@ export function Modal({
             className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden"
           />
         ) : null}
-        <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6">
+        <div
+          ref={headerRef}
+          className="flex items-start justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6"
+        >
           <h2 id={titleId} className="text-ui-20-bold text-text-primary">
             {title}
           </h2>
@@ -171,6 +202,7 @@ export function Modal({
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
         >
           <div
+            ref={bodyRef}
             data-modal-body
             style={
               bottom && !footer
@@ -187,6 +219,7 @@ export function Modal({
           </div>
           {footer ? (
             <div
+              ref={footerRef}
               data-modal-footer
               style={
                 bottom

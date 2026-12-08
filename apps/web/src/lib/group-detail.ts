@@ -24,3 +24,16 @@ export function settledTransfersSorted(transfers: Transfer[]): Transfer[] {
     (b.settledAt ?? b.createdAt).localeCompare(a.settledAt ?? a.createdAt),
   );
 }
+
+/** Deja primero las transferencias que afectan a la persona que mira la pantalla. */
+export function settlementForDisplay<T extends { fromMemberId: string; toMemberId: string }>(
+  settlement: T[],
+  memberId?: string | null,
+): T[] {
+  if (!memberId) return settlement;
+  return [...settlement].sort((a, b) => {
+    const aSelf = a.fromMemberId === memberId || a.toMemberId === memberId ? 0 : 1;
+    const bSelf = b.fromMemberId === memberId || b.toMemberId === memberId ? 0 : 1;
+    return aSelf - bSelf;
+  });
+}

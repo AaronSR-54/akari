@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const TEMPORARY_SESSION_KEY = 'akari:temporary-session';
 export const E2E_PASSCODE = 'contraseña-e2e-larga';
@@ -71,12 +71,8 @@ export async function expectGreetingForViewport(page: Page) {
 }
 
 export async function expectHeadingForViewport(page: Page, name: string) {
-  const heading = page.getByRole('heading', { name, exact: true });
-  if ((page.viewportSize()?.width ?? 0) >= 768) {
-    await expect(heading).toBeVisible();
-  } else {
-    await expect(heading).toHaveCount(0);
-  }
+  const heading = page.getByRole('heading', { name, exact: true }).filter({ visible: true }).first();
+  await expect(heading).toBeVisible();
 }
 
 export async function startEmpty(page: Page) {
@@ -86,6 +82,24 @@ export async function startEmpty(page: Page) {
   await page.getByRole('button', { name: 'Omitir el asistente' }).click();
   await page.waitForURL(/\/$/);
   await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
+}
+
+/**
+ * Abre el alta individual atravesando el modal de elección «Añadir movimiento».
+ * Acepta el disparador concreto (barra móvil, acceso rápido o pie del panel).
+ */
+export async function openIndividualMovement(page: Page, trigger?: Locator) {
+  const button =
+    trigger ?? page.getByRole('button', { name: 'Añadir movimiento' }).filter({ visible: true }).first();
+  await button.click();
+
+  const chooser = page.getByRole('dialog', { name: 'Añadir movimiento' });
+  await expect(chooser).toBeVisible();
+  await chooser.getByRole('button', { name: 'Movimiento individual' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 export async function openNewAccount(page: Page) {
