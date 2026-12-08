@@ -35,6 +35,12 @@ describe('VaultGate', () => {
     expect(screen.getByText('Contenido privado')).toBeTruthy();
   });
 
+  it('usa el splash a pantalla completa mientras abre el vault', () => {
+    const { container } = renderGate(vaultValue({ status: 'loading' }));
+    expect(container.querySelector('.akari-loading--fullscreen')).not.toBeNull();
+    expect(container.querySelector('.akari-loading--page')).toBeNull();
+  });
+
   it('muestra el error de apertura sin borrar el contenido', () => {
     renderGate(vaultValue({ status: 'error', error: 'No se ha podido abrir' }));
     expect(screen.queryByText('Contenido privado')).toBeNull();

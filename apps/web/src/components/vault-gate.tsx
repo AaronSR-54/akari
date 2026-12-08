@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Button, StatePage } from '@akari/ui';
-import { PageLoader } from './page-loader';
+import { LoadingScreen } from './loading-screen';
 import { useVaultOptional } from './vault-context';
 
 export function VaultGate({ children }: { children: ReactNode }) {
@@ -12,7 +12,7 @@ export function VaultGate({ children }: { children: ReactNode }) {
 
   if (vault) {
     if (vault.status === 'loading') {
-      content = <PageLoader />;
+      content = <LoadingScreen fullscreen />;
     } else if (vault.status === 'error') {
       content = (
         <main className="flex min-h-dvh items-center justify-center bg-surface-sunken p-4">
