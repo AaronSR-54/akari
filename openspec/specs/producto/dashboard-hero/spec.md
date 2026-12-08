@@ -158,12 +158,13 @@ En viewport estrecho, la gráfica del resumen SHALL usar una altura reducida, si
 
 ### Requirement: Tarjeta del balance del mes
 
-El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la gráfica, alineada con ella y con su misma anchura, con el neto del mes firmado y coloreado y, como única línea de pie, el saldo total estimado a fin de mes. Esta posición SHALL cumplirse tanto en escritorio como en móvil.
+El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la gráfica, alineada con ella y con su misma anchura, con el saldo estimado a fin de mes como cifra principal y el saldo actual como pie. La cifra principal SHALL poder alternar entre saldo estimado, cambio previsto, media diaria y variación porcentual. La tarjeta SHALL completar su alto útil con un resumen del mes —ingresos, gastos y neto— alineado al pie, sin dejar un bloque vacío bajo la cifra. Esta posición y este relleno SHALL cumplirse tanto en escritorio como en móvil.
 
 #### Scenario: Tarjeta de balance
 
 - **WHEN** el mes tiene ingresos o gastos
-- **THEN** la tarjeta muestra el balance neto con signo
+- **THEN** la tarjeta muestra el saldo estimado a fin de mes y el saldo actual
+- **AND** cierra con el resumen del mes de ingresos, gastos y neto, repartiendo el alto con la cifra principal
 - **AND** queda justo debajo de la gráfica, compartiendo su columna y su anchura en escritorio y en móvil
 
 ### Requirement: Unión de la gráfica y la tarjeta
@@ -397,7 +398,7 @@ El bloque de saldo del resumen SHALL mostrar `0,00 €` en la divisa principal d
 
 ### Requirement: Widget único de balance y movimientos
 
-El resumen SHALL reunir los últimos movimientos y el balance del mes en una sola superficie con dos vistas en carrusel horizontal paginado: «Movimientos» y «Balance». La vista por defecto SHALL ser «Movimientos», el carrusel SHALL mostrar puntos de paginación y el alto de la superficie SHALL adaptarse a su contenido, sin altura fija y sin cambiar al pasar de una vista a otra. La vista de movimientos SHALL mostrar como máximo dos filas y el enlace «Ver todos» hacia `/movimientos`.
+El resumen SHALL reunir los últimos movimientos y el balance del mes en una sola superficie con dos vistas en carrusel horizontal paginado: «Movimientos» y «Balance». La vista por defecto SHALL ser «Movimientos», el carrusel SHALL mostrar puntos de paginación y el alto de la superficie SHALL adaptarse a su contenido, sin altura fija y sin cambiar al pasar de una vista a otra. La vista de movimientos SHALL mostrar como máximo tres filas y el enlace «Ver todos» hacia `/movimientos`. La vista de balance SHALL presentar el saldo estimado a fin de mes y SHALL permitir alternar la misma cifra entre saldo estimado, cambio previsto desde hoy, media diaria hasta el cierre y variación porcentual con un control «Cambiar»; el saldo actual SHALL permanecer visible como pie.
 
 #### Scenario: Cambio de vista
 
@@ -414,21 +415,30 @@ El resumen SHALL reunir los últimos movimientos y el balance del mes en una sol
 
 #### Scenario: Navegación con ratón y teclado en escritorio
 
-- **WHEN** la persona usa la rueda vertical sobre el widget, lo arrastra con el ratón o pulsa las flechas con el carrusel enfocado
+- **WHEN** la persona usa el gesto horizontal del trackpad sobre el widget, lo arrastra con el ratón o pulsa las flechas con el carrusel enfocado
 - **THEN** el carrusel avanza o retrocede una vista y los puntos marcan la vista visible
-- **AND** en la primera o la última vista la rueda deja de capturarse y la página vuelve a desplazarse con normalidad
+- **AND** un gesto continuo del trackpad, impulso incluido, mueve una sola página
+- **AND** la rueda vertical no se captura y la página se desplaza con normalidad
+- **AND** el gesto horizontal deja de paginar en la primera o la última vista
 - **AND** el arrastre termina con la vista alineada y no abre por accidente la fila de un movimiento
 
 #### Scenario: Vista de balance
 
 - **WHEN** la vista activa es «Balance»
-- **THEN** muestra el neto del mes firmado y coloreado y el saldo total estimado a fin de mes
+- **THEN** muestra el saldo estimado a fin de mes y el saldo actual como pie
 - **AND** conserva el comportamiento de la tarjeta de balance descrito en este capability
+
+#### Scenario: Cambio de métrica del balance
+
+- **WHEN** la persona pulsa «Cambiar» en la vista de balance
+- **THEN** la cifra principal alterna entre saldo estimado, cambio previsto, media diaria y variación prevista
+- **AND** el saldo actual sigue visible como pie y el estimado se añade en las vistas derivadas
+- **AND** en la media diaria se indica cuántos días quedan de mes
 
 #### Scenario: Últimos dos movimientos
 
 - **WHEN** hay más de dos movimientos recientes
-- **THEN** la vista de movimientos muestra solo los dos más recientes
+- **THEN** la vista de movimientos muestra los tres más recientes
 - **AND** conserva el enlace «Ver todos» hacia `/movimientos`
 - **AND** no aparece scroll interno ni se recorta una fila a medias
 
@@ -467,7 +477,7 @@ El resumen SHALL ordenar sus bloques según el ancho. En móvil: saludo, saldo, 
 
 ### Requirement: Próximos pagos en el hero
 
-El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en escritorio y después de cuentas en móvil, combinando planes activos y recurrentes de gasto en filas enlazadas a su detalle. En escritorio SHALL mostrar tres pagos completos por página y en móvil dos, hasta cuatro. Sin pagos, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
+El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en escritorio y después de cuentas en móvil, combinando planes activos y recurrentes de gasto en filas enlazadas a su detalle. En escritorio SHALL mostrar cuatro pagos completos por página y en móvil dos, sin tope total: todos los pagos activos SHALL estar disponibles en la paginación. Sin pagos, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
 
 #### Scenario: Próximos pagos en el hero
 
@@ -480,23 +490,30 @@ El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en
 
 #### Scenario: Páginas de tres pagos en escritorio
 
-- **WHEN** hay más de tres pagos activos
-- **THEN** cada página muestra tres pagos completos, con la fecha más cercana primero
-- **AND** el alto del panel se ajusta a esas tres filas y no se estira para llenar la columna derecha
+- **WHEN** hay más de cuatro pagos activos
+- **THEN** cada página muestra cuatro pagos completos, con la fecha más cercana primero
+- **AND** el alto del panel se ajusta a esas cuatro filas y no se estira para llenar la columna derecha
 - **AND** los puntos de paginación pasan a la siguiente página de pagos
 - **AND** no se recorta una fila a medias ni aparece scroll vertical interno
 
+#### Scenario: Todos los pagos en la paginación
+
+- **WHEN** hay más pagos activos que los que caben en una página
+- **THEN** los puntos recorren todos los pagos activos sin un tope de cuatro
+- **AND** el encabezado indica el total de pagos activos, no solo los visibles
+
 #### Scenario: Navegación con ratón y teclado en escritorio
 
-- **WHEN** la persona usa la rueda vertical sobre los pagos, los arrastra con el ratón o pulsa las flechas con el carrusel enfocado
+- **WHEN** la persona usa el gesto horizontal del trackpad sobre los pagos, los arrastra con el ratón o pulsa las flechas con el carrusel enfocado
 - **THEN** el carrusel pasa a la página anterior o siguiente y los puntos marcan la posición
-- **AND** en la primera o la última página la rueda deja de capturarse y la página vuelve a desplazarse con normalidad
+- **AND** la rueda vertical no se captura y la página se desplaza con normalidad
+- **AND** el gesto horizontal deja de paginar en la primera o la última página
 - **AND** el arrastre termina con la página alineada y no abre por accidente el detalle de un pago
 
 #### Scenario: Carrusel de pagos en móvil
 
 - **WHEN** se abre el resumen en viewport estrecho con más de dos pagos activos
-- **THEN** se listan como máximo cuatro pagos y cada página muestra dos pagos completos, uno debajo de otro, a todo el ancho, alineados con el relleno de la tarjeta
+- **THEN** se listan todos los pagos activos y cada página muestra dos pagos completos, uno debajo de otro, a todo el ancho, alineados con el relleno de la tarjeta
 - **AND** los puntos de paginación pasan a la siguiente pareja de pagos
 - **AND** el resto de pagos sigue completo en `/pagos` y en su detalle
 
