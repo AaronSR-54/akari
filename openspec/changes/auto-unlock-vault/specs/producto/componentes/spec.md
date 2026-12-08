@@ -20,3 +20,12 @@ Los calendarios de la aplicación SHALL usar el tamaño compacto de Pagos, con c
 
 - **WHEN** se abre Pagos, el detalle de un movimiento, una recurrencia o un plan de cuotas
 - **THEN** el calendario se dibuja sobre una superficie hundida redondeada con padding interior, como el calendario de rango de Movimientos
+
+### Requirement: Cambio de vista con altura animada
+
+El panel de pagos SHALL animar el cambio entre las vistas de calendario y lista ajustando la altura del contenedor con una transición breve y MUST desactivarla cuando la persona prefiere movimiento reducido.
+
+#### Scenario: Cambio entre calendario y lista
+
+- **WHEN** la persona alterna entre «Calendario» y «Lista» en el detalle de una recurrencia o de un plan de cuotas
+- **THEN** la altura del panel y de la columna de detalle cambia de forma continua en lugar de saltar

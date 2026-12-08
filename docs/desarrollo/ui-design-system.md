@@ -195,6 +195,7 @@ De menor a mayor abstracción:
 | UI-021 | Las pantallas con panel lateral y el detalle de cuenta comparten la proporción de columnas de Pagos (`7fr`/`13fr`); los calendarios usan el tamaño compacto de Pagos salvo el rango de Movimientos, que usa la variante `comfortable` algo más alta | Alinear anchos y alturas entre pantallas sin depender de medidas fijas | `DetailColumns`, `Calendar`, `account-detail.tsx` | 2026-12 |
 | UI-022 | Pagos agrupa el selector de tipo, las acciones de alta y el calendario en un único panel blanco, como los filtros de Movimientos | Un solo bloque de control y consulta en el panel lateral | `payments.tsx` (`data-payments-panel`) | 2026-12 |
 | UI-023 | Pagos y los calendarios de detalle (movimiento, recurrencia y cuotas) muestran el calendario sobre el fondo hundido con padding interior, igual que el calendario de rango de Movimientos | Coherencia visual entre todos los calendarios de panel | `payments.tsx`, `payment-calendar.tsx`, `movement-detail.tsx` | 2026-12 |
+| UI-024 | El panel de pagos anima el cambio entre calendario y lista con una transición de altura; con `prefers-reduced-motion` la transición desaparece | Evitar saltos bruscos en el detalle y respetar la preferencia de movimiento | `useAnimatedHeight`, `payment-calendar.tsx` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 

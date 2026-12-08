@@ -78,6 +78,10 @@ describe('PaymentCalendar', () => {
     const hollow = grid.closest('[data-calendar-filter]');
     expect(hollow?.className).toContain('bg-surface-sunken');
     expect(hollow?.className).toContain('p-2.5');
+    const animated = grid.closest('[data-animated-height]');
+    expect(animated?.className).toContain('transition-[height]');
+    expect(animated?.className).toContain('duration-slow');
+    expect(animated?.className).toContain('motion-reduce:transition-none');
     expect(screen.getAllByText('1 de diciembre de 2026').length).toBeGreaterThan(0);
     const summary = document.querySelector('[data-day-summary]') as HTMLElement;
     expect(within(summary).getByText('Pago 1')).not.toBeNull();

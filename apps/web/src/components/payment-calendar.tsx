@@ -12,6 +12,7 @@ import {
   TabSwitch,
   cn,
 } from '@akari/ui';
+import { useAnimatedHeight } from '../hooks/layout/use-animated-height';
 import { appTodayKey } from '../lib/clock';
 import { formatLongDate } from '../lib/format';
 import {
@@ -64,6 +65,7 @@ export function PaymentCalendar({
   );
 
   const dayBadges = useMemo(() => paymentDayBadges(sorted), [sorted]);
+  const { contentRef, height } = useAnimatedHeight();
 
   return (
     <Card padding="md" className="flex h-full flex-col gap-2.5" data-panel="payment-calendar">
@@ -95,73 +97,81 @@ export function PaymentCalendar({
         }}
       />
 
-      {sorted.length === 0 ? (
-        <p className="py-8 text-center text-ui-11 text-text-secondary">{emptyMessage}</p>
-      ) : view === 'calendar' ? (
-        <div className="flex flex-col gap-3">
-          <div
-            data-calendar-filter
-            className="rounded-xl border-transparent bg-surface-sunken p-2.5"
-          >
-            <Calendar
-              value={selectedDate}
-              onSelect={setSelectedDate}
-              dayBadges={dayBadges}
-              showToday={false}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ui-10 text-text-secondary">
-            <LegendDot className="bg-status-positive" label="Pagado" />
-            <LegendDot className="bg-accent-default" label="Pendiente" />
-            <LegendDot className="bg-status-danger" label="Vencido" />
-          </div>
-          {selectedDate ? (
-            <DaySummary date={selectedDate} entries={dayEntries} />
+      <div
+        data-animated-height
+        className="overflow-hidden transition-[height] duration-slow ease-out motion-reduce:transition-none"
+        style={height === undefined ? undefined : { height }}
+      >
+        <div ref={contentRef}>
+          {sorted.length === 0 ? (
+            <p className="py-8 text-center text-ui-11 text-text-secondary">{emptyMessage}</p>
+          ) : view === 'calendar' ? (
+            <div className="flex flex-col gap-3">
+              <div
+                data-calendar-filter
+                className="rounded-xl border-transparent bg-surface-sunken p-2.5"
+              >
+                <Calendar
+                  value={selectedDate}
+                  onSelect={setSelectedDate}
+                  dayBadges={dayBadges}
+                  showToday={false}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ui-10 text-text-secondary">
+                <LegendDot className="bg-status-positive" label="Pagado" />
+                <LegendDot className="bg-accent-default" label="Pendiente" />
+                <LegendDot className="bg-status-danger" label="Vencido" />
+              </div>
+              {selectedDate ? (
+                <DaySummary date={selectedDate} entries={dayEntries} />
+              ) : (
+                <p className="rounded-xl bg-status-positive-soft px-4 py-3 text-ui-11 text-status-positive-text">
+                  Todos los pagos están hechos.
+                </p>
+              )}
+            </div>
           ) : (
-            <p className="rounded-xl bg-status-positive-soft px-4 py-3 text-ui-11 text-status-positive-text">
-              Todos los pagos están hechos.
-            </p>
+            upcoming.length === 0 ? (
+              <p className="py-4 text-center text-ui-11 text-text-secondary">
+                No quedan pagos pendientes. Consulta el calendario para ver los ya realizados.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {pageEntries.map((entry) => (
+                  <Card key={entry.id} padding="none" className="overflow-hidden">
+                    <PaymentRow entry={entry} today={today} />
+                  </Card>
+                ))}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <span className="text-ui-10 text-text-secondary" data-payment-range>
+                    Pagos {firstIndex + 1}–{Math.min(firstIndex + PAGE_SIZE, upcoming.length)} de{' '}
+                    {upcoming.length}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      disabled={safePage === 0}
+                      onClick={() => setPage((current) => Math.max(0, current - 1))}
+                    >
+                      Anterior
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      disabled={safePage >= pageCount - 1}
+                      onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+                    >
+                      Siguiente
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )
           )}
         </div>
-      ) : (
-        upcoming.length === 0 ? (
-          <p className="py-4 text-center text-ui-11 text-text-secondary">
-            No quedan pagos pendientes. Consulta el calendario para ver los ya realizados.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {pageEntries.map((entry) => (
-              <Card key={entry.id} padding="none" className="overflow-hidden">
-                <PaymentRow entry={entry} today={today} />
-              </Card>
-            ))}
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <span className="text-ui-10 text-text-secondary" data-payment-range>
-                Pagos {firstIndex + 1}–{Math.min(firstIndex + PAGE_SIZE, upcoming.length)} de{' '}
-                {upcoming.length}
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="sm"
-                  variant="tertiary"
-                  disabled={safePage === 0}
-                  onClick={() => setPage((current) => Math.max(0, current - 1))}
-                >
-                  Anterior
-                </Button>
-                <Button
-                  size="sm"
-                  variant="tertiary"
-                  disabled={safePage >= pageCount - 1}
-                  onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
-                >
-                  Siguiente
-                </Button>
-              </div>
-            </div>
-          </div>
-        )
-      )}
+      </div>
     </Card>
   );
 }

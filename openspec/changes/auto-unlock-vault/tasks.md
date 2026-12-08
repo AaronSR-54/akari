@@ -39,6 +39,7 @@
 - [x] 6.5 Agrupar en Pagos el selector de tipo, las acciones de alta y el calendario en un mismo panel, como los filtros de Movimientos; cubierto con prueba de componente.
 - [x] 6.6 Dar al calendario de Pagos el fondo hundido de Movimientos y añadir la variante `comfortable` para el rango de Movimientos; cubierto con pruebas del calendario y de Pagos.
 - [x] 6.7 Extender el fondo hundido con padding a los calendarios del detalle de movimiento, recurrencia y plan de cuotas; cubierto con pruebas de ambos componentes.
+- [x] 6.8 Animar el cambio de altura entre calendario y lista en el detalle de pagos con `useAnimatedHeight` y `duration-slow`, respetando `prefers-reduced-motion`; cubierto con prueba del componente.
 
 ## Workflow follow-up
 
