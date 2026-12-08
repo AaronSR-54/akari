@@ -29,6 +29,10 @@
     {
       "publicId": "fr4g20246xe8",
       "title": "fix: arreglar scroll paginacion widgets dashboard trackpad"
+    },
+    {
+      "publicId": "exgondyv572q",
+      "title": "feat: reorganizar la ventana  de ajustes"
     }
   ],
   "prUrl": null,
