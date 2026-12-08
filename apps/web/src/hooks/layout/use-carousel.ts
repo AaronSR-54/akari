@@ -51,9 +51,10 @@ function isFormField(target: EventTarget | null): boolean {
 /**
  * Estado compartido de un carrusel horizontal nativo: sigue la página visible
  * con `scroll` y permite saltar a una página concreta. Además ofrece gestos de
- * escritorio: la rueda vertical pasa de página, el ratón puede arrastrar el
- * contenido y las flechas del teclado avanzan con el carrusel enfocado. No
- * mueve el foco ni bloquea el desplazamiento táctil del navegador.
+ * escritorio: el gesto horizontal de la rueda o el trackpad pasa de página, el
+ * ratón puede arrastrar el contenido y las flechas del teclado avanzan con el
+ * carrusel enfocado. La rueda vertical no se captura y sigue moviendo la página.
+ * No mueve el foco ni bloquea el desplazamiento táctil del navegador.
  */
 export function useCarousel(
   count: number,
@@ -153,8 +154,9 @@ export function useCarousel(
     commit(Math.min(nearestPage(element), total - 1));
   }, [commit, ref, total]);
 
-  // La rueda vertical cambia de página mientras queden páginas en esa
-  // dirección; en los extremos se libera para que la página siga scrolleando.
+  // El gesto horizontal del trackpad cambia de página mientras queden páginas
+  // en esa dirección; en los extremos se libera para que la página siga
+  // scrolleando. La rueda vertical nunca se captura: mueve la página.
   // React registra `wheel` como pasivo, así que el listener va nativo.
   useEffect(() => {
     const element = ref.current;
@@ -163,9 +165,9 @@ export function useCarousel(
     let lockedUntil = 0;
 
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (isFormField(event.target)) return;
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       const delta = wheelDelta(event);
       if (delta === 0) return;
 

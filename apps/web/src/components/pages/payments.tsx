@@ -74,10 +74,6 @@ export function PaymentsScreen() {
               className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
             >
               <div data-hero="payments" className="flex flex-col gap-1">
-              <p className="text-ui-13-bold-tall text-text-primary">
-                Compromiso mensual
-                <span className="font-normal italic"> · {formatMonthYear()}</span>
-              </p>
               <div className="flex flex-wrap items-baseline gap-x-4">
                 {balanceOrZero(monthly, settings?.primaryCurrency ?? 'EUR').map((value) => (
                   <TickerNumber
@@ -88,6 +84,10 @@ export function PaymentsScreen() {
                   />
                 ))}
               </div>
+              <p className="text-ui-13-strong text-text-primary">
+                <span className="font-bold">Compromiso mensual</span>
+                <span className="font-normal italic"> · {formatMonthYear()}</span>
+              </p>
             </div>
 
             <TabSwitch

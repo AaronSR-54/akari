@@ -190,7 +190,8 @@ De menor a mayor abstracción:
 | UI-016 | Favicon = icono compacto (trazo «ı» + círculo), no monograma «a» | Identidad de marca | `apps/web` (favicon) | 2026-03 |
 | UI-017 | Cuatro niveles de componentes con reglas de composición | Evitar duplicación y clarificar uso | Sección 3 de este documento | 2026-12 |
 | UI-018 | Referencia única AI-readable en `docs/desarrollo/ui-design-system.md` | Fuente consultable por agentes | Este archivo | 2026-12 |
-| UI-019 | Avisos: la bandeja se limpia con un botón de cabecera y la limpieza persiste; el disco del icono usa el fondo elevado del panel | Coherencia con el panel y control explícito de la bandeja | `useClearNotifications`, `dismissedNotificationIds`, `bg-surface-sunken` | 2026-12 |
+| UI-019 | Avisos: la bandeja se limpia con un botón de cabecera y la limpieza persiste; el disco del icono usa el fondo hundido | Coherencia con el panel y control explícito de la bandeja | `useClearNotifications`, `dismissedNotificationIds`, `bg-surface-sunken` | 2026-12 |
+| UI-020 | Todas las pantallas comparten la separación cabecera-contenido del Resumen y los carruseles de escritorio paginan con el gesto horizontal del trackpad | Consistencia del shell y scroll vertical natural de la página | `app-shell.tsx`, `useCarousel`, `wheelDelta` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 

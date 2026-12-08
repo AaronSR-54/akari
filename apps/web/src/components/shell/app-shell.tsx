@@ -212,13 +212,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
               className={cn(
                 'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 lg:px-8',
                 contentAtEnd && 'content-fade-mask-end',
-                sidebarMode
-                  ? flushContent
-                    ? 'md:pt-14'
-                    : 'md:pt-20'
-                  : flushContent
-                    ? 'md:pt-0'
-                    : 'md:pt-6',
+                sidebarMode ? 'md:pt-14' : 'md:pt-0',
                 pathname === '/' ? 'lg:pb-8' : flushContent ? 'lg:pb-0' : null,
               )}
             >

@@ -130,7 +130,7 @@ test.describe('shell web', () => {
     const contentHeader = page.locator('main header').first();
     const contentBox = await contentHeader.boundingBox();
     const gap = (contentBox?.y ?? 0) - ((before.header?.y ?? 0) + (before.header?.height ?? 0));
-    expect(gap).toBeGreaterThanOrEqual(24);
+    expect(Math.round(gap)).toBe(0);
     const mainPadding = await page.locator('main').evaluate((element) => {
       const style = getComputedStyle(element);
       return { top: style.paddingTop, bottom: style.paddingBottom };
