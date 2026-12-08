@@ -33,6 +33,9 @@ export function BalanceMovementsWidget({
   estimatedTotalMinor,
   currentTotalMinor,
   remainingDays = 0,
+  incomeMinor,
+  expenseMinor,
+  netMinor,
   movements,
   bankIdFor,
   onSelectMovement,
@@ -43,6 +46,12 @@ export function BalanceMovementsWidget({
   estimatedTotalMinor?: number;
   currentTotalMinor?: number;
   remainingDays?: number;
+  /** Ingresos acumulados del mes, en la unidad menor. */
+  incomeMinor?: number;
+  /** Gastos acumulados del mes, en la unidad menor. */
+  expenseMinor?: number;
+  /** Neto acumulado del mes, en la unidad menor. */
+  netMinor?: number;
   movements: Movement[];
   bankIdFor: (accountId: string) => Account['bankId'];
   onSelectMovement: (id: string) => void;
@@ -95,6 +104,15 @@ export function BalanceMovementsWidget({
         };
     }
   })();
+
+  const monthTotals =
+    incomeMinor == null || expenseMinor == null || netMinor == null
+      ? null
+      : [
+          { id: 'income', label: 'Ingresos del mes', minor: incomeMinor },
+          { id: 'expense', label: 'Gastos del mes', minor: -expenseMinor },
+          { id: 'net', label: 'Neto del mes', minor: netMinor },
+        ];
 
   return (
     <Card
@@ -161,7 +179,7 @@ export function BalanceMovementsWidget({
             </>
           )}
         </div>
-        <div className="flex w-full shrink-0 snap-start flex-col gap-1.5 px-5">
+        <div className="flex w-full shrink-0 snap-start flex-col px-5">
           <SectionHeader
             id="balance-movimientos"
             title="Balance del mes"
@@ -177,37 +195,56 @@ export function BalanceMovementsWidget({
               </button>
             }
           />
-          <p className="text-ui-10 uppercase tracking-overline text-text-secondary">
-            {metric.label}
-          </p>
-          <p className="font-tabular text-ui-28-bold text-text-primary">
-            <span className={metric.tone}>{metric.value}</span>
-          </p>
-          {hasEstimate ? (
-            <p className="text-ui-10 text-text-secondary">
-              Ahora:{' '}
-              <span className="font-tabular text-text-primary">
-                {formatMinor(currentTotal, currency)}
-              </span>
-              {view === 'total' ? null : (
-                <>
-                  {' '}
-                  · Estimado:{' '}
-                  <span className="font-tabular text-text-primary">
-                    {formatMinor(projectedTotal, currency)}
-                  </span>
-                </>
-              )}
+          <div className="flex flex-1 flex-col justify-center gap-1">
+            <p className="text-ui-10 uppercase tracking-overline text-text-secondary">
+              {metric.label}
             </p>
-          ) : (
-            <p className="text-ui-10 text-text-secondary">
-              Sin datos suficientes para estimar el cierre del mes.
+            <p className="font-tabular text-ui-28-bold text-text-primary">
+              <span className={metric.tone}>{metric.value}</span>
             </p>
-          )}
-          {view === 'daily' ? (
-            <p className="text-ui-10 text-text-secondary">
-              {remainingDays > 0 ? `Quedan ${remainingDays} días de mes` : 'Último día del mes'}
-            </p>
+            {hasEstimate ? (
+              <p className="text-ui-10 text-text-secondary">
+                Ahora:{' '}
+                <span className="font-tabular text-text-primary">
+                  {formatMinor(currentTotal, currency)}
+                </span>
+                {view === 'total' ? null : (
+                  <>
+                    {' '}
+                    · Estimado:{' '}
+                    <span className="font-tabular text-text-primary">
+                      {formatMinor(projectedTotal, currency)}
+                    </span>
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className="text-ui-10 text-text-secondary">
+                Sin datos suficientes para estimar el cierre del mes.
+              </p>
+            )}
+            {view === 'daily' ? (
+              <p className="text-ui-10 text-text-secondary">
+                {remainingDays > 0 ? `Quedan ${remainingDays} días de mes` : 'Último día del mes'}
+              </p>
+            ) : null}
+          </div>
+          {monthTotals ? (
+            <dl className="flex flex-col gap-1 border-t border-border-subtle pt-2.5">
+              {monthTotals.map((row) => (
+                <div key={row.id} className="flex items-baseline justify-between gap-4">
+                  <dt className="text-ui-10 text-text-secondary">{row.label}</dt>
+                  <dd
+                    className={cn(
+                      'font-tabular text-ui-11-strong',
+                      balanceToneClass(row.minor),
+                    )}
+                  >
+                    {formatMinor(row.minor, currency, { signed: true })}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           ) : null}
         </div>
       </div>

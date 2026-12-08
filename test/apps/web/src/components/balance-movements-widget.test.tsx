@@ -31,6 +31,9 @@ function renderWidget(overrides: Partial<ComponentProps<typeof BalanceMovementsW
       estimatedTotalMinor={1516085}
       currentTotalMinor={1300884}
       remainingDays={23}
+      incomeMinor={335000}
+      expenseMinor={150000}
+      netMinor={185000}
       movements={[movement('m1', 'Cena'), movement('m2', 'Cine')]}
       bankIdFor={() => 'bbva'}
       onSelectMovement={() => {}}
@@ -110,6 +113,26 @@ describe('widget de balance y movimientos', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Cambiar la vista del balance/ }));
     expect(screen.getByText('Saldo estimado')).toBeInTheDocument();
+  });
+
+  it('resume ingresos, gastos y neto del mes bajo la cifra principal', () => {
+    renderWidget();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Ir a/ })[1]!);
+
+    expect(screen.getByText('Ingresos del mes')).toBeInTheDocument();
+    expect(screen.getByText('+3.350,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Gastos del mes')).toBeInTheDocument();
+    expect(screen.getByText('−1.500,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Neto del mes')).toBeInTheDocument();
+    expect(screen.getByText('+1.850,00 €')).toBeInTheDocument();
+  });
+
+  it('oculta el resumen del mes cuando no recibe los totales', () => {
+    renderWidget({ incomeMinor: undefined, expenseMinor: undefined, netMinor: undefined });
+    fireEvent.click(screen.getAllByRole('button', { name: /^Ir a/ })[1]!);
+
+    expect(screen.queryByText('Ingresos del mes')).toBeNull();
+    expect(screen.queryByText('Neto del mes')).toBeNull();
   });
 
   it('muestra el estado vacío con la acción de añadir un movimiento', () => {

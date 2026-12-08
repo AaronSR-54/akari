@@ -204,6 +204,9 @@ function OverviewBody({
             estimatedTotalMinor={estimatedTotalMinor}
             currentTotalMinor={currentTotalMinor}
             remainingDays={month.estimate.remainingDays}
+            incomeMinor={month.incomeMinor}
+            expenseMinor={month.expenseMinor}
+            netMinor={month.netMinor}
             movements={overview.recentMovements}
             bankIdFor={bankIdFor}
             onSelectMovement={openMovementDetail}

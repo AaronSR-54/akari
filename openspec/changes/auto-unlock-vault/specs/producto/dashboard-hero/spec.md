@@ -55,12 +55,13 @@ El resumen SHALL reunir los últimos movimientos y el balance del mes en una sol
 
 ### Requirement: Tarjeta del balance del mes
 
-El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la gráfica, alineada con ella y con su misma anchura, con el saldo estimado a fin de mes como cifra principal y el saldo actual como pie. La cifra principal SHALL poder alternar entre saldo estimado, cambio previsto, media diaria y variación porcentual. Esta posición SHALL cumplirse tanto en escritorio como en móvil.
+El dashboard SHALL mostrar «Balance del mes» en una tarjeta justo debajo de la gráfica, alineada con ella y con su misma anchura, con el saldo estimado a fin de mes como cifra principal y el saldo actual como pie. La cifra principal SHALL poder alternar entre saldo estimado, cambio previsto, media diaria y variación porcentual. La tarjeta SHALL completar su alto útil con un resumen del mes —ingresos, gastos y neto— alineado al pie, sin dejar un bloque vacío bajo la cifra. Esta posición y este relleno SHALL cumplirse tanto en escritorio como en móvil.
 
 #### Scenario: Tarjeta de balance
 
 - **WHEN** el mes tiene ingresos o gastos
 - **THEN** la tarjeta muestra el saldo estimado a fin de mes y el saldo actual
+- **AND** cierra con el resumen del mes de ingresos, gastos y neto, repartiendo el alto con la cifra principal
 - **AND** queda justo debajo de la gráfica, compartiendo su columna y su anchura en escritorio y en móvil
 
 ### Requirement: Próximos pagos en el hero

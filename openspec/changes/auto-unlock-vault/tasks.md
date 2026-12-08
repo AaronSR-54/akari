@@ -52,9 +52,10 @@
 ## 8. Balance del resumen y entorno de los worktrees
 
 - [x] 8.1 Subir a tres los movimientos recientes del widget de balance y actualizar su prueba.
-- [x] 8.2 Rediseñar la vista de balance para alternar balance neto, ingresos, gastos y gasto estimado con un control «Cambiar», conservando el saldo estimado como pie; cubierto con prueba del widget.
+- [x] 8.2 Rediseñar la vista de balance para alternar saldo estimado, cambio previsto, media diaria y variación con un control «Cambiar», conservando el saldo actual como pie; cubierto con prueba del widget.
 - [x] 8.3 Enlazar `apps/web/.env.local` desde el checkout principal al crear o arrancar un worktree para que Supabase quede configurado por defecto; documentado en `.env.example` y en las guías de puesta en marcha y nube.
 - [x] 8.4 Subir a cuatro los pagos por página de «Próximos pagos» en escritorio y paginar todos los activos sin tope; cubierto con pruebas del componente.
+- [x] 8.5 Cerrar la vista de balance con el resumen de ingresos, gastos y neto del mes para repartir el alto de la tarjeta y eliminar el hueco vacío; cubierto con pruebas del widget.
 
 ## Workflow follow-up
 
