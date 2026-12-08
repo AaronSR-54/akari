@@ -44,3 +44,19 @@ describe('sistema de espaciado', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+
+describe('pantalla de carga', () => {
+  it('usa un único tamaño de logo en todas las variantes', () => {
+    const css = readFileSync(path.join(root, 'apps/web/app/globals.css'), 'utf8');
+    const declarations = [...css.matchAll(/--akari-loader-size:\s*([^;]+);/g)];
+    expect(declarations).toHaveLength(1);
+    expect(declarations[0]?.[1]).toContain('clamp(64px, 10vw, 104px)');
+
+    const fullscreen = css.slice(
+      css.indexOf('.akari-loading--fullscreen'),
+      css.indexOf('.akari-loading--leaving'),
+    );
+    expect(fullscreen).not.toContain('--akari-loader-size');
+  });
+});

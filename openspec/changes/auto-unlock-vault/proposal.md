@@ -12,6 +12,7 @@ El espacio local cifrado pide demasiadas claves para un flujo que ya está prote
 - **Sin migración visible**: un espacio creado con la versión anterior se descarta al abrir y se crea un vault nuevo con clave de dispositivo; no aparece ninguna pantalla de clave. Los datos locales antiguos se pierden y se pueden volver a bajar de Supabase.
 - **Copias de seguridad**: la exportación e importación mantienen su propia contraseña de copia, porque el archivo sale del dispositivo y es independiente del vault local.
 - **Reinicio**: reiniciar el espacio elimina el vault y su clave de dispositivo; la siguiente apertura crea uno nuevo sin pedir nada.
+- **Logo de carga uniforme**: el logo de la pantalla de carga conserva el mismo tamaño en el arranque y dentro del contenido, sin cambiar su animación.
 
 ## Capabilities
 

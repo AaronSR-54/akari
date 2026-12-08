@@ -21,6 +21,8 @@
 - [x] 4.1 Simplificar `createVaultIfNeeded`/`unlockVault` en `e2e/helpers.ts` y reescribir `e2e/vault.spec.ts` para comprobar que no aparece ninguna contraseña local tras recargar.
 - [x] 4.2 Actualizar `docs/desarrollo/cifrado-local.md`, `arquitectura.md`, `nube-supabase.md`, `puesta-en-marcha.md` y `mapa-diseno-codigo.md` para describir el desbloqueo automático.
 
+- [x] 4.3 Unificar el tamaño del logo de carga en el arranque y dentro del contenido, y añadir la prueba que impide volver a separar las escalas; verificar con la prueba del sistema de diseño.
+
 ## 5. Verificación
 
 - [x] 5.1 Ejecutar `npm run typecheck` y `npm run lint` sin errores.
