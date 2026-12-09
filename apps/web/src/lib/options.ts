@@ -1,4 +1,4 @@
-import { bankCatalog, type Account, type AccountType, type Frequency, type MemberRole, type SplitMode } from '@akari/domain';
+import { bankCatalog, type AccountType, type Frequency, type MemberRole, type SplitMode } from '@akari/domain';
 
 export const currencyOptions = [
   { value: 'EUR', label: 'Euro (EUR)' },
@@ -14,14 +14,6 @@ export const accountTypeOptions: Array<{ value: AccountType; label: string }> = 
 ];
 
 export const bankOptions = bankCatalog.map((bank) => ({ value: bank.id, label: bank.name }));
-
-/** Opciones de cuenta para los formularios: nombre y divisa en una etiqueta. */
-export function accountOptions(accounts: Account[]): Array<{ value: string; label: string }> {
-  return accounts.map((account) => ({
-    value: account.id,
-    label: `${account.name} · ${account.currency}`,
-  }));
-}
 
 export const movementCategories = [
   'Alimentación',

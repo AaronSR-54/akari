@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Button, IconButton } from './buttons.js';
 import { cn } from './cn.js';
 import {
@@ -93,6 +93,21 @@ export type CalendarProps = {
   /** Estira la rejilla para ocupar el alto disponible de su contenedor. */
   fill?: boolean;
 };
+
+/** Superficie hundida común para calendarios embebidos en páginas. */
+export type CalendarPanelProps = HTMLAttributes<HTMLDivElement>;
+
+export function CalendarPanel({ className, ...props }: CalendarPanelProps) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-4',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();

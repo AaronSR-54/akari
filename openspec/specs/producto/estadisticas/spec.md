@@ -8,7 +8,7 @@ Reúne en un solo panel del resumen las lecturas del gasto por periodo —repart
 
 ### Requirement: Filtro de periodo del panel
 
-El panel de estadísticas SHALL ofrecer un filtro segmentado con las opciones Semana, Mes y Año, arrancar en Mes y aplicar el periodo elegido a las tres vistas. El periodo SHALL ser natural y cerrado a hoy: la semana empieza el lunes, el mes el día 1 y el año el 1 de enero. Los movimientos con fecha futura MUST NOT entrar en ninguna vista.
+El panel de estadísticas SHALL ofrecer un filtro segmentado con las opciones Semana, Mes y Año, arrancar en Mes y aplicar el periodo elegido a las tres vistas. El filtro SHALL usar el selector segmentado común de la aplicación, con el carril y la píldora activa visibles en tema claro y oscuro. El periodo SHALL ser natural y cerrado a hoy: la semana empieza el lunes, el mes el día 1 y el año el 1 de enero. Los movimientos con fecha futura MUST NOT entrar en ninguna vista.
 
 #### Scenario: Periodo por defecto
 
@@ -27,6 +27,11 @@ El panel de estadísticas SHALL ofrecer un filtro segmentado con las opciones Se
 - **WHEN** la persona elige «Año»
 - **THEN** las tres vistas calculan del 1 de enero a hoy
 - **AND** los movimientos futuros quedan fuera aunque pertenezcan al año
+
+#### Scenario: Mismo selector que el resto de la app
+
+- **WHEN** la persona compara el filtro de periodo con los demás selectores segmentados de la app
+- **THEN** comparten el mismo aspecto, la misma píldora activa y el mismo comportamiento de teclado y foco
 
 ### Requirement: Tres vistas con navegación horizontal
 

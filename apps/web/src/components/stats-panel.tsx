@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, SegmentedControl, cn } from '@akari/ui';
+import { Card, SlidingTabs, cn } from '@akari/ui';
 import { STATS_PERIOD_OPTIONS, STATS_VIEW_COUNT } from '../lib/stats';
 import { CarouselDots } from './carousel-dots';
 import { CategoryBreakdown } from './category-breakdown';
@@ -30,7 +30,7 @@ export function StatsPanel({
         <h2 id="estadisticas" className="text-ui-13-strong text-text-primary">
           {title}
         </h2>
-        <SegmentedControl
+        <SlidingTabs
           ariaLabel="Periodo de las estadísticas"
           options={STATS_PERIOD_OPTIONS}
           value={period}
