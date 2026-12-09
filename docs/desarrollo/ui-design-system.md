@@ -157,6 +157,7 @@ De menor a mayor abstracción:
 | `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments`, `ProgressInstallments` (`apps/web`) | Próximas cuotas. |
+| `PaymentsWeekStrip` (`apps/web`) | Carril semanal de la cabecera compacta de pagos en móvil: día activo deslizante, puntos de estado y salto al pago del día. |
 | `GroupSummaryStats`, `GroupSettlement`, `GroupExpenseList`, `GroupMembersCard` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen, Gastos y Miembros. |
 | `GroupsWidget` (`apps/web`) | Widget del dashboard con la posición personal en los grupos pendientes. |
 | `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
@@ -213,6 +214,7 @@ De menor a mayor abstracción:
 | UI-033 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
 | UI-034 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
 | UI-035 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; `prefers-reduced-motion` desactiva la animación | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
+| UI-036 | En móvil, Pagos abre una cabecera compacta cuando el calendario grande sale por arriba: mes visible, total del mes con ticker y carril semanal. El día activo es el primer pago visible; solo los días con pagos son seleccionables y saltan a su primera fila. El resaltado se desliza entre días y la semana entra según la dirección del scroll, con `prefers-reduced-motion` desactivado | Mantener el contexto del mes sin tapar la lista y convertir el calendario en navegador coherente con el scroll | `payments.tsx`, `payments-week-strip.tsx`, `use-payments-scroll.ts`, `payment-list.tsx` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -223,7 +225,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 - **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximas cuotas, widget de grupos y panel de estadísticas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
 - **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
-- **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes.
+- **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes. En móvil, al salir el calendario por arriba, aparece una cabecera compacta con el mes, el total y un carril semanal sincronizado con el primer pago visible; los días con pagos llevan al primer pago de ese día.
 - **Grupos** (`groups.tsx`, `group-detail.tsx`): posición personal («Te deben»/«Debes»/«Saldado») con punto de estado y «Contactos» como acción secundaria. El detalle mantiene la posición y «Registrar gasto» arriba y reparte el contenido en `SlidingTabs`: **Resumen** (datos, liquidación con las transferencias propias primero, historial y últimos gastos), **Gastos** (lista completa) y **Miembros** (lectura + `GroupMembersDialog`).
 - **Contactos** (`contacts-dialog.tsx`): QR y código propio, alta por código o cámara, lista de pendientes.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
