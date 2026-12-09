@@ -38,6 +38,7 @@ export const PaymentRow = memo(function PaymentRow({
   return (
     <Link
       href={href}
+      data-payment-date={entry.date}
       data-recurrence={entry.kind === 'recurrence' ? entry.id : undefined}
       data-installment-plan={entry.kind === 'installment' ? entry.id : undefined}
       aria-label={`Ver detalle de ${entry.concept} · ${formatLongDate(entry.date)}`}
@@ -152,7 +153,12 @@ export const PaymentMonthSection = memo(function PaymentMonthSection({
   const placeholderHeight = group.entries.length * 81 + 32;
 
   return (
-    <section ref={ref} aria-label={group.label} className="flex flex-col gap-1.5">
+    <section
+      ref={ref}
+      aria-label={group.label}
+      data-payment-month={group.key}
+      className="flex flex-col gap-1.5"
+    >
       <div className="flex items-baseline justify-between gap-3 px-4">
         <h2 className="text-ui-12-strong text-text-primary">{group.label}</h2>
         <span className="flex items-baseline gap-2 text-ui-10 text-text-secondary">

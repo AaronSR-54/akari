@@ -8,11 +8,18 @@ import {
   Card,
   DetailColumns,
   Icon,
+  MOBILE_MEDIA_QUERY,
   Stack,
   SlidingTabs,
   StatePage,
+  useMediaQuery,
 } from '@akari/ui';
+import { useRef } from 'react';
 import { usePaymentsScreen } from '../../hooks/screens/use-payments-screen';
+import {
+  PAYMENTS_READING_GAP,
+  usePaymentsScroll,
+} from '../../hooks/layout/use-payments-scroll';
 import { TickerNumber } from '../ticker-number';
 import { balanceOrZero } from '../../lib/balances';
 import { PageTitle } from '../page-title';
@@ -23,6 +30,12 @@ import { RecurrenceDialog } from '../recurrence-dialog';
 import { formatMonthYear } from '../../lib/format';
 import type { PaymentsFilter } from '../../lib/payments';
 import { PaymentMonthSection, PaymentStatusSection } from '../payment-list';
+import { PaymentsWeekStrip } from '../payments-week-strip';
+
+/** Separación entre la cabecera compacta y el pago al que se salta. */
+const SCROLL_GAP = PAYMENTS_READING_GAP;
+/** Parte del pago que debe verse bajo la cabecera para no mover el scroll. */
+const MIN_VISIBLE_PAYMENT = 48;
 
 export function PaymentsScreen() {
   const {
@@ -47,10 +60,43 @@ export function PaymentsScreen() {
     today,
     categoryColors,
   } = usePaymentsScreen();
+  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const { compactCalendar, visibleDate } = usePaymentsScroll({ isMobile, calendarRef });
 
   if (loading) {
     return <PageLoader />;
   }
+
+  const activeDate = visibleDate ?? today;
+  const visibleMonth = monthGroups.find((group) => group.key === activeDate.slice(0, 7));
+
+  const scrollToPaymentDate = (date: string) => {
+    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+    if (!scroller) return;
+    const row = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        `[data-payment-month] [data-payment-date="${date}"]`,
+      ),
+    ).find((element) => element.getBoundingClientRect().width > 0);
+    const target =
+      row ??
+      Array.from(document.querySelectorAll<HTMLElement>('[data-payment-month]')).find(
+        (section) => section.dataset.paymentMonth === date.slice(0, 7),
+      );
+    if (!target) return;
+    const header = document.querySelector<HTMLElement>('[data-payments-compact]');
+    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+    const rect = target.getBoundingClientRect();
+    // Si el pago ya asoma lo suficiente bajo la cabecera, no se mueve el
+    // scroll: hacerlo hacia arriba volvería a mostrar el calendario grande.
+    if (row && rect.top < headerBottom && rect.bottom - headerBottom >= MIN_VISIBLE_PAYMENT) {
+      return;
+    }
+    const delta = rect.top - headerBottom - SCROLL_GAP;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollBy({ top: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
 
   return (
     <div>
@@ -125,23 +171,25 @@ export function PaymentsScreen() {
                 </Button>
               </div>
 
-              <CalendarPanel data-payments-calendar>
-                <Calendar dayBadges={calendarBadges} showToday={false} />
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />
-                    Pagado
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-accent-default" aria-hidden="true" />
-                    Pendiente
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-status-danger" aria-hidden="true" />
-                    Vencido
-                  </span>
-                </div>
-              </CalendarPanel>
+              <div ref={calendarRef}>
+                <CalendarPanel data-payments-calendar>
+                  <Calendar dayBadges={calendarBadges} showToday={false} />
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />
+                      Pagado
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-accent-default" aria-hidden="true" />
+                      Pendiente
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-status-danger" aria-hidden="true" />
+                      Vencido
+                    </span>
+                  </div>
+                </CalendarPanel>
+              </div>
             </Card>
             </div>
           }
@@ -206,6 +254,48 @@ export function PaymentsScreen() {
           )}
         </DetailColumns>
       </div>
+
+      {compactCalendar ? (
+        <div
+          data-payments-compact
+          className="compact-balance-in fixed inset-x-0 top-0 z-20 md:hidden"
+        >
+          <Card
+            padding="md"
+            className="!rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
+          >
+            <div className="flex min-w-0 flex-col items-start">
+              <div className="flex w-full items-baseline justify-between gap-3 pr-28">
+                <span className="truncate text-ui-9 font-semibold uppercase tracking-overline text-text-tertiary">
+                  {visibleMonth ? visibleMonth.label : 'Sin pagos'}
+                </span>
+              </div>
+              <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 pr-28">
+                {visibleMonth && visibleMonth.totals.length > 0 ? (
+                  visibleMonth.totals.map((total) => (
+                    <TickerNumber
+                      key={total.currency}
+                      value={total.minor}
+                      format={(minor) => formatMinor(minor, total.currency)}
+                      className="font-tabular text-ui-24-bold text-text-primary"
+                    />
+                  ))
+                ) : (
+                  <span className="text-ui-20-strong text-text-tertiary">—</span>
+                )}
+              </div>
+              <div className="mt-3 w-full">
+                <PaymentsWeekStrip
+                  date={activeDate}
+                  todayKey={today}
+                  badges={calendarBadges}
+                  onSelectDate={scrollToPaymentDate}
+                />
+              </div>
+            </div>
+          </Card>
+        </div>
+      ) : null}
 
       <InstallmentPlanDialog
         accounts={activeAccounts}

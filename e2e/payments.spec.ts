@@ -36,6 +36,22 @@ async function pickPastMonthDay(
   await expect(dialog).toHaveCount(0);
 }
 
+async function openCompactPaymentsCalendar(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedDemo(page);
+  await page.goto('/pagos');
+  await expect(page.locator('[data-payments-calendar]')).toBeVisible();
+  await page.evaluate(() => {
+    const calendar = document.querySelector<HTMLElement>('[data-payments-calendar]');
+    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+    if (!calendar || !scroller) return;
+    scroller.scrollBy({ top: calendar.getBoundingClientRect().bottom - 24 });
+  });
+  const compact = page.locator('[data-payments-compact]');
+  await expect(compact).toBeVisible();
+  return compact;
+}
+
 test.describe('pagos periódicos', () => {
   test('mantiene fijo el calendario y desplaza solo la lista', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -416,5 +432,91 @@ test.describe('pagos periódicos', () => {
     await dialog.getByRole('button', { name: 'Guardar fecha' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText(nextDateLabel).first()).toBeVisible();
+  });
+
+  test('el calendario semanal compacto sigue al primer pago visible', async ({ page }) => {
+    const compact = await openCompactPaymentsCalendar(page);
+    const strip = compact.locator('[data-payments-week-strip]');
+    await expect(strip).toBeVisible();
+
+    const active = strip.locator('[aria-current="date"]');
+    await expect(active).toHaveCount(1);
+    const activeDate = await active.getAttribute('data-week-day');
+    expect(activeDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const expected = await page.evaluate(() => {
+      const header = document.querySelector<HTMLElement>('[data-payments-compact]');
+      const line = header?.getBoundingClientRect().bottom ?? 0;
+      const rows = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-payment-month] [data-payment-date]'),
+      );
+      return (
+        rows.find((row) => row.getBoundingClientRect().bottom > line)?.dataset.paymentDate ??
+        null
+      );
+    });
+    expect(expected).toBe(activeDate);
+
+    await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+      scroller?.scrollTo({ top: scroller.scrollHeight });
+    });
+    await expect
+      .poll(async () => strip.locator('[aria-current="date"]').getAttribute('data-week-day'))
+      .not.toBe(activeDate);
+  });
+
+  test('los días con pagos del carril saltan al primer pago de ese día', async ({ page }) => {
+    const compact = await openCompactPaymentsCalendar(page);
+    const strip = compact.locator('[data-payments-week-strip]');
+    await expect(strip).toBeVisible();
+
+    const targetDate = await page.evaluate(() => {
+      const active = document
+        .querySelector<HTMLElement>('[data-payments-week-strip] [aria-current="date"]')
+        ?.getAttribute('data-week-day');
+      const buttons = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-payments-week-strip] button[data-week-day]'),
+      );
+      const rows = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-payment-month] [data-payment-date]'),
+      );
+      for (const button of buttons) {
+        const date = button.dataset.weekDay;
+        // Preferimos un día posterior al visible para que el salto baje y la
+        // cabecera compacta se mantenga.
+        if (!date || (active && date <= active)) continue;
+        if (rows.some((row) => row.dataset.paymentDate === date)) return date;
+      }
+      return active ?? null;
+    });
+    expect(targetDate).not.toBeNull();
+
+    await strip.locator(`button[data-week-day="${targetDate}"]`).click();
+    await expect
+      .poll(async () =>
+        page.evaluate((date) => {
+          const header = document.querySelector<HTMLElement>('[data-payments-compact]');
+          const row = Array.from(
+            document.querySelectorAll<HTMLElement>('[data-payment-month] [data-payment-date]'),
+          ).find(
+            (element) =>
+              element.dataset.paymentDate === date &&
+              element.getBoundingClientRect().width > 0,
+          );
+          if (!row) return false;
+          const rect = row.getBoundingClientRect();
+          if (!header) return rect.top >= 0 && rect.bottom <= window.innerHeight;
+          const line = header.getBoundingClientRect().bottom;
+          if (rect.top >= line) return rect.top <= line + 80;
+          return rect.bottom - line >= 48;
+        }, targetDate),
+      )
+      .toBe(true);
+    if (await compact.isVisible()) {
+      await expect(
+        strip.locator(`[data-week-day="${targetDate}"][aria-current="date"]`),
+      ).toBeVisible();
+    }
   });
 });
