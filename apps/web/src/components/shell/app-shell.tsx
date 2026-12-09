@@ -1,13 +1,18 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
 import { useCloud } from '../cloud-provider';
-import { useAccounts, useMarkNotificationsSeen, useNotifications, useSettings } from '../hooks';
+import {
+  useClearNotifications,
+  useMarkNotificationsSeen,
+  useNotifications,
+  useSettings,
+} from '../../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
-import { resolveAccountsHref, routeTitles } from '../nav';
+import { routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
 import { shouldRedirectToLogin } from '../../lib/session-gate';
 import {
@@ -16,21 +21,28 @@ import {
   MobileNav,
   MobileTopBar,
   Sidebar,
-  TabletHeader,
 } from './sidebar';
 import { SearchDialog } from './search-dialog';
 import { NotificationsPanel } from './notifications-panel';
-import { useNotificationPayments } from './use-notification-payments';
-import { useAutoRegisterPayments } from './use-auto-register-payments';
+import { useAutoRegisterPayments } from '../../hooks/screens/use-auto-register-payments';
+import {
+  useBootSequence,
+  useIsMobile,
+  useScrollFade,
+  useSearchShortcut,
+} from '../../hooks/screens/use-app-shell';
 import { PageLoader } from '../page-loader';
 import { LoadingScreen } from '../loading-screen';
 import { MovementComposerProvider } from '../movement-composer';
+import { ImportCsvProvider } from '../import-csv-composer';
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <PageTitleProvider>
       <MovementComposerProvider>
-        <AppShellInner>{children}</AppShellInner>
+        <ImportCsvProvider>
+          <AppShellInner>{children}</AppShellInner>
+        </ImportCsvProvider>
       </MovementComposerProvider>
     </PageTitleProvider>
   );
@@ -50,10 +62,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
       hasUser: cloud.hasUser,
     });
   const settings = useSettings();
-  const accounts = useAccounts();
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
-  const { pay, busyId } = useNotificationPayments();
+  const clearNotifications = useClearNotifications();
   useAutoRegisterPayments();
   const router = useRouter();
   const pathname = usePathname();
@@ -63,40 +74,17 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(false);
-  const [contentScrolled, setContentScrolled] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [bootElapsed, setBootElapsed] = useState(false);
-  const [bootLeaving, setBootLeaving] = useState(false);
-  const [bootDone, setBootDone] = useState(false);
+  const scrollRef = useRef<HTMLElement>(null);
 
   const booting = !error && (!ready || !settings || !settings.onboardingCompleted);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setBootElapsed(true), 1350);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (booting) {
-      setBootLeaving(false);
-      return;
-    }
-    if (!bootElapsed || bootDone) return;
-    setBootLeaving(true);
-    const timer = window.setTimeout(() => setBootDone(true), 160);
-    return () => window.clearTimeout(timer);
-  }, [booting, bootElapsed, bootDone]);
-
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
+  const { bootLeaving, bootDone } = useBootSequence(booting);
+  const isMobile = useIsMobile();
+  const { contentScrolled, setContentScrolled, contentAtEnd, setContentAtEnd } = useScrollFade({
+    scrollRef,
+    pathname,
+  });
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  useSearchShortcut(openSearch);
 
   useEffect(() => {
     if (!dataResolved || error || !cloud.sessionReady) return;
@@ -115,18 +103,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
     }
   }, [cloud.sessionReady, cloud.demoMode, cloud.hasUser, dataResolved, error, settings, router]);
 
-  useEffect(() => {
-    setContentScrolled(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 767px)');
-    const update = () => setIsMobile(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-
   const sidebarMode = settings?.shellMode !== 'header';
   const showApp = ready && settings?.onboardingCompleted && cloud.sessionReady && !mustLogin;
   const showSplash = !error && !bootDone;
@@ -136,7 +112,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
     demoLoaded: settings?.demoLoaded,
     email: cloud.user?.email,
   });
-  const accountsHref = resolveAccountsHref(accounts);
   const notificationCount = notifications?.filter((notification) => !notification.seen).length ?? 0;
   const toggleNotifications = () => {
     const willOpen = !notificationsOpen;
@@ -151,9 +126,13 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const notificationsPanel = notificationsOpen ? (
     <NotificationsPanel
       notifications={notifications}
-      busyId={busyId}
-      onPay={pay}
       onClose={() => setNotificationsOpen(false)}
+      onClear={() => {
+        if (!notifications) return;
+        void clearNotifications(notifications.map((notification) => notification.id)).catch(
+          () => undefined,
+        );
+      }}
     />
   ) : null;
 
@@ -175,32 +154,29 @@ function AppShellInner({ children }: { children: ReactNode }) {
           {sidebarMode ? (
             <>
               <div
-                className={cn('hidden shrink-0 lg:block', sidebarPinned ? 'w-60' : 'w-[76px]')}
+                className={cn('hidden shrink-0 md:block', sidebarPinned ? 'w-sidebar-expanded' : 'w-sidebar-collapsed')}
                 aria-hidden="true"
               />
               <Sidebar
                 pinned={sidebarPinned}
                 onPinnedChange={setSidebarPinned}
                 displayName={displayName}
-                accountsHref={accountsHref}
               />
             </>
           ) : null}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {sidebarMode ? null : (
               <HeaderNav
-                onOpenSearch={() => setSearchOpen(true)}
+                onOpenSearch={openSearch}
                 displayName={displayName}
-                accountsHref={accountsHref}
                 onToggleNotifications={toggleNotifications}
                 notificationCount={notificationCount}
                 notificationsOpen={notificationsOpen}
                 notificationsPanel={isMobile ? null : notificationsPanel}
               />
             )}
-            <TabletHeader displayName={displayName} accountsHref={accountsHref} />
             <MobileTopBar
-              onOpenSearch={() => setSearchOpen(true)}
+              onOpenSearch={openSearch}
               displayName={displayName}
               onToggleNotifications={toggleNotifications}
               notificationCount={notificationCount}
@@ -215,7 +191,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 titleAction={titleAction}
                 titleNode={titleNode}
                 pinned={sidebarPinned}
-                onOpenSearch={() => setSearchOpen(true)}
+                onOpenSearch={openSearch}
                 onToggleNotifications={toggleNotifications}
                 notificationCount={notificationCount}
                 notificationsOpen={notificationsOpen}
@@ -224,17 +200,19 @@ function AppShellInner({ children }: { children: ReactNode }) {
             ) : null}
             <main
               id="contenido"
+              ref={scrollRef}
               data-shell-scroll
-              onScroll={(event) => setContentScrolled(event.currentTarget.scrollTop > 8)}
+              onScroll={(event) => {
+                const element = event.currentTarget;
+                setContentScrolled(element.scrollTop > 8);
+                const atEnd =
+                  element.scrollHeight - element.scrollTop - element.clientHeight <= 2;
+                setContentAtEnd((current) => (current === atEnd ? current : atEnd));
+              }}
               className={cn(
-                'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 md:pt-6 lg:px-8',
-                sidebarMode
-                  ? flushContent
-                    ? 'lg:pt-[56px]'
-                    : 'lg:pt-[80px]'
-                  : flushContent
-                    ? 'lg:pt-0'
-                    : null,
+                'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 lg:px-8',
+                contentAtEnd && 'content-fade-mask-end',
+                sidebarMode ? 'md:pt-14' : 'md:pt-0',
                 pathname === '/' ? 'lg:pb-8' : flushContent ? 'lg:pb-0' : null,
               )}
             >
@@ -254,7 +232,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             </main>
           </div>
         </div>
-        <MobileNav accountsHref={accountsHref} />
+        <MobileNav />
         {ready ? <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} /> : null}
       </div>
       {showSplash ? (

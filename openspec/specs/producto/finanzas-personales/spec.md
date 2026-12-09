@@ -65,7 +65,13 @@ La aplicación SHALL mostrar el saldo total de las cuentas incluidas y SHALL sep
 
 ### Requirement: Registro de movimientos
 
-La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta en un modal desde cualquier acceso de la app —listado, resumen, barra móvil, detalle de cuenta o preguntas rápidas— sin cambiar de URL. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
+La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta en un modal desde cualquier acceso de la app —listado, resumen, barra móvil o detalle de cuenta— sin cambiar de URL. Al abrir el alta SHALL ofrecer elegir entre un movimiento individual y un gasto grupal: la primera opción abre el formulario de movimiento y la segunda el formulario de gasto compartido. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
+
+#### Scenario: Elección del tipo de alta
+
+- **WHEN** se pulsa cualquier acceso de alta de movimiento
+- **THEN** se abre un modal con las opciones «Movimiento individual» y «Gasto grupal» sobre la pantalla actual, sin navegar ni cambiar la URL
+- **AND** «Movimiento individual» abre el formulario de movimiento y «Gasto grupal» abre el formulario de gasto compartido en su propio modal
 
 #### Scenario: Movimiento único
 
@@ -84,19 +90,26 @@ La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cu
 
 #### Scenario: Alta en modal
 
-- **WHEN** se pulsa «Añadir movimiento» en el listado de movimientos
-- **THEN** se abre un modal con el formulario completo sobre el listado y, al guardar, el nuevo movimiento aparece en la lista sin cambiar de URL
+- **WHEN** se elige «Movimiento individual» desde el modal de elección
+- **THEN** se abre el formulario de movimiento en un modal sobre la pantalla actual y, al guardar, el nuevo movimiento aparece en la lista sin cambiar de URL
+- **AND** cancelar cierra el formulario sin crear nada
+
+#### Scenario: Cerrar la elección sin elegir
+
+- **WHEN** se abre el modal de elección y no se elige ninguna opción
+- **THEN** se cierra con la X, con Escape o con un toque fuera sin abrir ningún formulario
+- **AND** el modal no muestra un pie con «Cancelar»
 
 #### Scenario: Alta desde cualquier acceso
 
-- **WHEN** se pulsa un acceso de alta de movimiento en el resumen, la barra móvil, el detalle de una cuenta o las preguntas rápidas
-- **THEN** se abre el mismo modal sobre la pantalla actual, sin navegar ni cambiar la URL
-- **AND** al guardar, el movimiento aparece en las listas y saldos de la pantalla de origen
+- **WHEN** se pulsa un acceso de alta de movimiento en el resumen, la barra móvil o el detalle de una cuenta
+- **THEN** se abre el mismo modal de elección sobre la pantalla actual, sin navegar ni cambiar la URL
+- **AND** al elegir la opción individual y guardar, el movimiento aparece en las listas y saldos de la pantalla de origen
 
 #### Scenario: Cuenta preseleccionada
 
 - **WHEN** el alta se abre desde el detalle de una cuenta o desde un aviso de pago recurrente
-- **THEN** el formulario abre con la cuenta correspondiente ya seleccionada
+- **THEN** la opción «Movimiento individual» abre el formulario con la cuenta correspondiente ya seleccionada
 - **AND** la persona puede cambiarla antes de guardar
 
 #### Scenario: Ruta de alta retirada
@@ -314,7 +327,7 @@ La aplicación SHALL representar pagos a plazos con número de cuotas, importe p
 
 ### Requirement: Detalle de un pago a plazos
 
-La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
+La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<id>` con estado, progreso, importes pagado y pendiente, próxima cuota, calendario de pagos con vistas de calendario y lista paginada, la acción de cambiar la fecha base, la acción de registrar la siguiente cuota mientras quede pendiente —con confirmación previa de importe y fecha— y un botón «Editar» que abre la modal del plan, donde viven los cambios, la finalización y el borrado con confirmación escrita. SHALL enlazar con la cuenta del plan y mostrar un estado informativo si el plan no existe o ya está completado.
 
 #### Scenario: Progreso y próxima cuota
 
@@ -352,10 +365,12 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 #### Scenario: Registro desde el detalle
 
-- **WHEN** la persona consulta el detalle de un plan
-- **THEN** no se ofrece registrar cuotas manualmente desde ahí
-- **AND** con el registro automático activo las cuotas se registran solas al llegar su fecha
-- **AND** con el registro automático desactivado el registro se gestiona desde los avisos de pago
+- **WHEN** la persona consulta el detalle de un plan con cuotas pendientes
+- **THEN** el bloque de la próxima cuota ofrece «Registrar cuota»
+- **AND** al pulsarlo se abre una confirmación con el importe y la fecha de esa cuota antes de registrar nada
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha de vencimiento de la cuota
+- **AND** al confirmar se registra la siguiente cuota con la fecha elegida, avanza el progreso y se actualizan el calendario y la próxima cuota
+- **AND** el registro automático sigue creando los movimientos de las fechas vencidas sin duplicar los ya registrados
 
 #### Scenario: Plan finalizado
 
@@ -477,81 +492,125 @@ La cabecera del detalle de cuenta SHALL mostrar el distintivo del banco a la izq
 - **WHEN** se consulta el panel «Últimos movimientos» del detalle de cuenta
 - **THEN** cada fila muestra concepto, categoría e importe sin el distintivo del banco
 
-### Requirement: Dashboard y preguntas rápidas
-
-La aplicación SHALL mostrar un dashboard con métricas del mes y accesos que respondan preguntas rápidas sobre los datos, y SHALL indicar cuándo no hay datos suficientes.
-
-#### Scenario: Mayor gasto del mes
-
-- **WHEN** la persona abre la pregunta de mayor gasto
-- **THEN** ve el resultado con importe, categoría y periodo suficiente para interpretarlo
-
-#### Scenario: Datos insuficientes
-
-- **WHEN** no hay movimientos suficientes para responder una pregunta
-- **THEN** se muestra un estado informativo con la acción de registrar datos y no una cifra inventada
-
-#### Scenario: Una idea por tarjeta
-
-- **WHEN** se revisa una tarjeta del dashboard
-- **THEN** contiene una sola métrica principal con su contexto y, si aplica, una microserie
-
 ### Requirement: Detalle de movimiento
 
-La aplicación SHALL mostrar el detalle de un movimiento con su concepto, tipo, importe con signo, divisa, fecha, categoría, cuenta y nota, y SHALL permitir editarlo y eliminarlo solo desde ahí.
+La aplicación SHALL abrir el detalle de un movimiento en una página propia en `/movimientos/<id>` con su concepto, tipo, importe con signo, divisa, fecha, categoría, cuenta, nota, saldo de la cuenta después del movimiento y el calendario del mes de la cuenta con el día del movimiento seleccionado. La página SHALL permitir eliminarlo desde la propia pantalla y editarlo en la modal del formulario de movimiento, sin volver a la modal de detalle.
 
 #### Scenario: Acceso desde una lista
 
 - **WHEN** se selecciona un movimiento en el listado de movimientos, en los últimos movimientos del resumen o en los de una cuenta
-- **THEN** se abre el detalle de ese movimiento en una modal sobre el listado y se cierra sin perder la vista
+- **THEN** se navega a `/movimientos/<id>` y el listado conserva su estado al volver
 
 #### Scenario: Datos completos
 
 - **WHEN** se consulta el detalle de un movimiento
-- **THEN** se ven concepto, tipo (gasto o ingreso), importe con signo y divisa, fecha, categoría, cuenta asociada y nota cuando exista
+- **THEN** se ven concepto, tipo (gasto o ingreso), importe con signo y divisa, fecha completa, categoría, cuenta asociada, saldo de la cuenta antes y después del movimiento y nota cuando exista
+
+#### Scenario: Calendario del movimiento
+
+- **WHEN** se consulta el detalle de un movimiento
+- **THEN** la columna lateral muestra el calendario del mes con el día del movimiento seleccionado; solo los movimientos vinculados a una recurrencia o a un plan marcan además los días con movimientos de la cuenta
+
+#### Scenario: Saldo tras el movimiento
+
+- **WHEN** se consulta un movimiento de una cuenta con otros movimientos del mismo día
+- **THEN** el saldo mostrado incluye los movimientos anteriores por fecha y, a igual fecha, por orden de creación, y el propio movimiento
+
+#### Scenario: Contexto del día
+
+- **WHEN** la cuenta tiene más movimientos en la misma fecha
+- **THEN** el detalle los lista con su importe y muestra el neto del día
+
+#### Scenario: Contexto del mes
+
+- **WHEN** el movimiento es un gasto
+- **THEN** el detalle muestra el gasto de su categoría en ese mes, su porcentaje sobre el gasto total del mes y, si existe y es el mes en curso, el presupuesto de la categoría con lo que queda
 
 #### Scenario: Vínculos del movimiento
 
 - **WHEN** el movimiento está enlazado a una recurrencia, a un plan de plazos o a un gasto grupal
-- **THEN** el detalle lo indica y permite ir al elemento enlazado
+- **THEN** el detalle lo indica, permite ir al elemento enlazado y añade su contexto: próximo cobro y frecuencia en la recurrencia, cuota y pendiente en el plan, y pagador y parte propia en el gasto grupal
 
 #### Scenario: Edición desde el detalle
 
-- **WHEN** se pulsa «Editar» en el detalle y se guardan los cambios
-- **THEN** el detalle muestra los datos actualizados, el saldo de la cuenta se recalcula y se confirma la acción
+- **WHEN** se pulsa «Editar» en la página del detalle
+- **THEN** se abre la modal de edición del movimiento sobre la página y, al guardar, el detalle muestra los datos actualizados, el saldo de la cuenta se recalcula y se confirma la acción
+
+#### Scenario: Cerrar la edición sin guardar
+
+- **WHEN** se cierra la modal de edición con la ✕ de la cabecera, con `Escape` o con un toque fuera
+- **THEN** el movimiento conserva sus datos anteriores y la página sigue en la vista de detalle
 
 #### Scenario: Eliminación desde el detalle
 
-- **WHEN** se pulsa «Eliminar» en el detalle y se confirma
-- **THEN** el movimiento desaparece de las listas, el saldo se recalcula y se ofrece deshacer
+- **WHEN** se pulsa «Eliminar» en el detalle y se confirma en la propia página
+- **THEN** el movimiento desaparece de las listas, el saldo se recalcula, se ofrece deshacer y se vuelve al listado
 
 #### Scenario: Movimiento desaparecido
 
 - **WHEN** el movimiento deja de existir mientras su detalle está abierto
-- **THEN** la modal se cierra y el listado refleja su ausencia, sin dejar una pantalla bloqueada
+- **THEN** la página muestra un estado de movimiento no encontrado con enlace al listado, sin dejar una pantalla bloqueada
 
-### Requirement: Edición de movimiento en modal
+### Requirement: Selector de cuenta común
 
-La aplicación SHALL editar un movimiento en un modal con el mismo formulario completo del alta —tipo, importe, cuenta, concepto, fecha, categoría y nota—, SHALL conservar el contexto desde el que se abre y SHALL ofrecer eliminarlo con opción de deshacer.
+La aplicación SHALL ofrecer una única selección de cuenta basada en tarjetas con banco, nombre, divisa, tipo y saldo cuando exista. En escritorio SHALL abrir un panel anclado; en móvil, una hoja inferior con las mismas tarjetas. SHALL usarse en detalle, filtros y formularios, y MUST NOT abrir el desplegable nativo. El disparador SHALL adaptarse al contexto: encabezado, subtítulo, pastilla o campo.
 
-#### Scenario: Edición completa
+#### Scenario: Detalle de cuenta
 
-- **WHEN** se abre la edición de un movimiento y se cambian el tipo, la cuenta, el importe, la fecha, la categoría o la nota
-- **THEN** el movimiento y el saldo de las cuentas afectadas se actualizan y se confirma la acción
+- **WHEN** la persona pulsa el nombre de la cuenta en su detalle
+- **THEN** se abre el selector común con las cuentas activas en tarjetas reducidas
+- **AND** al elegir otra cuenta se navega a su detalle y el selector se cierra
 
-#### Scenario: Cerrar sin guardar
+#### Scenario: Filtro de movimientos
 
-- **WHEN** se cierra el modal de edición con «Cancelar», con `Escape` o con un toque fuera
-- **THEN** el movimiento conserva sus datos anteriores
+- **WHEN** la persona abre el filtro de cuenta del listado de movimientos
+- **THEN** ve la opción «Todas las cuentas» y las cuentas en tarjetas con su saldo
+- **AND** al elegir una se aplica el filtro y el disparador muestra su banco y su nombre como subtítulo, sin pastilla
 
-#### Scenario: Eliminar desde el modal
+#### Scenario: Formularios
 
-- **WHEN** se pulsa «Eliminar» en el modal de edición
-- **THEN** el movimiento desaparece de las listas, el saldo se recalcula y se ofrece deshacer
+- **WHEN** se elige la cuenta de un movimiento, una recurrencia, un plan de cuotas o un miembro de grupo
+- **THEN** el campo abre el mismo selector de tarjetas y conserva el valor elegido al cerrarse
+- **AND** en un modal, el panel de tarjetas del campo tiene el mismo ancho que el disparador
+- **AND** donde la cuenta sea opcional aparece la opción de dejarla vacía con su texto correspondiente
+
+#### Scenario: Hoja inferior en móvil
+
+- **WHEN** el selector se abre en una vista móvil
+- **THEN** aparece una hoja inferior con las tarjetas de las cuentas y el foco retenido
+- **AND** al elegir o cerrar la hoja vuelve el foco al disparador
+
+### Requirement: Columnas y panel de filtros compartidos
+
+Movimientos y pagos SHALL compartir el patrón de dos columnas y el panel de filtros. Movimientos SHALL usar el mismo ancho de columnas que pagos y pagos SHALL presentar su filtro, sus acciones y el calendario en el mismo panel en tarjeta que movimientos, con los mismos controles hundidos y sin desbordar en móvil. El calendario de ambas pantallas SHALL usar el mismo panel: superficie hundida, padding común, sin borde ni cabecera propia, y la misma densidad de celdas.
+
+#### Scenario: Columnas alineadas en escritorio
+
+- **WHEN** se comparan movimientos y pagos en escritorio
+- **THEN** ambas pantallas reparten el contenido con la misma proporción entre panel lateral y columna principal
+
+#### Scenario: Panel de filtros de pagos
+
+- **WHEN** la persona consulta el panel lateral de pagos en escritorio
+- **THEN** el filtro por tipo, las acciones de alta y el calendario aparecen agrupados en una única tarjeta de panel de filtros como en movimientos
+- **AND** los controles comparten el estilo hundido y el selector segmentado común
+- **AND** el calendario se apoya en el mismo panel hundido que el de movimientos
+
+#### Scenario: Calendario unificado
+
+- **WHEN** se comparan los calendarios de movimientos y pagos
+- **THEN** comparten fondo hundido, radio, padding y altura de celda
+- **AND** ninguno tiene borde ni muestra una cabecera «Calendario»
+
+#### Scenario: Filtros sin desbordar en móvil
+
+- **WHEN** se consulta cualquiera de las dos pantallas en móvil
+- **THEN** el filtro y las acciones siguen accesibles sin desbordamiento horizontal
+- **AND** en el modal de filtros de movimientos los selectores de tipo y categoría se apilan a todo el ancho, igual que el calendario
 
 ### Requirement: Barra de filtros unificada de movimientos
 
-El listado de movimientos SHALL presentar búsqueda, periodo, tipo, categoría y cuenta en una única barra de filtros, sin recuento junto al buscador, SHALL ofrecer «Limpiar filtros» cuando haya filtros activos aunque queden resultados, y SHALL NOT mostrar controles de ordenación ni una cápsula de mes decorativa que no filtre.
+El listado de movimientos SHALL presentar búsqueda, periodo, tipo, categoría y cuenta en una única barra de filtros, sin recuento junto al buscador, SHALL ofrecer «Limpiar filtros» cuando haya filtros activos aunque queden resultados, y SHALL NOT mostrar controles de ordenación ni una cápsula de mes decorativa que no filtre. El filtro de cuenta SHALL usar el selector de cuenta común.
 
 #### Scenario: Tipo en un selector único
 
@@ -587,6 +646,12 @@ El listado de movimientos SHALL presentar búsqueda, periodo, tipo, categoría y
 
 - **WHEN** la pantalla es móvil
 - **THEN** la búsqueda, el periodo y los filtros de tipo, categoría y cuenta siguen accesibles sin desbordar horizontalmente
+
+#### Scenario: Cuenta en el selector común
+
+- **WHEN** se abre el filtro de cuenta de la barra de filtros
+- **THEN** se abre el selector de cuenta común con «Todas las cuentas» y las tarjetas de las cuentas activas
+- **AND** la etiqueta del saldo muestra la cuenta o «Todas las cuentas» sin un desplegable distinto
 
 ### Requirement: Filtro de periodo por rango de fechas
 
@@ -634,7 +699,7 @@ El periodo SHALL mostrarse como un control dentro de la barra de filtros, junto 
 
 ### Requirement: Resumen coherente con el periodo
 
-La cabecera del listado SHALL mostrar un saldo dinámico: el saldo agregado de las cuentas activas incluidas en el total cuando no hay filtro de cuenta, y el saldo de la cuenta filtrada cuando lo haya. El importe del saldo SHALL NOT mostrar signo explícito ni en el agregado ni al filtrar por cuenta. En todos los anchos, bajo el importe SHALL mostrar un desplegable de cuenta que diga «Todas las cuentas» o el nombre de la cuenta filtrada y que abra el filtro de cuentas, en lugar de la etiqueta «Saldo Actual» con la fecha; SHALL NOT mostrar un logo de banco separado en el saldo, porque el nombre de la cuenta ya incluye su distintivo. En escritorio y tablet «Añadir movimiento» y «Exportar CSV» SHALL estar juntos, alineados a la derecha y justo encima del listado; en móvil el hero SHALL mostrar el título «Movimientos» y, a su derecha, «Exportar CSV» como botón con icono de descarga y el estilo de botón del dashboard, sin «Añadir movimiento» en la tarjeta de filtros; el alta SHALL hacerse desde el botón flotante. La pantalla SHALL NOT mostrar un recuento de movimientos.
+La cabecera del listado SHALL mostrar un saldo dinámico: el saldo agregado de las cuentas activas incluidas en el total cuando no hay filtro de cuenta, y el saldo de la cuenta filtrada cuando lo haya. El importe del saldo SHALL NOT mostrar signo explícito ni en el agregado ni al filtrar por cuenta. En todos los anchos, bajo el importe SHALL mostrar un desplegable de cuenta que diga «Todas las cuentas» o el nombre de la cuenta filtrada y que abra el filtro de cuentas, en lugar de la etiqueta «Saldo Actual» con la fecha; SHALL NOT mostrar un logo de banco separado en el saldo, porque el nombre de la cuenta ya incluye su distintivo. En escritorio y tablet «Importar», «Exportar» y «Añadir movimiento» SHALL estar juntos, alineados a la derecha y justo encima del listado. En móvil el hero SHALL mostrar el título «Movimientos» y, debajo, «Importar» y «Exportar» como botones con icono y texto visible que reparten el ancho, sin «Añadir movimiento» en la tarjeta de filtros; el alta SHALL hacerse desde el botón flotante. La pantalla SHALL NOT mostrar un recuento de movimientos.
 
 #### Scenario: Saldo sin filtro de cuenta
 
@@ -649,7 +714,13 @@ La cabecera del listado SHALL mostrar un saldo dinámico: el saldo agregado de l
 #### Scenario: Acciones sobre el listado
 
 - **WHEN** se consulta el listado en escritorio o tablet
-- **THEN** «Añadir movimiento» y «Exportar CSV» están juntos, alineados a la derecha y justo encima del primer grupo de días, fuera de la tarjeta de saldo, y ambas conservan su comportamiento
+- **THEN** «Importar», «Exportar» y «Añadir movimiento» están juntos, alineados a la derecha y justo encima del primer grupo de días, fuera de la tarjeta de saldo, y conservan su comportamiento
+
+#### Scenario: Acciones en móvil
+
+- **WHEN** se consulta el listado en móvil
+- **THEN** el hero muestra el título «Movimientos» y, debajo, los botones «Importar» y «Exportar» con icono y texto visible, sin «Añadir movimiento» en la tarjeta de saldo
+- **AND** el alta se hace desde el botón flotante de la navegación
 
 #### Scenario: Alta en móvil
 
@@ -869,7 +940,7 @@ La aplicación SHALL permitir crear una recurrencia desde el panel de la cuenta 
 
 ### Requirement: Panel global de pagos periódicos
 
-La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Cada cobro SHALL aparecer en el mes en el que se pasa y el panel SHALL incluir un resumen del compromiso mensual y un filtro por tipo. Cada elemento MUST ser navegable a su detalle y MUST NOT mostrar botones de edición o borrado en la fila.
+La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Cada cobro SHALL aparecer en el mes en el que se pasa y el panel SHALL incluir un resumen del compromiso mensual y un filtro por tipo en el panel de filtros compartido. Cada elemento MUST ser navegable a su detalle y MUST NOT mostrar botones de edición o borrado en la fila.
 
 #### Scenario: Pagos de todas las cuentas
 
@@ -906,7 +977,7 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 #### Scenario: Calendario en el panel
 
 - **WHEN** la persona abre `/pagos`
-- **THEN** debajo de las acciones de alta ve un calendario con los pagos recurrentes y a plazos, pasados y futuros
+- **THEN** debajo de las acciones de alta ve, dentro de la misma tarjeta, un calendario con los pagos recurrentes y a plazos, pasados y futuros, sobre una superficie hundida
 - **AND** cada día con pago muestra su importe y el mismo fondo por estado que el detalle: verde para los pagados, acento para los pendientes y aviso para los vencidos
 - **AND** al filtrar por recurrentes o por plazos, el calendario se acota al tipo elegido
 
@@ -921,6 +992,12 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 - **WHEN** la persona crea una recurrencia o un plan desde `/pagos`
 - **THEN** el alta se abre en una modal con selección de cuenta cuando haya más de una cuenta activa
 - **AND** al guardar se vuelve a `/pagos` con el pago nuevo visible y sin cambiar de URL
+
+#### Scenario: Filtro de tipo en el panel compartido
+
+- **WHEN** la persona consulta el panel lateral de pagos
+- **THEN** el filtro Todo/Recurrentes/A plazos usa el selector segmentado común dentro del panel de filtros compartido
+- **AND** el filtro se mantiene visible y accesible en móvil sin desbordar
 
 ### Requirement: Separación entre recurrentes y pagos a plazos
 
@@ -997,14 +1074,23 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 
 ### Requirement: Detalle de una recurrencia
 
-La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de editar, pausar o reanudar y finalizar, además del calendario de pagos.
+La aplicación SHALL ofrecer una página `/recurrentes/<id>` con el concepto, tipo, importe, cuenta, categoría, frecuencia, próxima fecha, fecha de fin y estado de la recurrencia, compuesta con la misma estructura que el detalle de un plan de cuotas, y SHALL concentrar allí las acciones de registrar el siguiente pago —con confirmación previa de importe y fecha—, editar, pausar o reanudar y finalizar, además del calendario de pagos.
 
 #### Scenario: Ver el detalle
 
 - **WHEN** la persona abre una recurrencia existente
 - **THEN** ve sus datos, su estado (activa o pausada), su próximo pago y un enlace a su cuenta
-- **AND** las acciones de editar, pausar o reanudar y finalizar están disponibles en la página
+- **AND** las acciones de registrar el pago, editar, pausar o reanudar y finalizar están disponibles en la página
 - **AND** el calendario de pagos muestra los pagos realizados y los próximos
+
+#### Scenario: Registrar el pago desde el detalle
+
+- **WHEN** la persona pulsa «Registrar pago» en una recurrencia activa
+- **THEN** se abre una confirmación con el importe y la fecha de la siguiente ocurrencia antes de registrar nada
+- **AND** la confirmación permite fechar el movimiento hoy (por defecto) o en la fecha prevista de la ocurrencia
+- **AND** al confirmar se registra la ocurrencia con la fecha elegida, importe, concepto y categoría
+- **AND** la próxima fecha avanza según la frecuencia y se actualizan el calendario y los totales
+- **AND** una recurrencia pausada no ofrece registrar el pago
 
 #### Scenario: Editar desde el detalle
 
@@ -1257,7 +1343,7 @@ Con el registro automático activo, la aplicación SHALL convertir en movimiento
 
 ### Requirement: Recuperación de atrasos sin duplicados
 
-Si hay varias ocurrencias pendientes, la aplicación SHALL registrarlas todas en orden y con su fecha real. MUST NOT crear movimientos duplicados al repetir la comprobación, reabrir la app o registrar el mismo pago desde un aviso.
+Si hay varias ocurrencias pendientes, la aplicación SHALL registrarlas todas en orden y con su fecha real. MUST NOT crear movimientos duplicados al repetir la comprobación, reabrir la app o registrar el mismo pago desde el detalle.
 
 #### Scenario: Varios periodos sin abrir la app
 
@@ -1277,7 +1363,7 @@ Si hay varias ocurrencias pendientes, la aplicación SHALL registrarlas todas en
 
 #### Scenario: Pago manual y automático
 
-- **WHEN** una persona registra desde el aviso el mismo pago que iba a registrar el proceso automático
+- **WHEN** una persona registra desde el detalle el mismo pago que iba a registrar el proceso automático
 - **THEN** el movimiento resultante es único y la próxima fecha avanza una sola vez
 
 ### Requirement: Exclusiones del registro automático
@@ -1335,3 +1421,102 @@ La aplicación SHALL ofrecer en Ajustes un interruptor «Registro automático de
 
 - **WHEN** la persona recarga la app después de cambiar el interruptor
 - **THEN** el ajuste conserva el valor elegido
+
+### Requirement: Pago de recurrencia idempotente
+
+La aplicación SHALL impedir que el mismo pago de una recurrencia se registre dos veces para la misma fecha. Un segundo registro MUST devolver el movimiento ya creado y MUST NOT volver a avanzar la próxima fecha.
+
+#### Scenario: Doble registro del mismo pago
+
+- **WHEN** se registra el pago de una recurrencia dos veces con la misma fecha
+- **THEN** solo existe un movimiento asociado a esa recurrencia y fecha
+- **AND** la próxima fecha de la recurrencia avanza una sola vez
+
+### Requirement: Dashboard con métricas del periodo
+
+La aplicación SHALL mostrar en el resumen métricas del gasto calculadas para el periodo elegido en el panel de estadísticas y SHALL indicar cuándo no hay datos suficientes en lugar de inventar cifras.
+
+#### Scenario: Métricas con datos
+
+- **WHEN** existen movimientos en el periodo elegido
+- **THEN** el panel de estadísticas muestra el reparto por categorías, los límites y los mayores gastos del periodo
+- **AND** las tres vistas comparten el mismo periodo
+
+#### Scenario: Datos insuficientes
+
+- **WHEN** no hay movimientos suficientes para una de las vistas
+- **THEN** esa vista muestra un estado informativo con la acción de registrar datos y no una cifra inventada
+
+### Requirement: Panel de próximos pagos del resumen
+
+El panel «Próximos pagos» del resumen SHALL mezclar planes de cuotas y recurrencias de gasto activas en una lista única de filas de agenda: cada fila SHALL empezar por una ficha con el día y el mes del próximo pago y SHALL mostrar el concepto y el importe al lado, con el estado debajo. Todas las filas SHALL medir lo mismo. Los planes SHALL mostrar una barra de progreso corta junto a la etiqueta «x de y»; las recurrencias, una cápsula con su frecuencia.
+
+#### Scenario: Fila de plan con progreso
+
+- **WHEN** el panel muestra un plan de cuotas con cuotas pendientes
+- **THEN** la fila empieza por la ficha del día y el mes de la próxima cuota y muestra el concepto y el importe de esa cuota al lado
+- **AND** debajo aparecen una barra corta y la etiqueta «x de y»
+- **AND** la etiqueta alterna entre fracción, cuotas restantes e importe pagado al pulsarla, igual que hoy
+- **AND** la barra usa el acento del tema y el tono de peligro cuando la cuota está atrasada
+
+#### Scenario: Fila de recurrencia con cadencia
+
+- **WHEN** el panel muestra una recurrencia de gasto activa
+- **THEN** la fila empieza por la ficha del día y el mes del próximo cargo y muestra el concepto y el importe al lado
+- **AND** debajo aparece una cápsula con su frecuencia
+- **AND** la fila ocupa el mismo alto que una fila de plan y no muestra barra de progreso
+
+#### Scenario: Fecha completa accesible
+
+- **WHEN** un lector de pantalla recorre la ficha de fecha de una fila
+- **THEN** anuncia la fecha completa del próximo pago, no solo el día y el mes visibles
+
+#### Scenario: Lista mezclada y ordenada
+
+- **WHEN** coinciden planes y recurrencias activas
+- **THEN** aparecen juntos en la misma lista, con los atrasados primero y después por fecha de próximo pago ascendente
+- **AND** cada fila enlaza al detalle de su plan o de su recurrencia
+
+#### Scenario: Pago atrasado
+
+- **WHEN** la próxima fecha de una fila es anterior a hoy
+- **THEN** la etiqueta «Atrasado» aparece junto al concepto y la barra del plan vencido usa el tono de peligro
+
+#### Scenario: Cabecera en móvil
+
+- **WHEN** el panel se ve en un ancho de móvil
+- **THEN** la cabecera muestra el título y el enlace «Ver todos los pagos» sin partirse en varias líneas
+- **AND** el contador de pagos activos queda oculto
+
+### Requirement: Filas de la lista de pagos
+
+La lista de `/pagos` SHALL mostrar cada pago con la fila de agenda del resumen: ficha con día y mes, concepto con etiquetas, tipo de pago, categoría y cuenta, e importe a la derecha. La fila SHALL navegar al detalle del pago y la ficha SHALL anunciar la fecha completa a los lectores de pantalla.
+
+#### Scenario: Fila de pago con ficha de fecha
+
+- **WHEN** la persona abre `/pagos`
+- **THEN** cada pago muestra a la izquierda la ficha con el día y el mes de su fecha
+- **AND** el concepto con sus etiquetas y, debajo, la barra de la cuota o la cápsula de tipo, la categoría y la cuenta separadas por una regla vertical
+- **AND** el importe aparece a la derecha, más grande y centrado en vertical con la fila
+
+#### Scenario: Tipo de pago con las piezas del resumen
+
+- **WHEN** la lista mezcla recurrencias y planes de cuotas
+- **THEN** los planes muestran la barra corta con «x de y» y las recurrencias de gasto la cápsula con su frecuencia
+- **AND** las recurrencias de ingreso sustituyen esa cápsula por una «Ingreso» en tono positivo
+- **AND** el tipo de pago se distingue sin abrir el detalle
+
+#### Scenario: Pago de hoy
+
+- **WHEN** un pago vence el día de hoy
+- **THEN** su fila muestra la etiqueta «Hoy» junto al concepto
+
+#### Scenario: Pago atrasado
+
+- **WHEN** un pago tiene una fecha anterior a hoy
+- **THEN** su fila muestra la etiqueta «Vencido» junto al concepto
+
+#### Scenario: Navegación al detalle
+
+- **WHEN** la persona pulsa una fila de pago
+- **THEN** se abre el detalle de su recurrencia o de su plan de cuotas

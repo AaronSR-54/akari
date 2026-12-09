@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { seedDemo } from './helpers';
+import { expect, test } from './base';
+import { openIndividualMovement, seedDemo } from './helpers';
 
 test.describe('overlays', () => {
   test('atenúa y difumina el fondo y bloquea el scroll de la página', async ({ page }) => {
@@ -80,15 +80,37 @@ test.describe('overlays', () => {
     expect(await page.evaluate(() => document.documentElement.dataset.scrollLocked)).toBeUndefined();
   });
 
+  test('limpia la bandeja de avisos y la mantiene vacía al reabrir', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+
+    await page.getByRole('button', { name: /^Avisos/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Avisos' });
+    await expect(dialog.getByRole('listitem')).toHaveCount(6);
+    await expect(dialog.getByRole('link', { name: 'Ver todos los pagos' })).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: 'Limpiar notificaciones' }).click();
+    await expect(dialog.getByText('No hay avisos')).toBeVisible();
+    await expect(dialog.getByRole('listitem')).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Limpiar notificaciones' })).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    const bell = page.getByRole('button', { name: 'Avisos', exact: true });
+    await expect(bell.locator('[data-notification-count]')).toHaveCount(0);
+
+    await bell.click();
+    const reopened = page.getByRole('dialog', { name: 'Avisos' });
+    await expect(reopened.getByText('No hay avisos')).toBeVisible();
+    await expect(reopened.getByRole('listitem')).toHaveCount(0);
+  });
+
   test('el pie del modal queda fijado al fondo sin dejar ver el contenido', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile-web', 'Cobertura de la modal en viewport móvil');
     await page.setViewportSize({ width: 390, height: 600 });
     await seedDemo(page);
     await page.goto('/movimientos');
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
 
     const metrics = await dialog.evaluate((element) => {
       const scroll = element.querySelector<HTMLElement>('[data-modal-scroll]');

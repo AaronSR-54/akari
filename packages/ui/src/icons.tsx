@@ -56,6 +56,27 @@ export function IconArrows(props: IconProps) {
   );
 }
 
+export function IconRepeat(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M17 2.5 20.5 6 17 9.5" />
+      <path d="M3.5 11.5V10a4 4 0 0 1 4-4h13" />
+      <path d="M7 21.5 3.5 18 7 14.5" />
+      <path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13" />
+    </svg>
+  );
+}
+
+export function IconIncome(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M12 3.5v10" />
+      <path d="m8 9.5 4 4 4-4" />
+      <path d="M5 19.5h14" />
+    </svg>
+  );
+}
+
 export function IconUsers(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -160,6 +181,15 @@ export function IconWarning(props: IconProps) {
   );
 }
 
+export function IconClose(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="m6 6 12 12" />
+      <path d="M18 6 6 18" />
+    </svg>
+  );
+}
+
 export function IconClock(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -206,6 +236,39 @@ export function IconDownload(props: IconProps) {
   );
 }
 
+export function IconUpload(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M12 15.5v-11" />
+      <path d="m8 8.5 4-4 4 4" />
+      <path d="M4.5 16.5v3h15v-3" />
+    </svg>
+  );
+}
+
+export function IconQr(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <rect x="3.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="14.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="3.5" y="14.5" width="6" height="6" rx="1" />
+      <path d="M14.5 14.5h2v2h-2z" />
+      <path d="M18.5 14.5h2v2" />
+      <path d="M14.5 18.5v2h2" />
+      <path d="M18.5 18.5h2v2" />
+    </svg>
+  );
+}
+
+export function IconCamera(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+
 export function IconSliders(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -234,9 +297,14 @@ export const icons = {
   search: IconSearch,
   bell: IconBell,
   warning: IconWarning,
+  income: IconIncome,
+  qr: IconQr,
+  camera: IconCamera,
   clock: IconClock,
   calendar: IconCalendar,
   sliders: IconSliders,
+  upload: IconUpload,
+  close: IconClose,
 };
 
 export type IconName = keyof typeof icons;

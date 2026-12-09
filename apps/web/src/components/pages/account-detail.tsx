@@ -1,20 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { endOfMonth, format, subMonths } from 'date-fns';
-import {
-  calculateAccountBalance,
-  currentMonthMovements,
-  formatMinor,
-  monthOverMonthExpenses,
-} from '@akari/domain';
+import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import { formatMinor } from '@akari/domain';
 import {
   Amount,
-  Badge,
   Banner,
   Button,
   Card,
+  CategoryDot,
   InfoRow,
   MonthBalance,
   MovementRow,
@@ -22,15 +17,15 @@ import {
   Stack,
   StatePage,
 } from '@akari/ui';
-import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecurrences } from '../../components/hooks';
+import { useAccountSummary, useAccounts, useCategoryColors, useOverview, useRecurrences } from '../../hooks';
+import { useAccountDetailLayout } from '../../hooks/layout/use-account-detail-layout';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
-import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { useMovementComposer } from '../../components/movement-composer';
 import { BankIcon } from '../../components/bank-icon';
-import { AccountMenu } from '../../components/account-menu';
+import { AccountSelect } from '../../components/account-select';
 import { AccountDialog } from '../../components/account-dialog';
 import { InstallmentPlanDialog } from '../../components/installment-plan-dialog';
 import { RecurrenceDialog } from '../../components/recurrence-dialog';
@@ -38,17 +33,14 @@ import { UpcomingInstallments } from '../../components/upcoming-installments';
 import {
   formatFullDate,
   formatLongDate,
-  formatShortDate,
   formatWeekdayDate,
   formatWeekdayFullDate,
 } from '../../lib/format';
 import { appNow, appTodayKey } from '../../lib/clock';
 import { accountTypeOptions } from '../../lib/options';
+import { buildAccountMonthView, plural } from '../../lib/account-detail';
 
 const typeLabel = Object.fromEntries(accountTypeOptions.map((option) => [option.value, option.label]));
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const summary = useAccountSummary(accountId);
@@ -56,8 +48,8 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const overview = useOverview();
   const categoryColors = useCategoryColors();
   const recurrences = useRecurrences(accountId);
-  const [detailId, setDetailId] = useState<string | null>(null);
   const [creatingAccount, setCreatingAccount] = useState(false);
+  const router = useRouter();
   const openMovement = useMovementComposer();
   const [creatingPlan, setCreatingPlan] = useState(false);
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
@@ -70,121 +62,17 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const rightRef = useRef<HTMLDivElement>(null);
   const rightPadRef = useRef<HTMLDivElement>(null);
 
-  // La cabecera de saldo y la columna izquierda quedan fijas en el scroll de la
-  // raíz; la derecha es la única que avanza. La gráfica se ajusta hasta su tope.
-  useLayoutEffect(() => {
-    if (!summary) return;
-    const left = leftRef.current;
-    const chart = chartRef.current;
-    const hero = heroRef.current;
-    const balance = balanceRef.current;
-    const details = detailsRef.current;
-    const row = rowRef.current;
-    const right = rightRef.current;
-    const scroll = row?.closest<HTMLElement>('[data-shell-scroll]');
-    if (!left || !chart || !hero || !balance || !details || !row || !scroll) return;
-    let frame = 0;
-    const clearMask = () => {
-      if (!right) return;
-      right.style.maskImage = '';
-      right.style.removeProperty('-webkit-mask-image');
-    };
-    const updateMask = () => {
-      if (!right) return;
-      if (!window.matchMedia('(min-width: 1024px)').matches) {
-        clearMask();
-        return;
-      }
-      // El límite superior lo pone ahora la cabecera con su difuminado: la
-      // columna puede subir hasta el borde de la raíz y pasa difuminada por
-      // detrás. La máscara solo funde la salida inferior, donde el contenido
-      // termina contra el borde del scroll.
-      const edge = 20;
-      const scrollRect = scroll.getBoundingClientRect();
-      const rightRect = right.getBoundingClientRect();
-      const height = right.offsetHeight;
-      const visibleBottom = Math.min(
-        Math.max(scrollRect.bottom - rightRect.top, 0),
-        height,
-      );
-      const bottomBand = Math.min(edge, height - visibleBottom);
-      if (bottomBand < 1) {
-        clearMask();
-        return;
-      }
-      const mask = `linear-gradient(to bottom, #000 ${visibleBottom - bottomBand}px, transparent ${visibleBottom}px)`;
-      right.style.maskImage = mask;
-      right.style.setProperty('-webkit-mask-image', mask);
-    };
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        updateMask();
-      });
-    };
-    const update = () => {
-      if (!window.matchMedia('(min-width: 1024px)').matches) {
-        hero.style.top = '';
-        left.style.top = '';
-        chart.style.height = '';
-        if (rightPadRef.current) rightPadRef.current.style.height = '';
-        updateMask();
-        return;
-      }
-      const scrollRect = scroll.getBoundingClientRect();
-      // Los topes de sticky se miden desde la caja de contenido del scroller
-      // (tras su padding superior), no desde el borde de la caja.
-      const padTop = Number.parseFloat(window.getComputedStyle(scroll).paddingTop) || 0;
-      const contentTop = scrollRect.top + padTop;
-      const rowTop = row.getBoundingClientRect().top - contentTop + scroll.scrollTop;
-      // El saldo se queda donde está: su tope de sticky es su propia posición
-      // natural, sin desplazarlo sobre la fila.
-      const heroTop = Math.max(rowTop - hero.offsetHeight, 0);
-      hero.style.top = `${heroTop}px`;
-      left.style.top = `${rowTop}px`;
-      const available = Math.max(scroll.clientHeight - padTop - rowTop - 16, 0);
-      const gap = 16;
-      const minChart = 128;
-      const maxChart = 356;
-      const height = available - balance.offsetHeight - details.offsetHeight - gap;
-      chart.style.height = `${Math.min(Math.max(height, minChart), maxChart)}px`;
-      // La columna derecha termina donde termina la izquierda: el último panel
-      // no debe quedar por debajo. El relleno solo aparece si su contenido
-      // desborda; así el final del scroll coincide con el borde de la columna
-      // izquierda.
-      const leftBottom = left.getBoundingClientRect().bottom - contentTop;
-      const visibleHeight = scroll.clientHeight - padTop;
-      const spacer = rightPadRef.current;
-      if (right) {
-        const currentPad = spacer ? Number.parseFloat(spacer.style.height) || 0 : 0;
-        const contentHeight = right.offsetHeight - currentPad;
-        const nextPad =
-          contentHeight > leftBottom
-            ? Math.max(0, Math.round(visibleHeight - leftBottom))
-            : 0;
-        if (spacer && spacer.style.height !== `${nextPad}px`) {
-          spacer.style.height = `${nextPad}px`;
-        }
-      }
-      updateMask();
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(scroll);
-    observer.observe(hero);
-    observer.observe(balance);
-    observer.observe(details);
-    if (right) observer.observe(right);
-    scroll.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      observer.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      scroll.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', update);
-    };
-  }, [summary]);
+  useAccountDetailLayout({
+    leftRef,
+    chartRef,
+    heroRef,
+    balanceRef,
+    detailsRef,
+    rowRef,
+    rightRef,
+    rightPadRef,
+    enabled: Boolean(summary),
+  });
 
   if (summary === undefined || accounts === undefined) {
     return <PageLoader />;
@@ -204,50 +92,21 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
 
   const { account, movements, plans, projected } = summary;
   const activeAccounts = accounts.filter((candidate) => !candidate.archivedAt);
-  const balance = calculateAccountBalance(account, movements, appTodayKey());
-  const monthDate = appNow();
-  const previousMonthEnd = format(endOfMonth(subMonths(monthDate, 1)), 'yyyy-MM-dd');
-  const openingBalanceMinor = calculateAccountBalance(
+  const {
+    balance,
+    monthData,
+    monthDays,
+    openingBalanceMinor,
+    openingTotal,
+    balanceTone,
+    monthMovements,
+    comparisonLabel,
+  } = buildAccountMonthView({
     account,
     movements,
-    previousMonthEnd,
-  ).minor;
-  const monthData = currentMonthMovements(
-    movements,
-    account.currency,
-    monthDate,
-    openingBalanceMinor,
-  );
-  const monthDays = monthData.days.map((day) => ({
-    id: day.date,
-    label: formatWeekdayDate(day.date),
-    balanceMinor: day.balanceMinor,
-    total: formatMinor(day.balanceMinor, account.currency),
-    items: day.movements.map((movement) => ({
-      id: movement.id,
-      label: movement.concept,
-      value: formatMinor(
-        movement.type === 'income' ? movement.amountMinor : -movement.amountMinor,
-        account.currency,
-        { signed: true },
-      ),
-    })),
-    ariaLabel: `${formatWeekdayFullDate(day.date)}: saldo ${formatMinor(day.balanceMinor, account.currency)} con ${plural(day.count, 'movimiento', 'movimientos')}`,
-  }));
-  const openingTotal = formatMinor(openingBalanceMinor, account.currency);
-  const balanceTone =
-    monthData.netMinor > 0
-      ? 'text-status-positive-text'
-      : monthData.netMinor < 0
-        ? 'text-status-danger-text'
-        : 'text-text-primary';
-  const monthKey = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
-  const monthMovements = movements.filter((movement) => movement.date.startsWith(monthKey));
-  const comparison = monthOverMonthExpenses(movements, monthDate, account.currency);
-  const comparisonLabel =
-    comparison.changePct === null
-      ? 'sin comparación'
-      : `${comparison.changePct >= 0 ? '+' : ''}${comparison.changePct} % frente al anterior`;
+    now: appNow(),
+    today: appTodayKey(),
+  });
 
   return (
     <div>
@@ -256,10 +115,17 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
         <PageHeaderResponsive
           title={account.name}
           titleNode={
-            <AccountMenu
+            <AccountSelect
+              ariaLabel="Cuentas"
+              variant="heading"
+              value={account.id}
+              onChange={(accountId) => {
+                if (accountId && accountId !== account.id) router.push(`/cuentas/${accountId}`);
+              }}
               accounts={activeAccounts}
               balances={overview?.balancesByAccount ?? {}}
-              currentId={account.id}
+              emptyLabel="Sin cuenta"
+              allowEmpty={false}
               heading={{
                 title: account.name,
                 icon: <BankIcon bankId={account.bankId} size={28} />,
@@ -288,12 +154,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
 
         <div
           ref={rowRef}
-          className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-x-4"
+          className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)] lg:items-start lg:gap-x-5"
         >
           <div
             ref={leftRef}
             data-account-column="left"
-            className="contents lg:sticky lg:flex lg:flex-1 lg:flex-col lg:gap-4 lg:self-start"
+            className="contents lg:sticky lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:self-start"
           >
             <div className="order-2 flex flex-col lg:order-none">
               <div
@@ -374,7 +240,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
           <div
             ref={rightRef}
             data-account-column="right"
-            className="contents lg:block lg:flex-1"
+            className="contents lg:block lg:min-w-0"
           >
             <div className="contents lg:flex lg:flex-col lg:gap-4">
               <section
@@ -415,12 +281,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                       concept={movement.concept}
                       category={movement.category}
                       categoryColor={categoryColors[movement.category]}
-                      dateLabel={formatShortDate(movement.date)}
+                      dateLabel={formatLongDate(movement.date)}
                       amountMinor={movement.amountMinor}
                       currency={movement.currency}
                       type={movement.type}
                       icon={null}
-                      onClick={() => setDetailId(movement.id)}
+                      onClick={() => router.push(`/movimientos/${movement.id}`)}
                     />
                   ))}
                 </div>
@@ -451,15 +317,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             </div>
 
             <section aria-labelledby="recurrentes" className="order-6 lg:order-none">
-              <Card padding="lg" className="flex flex-col gap-3">
+              <Card padding="md" className="flex h-full flex-col gap-2.5">
                 <SectionHeader
                   id="recurrentes"
                   title="Recurrentes"
                   action={
-                    <div className="flex items-center gap-3">
-                      {recurrences && recurrences.length > 0 ? (
-                        <Badge tone="neutral">{recurrences.length}</Badge>
-                      ) : null}
+                    <div className="flex items-center gap-2">
                       <Link
                         href="/pagos"
                         className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
@@ -467,8 +330,8 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                         Ver recurrentes
                       </Link>
                       <Button
-                        variant="secondary"
                         size="sm"
+                        className="hidden md:inline-flex"
                         onClick={() => setCreatingRecurrence(true)}
                       >
                         Añadir recurrente
@@ -476,20 +339,46 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                     </div>
                   }
                 />
+                <p className="text-ui-10 text-text-secondary">
+                  {plural(
+                    recurrences?.length ?? 0,
+                    'recurrente en esta cuenta',
+                    'recurrentes en esta cuenta',
+                  )}
+                </p>
                 {recurrences && recurrences.length > 0 ? (
-                  <div className="flex flex-col divide-y divide-border-subtle">
+                  <div className="flex flex-col">
                     {recurrences.map((recurrence) => (
-                      <div
+                      <Link
                         key={recurrence.id}
-                        className="flex items-center justify-between gap-3 py-2"
+                        href={`/recurrentes/${recurrence.id}`}
+                        className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                       >
-                        <span className="min-w-0 truncate text-ui-12 text-text-primary">
-                          {recurrence.concept}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-ui-13-strong text-text-primary">
+                            {recurrence.concept}
+                          </span>
+                          <span className="flex min-w-0 items-center gap-1.5 text-ui-11 text-text-secondary">
+                            <span className="truncate">
+                              {recurrence.paused
+                                ? 'Pausada'
+                                : formatLongDate(recurrence.nextDate)}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex min-w-0 items-center gap-1.5">
+                              {categoryColors[recurrence.category] ? (
+                                <CategoryDot color={categoryColors[recurrence.category]} />
+                              ) : null}
+                              <span className="truncate">{recurrence.category}</span>
+                            </span>
+                          </span>
                         </span>
-                        <span className="shrink-0 font-tabular text-ui-12-strong">
-                          {formatMinor(recurrence.amountMinor, recurrence.currency)}
-                        </span>
-                      </div>
+                        <Amount
+                          minor={recurrence.amountMinor}
+                          currency={recurrence.currency}
+                          className="whitespace-nowrap text-right text-ui-14-strong"
+                        />
+                      </Link>
                     ))}
                   </div>
                 ) : (
@@ -497,6 +386,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                     Sin recurrencias. Añade una suscripción, un alquiler o un ingreso periódico.
                   </p>
                 )}
+                <Button
+                  className="w-full md:hidden"
+                  onClick={() => setCreatingRecurrence(true)}
+                >
+                  Añadir recurrente
+                </Button>
               </Card>
             </section>
             </div>
@@ -519,12 +414,6 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
         account={account}
         open={creatingRecurrence}
         onClose={() => setCreatingRecurrence(false)}
-      />
-
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
       />
     </div>
   );

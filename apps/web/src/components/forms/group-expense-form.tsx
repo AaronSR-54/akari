@@ -1,21 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import {
-  addGroupExpense,
-  convertMinor,
-  formatMinor,
-  parseAmountToMinor,
-  splitByFixed,
-  splitByIncome,
-  splitByPercentage,
-  splitEqual,
-  updateGroupExpense,
-  type Account,
-  type Group,
-  type GroupExpense,
-  type SplitMode,
-} from '@akari/domain';
+import { formatMinor, type Account, type Group, type GroupExpense } from '@akari/domain';
 import {
   AmountField,
   Avatar,
@@ -28,24 +13,12 @@ import {
   SlidingTabs,
   Stack,
   TextField,
-  useToast,
 } from '@akari/ui';
-import { useData } from '../providers';
-import { AccountPicker } from '../account-picker';
-import { currencyOptions, splitModeOptions } from '../../lib/options';
-import { errorMessage, formatLongDate } from '../../lib/format';
-import { appTodayKey } from '../../lib/clock';
+import { AccountSelect } from '../account-select';
+import { splitModeOptions } from '../../lib/options';
+import { formatLongDate } from '../../lib/format';
 import { initialsFromName } from '../../lib/profile';
-
-const amountFormatter = new Intl.NumberFormat('es-ES', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: 'always',
-} as unknown as Intl.NumberFormatOptions);
-
-function formatAmountInput(minor: number) {
-  return amountFormatter.format(minor / 100);
-}
+import { useGroupExpenseForm } from '../../hooks/forms/use-group-expense-form';
 
 export function GroupExpenseForm({
   group,
@@ -54,7 +27,6 @@ export function GroupExpenseForm({
   memberIncomes = {},
   expense,
   onSaved,
-  onCancel,
   onSavingChange,
   formId = 'group-expense-form',
   showActions = true,
@@ -76,183 +48,42 @@ export function GroupExpenseForm({
   /** Una sola columna, para usar el formulario dentro de un modal estrecho. */
   stacked?: boolean;
 }) {
-  const { repositories } = useData();
-  const { toast } = useToast();
-  const initialCurrency = expense?.originalCurrency ?? group.currency;
-  const initialAmountMinor = expense
-    ? expense.originalCurrency
-      ? (expense.originalAmountMinor ?? 0)
-      : expense.amountMinor
-    : 0;
-  const [concept, setConcept] = useState(expense?.concept ?? '');
-  const [amount, setAmount] = useState(expense ? formatAmountInput(initialAmountMinor) : '');
-  const [currency, setCurrency] = useState(initialCurrency);
-  const [rate, setRate] = useState(expense?.exchangeRate ? String(expense.exchangeRate) : '');
-  const [payerMemberId, setPayerMemberId] = useState(
-    expense?.payerMemberId ?? group.members[0]?.id ?? '',
-  );
-  const [accountId, setAccountId] = useState(expense?.accountId ?? '');
-  const [date, setDate] = useState(expense?.date ?? appTodayKey());
-  const [mode, setMode] = useState<SplitMode>(expense?.splitMode ?? 'equal');
-  const [selected, setSelected] = useState<Record<string, boolean>>(
-    Object.fromEntries(
-      group.members.map((member) => [
-        member.id,
-        expense ? expense.shares.some((share) => share.memberId === member.id) : true,
-      ]),
-    ),
-  );
-  const [percentages, setPercentages] = useState<Record<string, string>>(
-    Object.fromEntries(
-      (expense?.shares ?? []).map((share) => [
-        share.memberId,
-        expense && expense.amountMinor > 0
-          ? String(((share.amountMinor / expense.amountMinor) * 100).toFixed(2))
-          : '',
-      ]),
-    ),
-  );
-  const [fixed, setFixed] = useState<Record<string, string>>(
-    Object.fromEntries(
-      (expense?.shares ?? []).map((share) => [
-        share.memberId,
-        formatAmountInput(share.amountMinor),
-      ]),
-    ),
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const memberIds = group.members
-    .filter((member) => selected[member.id])
-    .map((member) => member.id);
-  const amountMinor = parseAmountToMinor(amount, currency) ?? 0;
-  const groupTotal = useMemo(() => {
-    if (amountMinor <= 0) return 0;
-    if (currency === group.currency) return amountMinor;
-    const parsedRate = Number(rate.replace(',', '.'));
-    if (!Number.isFinite(parsedRate) || parsedRate <= 0) return 0;
-    return convertMinor(amountMinor, parsedRate);
-  }, [amountMinor, currency, group.currency, rate]);
-
-  const preview = useMemo(() => {
-    if (groupTotal <= 0 || memberIds.length === 0)
-      return { shares: [], error: null as string | null };
-    try {
-      if (mode === 'equal') {
-        return { shares: splitEqual(groupTotal, memberIds), error: null };
-      }
-      if (mode === 'percentage') {
-        return {
-          shares: splitByPercentage(
-            groupTotal,
-            memberIds.map((memberId) => ({
-              memberId,
-              percentage: Number(
-                (percentages[memberId] ?? String(100 / memberIds.length)).replace(',', '.'),
-              ),
-            })),
-          ),
-          error: null,
-        };
-      }
-      if (mode === 'income') {
-        return {
-          shares: splitByIncome(
-            groupTotal,
-            memberIds.map((memberId) => ({
-              memberId,
-              incomeMinor: memberIncomes[memberId] ?? 0,
-            })),
-          ),
-          error: null,
-        };
-      }
-      return {
-        shares: splitByFixed(
-          groupTotal,
-          memberIds.map((memberId) => ({
-            memberId,
-            amountMinor:
-              parseAmountToMinor(
-                fixed[memberId] ?? (groupTotal / 100 / memberIds.length).toFixed(2),
-                group.currency,
-              ) ?? 0,
-          })),
-        ),
-        error: null,
-      };
-    } catch (splitError) {
-      return {
-        shares: [],
-        error: splitError instanceof Error ? splitError.message : 'Revisa el reparto',
-      };
-    }
-  }, [groupTotal, memberIds, mode, percentages, fixed, group.currency]);
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    if (!concept.trim()) return setError('El concepto es obligatorio');
-    if (amountMinor <= 0) return setError('Introduce un importe válido');
-    if (currency !== group.currency && (!rate || Number(rate.replace(',', '.')) <= 0)) {
-      return setError('Indica el tipo de cambio aplicado');
-    }
-    if (memberIds.length === 0) return setError('Selecciona al menos un participante');
-    if (preview.error) return;
-
-    setSaving(true);
-    onSavingChange?.(true);
-    try {
-      const payload = {
-        groupId: group.id,
-        payerMemberId,
-        amountMinor: groupTotal,
-        originalAmountMinor: currency === group.currency ? undefined : amountMinor,
-        originalCurrency: currency === group.currency ? undefined : currency,
-        exchangeRate: currency === group.currency ? null : Number(rate.replace(',', '.')),
-        accountId: accountId || null,
-        splitMode: mode,
-        shares: preview.shares,
-        date,
-        concept,
-      };
-      if (expense) {
-        await updateGroupExpense(repositories, expense.id, payload);
-      } else {
-        await addGroupExpense(repositories, payload);
-      }
-      toast({
-        title: expense ? 'Gasto actualizado' : 'Gasto grupal guardado',
-        tone: 'success',
-      });
-      if (!expense) {
-        setConcept('');
-        setAmount('');
-        setRate('');
-        setFixed({});
-        setPercentages({});
-      }
-      onSaved?.();
-    } catch (saveError) {
-      setError(errorMessage(saveError, 'No se ha podido guardar el gasto'));
-    } finally {
-      setSaving(false);
-      onSavingChange?.(false);
-    }
-  };
-
-  const currencyChoices = Array.from(new Set([group.currency, 'EUR', 'USD', 'GBP'])).map(
-    (code) => ({
-      value: code,
-      label: currencyOptions.find((option) => option.value === code)?.label ?? code,
-    }),
-  );
-  const perShare = preview.shares[0]?.amountMinor;
-  const equalShare =
-    preview.shares.length > 0 && preview.shares.every((share) => share.amountMinor === perShare);
-  const payer = group.members.find((member) => member.id === payerMemberId);
-  const destination = accounts.find((account) => account.id === accountId)?.name ?? group.name;
+  const {
+    concept,
+    amount,
+    currency,
+    rate,
+    payerMemberId,
+    accountId,
+    date,
+    mode,
+    selected,
+    percentages,
+    fixed,
+    preview,
+    memberIds,
+    amountMinor,
+    groupTotal,
+    perShare,
+    equalShare,
+    currencyChoices,
+    payerName,
+    destination,
+    error,
+    saving,
+    setConcept,
+    setAmount,
+    setCurrency,
+    setRate,
+    setPayerMemberId,
+    setAccountId,
+    setDate,
+    setMode,
+    setSelected,
+    setPercentage,
+    setFixed,
+    submit,
+  } = useGroupExpenseForm({ group, accounts, memberIncomes, expense, onSaved, onSavingChange });
 
   const form = (
     <form id={formId} onSubmit={submit} noValidate>
@@ -295,7 +126,7 @@ export function GroupExpenseForm({
                 onValueChange={setCurrency}
                 options={currencyChoices}
               />
-              <AccountPicker
+              <AccountSelect
                 ariaLabel="Cuenta de origen"
                 label="Cuenta de origen"
                 help="Sin cuenta no se mueve ningún saldo hasta liquidar."
@@ -330,7 +161,7 @@ export function GroupExpenseForm({
               options={splitModeOptions}
               value={mode}
               onChange={setMode}
-              compact
+              size="sm"
             />
             {mode === 'income' ? (
               <p className="split-hint-in text-ui-10 text-text-secondary">
@@ -349,12 +180,7 @@ export function GroupExpenseForm({
                       <Checkbox
                         label={member.name}
                         checked={Boolean(selected[member.id])}
-                        onChange={(event) =>
-                          setSelected((current) => ({
-                            ...current,
-                            [member.id]: event.target.checked,
-                          }))
-                        }
+                        onChange={(event) => setSelected(member.id, event.target.checked)}
                         className="min-w-0 flex-1"
                       />
                       {mode === 'percentage' ? (
@@ -364,12 +190,7 @@ export function GroupExpenseForm({
                             percentages[member.id] ??
                             String((100 / Math.max(1, memberIds.length)).toFixed(2))
                           }
-                          onChange={(event) =>
-                            setPercentages((current) => ({
-                              ...current,
-                              [member.id]: event.target.value,
-                            }))
-                          }
+                          onChange={(event) => setPercentage(member.id, event.target.value)}
                           inputMode="decimal"
                           className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
                         />
@@ -383,9 +204,7 @@ export function GroupExpenseForm({
                               ? (groupTotal / 100 / Math.max(1, memberIds.length)).toFixed(2)
                               : '0')
                           }
-                          onChange={(event) =>
-                            setFixed((current) => ({ ...current, [member.id]: event.target.value }))
-                          }
+                          onChange={(event) => setFixed(member.id, event.target.value)}
                           inputMode="decimal"
                           className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
                         />
@@ -425,7 +244,7 @@ export function GroupExpenseForm({
                   {equalShare && perShare
                     ? ` · ${formatMinor(perShare, group.currency)} cada una`
                     : ''}{' '}
-                  · {payer?.name ?? 'Sin pagador'} · {formatLongDate(date)}
+                  · {payerName ?? 'Sin pagador'} · {formatLongDate(date)}
                 </p>
                 {currency !== group.currency ? (
                   <p className="text-ui-10 text-text-secondary">
@@ -447,11 +266,6 @@ export function GroupExpenseForm({
 
             {showActions ? (
               <div className="flex flex-wrap justify-end gap-2">
-                {onCancel ? (
-                  <Button variant="tertiary" onClick={onCancel}>
-                    Cancelar
-                  </Button>
-                ) : null}
                 <Button type="submit" loading={saving}>
                   Guardar y repartir
                 </Button>

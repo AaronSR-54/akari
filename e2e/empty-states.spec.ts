@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 import { startEmpty } from './helpers';
 
 test.describe('estados vacíos', () => {
@@ -26,7 +26,7 @@ test.describe('estados vacíos', () => {
       const asideBottom = asideBox!.y + asideBox!.height;
       const panelBottom = panelBox!.y + panelBox!.height;
       expect(Math.abs(panelBottom - asideBottom)).toBeLessThanOrEqual(2);
-      expect(panelBox!.width).toBeGreaterThan(asideBox!.width * 2);
+      expect(panelBox!.width).toBeGreaterThan(asideBox!.width * 1.5);
       expect(panelBottom).toBeLessThanOrEqual(mainBox!.y + mainBox!.height + 1);
     }
   });
@@ -37,7 +37,6 @@ test.describe('estados vacíos', () => {
 
     for (const { path, text } of [
       { path: '/grupos', text: 'Todavía no hay grupos' },
-      { path: '/preguntas', text: 'Aún no hay datos suficientes' },
       { path: '/', text: 'Tu resumen empieza con una cuenta' },
     ]) {
       await page.goto(path);
@@ -57,7 +56,7 @@ test.describe('estados vacíos', () => {
     }
   });
 
-  test('el vacío de últimos movimientos del resumen sigue compacto', async ({ page }) => {
+  test('el vacío de movimientos del widget conserva la altura y ofrece alta', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await startEmpty(page);
     await page.getByRole('button', { name: /^(Nueva cuenta|Añadir cuenta)$/ }).first().click();
@@ -70,14 +69,18 @@ test.describe('estados vacíos', () => {
 
     await page.goto('/');
     await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
-    const recent = page.locator('section[aria-labelledby="ultimos"]');
-    const compact = recent.locator('[data-state-layout="inline"]');
-    await expect(compact).toBeVisible();
-    await expect(recent.locator('[data-state-layout="panel"]')).toHaveCount(0);
+    const widget = page.locator('[data-panel="balance-movements"]');
+    const movementsBox = await widget.boundingBox();
+    await expect(widget).toContainText('Todavía no hay movimientos');
+    await expect(widget.getByRole('button', { name: 'Añadir movimiento' })).toBeVisible();
+    await widget.getByRole('button', { name: 'Ir a 2 de 2' }).click();
+    await expect(widget).toContainText('Balance del mes');
 
-    const box = await compact.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeLessThanOrEqual(420);
+    const balanceBox = await widget.boundingBox();
+    expect(balanceBox).not.toBeNull();
+    expect(movementsBox).not.toBeNull();
+    expect(Math.abs((balanceBox?.height ?? 0) - (movementsBox?.height ?? 0))).toBeLessThanOrEqual(1);
+    expect(movementsBox?.height ?? 0).toBeGreaterThan(120);
   });
 
   test('el panel no desborda en móvil', async ({ page }) => {

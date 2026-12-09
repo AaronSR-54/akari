@@ -8,7 +8,7 @@ Define la estructura de navegación y el comportamiento responsive de la aplicac
 
 ### Requirement: Navegación principal de escritorio
 
-La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido.
+La aplicación web SHALL ofrecer una navegación principal persistente en escritorio con los destinos Resumen, Movimientos, Grupos y Pagos, y SHALL indicar el destino activo. MUST NOT incluir «Ajustes» como destino de la navegación principal. La expansión transitoria por hover o foco SHALL superponerse al contenido con sombra y atenuación sin alterar el ancho del área principal; la expansión fijada SHALL reservar el ancho completo y redimensionar el contenido. En la sidebar, la lista de destinos SHALL quedar centrada verticalmente en el espacio entre el logotipo y el acceso al perfil.
 
 #### Scenario: Destino activo
 
@@ -25,6 +25,11 @@ La aplicación web SHALL ofrecer una navegación principal persistente en escrit
 
 - **WHEN** la ventana está en escritorio
 - **THEN** la sidebar arranca compacta, se expande con hover o con el control dedicado y se colapsa al salir o al usar el control
+
+#### Scenario: Centrado vertical de los destinos laterales
+
+- **WHEN** la sidebar está expandida o compacta
+- **THEN** la lista de destinos queda centrada verticalmente entre el logotipo y el perfil, sin pegarse a la parte superior
 
 #### Scenario: Expansión de la sidebar sin desplazar el contenido
 
@@ -51,57 +56,100 @@ La aplicación web SHALL ofrecer una navegación principal persistente en escrit
 - **WHEN** se muestra cualquiera de las variantes de la navegación principal
 - **THEN** no aparece «Ajustes» como destino de esa navegación
 
-### Requirement: Acceso directo a cuentas desde la navegación principal
+#### Scenario: Cuatro destinos en todas las variantes
 
-La navegación principal SHALL incluir el destino «Cuentas» y, al activarlo, SHALL abrir el detalle de la primera cuenta activa en el mismo orden que usa el resumen (la más antigua por fecha de creación), sin crear ni mostrar una pantalla de listado nueva. Cuando no haya cuentas activas SHALL llevar al resumen, donde se ofrece el alta de la primera cuenta. El destino SHALL quedar marcado como activo en cualquier ruta de la sección de cuentas.
+- **WHEN** se comparan la sidebar, la cabecera superior y la barra inferior móvil
+- **THEN** las cuatro ofrecen exactamente Resumen, Movimientos, Grupos y Pagos
+- **AND** ninguna añade ni omite destinos respecto a las demás
 
-#### Scenario: Primera cuenta activa
+### Requirement: Acceso a las cuentas sin destino en la navegación
 
-- **WHEN** la persona activa «Cuentas» y existe al menos una cuenta activa
-- **THEN** la aplicación abre el detalle de la cuenta activa más antigua por fecha de creación
+La navegación principal MUST NOT incluir «Cuentas» como destino en ninguna de sus variantes. Las cuentas SHALL seguir siendo alcanzables desde el panel de Cuentas del resumen, el buscador global y los enlaces contextuales de movimiento, cuota, recurrencia y avisos.
 
-#### Scenario: Cuentas archivadas
+#### Scenario: Sin destino de cuentas en ninguna variante
 
-- **WHEN** la cuenta más antigua está archivada y hay otra cuenta activa
-- **THEN** «Cuentas» abre el detalle de la cuenta activa más antigua, sin detenerse en la archivada
+- **WHEN** se revisan la sidebar de escritorio, la cabecera superior y la barra inferior móvil
+- **THEN** ninguna variante muestra un destino «Cuentas»
+- **AND** ninguna de esas variantes enlaza a `/cuentas/{id}`
+
+#### Scenario: Las cuentas se abren desde el resumen
+
+- **WHEN** hay al menos una cuenta activa y la persona abre el resumen
+- **THEN** el panel de Cuentas lista todas las cuentas con su saldo
+- **AND** cada bloque abre el detalle de su cuenta
+
+#### Scenario: Las cuentas se encuentran por el buscador
+
+- **WHEN** la persona escribe el nombre de una cuenta en el buscador global
+- **THEN** el resultado abre el detalle de esa cuenta
 
 #### Scenario: Sin cuentas activas
 
-- **WHEN** la persona activa «Cuentas» y no hay ninguna cuenta activa
-- **THEN** la aplicación muestra el resumen con su estado vacío y la acción de añadir la primera cuenta
+- **WHEN** no hay ninguna cuenta activa y la persona abre el resumen
+- **THEN** el resumen muestra su estado vacío con la acción de añadir la primera cuenta
+- **AND** no aparece ningún destino de cuentas en la navegación
 
-#### Scenario: Sección de cuentas activa
+### Requirement: Destino activo de las rutas de cuenta
 
-- **WHEN** la persona está en el detalle o en la edición de cualquier cuenta
-- **THEN** «Cuentas» aparece como destino activo de la navegación, con el mismo tratamiento visual y accesible que el resto de destinos
+Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» como destino activo de la navegación principal en todas sus variantes, sin un destino propio de cuentas. Ningún otro destino SHALL quedar activo en esas rutas.
 
-#### Scenario: Enlace estable en todas las variantes
+#### Scenario: Detalle de una cuenta
 
-- **WHEN** se compara el destino «Cuentas» en la sidebar, el header superior, la cabecera de tablet y la barra móvil
-- **THEN** las cuatro variantes enlazan a la misma cuenta y muestran la misma etiqueta e icono
+- **WHEN** la persona abre el detalle de una cuenta
+- **THEN** «Resumen» aparece como destino activo con `aria-current`
+- **AND** no existe un destino de cuentas que pueda quedar activo
+
+#### Scenario: Edición de una cuenta
+
+- **WHEN** la persona abre la edición de una cuenta
+- **THEN** «Resumen» sigue siendo el destino activo
+
+#### Scenario: Mismo destino en todas las variantes
+
+- **WHEN** se compara el estado activo de la sidebar, la cabecera superior y la barra inferior móvil con una ruta de cuenta abierta
+- **THEN** las cuatro variantes marcan «Resumen» como activo
+
+#### Scenario: Rutas sin destino propio
+
+- **WHEN** la persona abre una ruta que no pertenece a ningún destino, como `/ajustes` o `/preguntas`
+- **THEN** ningún destino aparece como activo
+- **AND** la navegación sigue visible y operable
 
 ### Requirement: Header superior alternativo
 
-La aplicación web SHALL ofrecer una variante de shell con header superior transparente y navegación centrada, utilizable como alternativa a la sidebar sin duplicar pantallas.
+La aplicación web SHALL usar la barra lateral como navegación de escritorio por defecto y MUST NOT ofrecer un control para cambiar a la cabecera superior desde Ajustes. La cabecera superior SHALL seguir existiendo como variante interna del shell para resultados de pruebas y usos futuros, sin duplicar pantallas.
 
 #### Scenario: Cambio de shell
 
 - **WHEN** se activa el shell con header superior
 - **THEN** las mismas pantallas y rutas siguen funcionando y solo el destino activo aparece resaltado
 
+#### Scenario: Sin selector de navegación
+
+- **WHEN** se abre Ajustes
+- **THEN** Apariencia solo ofrece el tema y no muestra ningún control de navegación de escritorio
+- **AND** el escritorio usa la barra lateral
+
+#### Scenario: Variante interna
+
+- **WHEN** el shell arranca con una variante de escritorio distinta de la barra lateral, como en una prueba
+- **THEN** la cabecera superior sigue renderizando las mismas rutas y pantallas
+- **AND** el destino activo se marca igual que en la barra lateral
+
 ### Requirement: Comportamiento responsive
 
-La aplicación web SHALL reorganizar navegación y contenido según breakpoints de escritorio, tablet y móvil sin perder funcionalidad ni contenido.
+La aplicación web SHALL reorganizar navegación y contenido según breakpoints de escritorio y móvil sin perder funcionalidad ni contenido, con la barra lateral fija en escritorio y la navegación superior y barra inferior en móvil.
 
-#### Scenario: Tablet
+#### Scenario: Escritorio
 
-- **WHEN** el ancho de la ventana está entre los breakpoints de tablet
-- **THEN** la navegación lateral se sustituye por la barra superior y el contenido pasa a dos columnas o tabla con desplazamiento
+- **WHEN** el ancho de la ventana es mayor o igual que el breakpoint de escritorio (768 px)
+- **THEN** se muestra la navegación lateral y el contenido usa el layout de escritorio
 
 #### Scenario: Móvil web
 
 - **WHEN** el ancho es menor que el breakpoint móvil
 - **THEN** la navegación pasa a una barra inferior flotante, separada de los bordes del viewport, el contenido a una columna y los controles mantienen objetivos táctiles de 44 px
+- **AND** la cabecera superior móvil sigue mostrando título, búsqueda y avisos
 
 #### Scenario: Sin desbordamiento
 
@@ -110,12 +158,18 @@ La aplicación web SHALL reorganizar navegación y contenido según breakpoints 
 
 ### Requirement: Rutas, deep links y contexto
 
-Cada pantalla principal SHALL tener una ruta estable y un título de página único, y SHALL conservar el contexto de navegación al abrir enlaces directos.
+Cada pantalla principal SHALL tener una ruta estable y un título de página único, y SHALL conservar el contexto de navegación al abrir enlaces directos. El título del documento SHALL corresponder a la pantalla visible y MUST NOT quedarse en el valor por defecto después de la hidratación, una carga lenta o una navegación profunda.
 
 #### Scenario: Enlace directo a una cuenta
 
 - **WHEN** se abre la URL de una cuenta o un gasto grupal
 - **THEN** la aplicación carga ese recurso, marca la sección correspondiente y permite volver a su listado
+
+#### Scenario: Título estable tras una carga profunda
+
+- **WHEN** se abre un enlace profundo a una cuenta y la pantalla ya muestra su nombre
+- **THEN** el título del documento muestra ese nombre seguido de «· akari»
+- **AND** no vuelve al título por defecto de la aplicación tras la hidratación o un refresco de datos
 
 #### Scenario: Ruta inexistente
 
@@ -181,7 +235,7 @@ La navegación principal SHALL permanecer en una posición fija mientras se desp
 
 ### Requirement: Cabecera con título y subtítulo en sidebar
 
-La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como único encabezado visible en escritorio, el título de la sección (`h1`) y, cuando la pantalla lo defina, su subtítulo (`meta`/`description`). Una pantalla MAY omitir el subtítulo para dejar el `h1` centrado verticalmente en la cabecera. El contenido MUST NOT repetir ninguno de los dos en escritorio; `actions` y `breadcrumbs` permanecen en el contenido. El resumen SHALL mostrar su saludo como `h1` en el cuerpo en móvil, sin subtítulo; las demás pantallas MAY ocultar su bloque de título/subtítulo en móvil cuando esa información ya esté presente en el cuerpo. En tablet el título SHALL seguir mostrándose en el contenido. La variante header MUST NOT mostrar una barra secundaria de título; `HeaderNav` SHALL seguir siendo la única barra superior.
+La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como único encabezado visible en escritorio, el título de la sección (`h1`) y, cuando la pantalla lo defina, su subtítulo (`meta`/`description`). Una pantalla MAY omitir el subtítulo para dejar el `h1` centrado verticalmente en la cabecera. El contenido MUST NOT repetir ninguno de los dos en escritorio; `actions` y `breadcrumbs` permanecen en el contenido. El resumen SHALL mostrar su saludo como `h1` en el cuerpo en móvil, sin subtítulo; las demás pantallas MAY ocultar su bloque de título/subtítulo en móvil cuando esa información ya esté presente en el cuerpo. La variante header MUST NOT mostrar una barra secundaria de título; `HeaderNav` SHALL seguir siendo la única barra superior.
 
 #### Scenario: Sidebar con título y subtítulo en la cabecera
 
@@ -193,6 +247,12 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 - **WHEN** se abre el resumen con la navegación lateral en escritorio
 - **THEN** la cabecera muestra únicamente el saludo como `h1`, centrado verticalmente y sin subtítulo debajo
 - **AND** el buscador y el botón de avisos siguen a la derecha y el `h1` sigue siendo el único visible en la página
+
+#### Scenario: Pagos sin subtítulo en la cabecera
+
+- **WHEN** se abre `/pagos` en escritorio, tanto con la variante sidebar como con la variante header del shell
+- **THEN** la cabecera muestra únicamente «Pagos» como `h1`, centrado verticalmente y sin subtítulo descriptivo debajo
+- **AND** el hero del compromiso mensual, el filtro por tipo y el calendario siguen visibles en el cuerpo
 
 #### Scenario: Sin encabezado duplicado en el contenido
 
@@ -206,8 +266,8 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 
 #### Scenario: Tablet y móvil sin cambios
 
-- **WHEN** la ventana está en tablet o móvil con la navegación lateral configurada
-- **THEN** en tablet el título sigue mostrándose solo en el contenido y ninguna cabecera secundaria duplica el `h1`
+- **WHEN** la ventana está en móvil con la navegación lateral configurada
+- **THEN** el título sigue mostrándose solo en el contenido y ninguna cabecera secundaria duplica el `h1`
 - **AND** en móvil el resumen muestra su saludo como `h1` en el cuerpo, sin subtítulo, porque la fecha y el número de cuentas ya están en el cuerpo
 
 #### Scenario: Páginas de navegación sin título en móvil
@@ -219,7 +279,7 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 #### Scenario: Páginas fuera de la navegación conservan el título
 
 - **WHEN** se abre una pantalla que no está en la navegación, como una cuenta, un grupo, un formulario, Preguntas rápidas o Ajustes desde el avatar
-- **THEN** el título sigue visible en móvil, tablet y escritorio
+- **THEN** el título sigue visible en móvil y escritorio
 - **AND** el contexto que antes era subtítulo de la cabecera se muestra en el cuerpo con la misma tipografía que el resumen
 
 #### Scenario: Variante header sin barra de subtítulo
@@ -234,23 +294,23 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 
 ### Requirement: Separación entre la cabecera y el contenido
 
-La cabecera superior y el primer bloque del contenido SHALL mantener una separación vertical mínima de 24 px en móvil y tablet y en las páginas de escritorio que no son de contenido a sangre. En el resumen y el detalle de cuenta, el primer bloque SHALL empezar a ras de la cabecera fija. El resumen SHALL conservar 32 px de padding inferior y llegar al borde inferior del viewport; el detalle mantiene su cierre de columnas. El marco MUST NOT recortar el desbordamiento.
+La cabecera superior y el primer bloque del contenido SHALL mantener la misma separación vertical en todas las pantallas, tomando como referencia el Resumen. En la variante sidebar el contenido SHALL empezar bajo la cabecera fija con el mismo hueco que el Resumen; en la variante header SHALL empezar a ras de la barra superior. El Resumen SHALL conservar 32 px de padding inferior y llegar al borde inferior del viewport; el detalle mantiene su cierre de columnas. El marco MUST NOT recortar el desbordamiento.
 
 #### Scenario: Título con aire bajo la cabecera
 
-- **WHEN** se abre una página como Ajustes con la cabecera visible, en tablet o móvil
-- **THEN** el primer bloque del contenido empieza al menos 24 px por debajo del borde inferior de la cabecera
+- **WHEN** se abre una página como Ajustes con la cabecera visible, en móvil
+- **THEN** el primer bloque del contenido empieza con la misma separación que en el Resumen
 
 #### Scenario: Contenido a sangre bajo la cabecera en desktop
 
-- **WHEN** se abre el resumen o el detalle de una cuenta en desktop con la navegación lateral
-- **THEN** el primer bloque empieza a ras del borde inferior de la cabecera fija, sin hueco añadido
+- **WHEN** se abre el resumen, el detalle de una cuenta, Pagos o cualquier otra pantalla en desktop con la navegación lateral
+- **THEN** el primer bloque empieza con el mismo hueco respecto a la cabecera fija que en el Resumen
 - **AND** el contenido no queda tapado por la cabecera
 
 #### Scenario: Contenido con aire en el resto de páginas de desktop
 
 - **WHEN** se abre una página como Ajustes en desktop con la navegación lateral
-- **THEN** el primer bloque empieza al menos 24 px por debajo del borde inferior de la cabecera
+- **THEN** el primer bloque empieza con el mismo hueco que el Resumen, sin un padding adicional por página
 
 #### Scenario: Al hacer scroll
 
@@ -295,7 +355,7 @@ La variante de sidebar SHALL mostrar el avatar de la persona una sola vez, en el
 
 #### Scenario: Acceso a ajustes desde la identidad
 
-- **WHEN** la persona activa el avatar visible en sidebar, header, tablet o móvil
+- **WHEN** la persona activa el avatar visible en sidebar, header o móvil
 - **THEN** la aplicación abre `/ajustes` y muestra el panel con la sección de perfil
 
 ### Requirement: Tamaños unificados de la navegación
@@ -306,11 +366,6 @@ El shell SHALL usar una misma escala de tamaños para el logotipo, los ítems de
 
 - **WHEN** se compara la sidebar expandida con `HeaderNav` en escritorio
 - **THEN** ambos muestran el logotipo expandido a 32 px, los ítems de navegación con altura de 44 px y el avatar a 40 px
-
-#### Scenario: Tamaños en tablet
-
-- **WHEN** se muestra la navegación superior en el breakpoint de tablet
-- **THEN** los ítems de navegación miden 44 px de altura y el avatar mide 40 px, con el logotipo expandido a 32 px
 
 #### Scenario: Tamaños en móvil
 
@@ -371,7 +426,7 @@ El control de identidad del shell SHALL mostrar un cambio visual al pasar el pun
 
 ### Requirement: Barra inferior flotante en móvil
 
-En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
+En el breakpoint móvil la navegación principal SHALL mostrarse como una superficie flotante y elevada, separada de los bordes inferior y laterales, sin una franja opaca que cruce todo el ancho. SHALL conservar los destinos Resumen, Movimientos, Grupos y Pagos, la acción «Añadir movimiento», el destino activo con `aria-current` y un objetivo táctil de al menos 44 px por destino.
 
 #### Scenario: Superficie flotante
 
@@ -386,7 +441,14 @@ En el breakpoint móvil la navegación principal SHALL mostrarse como una superf
 #### Scenario: Destinos y acción central
 
 - **WHEN** la persona usa la navegación inferior flotante
-- **THEN** siguen disponibles los destinos Resumen, Movimientos, Cuentas, Grupos y Pagos, y la acción «Añadir movimiento» abre la creación de movimiento
+- **THEN** siguen disponibles los destinos Resumen, Movimientos, Grupos y Pagos, y la acción «Añadir movimiento» abre la creación de movimiento
+- **AND** la acción central queda entre «Movimientos» y «Grupos»
+
+#### Scenario: Reparto en dos columnas
+
+- **WHEN** la barra inferior muestra sus cuatro destinos en móvil
+- **THEN** «Resumen» y «Movimientos» ocupan la columna izquierda y «Grupos» y «Pagos» la derecha, separadas por la acción central
+- **AND** el destino activo se expande al doble que su vecino dentro de su columna, como antes de retirar «Cuentas»
 
 #### Scenario: Capacidad para más destinos
 
@@ -425,7 +487,7 @@ En el breakpoint móvil la navegación principal SHALL mostrarse como una superf
 
 #### Scenario: Solo en móvil
 
-- **WHEN** la ventana alcanza el breakpoint de tablet
+- **WHEN** la ventana alcanza el breakpoint de escritorio (768 px)
 - **THEN** la barra inferior flotante desaparece y la navegación superior ocupa su lugar sin destinos duplicados
 
 ### Requirement: Cabecera móvil transparente con acciones
@@ -502,7 +564,7 @@ En el breakpoint móvil el contenido SHALL desplazarse dentro de un contenedor d
 
 ### Requirement: Pantalla de carga de marca
 
-El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en el logo de akari, que anima la forma compacta `ı` con su punto hasta la forma expandida `akarı` con el punto final. La animación MUST respetar `prefers-reduced-motion` y MUST anunciarse como estado de carga.
+El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en el logo de akari, que anima la forma compacta `ı` con su punto hasta la forma expandida `akarı` con el punto final. El logo SHALL conservar el mismo tamaño en la variante a pantalla completa y en la integrada; solo cambian el alto del contenedor y el fondo. La animación MUST respetar `prefers-reduced-motion` y MUST anunciarse como estado de carga.
 
 #### Scenario: Secuencia del logo
 
@@ -515,6 +577,11 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 - **WHEN** la aplicación se abre por primera vez en una sesión o tras una recarga completa
 - **THEN** el shell se monta bajo una capa a pantalla completa con la pantalla de carga, que permanece al menos el tiempo de la secuencia (unos 1,3 s) y se funde cuando IndexedDB y los ajustes están listos
 - **AND** el shell no muestra la barra lateral con el modo o el nombre por defecto durante ese arranque
+
+#### Scenario: Mismo tamaño del logo
+
+- **WHEN** se comparan la pantalla de carga del arranque y la que aparece dentro del contenido
+- **THEN** el logo mide lo mismo en ambas y solo cambia el contenedor que lo rodea
 
 #### Scenario: Carga de contenido
 
@@ -540,3 +607,17 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 
 - **WHEN** la pantalla de carga está visible
 - **THEN** el contenedor anuncia «Cargando contenido» como estado y el logo animado queda oculto a los lectores de pantalla
+
+### Requirement: Columnas de detalle uniformes
+
+Las pantallas con panel lateral SHALL usar la misma proporción de columnas que Pagos (`7fr`/`13fr`) y el detalle de una cuenta SHALL usar esa misma proporción aunque no incluya calendario. Las medidas fijas por pantalla MUST NOT sustituir esa proporción.
+
+#### Scenario: Detalle de una cuenta
+
+- **WHEN** se abre el detalle de una cuenta en escritorio
+- **THEN** la columna izquierda ocupa la misma anchura que el panel lateral de Pagos y la derecha recibe el resto
+
+#### Scenario: Pantallas con calendario
+
+- **WHEN** se comparan Pagos, Movimientos y el detalle de un movimiento
+- **THEN** el panel lateral mide lo mismo en las tres y el calendario mantiene el mismo tamaño

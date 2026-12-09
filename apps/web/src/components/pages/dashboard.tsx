@@ -1,48 +1,99 @@
 'use client';
 
 import Link from 'next/link';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { formatMinor, type Overview } from '@akari/domain';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import type { Overview } from '@akari/domain';
 import {
   Amount,
   Button,
-  Card,
   Icon,
-  IconDownload,
+  IconUpload,
   MonthBalance,
-  MovementRow,
   SectionHeader,
   Stack,
   StatePage,
 } from '@akari/ui';
-import { useOverview, useSettings } from '../hooks';
+import { useOverview, useSettings } from '../../hooks';
 import { AccountCard } from '../account-card';
-import { BankIcon } from '../bank-icon';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { ActionButton } from '../action-link';
 import { PageLoader } from '../page-loader';
-import { MovementDetailDialog } from '../movement-detail-dialog';
 import { useMovementComposer } from '../movement-composer';
+import { useImportCsv } from '../import-csv-composer';
 import { AccountDialog } from '../account-dialog';
 import { UpcomingInstallments } from '../upcoming-installments';
-import { CategoryBudgetsPanel } from '../category-budgets-panel';
-import { CategoryBreakdown } from '../category-breakdown';
+import { BalanceMovementsWidget } from '../balance-movements-widget';
+import { StatsPanel } from '../stats-panel';
+import { GroupsWidget } from '../groups-widget';
+import { CarouselDots } from '../carousel-dots';
+import { useCarousel } from '../../hooks/layout/use-carousel';
+import { useMinWidth } from '../../hooks/layout/use-min-width';
 import { appNow } from '../../lib/clock';
 import { balanceOrZero } from '../../lib/balances';
 import { resolveProfileName } from '../../lib/profile';
-import {
-  formatFullDate,
-  formatShortDate,
-  formatWeekdayDate,
-  formatWeekdayFullDate,
-} from '../../lib/format';
+import { formatFullDate } from '../../lib/format';
+import { buildDashboardMonthView, greeting, plural } from '../../lib/dashboard';
 
-function greeting() {
-  const hour = appNow().getHours();
-  if (hour < 12) return 'Buenos días';
-  if (hour < 20) return 'Buenas tardes';
-  return 'Buenas noches';
+function DesktopAccountsCarousel({
+  accounts,
+  balancesByAccount,
+}: {
+  accounts: Overview['accounts'];
+  balancesByAccount: Overview['balancesByAccount'];
+}) {
+  const isWide = useMinWidth('(min-width: 1536px)');
+  const pageSize = isWide ? 4 : 3;
+  const pages: Overview['accounts'][] = [];
+  for (let offset = 0; offset < accounts.length; offset += pageSize) {
+    pages.push(accounts.slice(offset, offset + pageSize));
+  }
+  const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(pages.length);
+
+  return (
+    <>
+      <div
+        ref={ref}
+        role="list"
+        aria-label="Cuentas del dispositivo"
+        tabIndex={0}
+        onScroll={onScroll}
+        onKeyDown={onKeyDown}
+        className="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring lg:cursor-grab"
+      >
+        {pages.map((page, pageIndex) => (
+          <div
+            key={pageIndex}
+            role="presentation"
+            className="flex w-full shrink-0 snap-start px-6"
+          >
+            <div
+              role="presentation"
+              className={`grid w-full gap-3 ${isWide ? 'grid-cols-4' : 'grid-cols-3'}`}
+            >
+              {page.map((account) => (
+                <div key={account.id} role="listitem" className="min-w-0">
+                  <AccountCard
+                    account={account}
+                    balanceMinor={balancesByAccount[account.id]?.minor ?? 0}
+                    surface="responsive"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <CarouselDots
+        count={pages.length}
+        index={index}
+        onSelect={goTo}
+        label="Páginas de cuentas"
+        className="mt-3"
+      />
+    </>
+  );
 }
 
 function OverviewBody({
@@ -54,81 +105,26 @@ function OverviewBody({
   primaryCurrency: string;
   onCreateAccount: () => void;
 }) {
+  const router = useRouter();
   const openMovement = useMovementComposer();
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const openImport = useImportCsv();
+  const isDesktop = useMinWidth('(min-width: 1024px)');
+  const openMovementDetail = (id: string) => router.push(`/movimientos/${id}`);
   const bankIdFor = (accountId: string) =>
     overview.accounts.find((account) => account.id === accountId)?.bankId;
-  const leftRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<HTMLDivElement>(null);
-  const balanceRef = useRef<HTMLDivElement>(null);
-  const quickRef = useRef<HTMLElement>(null);
-
-  useLayoutEffect(() => {
-    const left = leftRef.current;
-    const chart = chartRef.current;
-    const balance = balanceRef.current;
-    const quick = quickRef.current;
-    if (!left || !chart || !balance || !quick) return;
-    const update = () => {
-      if (!window.matchMedia('(min-width: 1024px)').matches) {
-        chart.style.height = '';
-        return;
-      }
-      // Regla del dashboard (desktop): todo hueco entre paneles = 8px.
-      const sideGap = 8;
-      const minChart = 160;
-      const height = left.offsetHeight - balance.offsetHeight - quick.offsetHeight - sideGap;
-      chart.style.height = `${Math.max(height, minChart)}px`;
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(left);
-    observer.observe(balance);
-    observer.observe(quick);
-    window.addEventListener('resize', update);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', update);
-    };
-  }, []);
 
   const currency = overview.accounts[0]?.currency ?? 'EUR';
   const month = overview.month;
-  const projected = overview.projections.find((entry) => entry.currency === currency);
-  const plural = (count: number, one: string, many: string) =>
-    `${count} ${count === 1 ? one : many}`;
-  const monthDays = month.days.map((day) => ({
-    id: day.date,
-    label: formatWeekdayDate(day.date),
-    balanceMinor: day.balanceMinor,
-    total: formatMinor(day.balanceMinor, currency),
-    items: day.movements.map((movement) => ({
-      id: movement.id,
-      label: movement.concept,
-      value: formatMinor(
-        movement.type === 'income' ? movement.amountMinor : -movement.amountMinor,
-        currency,
-        { signed: true },
-      ),
-    })),
-    ariaLabel: `${formatWeekdayFullDate(day.date)}: saldo ${formatMinor(day.balanceMinor, currency)} con ${plural(day.count, 'movimiento', 'movimientos')}`,
-  }));
-  const estimatedTotal = projected
-    ? formatMinor(projected.minor, projected.currency)
-    : undefined;
-  const openingTotal = formatMinor(month.openingBalanceMinor, currency);
-  const openingLabel = formatWeekdayDate(month.openingDate);
-  const openingAriaLabel = `${formatWeekdayFullDate(month.openingDate)}: saldo de cierre ${openingTotal}`;
-  const balanceTone =
-    month.netMinor > 0
-      ? 'text-status-positive-text'
-      : month.netMinor < 0
-        ? 'text-status-danger-text'
-        : 'text-text-primary';
+  const {
+    monthDays,
+    estimatedTotalMinor,
+    currentTotalMinor,
+    openingTotal,
+    openingLabel,
+    openingAriaLabel,
+  } = buildDashboardMonthView({ overview, currency });
   const totalBalances = balanceOrZero(overview.totalBalances, primaryCurrency);
   const multipleTotals = totalBalances.length > 1;
-  // SectionHeader renderiza `title` como children, así que admite énfasis en línea.
-  const sectionTitle = (text: string) => <span className="font-bold">{text}</span> as unknown as string;
   const accountsTitle = (
     <>
       <span className="font-bold">Cuentas</span>
@@ -140,82 +136,55 @@ function OverviewBody({
   ) as unknown as string;
 
   return (
-    <Stack gap={5.5} className="lg:gap-4">
-      <section
-        aria-label="Resumen de saldo y gastos del mes"
-        className="flex flex-col lg:flex-row lg:gap-x-2"
+    <Stack gap={5.5} className="lg:grid lg:grid-cols-2 lg:gap-x-2 lg:gap-y-2">
+      <div
+        className="order-1 flex flex-col items-start gap-1 text-left lg:col-span-2 lg:row-start-1 lg:pb-3 lg:pt-3"
+        data-hero="balance"
       >
-        <div ref={leftRef} className="contents lg:flex lg:flex-1 lg:flex-col lg:gap-2">
-        <div
-          className="order-1 flex flex-col items-start gap-1 text-left lg:order-none lg:pb-3 lg:pt-3"
-          data-hero="balance"
-        >
-          <div className="flex flex-col">
-            {totalBalances.map((entry) => (
-              <Amount
-                key={entry.currency}
-                minor={entry.minor}
-                currency={entry.currency}
-                className={multipleTotals ? 'text-ui-28-bold' : 'text-ui-52-bold'}
-              />
-            ))}
-          </div>
-          <p className="text-ui-13-strong text-text-primary">
-            <span className="font-bold">Saldo actual</span>
-            <span className="font-normal italic"> · {formatFullDate()}</span>
-          </p>
-        </div>
-        <section
-          aria-labelledby="ultimos"
-          data-hero="recent"
-          className="order-4 relative z-10 mt-5 lg:order-none lg:mt-0 lg:min-h-0 lg:flex-1"
-        >
-          <Card padding="md" className="flex h-full flex-col gap-2.5">
-            <SectionHeader
-              id="ultimos"
-              title={sectionTitle('Últimos movimientos')}
-              action={
-                <Link
-                  href="/movimientos"
-                  className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-                >
-                  Ver todos
-                </Link>
-              }
+        <div className="flex flex-col">
+          {totalBalances.map((entry) => (
+            <Amount
+              key={entry.currency}
+              minor={entry.minor}
+              currency={entry.currency}
+              className={multipleTotals ? 'text-ui-28-bold' : 'text-ui-52-bold'}
             />
-            {overview.recentMovements.length === 0 ? (
-              <StatePage
-                type="empty"
-                title="Todavía no hay movimientos"
-                description="Registra el primero para ver tu resumen cobrar vida."
-                primaryAction={<ActionButton onClick={() => openMovement()}>Añadir movimiento</ActionButton>}
-                className="border-0 bg-transparent py-6"
-              />
-            ) : (
-              <div className="flex flex-col">
-                {overview.recentMovements.map((movement) => (
-                  <MovementRow
-                    key={movement.id}
-                    concept={movement.concept}
-                    category={movement.category}
-                    dateLabel={formatShortDate(movement.date)}
-                    amountMinor={movement.amountMinor}
-                    currency={movement.currency}
-                    type={movement.type}
-                    icon={<BankIcon bankId={bankIdFor(movement.accountId)} size={32} />}
-                    iconTone="plain"
-                    onClick={() => setDetailId(movement.id)}
-                  />
-                ))}
-              </div>
-            )}
-          </Card>
-        </section>
+          ))}
         </div>
-        <div className="contents lg:flex lg:flex-1 lg:flex-col">
+        <p className="text-ui-13-strong text-text-primary">
+          <span className="font-bold">Saldo actual</span>
+          <span className="font-normal italic"> · {formatFullDate()}</span>
+        </p>
+      </div>
+
+      <div
+        className="order-5 lg:col-start-1 lg:row-span-3 lg:row-start-2"
+        data-hero="upcoming-slot"
+      >
+        <UpcomingInstallments
+          plans={overview.installments}
+          recurrences={overview.recurrences}
+          title="Próximos pagos"
+          fitToHeight
+          hideEmptyOnMobile
+          emptyMessage="No tienes pagos activos. Añade una suscripción o un pago a plazos desde Pagos."
+          action={
+            <Link
+              href="/pagos"
+              className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+            >
+              Ver todos los pagos
+            </Link>
+          }
+        />
+      </div>
+
+      <div
+        className="order-2 flex flex-col lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:min-h-0"
+        data-hero="balance-group"
+      >
         <div
-          ref={chartRef}
-          className="order-2 hero-chart-emerge relative mt-6 flex min-h-28 flex-col lg:order-none lg:mt-0 lg:min-h-0 lg:pt-2.5"
+          className="relative flex min-h-28 flex-col sm:min-h-40 lg:min-h-0 lg:flex-1 lg:pt-2.5"
           data-hero="month"
         >
           <MonthBalance
@@ -229,122 +198,113 @@ function OverviewBody({
             className="flex-1"
           />
         </div>
-        <div ref={balanceRef} data-hero="month-summary" className="order-3 relative z-10 lg:order-none lg:mt-0">
-          <Card padding="md" className="hero-card-shadow flex h-full flex-col gap-1 border-t-0">
-            <SectionHeader id="balance-mes" title={sectionTitle('Balance del mes')} />
-            <p className="font-tabular text-ui-28-bold text-text-primary">
-              <span className={balanceTone}>
-                {formatMinor(month.netMinor, currency, { signed: true })}
-              </span>
-            </p>
-            {estimatedTotal ? (
-              <p className="text-ui-10 text-text-secondary">
-                Saldo total estimado a fin de mes:{' '}
-                <span className="font-tabular text-text-primary">{estimatedTotal}</span>
-              </p>
-            ) : null}
-          </Card>
+
+        <div className="relative z-10 -mt-2" data-hero="balance-widget">
+          <BalanceMovementsWidget
+            currency={currency}
+            estimatedTotalMinor={estimatedTotalMinor}
+            currentTotalMinor={currentTotalMinor}
+            remainingDays={month.estimate.remainingDays}
+            incomeMinor={month.incomeMinor}
+            expenseMinor={month.expenseMinor}
+            netMinor={month.netMinor}
+            movements={overview.recentMovements}
+            bankIdFor={bankIdFor}
+            onSelectMovement={openMovementDetail}
+            onAddMovement={() => openMovement()}
+          />
         </div>
+
         <section
-          ref={quickRef}
           aria-label="Accesos rápidos"
           data-hero="quick"
-          className="order-5 mt-5 lg:order-none lg:mt-2"
+          className="order-3 mt-2 max-lg:mt-5.5"
         >
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => openMovement()}
-                aria-label="Nuevo movimiento"
-                className="bg-accent-default text-accent-ink hidden h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:inline-flex"
-              >
-                <Icon name="add" size={20} />
-                <span>Nuevo movimiento</span>
-              </button>
-              <button
-                type="button"
-                onClick={onCreateAccount}
-                aria-label="Nueva cuenta"
-                className="border-border-strong bg-surface-default text-text-primary inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <Icon name="wallet" size={20} />
-                <span>Nueva cuenta</span>
-              </button>
-              <Link
-                href="/ajustes"
-                aria-label="Exportar"
-                className="border-border-strong bg-surface-default text-text-primary inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <IconDownload size={20} />
-                <span>Exportar</span>
-              </Link>
-              <Link
-                href="/preguntas"
-                aria-label="Preguntas rápidas"
-                className="bg-text-primary text-text-inverse inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <Icon name="insights" size={20} />
-                <span className="md:hidden">Preguntas</span>
-                <span className="hidden md:inline">Preguntas rápidas</span>
-              </Link>
-            </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openMovement()}
+              aria-label="Nuevo movimiento"
+              className="bg-accent-default text-accent-ink hidden h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:inline-flex"
+            >
+              <Icon name="add" size={20} />
+              <span>Nuevo movimiento</span>
+            </button>
+            <button
+              type="button"
+              onClick={onCreateAccount}
+              aria-label="Nueva cuenta"
+              className="border-border-strong bg-surface-default text-text-primary inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <Icon name="wallet" size={20} />
+              <span>Nueva cuenta</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openImport({ accountId: overview.accounts[0]?.id })}
+              aria-label="Importar movimientos"
+              className="border-border-strong bg-surface-default text-text-primary inline-flex h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-ui-12-strong transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <IconUpload size={20} />
+              <span>Importar</span>
+            </button>
+          </div>
         </section>
+      </div>
+
+      <section
+        aria-labelledby="cuentas"
+        className="order-4 w-full lg:col-span-2 lg:row-start-5"
+      >
+        <div
+          data-panel="accounts"
+          className="lg:rounded-xl lg:border lg:border-border-subtle lg:bg-surface-default lg:py-6"
+        >
+          <div className="mb-4 hidden px-6 lg:block">
+            <SectionHeader id="cuentas" title={accountsTitle} />
+          </div>
+          {isDesktop ? (
+            <DesktopAccountsCarousel
+              accounts={overview.accounts}
+              balancesByAccount={overview.balancesByAccount}
+            />
+          ) : (
+            <div
+              role="list"
+              aria-label="Cuentas del dispositivo"
+              className="no-scrollbar -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto overscroll-x-contain px-5 md:-mx-6 md:scroll-px-6 md:px-6"
+            >
+              {overview.accounts.map((account) => (
+                <div
+                  key={account.id}
+                  role="listitem"
+                  className="min-w-0 shrink-0 basis-[85%] snap-start sm:basis-[calc(50%-0.375rem)]"
+                >
+                  <AccountCard
+                    account={account}
+                    balanceMinor={overview.balancesByAccount[account.id]?.minor ?? 0}
+                    surface="responsive"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      <section aria-labelledby="cuentas" className="w-full">
-        <Card padding="lg" data-panel="accounts">
-          <SectionHeader
-            id="cuentas"
-            title={accountsTitle}
-            className="mb-4"
-          />
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3">
-            {overview.accounts.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                balanceMinor={overview.balancesByAccount[account.id]?.minor ?? 0}
-              />
-            ))}
-          </div>
-        </Card>
+      <section
+        aria-labelledby="grupos-widget"
+        className="order-6 w-full lg:col-start-2 lg:row-start-6"
+      >
+        <GroupsWidget />
       </section>
 
-      {overview.installments.length > 0 ? (
-        <section
-          aria-label="Gasto por categoría y próximas cuotas"
-          className="grid gap-4 lg:grid-cols-2 lg:items-start"
-        >
-          <div className="flex flex-col gap-4">
-            <CategoryBreakdown currency={currency} />
-            <CategoryBudgetsPanel currency={currency} />
-          </div>
-          <UpcomingInstallments
-            plans={overview.installments}
-            limit={4}
-            action={
-              <Link
-                href="/pagos"
-                className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-              >
-                Ver todos los pagos
-              </Link>
-            }
-          />
-        </section>
-      ) : (
-        <>
-          <CategoryBreakdown currency={currency} />
-          <CategoryBudgetsPanel currency={currency} />
-        </>
-      )}
-
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
-      />
+      <section
+        aria-labelledby="estadisticas"
+        className="order-7 w-full lg:col-start-1 lg:row-start-6"
+      >
+        <StatsPanel currency={currency} onSelectMovement={openMovementDetail} />
+      </section>
     </Stack>
   );
 }
@@ -353,12 +313,13 @@ export function DashboardScreen() {
   const overview = useOverview();
   const settings = useSettings();
   const openMovement = useMovementComposer();
+  const openImport = useImportCsv();
   const [creatingAccount, setCreatingAccount] = useState(false);
   const profileName = resolveProfileName({
     displayName: settings?.displayName,
     demoLoaded: settings?.demoLoaded,
   });
-  const greetingTitle = profileName ? `${greeting()}, ${profileName}` : greeting();
+  const greetingTitle = profileName ? `${greeting(appNow())}, ${profileName}` : greeting(appNow());
   const openAccountDialog = () => setCreatingAccount(true);
 
   if (!overview) {
@@ -398,33 +359,28 @@ export function DashboardScreen() {
   return (
     <Stack gap={5.5}>
       <PageTitle title="Resumen" />
-      <div
-        className={`flex h-10 items-center justify-between gap-3 md:hidden ${
+      <h1
+        className={`flex h-10 items-center text-ui-28-bold text-text-primary md:hidden ${
           overview.movementCount > 0 ? '-mb-5.5' : ''
         }`}
       >
-        <h1 className="text-ui-28-bold text-text-primary">{greetingTitle}</h1>
-        <Link
-          href="/planificador"
-          className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-        >
-          Planificador
-        </Link>
-      </div>
+        {greetingTitle}
+      </h1>
       <div
         className={
-          settings?.shellMode === 'header' ? 'hidden md:block' : 'hidden md:block lg:hidden'
+          'hidden'
         }
       >
         <PageHeaderResponsive
           title={greetingTitle}
-          titleAction={
-            <Link
-              href="/planificador"
-              className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+          actions={
+            <Button
+              variant="secondary"
+              aria-label="Importar movimientos"
+              onClick={() => openImport({ accountId: overview.accounts[0]?.id })}
             >
-              Planificador
-            </Link>
+              Importar
+            </Button>
           }
         />
       </div>

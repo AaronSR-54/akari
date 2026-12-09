@@ -23,9 +23,9 @@ Instrucciones para agentes que trabajen en este repositorio.
 
 **Modelo.** Entidades en `packages/domain/src/types.ts`: `Account` (personal/joint/deposit, TAE en bps, `includeInTotal`), `Movement` (puede enlazar recurrencia, plan de cuotas o gasto grupal), `Recurrence`, `InstallmentPlan`, `Group`/`GroupExpense`/`Transfer` y `Settings`. Tablas y `SCHEMA_VERSION` en `packages/data/src/db.ts`; toda migración conserva los datos.
 
-**Flujo de datos.** Pantalla → hook headless (`apps/web/src/components/hooks.ts`) → caso de uso (`packages/domain/src/services.ts`) → puerto (`packages/domain/src/ports.ts`) → repositorio Dexie. `useLiveQuery` refresca las vistas; no hay estado global: IndexedDB es la fuente de verdad. Con una cuenta conectada, `createTrackedRepositories` marca los cambios en `syncState` y `CloudProvider` los empuja a Supabase. Los casos de uso lanzan `ValidationError`/`NotFoundError` y toda mutación nueva necesita prueba.
+**Flujo de datos.** Pantalla → hook headless (`apps/web/src/hooks/`) → caso de uso (`packages/domain/src/services.ts`) → puerto (`packages/domain/src/ports.ts`) → repositorio Dexie. `useLiveQuery` refresca las vistas; no hay estado global: IndexedDB es la fuente de verdad. Con una cuenta conectada, `createTrackedRepositories` marca los cambios en `syncState` y `CloudProvider` los empuja a Supabase. Los casos de uso lanzan `ValidationError`/`NotFoundError` y toda mutación nueva necesita prueba.
 
-**Capacidades actuales.** Onboarding guiado (nombre, divisa, día de ingreso opcional, paso informativo de bancos/CSV y nube opcional; la primera cuenta y el primer movimiento se guían dentro de la app), cuentas (alta/edición/archivo), movimientos y recurrencias, planes de cuotas, resumen, preguntas rápidas, grupos con reparto (`equal`/`percentage`/`fixed`) y liquidación mínima, ajustes (tema y shell), seed, copia/restauración JSON sin cifrar, reset y cuenta opcional con Supabase (email/contraseña y sincronización local-first). Los grupos compartidos entre usuarios siguen fuera de alcance.
+**Capacidades actuales.** Onboarding guiado (nombre, divisa, día de ingreso opcional, paso informativo de bancos/CSV y nube opcional; la primera cuenta y el primer movimiento se guían dentro de la app), cuentas (alta/edición/archivo), movimientos y recurrencias, planes de cuotas, resumen con panel de estadísticas (categorías, límites y mayor gasto por semana/mes/año), grupos con reparto (`equal`/`percentage`/`fixed`) y liquidación mínima, ajustes (tema y shell), seed, copia/restauración JSON sin cifrar, reset y cuenta opcional con Supabase (email/contraseña y sincronización local-first). Los grupos compartidos entre usuarios siguen fuera de alcance.
 
 **Fuentes de verdad.** El **código es la fuente de verdad** tanto para el comportamiento como para lo visual; se puede mejorar la interfaz directamente en código. `docs/diseno/` y `design/` son referencia histórica, ya no son bloqueantes (ver «Código como fuente de verdad visual»). Comportamiento: `openspec/specs/producto/`. Arquitectura, convenciones, mapa diseño→código y desviaciones: `docs/desarrollo/`. Rutas y shell: `docs/desarrollo/arquitectura.md`.
 
@@ -50,15 +50,25 @@ El archivo de diseño (Figma/FigCraft) se ha quedado obsoleto y **no bloquea** l
 - La rama y la PR de un change no incluyen cambios en esos directorios. Si aparecen en el working tree, déjalos fuera.
 - El usuario puede pedir en cualquier momento que se vuelva a usar la fase de diseño; mientras no lo pida, manda el código.
 
+## Design system y referencia de UI (obligatorio)
+
+- **Antes de implementar o modificar cualquier interfaz**, lee `docs/desarrollo/ui-design-system.md` y aplica su jerarquía de componentes, catálogo, decisiones y checklist (sección 9). No improvises una pantalla sin contrastarla con esa referencia.
+- Usa **solo tokens** para color, espaciado, radios, tamaños, tipografía y sombras. No introduzcas valores literales (hex, `px`, `rem` sueltos) en `packages/ui` ni `apps/web`; los casos inevitables (marcas externas, máscaras) se documentan en `docs/desarrollo/desviaciones.md`.
+- **Los tokens reutilizables son obligatorios.** La fuente única es `packages/tokens/src/tokens.ts`; las utilidades se generan en `packages/tokens/generated/*`. Usa las utilidades semánticas ya publicadas —`h-header`, `w-sidebar-collapsed`, `w-sidebar-expanded`, `h-avatar-xs`, `h-control-xs`, `h-control-tight`, `h-hairline`, `h-row-relaxed`, `min-h-top-expense-min`, `tracking-overline`, `xs:`/`xxs:`, `text-ui-*`, `text-brand-logo-*`— antes que cualquier `-[Npx]` o `style` con píxeles. Si falta un token, se añade a `tokens.ts` y se regenera; no se escribe el valor a mano en el componente.
+- `test/packages/tokens/src/no-arbitrary.test.ts` falla si aparece un `-[Npx]`/`-[Nrem]`, un `#hex` o un `rgb()`/`hsl()` no justificado. Para permitir una excepción, añádela a `ALLOWLIST` con su motivo (marca externa, máscara o ajuste óptico de 1 px).
+- Todo componente nuevo se clasifica en un nivel (primitivo, compuesto, patrón o plantilla) y se añade al catálogo de la referencia. `npm test` falla si un componente exportado de `packages/ui` no aparece documentado.
+- Si cambias un token, un componente o una decisión vigente, actualiza `docs/desarrollo/ui-design-system.md` en el mismo cambio que lo introduce.
+
 ## Flujo colaborativo: cola, claim y worktrees
 
 Cada trabajo nuevo empieza en una tarjeta de `TO DO` del tablero autoalojado de Kan.bn (`akari/akari`). El flujo canónico es:
 
-1. Revisar la cola.
-2. Reclamar una o varias tarjetas con `claim`.
+1. Revisar la cola y preguntar al usuario qué tarjetas reclamar.
+2. Reclamar una o varias tarjetas con `claim`, solo tras la elección explícita.
 3. Trabajar en el worktree y la sesión que imprime el claim.
-4. Proponer, aplicar y archivar el change.
-5. Abrir la PR, mover las tarjetas a `DONE` y limpiar el claim.
+4. Crear el propose del change y presentarlo; detenerse y esperar a que el usuario lo revise.
+5. Aplicar el change solo cuando el usuario lo pida expresamente, archivarlo y abrir la PR.
+6. Mover las tarjetas a `DONE` y limpiar el claim tras el merge.
 
 Un change = una rama = un worktree = una sesión. La rama se llama **exactamente igual que el id del change**, sin prefijo `feat/`. No edites `main` ni abras dos sesiones sobre el mismo worktree.
 
@@ -70,7 +80,9 @@ El id del change es corto (≤30 caracteres), en inglés, en minúsculas y con g
 
 `node scripts/kan-sync.mjs queue --json` es una consulta de solo lectura. Devuelve `todo` (tarjetas libres y su `claimable`) y `claimed` (tarjetas con change, rama y persona). No mueve ni asigna nada.
 
-Los disparadores son: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero» y `/kan-queue`. Ante cualquiera de ellos, ejecuta `queue --json`, resume las tarjetas libres y reclamadas, y espera a que se pida un `claim` explícito.
+Los disparadores son: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero», `/kan-queue`, «inicia alguna tarea», «empieza con algo» y «elige tú». Ante cualquiera de ellos, ejecuta `queue --json`, presenta las tarjetas libres y reclamadas y **pregunta siempre al usuario qué tarjeta o tarjetas quiere reclamar antes de tocar el tablero**.
+
+El agente MUST NOT elegir tarjetas por su cuenta ni ejecutar `claim` sin una elección explícita del usuario. Si el usuario responde «alguna», «la que sea», «tú decides» o similar, no interpretes eso como permiso para escoger: vuelve a mostrar la lista de tarjetas libres y pide que concrete cuál o cuáles.
 
 ### Reclamar
 
@@ -106,9 +118,18 @@ E2E:   npm run e2e:worktree
 - `.env` se lee del checkout principal mediante el directorio común de Git. No copies `.env` a los worktrees.
 - Los puertos se guardan en `.opsx/ports.json` (ignorado por Git). El primer worktree usa el puerto 3100 para desarrollo y E2E; si está ocupado, toma el primer puerto libre (3101, 3102…). `dev:worktree` arranca Next en ese puerto y `e2e:worktree` ejecuta Playwright con su `E2E_PORT`. `e2e:worktree` detiene y reanuda el frontal automáticamente; no ejecutes `dev:worktree` a la vez: comparten `.next`.
 
+### Proponer y esperar confirmación
+
+Después del claim, el agente SHALL crear el propose del change con `/opsx-propose` —propuesta, deltas de specs y tareas— y presentarlo. Al terminar, se detiene y espera la revisión del usuario.
+
+- «Inicia una tarea», «empieza con esta tarjeta» o similares autorizan el claim y el propose, no la implementación.
+- El agente MUST NOT ejecutar `/opsx-apply`, editar `apps/` ni `packages/`, ni empezar a implementar hasta que el usuario lo pida expresamente después de revisar el propose.
+- Si el usuario pide ajustes, actualiza el change con `/opsx-update` y vuelve a presentarlo; no pases a aplicar.
+- La decisión de aplicar y el momento de hacerlo son siempre del usuario. El agente solo aplica cuando recibe una petición explícita.
+
 ### Aplicar y archivar
 
-- **Al aplicar o retomar** (`/opsx-apply`): confirma que estás en el worktree del change y en la rama `<change-id>`. Ejecuta `npm run preview:worktree` justo antes de empezar la implementación: deja el frontal abierto en segundo plano con la URL impresa para que se pueda revisar. No muevas la tarjeta; sigue en `IN PROGRESS` o `REVIEW`.
+- **Al aplicar o retomar** (`/opsx-apply`), solo tras la petición explícita del usuario: confirma que estás en el worktree del change y en la rama `<change-id>`. Ejecuta `npm run preview:worktree` justo antes de empezar la implementación: deja el frontal abierto en segundo plano con la URL impresa para que se pueda revisar. No muevas la tarjeta; sigue en `IN PROGRESS` o `REVIEW`.
 - **Revisión del frontal.** `npm run preview:worktree:status` imprime la URL. `npm run e2e:worktree` detiene y reanuda el frontal automáticamente, así que no hace falta cerrarlo antes de las pruebas.
 - **Al archivar** (`openspec archive`, skill `openspec-archive-change`): ejecuta `npm run preview:worktree:stop` antes de mover el change al archivo, para cerrar el frontal. Trabaja en la rama del change, archiva, commitea solo el alcance del change, publica la rama y abre la PR. `kan-sync done` también intenta detenerlo como red de seguridad.
 - **PR.** Usa `node scripts/kan-sync.mjs pr-body <change-id>` como borrador, `gh pr create --base main` con la plantilla y no mergees ni cierres la PR.
@@ -148,6 +169,7 @@ Antes de escribir en Kan, ejecuta `node scripts/kan-sync.mjs whoami`: imprime el
 - Revisa `git status` antes de añadir: nunca subas `.env`, credenciales ni artefactos ignorados.
 - Un change = una rama = una PR. No reutilices la rama de otro change.
 - Ningún change se abre, implementa ni archiva en `main`: usa el worktree del claim.
+- No ejecutes `/opsx-apply` ni edites código de la aplicación sin una petición explícita del usuario posterior al propose.
 - No incluyas `docs/diseno/`, `design/` ni `openspec/specs/diseno/*`: son referencia histórica y no se tocan en el flujo de changes.
 - Si `gh` falla, deja la rama subida y reporta el error junto con el comando exacto para crear la PR a mano.
 - Nunca commitees `.env`, el token, correos ni datos personales. `workflow.json` y `kan.config.json` no contienen secretos.

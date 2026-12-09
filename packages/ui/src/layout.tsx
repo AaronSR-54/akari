@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from './cn.js';
 
 export function PageContainer({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -20,7 +20,7 @@ const paddingClass = { none: '', sm: 'p-4', md: 'p-5', lg: 'p-6' } as const;
 const variantClass = {
   default: 'bg-surface-default border border-border-subtle',
   raised: 'bg-surface-raised border border-border-subtle elevation-2',
-  sunken: 'bg-surface-sunken border border-border-subtle',
+  sunken: 'bg-surface-sunken',
 } as const;
 
 export function Card({ className, variant = 'default', padding = 'md', children, ...props }: CardProps) {
@@ -74,6 +74,19 @@ export function Inline({
   );
 }
 
+export type FormActionsProps = HTMLAttributes<HTMLDivElement> & {
+  /** Añade el espacio superior que separa las acciones del último campo. */
+  padded?: boolean;
+};
+
+export function FormActions({ className, padded = true, children, ...props }: FormActionsProps) {
+  return (
+    <div className={cn('flex flex-wrap justify-end gap-2', padded && 'pt-2', className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
 export function Grid({
   className,
   columns = 3,
@@ -93,6 +106,40 @@ export function Grid({
   );
 }
 
+/**
+ * Esquema de dos columnas para pantallas de detalle: en escritorio la columna
+ * lateral (calendario o resumen) ocupa el 35 % y el detalle el 65 %.
+ */
+export function DetailColumns({
+  aside,
+  asideRef,
+  rootRef,
+  asideClassName,
+  mainClassName,
+  className,
+  children,
+}: {
+  aside: ReactNode;
+  asideRef?: Ref<HTMLDivElement>;
+  rootRef?: Ref<HTMLDivElement>;
+  asideClassName?: string;
+  mainClassName?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      ref={rootRef}
+      className={cn('grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]', className)}
+    >
+      <div ref={asideRef} className={cn('min-w-0', asideClassName)}>
+        {aside}
+      </div>
+      <div className={cn('min-w-0', mainClassName)}>{children}</div>
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   description,
@@ -101,7 +148,7 @@ export function PageHeader({
   breadcrumbs,
   titleAction,
   titleNode,
-  hideTitleAtLg = false,
+  hideTitleAtMd = false,
 }: {
   title: string;
   description?: string;
@@ -112,7 +159,7 @@ export function PageHeader({
   titleAction?: ReactNode;
   /** Sustituye el título y su acción por un nodo propio, como el selector de cuenta como título. */
   titleNode?: ReactNode;
-  hideTitleAtLg?: boolean;
+  hideTitleAtMd?: boolean;
 }) {
   return (
     <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -120,18 +167,18 @@ export function PageHeader({
         {breadcrumbs ? <div className="text-ui-10 text-text-secondary">{breadcrumbs}</div> : null}
         <div className="flex flex-col gap-0.5">
           {titleNode ? (
-            <div className={cn('flex min-w-0 items-center gap-2', hideTitleAtLg && 'lg:hidden')}>
+            <div className={cn('flex min-w-0 items-center gap-2', hideTitleAtMd && 'md:hidden')}>
               {titleNode}
             </div>
           ) : (
             <div className="flex min-w-0 items-center gap-1.5">
               <h1
-                className={cn('truncate text-ui-28-bold text-text-primary', hideTitleAtLg && 'lg:hidden')}
+                className={cn('truncate text-ui-28-bold text-text-primary', hideTitleAtMd && 'md:hidden')}
               >
                 {title}
               </h1>
               {titleAction ? (
-                <span className={cn('inline-flex shrink-0', hideTitleAtLg && 'lg:hidden')}>
+                <span className={cn('inline-flex shrink-0', hideTitleAtMd && 'md:hidden')}>
                   {titleAction}
                 </span>
               ) : null}
@@ -141,7 +188,7 @@ export function PageHeader({
             <p
               className={cn(
                 'max-w-xl text-ui-11 text-text-secondary',
-                hideTitleAtLg && 'lg:hidden',
+                hideTitleAtMd && 'md:hidden',
               )}
             >
               {meta ?? description}
@@ -192,6 +239,29 @@ export function InfoRow({
   );
 }
 
+/** Dato de un bloque de detalle, como una etiqueta y su valor sobre fondo hundido. */
+export function DetailField({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-sunken px-3 py-2.5',
+        className,
+      )}
+    >
+      <span className="text-ui-10 text-text-secondary">{label}</span>
+      <span className="truncate text-ui-12-strong text-text-primary">{value}</span>
+    </div>
+  );
+}
+
 export function SettingRow({
   title,
   description,
@@ -208,7 +278,7 @@ export function SettingRow({
   return (
     <div
       className={cn(
-        'flex min-h-[72px] items-center gap-3 border-b border-border-subtle last:border-0',
+        'flex min-h-18 items-center gap-3 border-b border-border-subtle last:border-0',
         className,
       )}
     >

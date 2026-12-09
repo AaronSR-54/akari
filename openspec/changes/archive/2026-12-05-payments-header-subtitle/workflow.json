@@ -1,0 +1,12 @@
+{
+  "changeId": "payments-header-subtitle",
+  "branch": "payments-header-subtitle",
+  "cards": [
+    {
+      "publicId": "ghwvpe9i70mk",
+      "title": "fix: quitar subtitulo header pagos"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/62",
+  "claimedAt": "2026-12-04T19:16:48.056Z"
+}

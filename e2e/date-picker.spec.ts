@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { seedDemo } from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from './base';
+import { openIndividualMovement, seedDemo } from './helpers';
 
 function visible(page: Page, text: string) {
   return page.getByText(text).filter({ visible: true }).first();
@@ -12,12 +13,19 @@ function mobileOnly() {
   );
 }
 
-async function pickDay(page: import('@playwright/test').Page, day: number) {
+async function pickDay(
+  page: import('@playwright/test').Page,
+  day: number,
+  { inModal = false }: { inModal?: boolean } = {},
+) {
   const trigger = page.getByRole('button', { name: 'Fecha' });
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Fecha' });
   await expect(sheet).toBeVisible();
-  await expect(sheet).toHaveAttribute('aria-modal', 'true');
+  await expect(sheet).toHaveAttribute('aria-modal', inModal ? 'false' : 'true');
+  if (inModal) {
+    await expect(page.getByRole('dialog', { name: 'Fecha' }).getByRole('button', { name: 'Cerrar' })).toHaveCount(0);
+  }
   await sheet
     .getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) })
     .click();
@@ -26,44 +34,40 @@ async function pickDay(page: import('@playwright/test').Page, day: number) {
 }
 
 test.describe('calendario de fecha en móvil', () => {
-  test('elige la fecha con la hoja inferior en el alta de movimiento', async ({ page }) => {
+  test('elige la fecha con el panel anclado en el alta de movimiento', async ({ page }) => {
     mobileOnly();
     await seedDemo(page);
     await page.goto('/movimientos');
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
     await dialog.getByLabel('Importe').fill('25');
     await dialog.getByLabel('Concepto').fill('Cena móvil');
 
-    const { pickedDate } = await pickDay(page, 10);
+    const { pickedDate } = await pickDay(page, 10, { inModal: true });
     await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/movimientos$/);
     await expect(visible(page, 'Cena móvil')).toBeVisible();
 
     await visible(page, 'Cena móvil').click();
-    await expect(
-      page.getByRole('dialog', { name: 'Cena móvil' }).getByText(pickedDate),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cena móvil' })).toBeVisible();
+    await expect(page.getByText(pickedDate).first()).toBeVisible();
   });
 
-  test('la hoja dentro del diálogo de edición cierra solo la hoja con Escape', async ({ page }) => {
+  test('el panel de fecha dentro del diálogo de edición se cierra solo con Escape', async ({ page }) => {
     mobileOnly();
     await seedDemo(page);
     await page.goto('/movimientos');
     await visible(page, 'Cena con amigos').click();
-    const detail = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await detail.getByRole('button', { name: 'Editar' }).click();
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await page.getByRole('button', { name: 'Editar' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar movimiento' });
     await expect(dialog).toBeVisible();
 
-    const { pickedDate } = await pickDay(page, 21);
+    const { pickedDate } = await pickDay(page, 21, { inModal: true });
     await dialog.getByRole('button', { name: 'Guardar' }).click();
-    const updated = page.getByRole('dialog', { name: 'Cena con amigos' });
-    await expect(updated.getByText(pickedDate)).toBeVisible();
+    await expect(page.getByText(pickedDate).first()).toBeVisible();
 
-    await updated.getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
     await dialog.getByRole('button', { name: 'Fecha' }).click();
     await expect(page.getByRole('dialog', { name: 'Fecha' })).toBeVisible();
 
@@ -76,11 +80,14 @@ test.describe('calendario de fecha en móvil', () => {
     mobileOnly();
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');
-    await page.getByLabel('Concepto').fill('Tarta');
-    await page.getByLabel('Importe').fill('18');
+    await page.getByRole('button', { name: 'Registrar gasto' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo gasto grupal' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Concepto').fill('Tarta');
+    await dialog.getByLabel('Importe').fill('18');
 
-    const { pickedDate } = await pickDay(page, 12);
-    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    const { pickedDate } = await pickDay(page, 12, { inModal: true });
+    await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     const row = page.getByRole('button', { name: 'Ver detalle de Tarta' });
     await expect(row).toBeVisible();
     await expect(row.getByText(new RegExp(`^${pickedDate.split(' ')[0]} `))).toBeVisible();

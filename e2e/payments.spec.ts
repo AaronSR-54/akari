@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './base';
 import { seedDemo } from './helpers';
 
 async function pickNextMonthDay(page: Page, field: string, day: number) {
@@ -15,7 +16,106 @@ async function pickNextMonthDay(page: Page, field: string, day: number) {
   return ((await trigger.textContent()) ?? '').trim();
 }
 
+async function pickPastMonthDay(
+  page: Page,
+  field: string,
+  monthsBack: number,
+  day: number,
+) {
+  const trigger = page.getByRole('button', { name: new RegExp(`^${field}`) });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: new RegExp(`^${field}`) });
+  await expect(dialog).toBeVisible();
+  for (let index = 0; index < monthsBack; index += 1) {
+    await dialog.getByRole('button', { name: 'Mes anterior' }).click();
+  }
+  await dialog
+    .getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) })
+    .first()
+    .click();
+  await expect(dialog).toHaveCount(0);
+}
+
+async function openCompactPaymentsCalendar(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedDemo(page);
+  await page.goto('/pagos');
+  await expect(page.locator('[data-payments-calendar]')).toBeVisible();
+  await page.evaluate(() => {
+    const calendar = document.querySelector<HTMLElement>('[data-payments-calendar]');
+    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+    if (!calendar || !scroller) return;
+    scroller.scrollBy({ top: calendar.getBoundingClientRect().bottom - 24 });
+  });
+  const compact = page.locator('[data-payments-compact]');
+  await expect(compact).toBeVisible();
+  return compact;
+}
+
 test.describe('pagos periódicos', () => {
+  test('mantiene fijo el calendario y desplaza solo la lista', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    const aside = page.locator('[data-payments-aside]');
+    const calendar = page.locator('[data-payments-calendar]');
+    await expect(aside).toBeVisible();
+    const before = await aside.boundingBox();
+    const calendarBefore = await calendar.boundingBox();
+
+    await page.evaluate(() => {
+      (document.querySelector('[data-shell-scroll]') as HTMLElement | null)?.scrollTo(0, 800);
+    });
+    await expect
+      .poll(async () => (await aside.boundingBox())?.y)
+      .toBeCloseTo(before?.y ?? 0, 0);
+    const calendarAfter = await calendar.boundingBox();
+    expect(Math.abs((calendarAfter?.y ?? 0) - (calendarBefore?.y ?? 0))).toBeLessThan(1);
+    expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
+  });
+
+  test('comparte superficie, padding y densidad con el calendario de movimientos', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+
+    const calendarStyle = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((node) => {
+          const style = window.getComputedStyle(node);
+          return {
+            background: style.backgroundColor,
+            borderWidth: style.borderTopWidth,
+            radius: style.borderTopLeftRadius,
+            padding: style.paddingTop,
+          };
+        });
+
+    const cellHeight = (selector: string) =>
+      page
+        .locator(`${selector} [data-day]`)
+        .first()
+        .evaluate((node) => Math.round(node.getBoundingClientRect().height));
+
+    await page.goto('/pagos');
+    await expect(page.locator('[data-payments-calendar]')).toBeVisible();
+    const pagos = await calendarStyle('[data-payments-calendar]');
+    const pagosCell = await cellHeight('[data-payments-calendar]');
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0);
+
+    await page.goto('/movimientos');
+    await expect(page.locator('[data-calendar-filter]')).toBeVisible();
+    const movimientos = await calendarStyle('[data-calendar-filter]');
+    const movimientosCell = await cellHeight('[data-calendar-filter]');
+
+    expect(pagos).toEqual(movimientos);
+    expect(pagos.borderWidth).toBe('0px');
+    expect(pagos.padding).toBe('16px');
+    expect(pagosCell).toBe(movimientosCell);
+  });
+
   test('reúne recurrentes y pagos a plazos y filtra por tipo', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/pagos');
@@ -30,14 +130,25 @@ test.describe('pagos periódicos', () => {
 
     const recurrence = page.getByRole('link', { name: /Ver detalle de Suscripción vídeo/ }).first();
     await expect(recurrence).toHaveAttribute('href', /\/recurrentes\//);
+    await expect(recurrence).toContainText('Mensual');
+    await expect(recurrence).toContainText('Suscripciones');
+    await expect(recurrence.getByRole('progressbar')).toHaveCount(0);
+    await expect(recurrence.locator('time')).toHaveAttribute(
+      'datetime',
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+
+    const income = page.locator('a[data-recurrence]').filter({ hasText: 'Nómina' }).first();
+    await expect(income).toContainText('Ingreso');
 
     await page.getByRole('tab', { name: 'A plazos' }).click();
 
     await expect(page.getByText('Portátil').first()).toBeVisible();
     await expect(page.getByText('Suscripción vídeo')).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { name: /Ver detalle de Portátil/ }).first(),
-    ).toHaveAttribute('href', /\/cuotas\//);
+    const plan = page.getByRole('link', { name: /Ver detalle de Portátil/ }).first();
+    await expect(plan).toHaveAttribute('href', /\/cuotas\//);
+    await expect(plan).toContainText('3 de 6');
+    await expect(plan.getByRole('progressbar')).toBeVisible();
   });
 
   test('crea una recurrencia, abre su detalle y la pausa', async ({ page }) => {
@@ -87,9 +198,64 @@ test.describe('pagos periódicos', () => {
 
     const row = page.getByRole('link', { name: /Ver detalle de Hipoteca/ }).first();
     await expect(row).toBeVisible();
-    await expect(row).toContainText('Cuota 2 de 2');
+    await expect(row).toContainText('2 de 2');
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
+  });
+
+  test('un plan con cuotas anteriores al alta no las convierte en movimientos', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /plazos/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo plan de plazos' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Concepto').fill('Coche');
+    await dialog.getByLabel('Importe total').fill('6000');
+    await dialog.getByLabel('Cuotas ya pagadas').fill('0');
+    await pickPastMonthDay(page, 'Primera cuota', 24, 10);
+    // Al mover la primera cuota, el formulario recalcula el número de cuotas
+    // desde la fecha de fin; se vuelve a fijar en 60 para el escenario.
+    await dialog.getByLabel('Número de cuotas').fill('60');
+    await dialog.getByRole('button', { name: 'Crear plan' }).click();
+    await expect(dialog).toBeHidden();
+
+    const row = page.getByRole('link', { name: /Ver detalle de Coche/ }).first();
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('26 de 60');
+    await row.click();
+    await expect(page).toHaveURL(/\/cuotas\//);
+    await expect(page.getByText(/25 de 60/).first()).toBeVisible();
+
+    await page.goto('/movimientos');
+    await expect(page.getByText(/Coche · cuota/)).toHaveCount(0);
+  });
+
+  test('una recurrencia con fecha pasada empieza en la próxima ocurrencia', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /recurrente/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Importe').fill('9,99');
+    await dialog.getByLabel('Concepto').fill('Revista cultural');
+    await pickPastMonthDay(page, 'Próxima fecha', 2, 15);
+    await dialog.getByRole('button', { name: 'Crear recurrencia' }).click();
+    await expect(dialog).toBeHidden();
+
+    const row = page.getByRole('link', { name: /Ver detalle de Revista cultural/ }).first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page).toHaveURL(/\/recurrentes\//);
+    await expect(page.getByText(/15 dic/).first()).toBeVisible();
+
+    await page.goto('/movimientos');
+    await expect(page.getByText('Revista cultural')).toHaveCount(0);
   });
 
   test('crea un plan con entrada y pago final', async ({ page }) => {
@@ -138,6 +304,25 @@ test.describe('pagos periódicos', () => {
     await expect(panel.locator('[data-payment-entry]').filter({ hasText: 'Cuota 6' })).toContainText(
       '400,00',
     );
+  });
+
+  test('registra la siguiente cuota desde el detalle del plan', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/cuotas/demo-plan-laptop');
+
+    const progress = page.getByRole('progressbar', { name: /Cuotas pagadas/ });
+    const before = Number(await progress.getAttribute('aria-valuenow'));
+    await page.getByRole('button', { name: 'Registrar cuota' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Registrar cuota' });
+    await expect(confirm).toContainText('¿Seguro que quieres registrar la cuota');
+    await expect(confirm.getByRole('tab', { name: /^Hoy/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(confirm.getByRole('tab', { name: /Fecha cuota/ })).toBeVisible();
+    await confirm.getByRole('button', { name: 'Registrar cuota' }).click();
+    await expect(page.getByText('Cuota registrada')).toBeVisible();
+    await expect(progress).toHaveAttribute('aria-valuenow', String(before + 1));
   });
 
   test('edita los datos del plan desde la modal', async ({ page }) => {
@@ -195,6 +380,9 @@ test.describe('pagos periódicos', () => {
   });
 
   test('registra solo el pago vencido al abrir la app', async ({ page }) => {
+    // El alta de la recurrencia usa el reloj real; se fija también en el
+    // navegador para que coincida con NEXT_PUBLIC_AKARI_NOW del E2E.
+    await page.clock.install({ time: new Date('2026-11-29T12:00:00') });
     await seedDemo(page);
     await page.goto('/pagos');
 
@@ -244,5 +432,91 @@ test.describe('pagos periódicos', () => {
     await dialog.getByRole('button', { name: 'Guardar fecha' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText(nextDateLabel).first()).toBeVisible();
+  });
+
+  test('el calendario semanal compacto sigue al primer pago visible', async ({ page }) => {
+    const compact = await openCompactPaymentsCalendar(page);
+    const strip = compact.locator('[data-payments-week-strip]');
+    await expect(strip).toBeVisible();
+
+    const active = strip.locator('[aria-current="date"]');
+    await expect(active).toHaveCount(1);
+    const activeDate = await active.getAttribute('data-week-day');
+    expect(activeDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const expected = await page.evaluate(() => {
+      const header = document.querySelector<HTMLElement>('[data-payments-compact]');
+      const line = header?.getBoundingClientRect().bottom ?? 0;
+      const rows = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-payment-month] [data-payment-date]'),
+      );
+      return (
+        rows.find((row) => row.getBoundingClientRect().bottom > line)?.dataset.paymentDate ??
+        null
+      );
+    });
+    expect(expected).toBe(activeDate);
+
+    await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+      scroller?.scrollTo({ top: scroller.scrollHeight });
+    });
+    await expect
+      .poll(async () => strip.locator('[aria-current="date"]').getAttribute('data-week-day'))
+      .not.toBe(activeDate);
+  });
+
+  test('los días con pagos del carril saltan al primer pago de ese día', async ({ page }) => {
+    const compact = await openCompactPaymentsCalendar(page);
+    const strip = compact.locator('[data-payments-week-strip]');
+    await expect(strip).toBeVisible();
+
+    const targetDate = await page.evaluate(() => {
+      const active = document
+        .querySelector<HTMLElement>('[data-payments-week-strip] [aria-current="date"]')
+        ?.getAttribute('data-week-day');
+      const buttons = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-payments-week-strip] button[data-week-day]'),
+      );
+      const rows = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-payment-month] [data-payment-date]'),
+      );
+      for (const button of buttons) {
+        const date = button.dataset.weekDay;
+        // Preferimos un día posterior al visible para que el salto baje y la
+        // cabecera compacta se mantenga.
+        if (!date || (active && date <= active)) continue;
+        if (rows.some((row) => row.dataset.paymentDate === date)) return date;
+      }
+      return active ?? null;
+    });
+    expect(targetDate).not.toBeNull();
+
+    await strip.locator(`button[data-week-day="${targetDate}"]`).click();
+    await expect
+      .poll(async () =>
+        page.evaluate((date) => {
+          const header = document.querySelector<HTMLElement>('[data-payments-compact]');
+          const row = Array.from(
+            document.querySelectorAll<HTMLElement>('[data-payment-month] [data-payment-date]'),
+          ).find(
+            (element) =>
+              element.dataset.paymentDate === date &&
+              element.getBoundingClientRect().width > 0,
+          );
+          if (!row) return false;
+          const rect = row.getBoundingClientRect();
+          if (!header) return rect.top >= 0 && rect.bottom <= window.innerHeight;
+          const line = header.getBoundingClientRect().bottom;
+          if (rect.top >= line) return rect.top <= line + 80;
+          return rect.bottom - line >= 48;
+        }, targetDate),
+      )
+      .toBe(true);
+    if (await compact.isVisible()) {
+      await expect(
+        strip.locator(`[data-week-day="${targetDate}"][aria-current="date"]`),
+      ).toBeVisible();
+    }
   });
 });

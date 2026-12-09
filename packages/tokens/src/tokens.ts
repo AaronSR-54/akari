@@ -127,6 +127,17 @@ export const sizes: Record<string, number> = {
   'size/control-sm': 36,
   'size/control-md': 44,
   'size/control-lg': 52,
+  'size/control-xs': 34,
+  'size/control-tight': 38,
+  'size/avatar-xs': 30,
+  'size/hairline': 5,
+  'size/row-relaxed': 54,
+  'size/top-expense-min': 162,
+  'size/sidebar-collapsed': 76,
+  'size/sidebar-expanded': 240,
+  'size/header': 72,
+  'size/content-offset': 108,
+  'size/content-offset-expanded': 272,
 };
 
 export const borders: Record<string, number> = {
@@ -138,6 +149,41 @@ export const motion: Record<string, number> = {
   'motion/fast': 120,
   'motion/base': 180,
   'motion/slow': 280,
+};
+
+export const letterSpacing: Record<string, string> = {
+  'tracking/overline': '0.14em',
+  'tracking/overline-wide': '0.16em',
+};
+
+export const screens: Record<string, number> = {
+  'screen/xs': 360,
+  'screen/xxs': 390,
+};
+
+export const brandSizes = {
+  logo: {
+    text: { S: 18, M: 20, L: 40, XL: 52, XXL: 92 },
+    circle: { S: 5, M: 10, L: 18 },
+    gap: { S: 2, M: 3, L: 6 },
+    box: { S: 32, L: 96 },
+  },
+} as const;
+
+export type FontSizeUtility = {
+  size: number;
+  lineHeight: 'normal' | number;
+  weight: 400 | 500 | 600 | 700;
+};
+
+/** Utilidades de tamaño de texto que no encajan en la escala editorial ni en la UI. */
+export const fontSizeUtilities: Record<string, FontSizeUtility> = {
+  'ui-13-semibold-tall': { size: 13, lineHeight: 1.5, weight: 600 },
+  'ui-13-bold-tall': { size: 13, lineHeight: 1.5, weight: 700 },
+  'ui-40-bold-tight': { size: 40, lineHeight: 1, weight: 700 },
+  'ui-52-bold-tight': { size: 52, lineHeight: 1, weight: 700 },
+  'ui-40-bold-tall': { size: 40, lineHeight: 1.5, weight: 700 },
+  'ui-52-bold-tall': { size: 52, lineHeight: 1.5, weight: 700 },
 };
 
 export type TextStyle = {
@@ -229,6 +275,10 @@ export const tokenCatalog = {
   sizes,
   borders,
   motion,
+  letterSpacing,
+  screens,
+  brandSizes,
+  fontSizeUtilities,
   textStyles,
   elevations,
   grids,

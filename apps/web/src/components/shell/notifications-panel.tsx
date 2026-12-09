@@ -15,7 +15,7 @@ import {
   type IconName,
 } from '@akari/ui';
 import type { AppNotification, NotificationKind } from '@akari/domain';
-import { formatShortDate } from '../../lib/format';
+import { formatLongDate } from '../../lib/format';
 import { appTodayKey } from '../../lib/clock';
 
 const kindIcon: Record<NotificationKind, IconName> = {
@@ -33,22 +33,18 @@ const badgeTone: Record<AppNotification['tone'], BadgeTone> = {
 };
 
 function dateLabel(date: string): string {
-  return date === appTodayKey() ? 'Hoy' : formatShortDate(date);
+  return date === appTodayKey() ? 'Hoy' : formatLongDate(date);
 }
 
 function NotificationRow({
   notification,
-  busy,
-  onPay,
   onClose,
 }: {
   notification: AppNotification;
-  busy: boolean;
-  onPay: (notification: AppNotification) => void;
   onClose: () => void;
 }) {
-  const isInstallment = notification.action.type === 'pay-installment';
-  const isRecurrence = notification.action.type === 'pay-recurrence';
+  const isInstallment = notification.action.type === 'open-installment';
+  const isRecurrence = notification.action.type === 'open-recurrence';
   const warning = isInstallment || notification.status === 'Vencida';
   const icon = warning
     ? 'warning'
@@ -63,11 +59,13 @@ function NotificationRow({
       : isRecurrence
         ? 'border-status-info/30 bg-status-info-soft hover:bg-status-info-soft'
         : 'border-border-subtle bg-surface-default hover:bg-surface-sunken',
-    busy && 'opacity-60',
   );
   const content = (
     <>
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full bg-surface-default text-text-secondary">
+      <span
+        data-notification-icon
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full bg-surface-sunken text-text-secondary"
+      >
         <Icon name={icon} size={18} />
       </span>
       <span className="min-w-0 flex-1">
@@ -89,49 +87,39 @@ function NotificationRow({
     </>
   );
 
-  if (notification.href) {
+  if (!notification.href) {
     return (
       <li>
-        <Link
-          href={notification.href}
-          onClick={onClose}
-          className={className}
-          data-notification-kind={notification.kind}
-          data-tone={notification.tone}
-        >
+        <div className={className} data-notification-kind={notification.kind} data-tone={notification.tone}>
           {content}
-        </Link>
+        </div>
       </li>
     );
   }
 
   return (
     <li>
-      <button
-        type="button"
-        onClick={() => onPay(notification)}
-        disabled={busy}
+      <Link
+        href={notification.href}
+        onClick={onClose}
         className={className}
-        aria-busy={busy}
         data-notification-kind={notification.kind}
         data-tone={notification.tone}
       >
         {content}
-      </button>
+      </Link>
     </li>
   );
 }
 
 export function NotificationsPanel({
   notifications,
-  busyId,
-  onPay,
   onClose,
+  onClear,
 }: {
   notifications: AppNotification[] | undefined;
-  busyId: string | null;
-  onPay: (notification: AppNotification) => void;
   onClose: () => void;
+  onClear?: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -168,11 +156,11 @@ export function NotificationsPanel({
   const edgeFade = 20;
   const fadeMask =
     fadeEdges.top && fadeEdges.bottom
-      ? `linear-gradient(to bottom, transparent 0, #000 ${edgeFade}px, #000 calc(100% - ${edgeFade}px), transparent 100%)`
+      ? `linear-gradient(to bottom, transparent 0, var(--color-overlay-scrim) ${edgeFade}px, var(--color-overlay-scrim) calc(100% - ${edgeFade}px), transparent 100%)`
       : fadeEdges.top
-        ? `linear-gradient(to bottom, transparent 0, #000 ${edgeFade}px)`
+        ? `linear-gradient(to bottom, transparent 0, var(--color-overlay-scrim) ${edgeFade}px)`
         : fadeEdges.bottom
-          ? `linear-gradient(to bottom, #000 calc(100% - ${edgeFade}px), transparent 100%)`
+          ? `linear-gradient(to bottom, var(--color-overlay-scrim) calc(100% - ${edgeFade}px), transparent 100%)`
           : undefined;
   const fadeState = fadeEdges.top ? (fadeEdges.bottom ? 'both' : 'top') : fadeEdges.bottom ? 'bottom' : 'none';
 
@@ -228,9 +216,21 @@ export function NotificationsPanel({
       >
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <h2 className="text-ui-13-strong text-text-primary">Avisos</h2>
-        <Button variant="tertiary" size="sm" onClick={onClose} aria-label="Cerrar">
-          ✕
-        </Button>
+        <div className="flex items-center gap-1">
+          {onClear && notifications && notifications.length > 0 ? (
+            <Button
+              variant="tertiary"
+              size="sm"
+              onClick={onClear}
+              aria-label="Limpiar notificaciones"
+            >
+              Limpiar
+            </Button>
+          ) : null}
+          <Button variant="tertiary" size="sm" onClick={onClose} aria-label="Cerrar">
+            ✕
+          </Button>
+        </div>
       </div>
       <div className="flex min-h-0 flex-col">
         <div
@@ -258,8 +258,6 @@ export function NotificationsPanel({
                 <NotificationRow
                   key={notification.id}
                   notification={notification}
-                  busy={busyId === notification.id}
-                  onPay={onPay}
                   onClose={onClose}
                 />
               ))}

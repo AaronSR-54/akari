@@ -36,15 +36,19 @@ node scripts/kan-sync.mjs queue --json
 }
 ```
 
-`claimable` se calcula contra la identidad de `kan_CURRENT_USER`. Los agentes deben usar `queue --json` antes de proponer un claim y no inventar `publicId`. Con `kan-sync whoami` comprueban qué email están usando; con `kan-sync comment <change-id> "<texto>"` escriben comentarios firmados con ese email.
+`claimable` se calcula contra la identidad de `kan_CURRENT_USER`. Los agentes deben usar `queue --json` antes de proponer un claim y no inventar `publicId`; la elección de la tarjeta la hace siempre el usuario (ver «Disparadores para el agente»). Con `kan-sync whoami` comprueban qué email están usando; con `kan-sync comment <change-id> "<texto>"` escriben comentarios firmados con ese email.
 
 ### Disparadores para el agente
 
-En `AGENTS.md` están documentadas estas frases: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero» y `/kan-queue`. Todas significan: ejecutar `queue --json`, resumir y no escribir en el tablero.
+En `AGENTS.md` están documentadas estas frases: «revisa la cola», «mira el Kan», «qué tareas hay», «qué puedo hacer», «busca trabajo», «tareas libres», «siguiente tarea», «estado del tablero», `/kan-queue`, «inicia alguna tarea», «empieza con algo» y «elige tú». Todas significan: ejecutar `queue --json`, resumir y no escribir en el tablero.
+
+Después de resumir la cola, el agente **pregunta siempre al usuario qué tarjeta o tarjetas quiere reclamar**. No elige por su cuenta ni ejecuta `claim` sin una elección explícita. Respuestas como «alguna», «la que sea» o «tú decides» no son una elección: el agente vuelve a listar las tarjetas libres y pide que concrete cuál o cuáles.
 
 El atajo de OpenCode `/kan-queue` envuelve la misma consulta.
 
 ## Reclamar una tarea
+
+Ejecuta `claim` solo después de que el usuario haya elegido explícitamente la tarjeta o tarjetas. No reclames por iniciativa propia ni porque la tarea parezca pequeña o evidente.
 
 ```bash
 # Una tarjeta: el id se deriva del título.
@@ -120,7 +124,7 @@ Reglas:
 
 El worktree no contiene `.env`: `kan-sync` lee el del checkout principal a través del directorio común de Git y falla con un mensaje claro si no puede resolverlo; nunca busca secretos en el worktree. `claim` crea un `node_modules` propio en el worktree: las dependencias de terceros se enlazan desde el checkout principal y los paquetes `@akari/*` se enlazan a `packages/*` y `apps/web` del propio worktree, de modo que desarrollo, tipos, build, pruebas y E2E usan siempre el código del worktree. Instala o actualiza dependencias en el checkout principal (`npm install` / `npm ci` allí): ejecutar `npm ci` dentro de un worktree reescribiría esos enlaces. Los worktrees creados antes de este flujo se reparan al repetir `claim` sobre el mismo change.
 
-## Proponer, aplicar y archivar
+## Proponer, confirmar y aplicar
 
 Desde el worktree del claim:
 
@@ -130,7 +134,10 @@ opencode .
 ```
 
 - `/opsx-propose`: si el claim ya creó el scaffold, continúa ese change; no ejecutes `openspec new change` para duplicarlo.
-- `/opsx-apply`: abre el frontal con `npm run preview:worktree` antes de implementar las tareas y deja la URL impresa para revisar. No es un paso manual: lo hace el agente.
+- Al terminar el propose, presenta la propuesta, los deltas de specs y las tareas, y **detente**. El usuario revisa y decide.
+- El agente MUST NOT ejecutar `/opsx-apply`, editar `apps/` ni `packages/`, ni empezar la implementación hasta que el usuario lo pida expresamente después de revisar el propose.
+- Si el usuario pide ajustes, actualiza el change con `/opsx-update` y vuelve a presentarlo.
+- `/opsx-apply`: solo bajo petición explícita del usuario. Abre el frontal con `npm run preview:worktree` antes de implementar las tareas y deja la URL impresa para revisar.
 - `npm run preview:worktree:status`: imprime la URL si el frontal sigue activo. `npm run e2e:worktree` lo detiene y lo reanuda solo.
 - `openspec archive`: ejecuta `npm run preview:worktree:stop` y archiva el change en la rama. El frontal se cierra en ese momento.
 

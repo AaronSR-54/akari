@@ -1,0 +1,423 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef } from 'react';
+import {
+  formatMinor,
+  frequencyLabel,
+  installmentAmounts,
+  installmentDueDate,
+  installmentProgress,
+} from '@akari/domain';
+import {
+  Amount,
+  Button,
+  Calendar,
+  CalendarPanel,
+  Card,
+  CategoryDot,
+  DetailColumns,
+  DetailField,
+  MovementRow,
+  SectionHeader,
+  Stack,
+  StatePage,
+} from '@akari/ui';
+import {
+  useAccount,
+  useAccounts,
+  useCategoryBudgets,
+  useCategoryColors,
+  useGroup,
+  useGroupExpense,
+  useInstallments,
+  useMovement,
+  useMovements,
+  useRecurrences,
+} from '../../hooks';
+import { useDetailColumnsHeight } from '../../hooks/layout/use-detail-columns-height';
+import { useMovementDetailActions } from '../../hooks/screens/use-movement-detail-actions';
+import { MovementDialog } from '../movement-dialog';
+import { ActionLink } from '../action-link';
+import { BankIcon } from '../bank-icon';
+import { PageTitle } from '../page-title';
+import { PageHeaderResponsive } from '../page-header-responsive';
+import { PageLoader } from '../page-loader';
+import { appTodayKey } from '../../lib/clock';
+import { buildMovementDetailStats, movementDayBadges } from '../../lib/movement-detail';
+import { CURRENT_USER } from '../../lib/current-user';
+import { formatLongDate } from '../../lib/format';
+
+const linkClass = 'text-accent-strong underline-offset-4 hover:underline';
+
+/** Importe con signo y cifras tabulares para un bloque de detalle. */
+function moneyValue(minor: number, currency: string) {
+  return <span className="font-tabular">{formatMinor(minor, currency)}</span>;
+}
+
+export function MovementDetailScreen({ movementId }: { movementId: string }) {
+  const movement = useMovement(movementId);
+  const accounts = useAccounts();
+  const movements = useMovements();
+  const recurrences = useRecurrences();
+  const plans = useInstallments();
+  const budgets = useCategoryBudgets();
+  const account = useAccount(movement?.accountId ?? '');
+  const groupExpense = useGroupExpense(movement?.groupExpenseId ?? '');
+  const group = useGroup(groupExpense?.groupId ?? '');
+  const categoryColors = useCategoryColors();
+  const router = useRouter();
+  const actions = useMovementDetailActions(movement);
+  const columnsRef = useRef<HTMLDivElement>(null);
+
+  useDetailColumnsHeight({
+    ref: columnsRef,
+    resetKey: `${actions.confirmDelete}-${movement?.id ?? ''}`,
+  });
+
+  if (movement === undefined || accounts === undefined) return <PageLoader />;
+
+  if (movement === null) {
+    return (
+      <StatePage
+        layout="panel"
+        type="empty"
+        title="El movimiento no existe"
+        description="Puede que se haya eliminado o que el enlace ya no sea válido."
+        primaryAction={<ActionLink href="/movimientos">Volver a movimientos</ActionLink>}
+      />
+    );
+  }
+
+  const member = account?.members?.find((candidate) => candidate.id === movement.memberId);
+  const {
+    balanceAfter,
+    balanceBefore,
+    dayMovements,
+    dayNetMinor,
+    monthCategoryMinor,
+    monthPercent,
+    isCurrentMonth,
+  } = buildMovementDetailStats({
+    account,
+    movements,
+    movement,
+    today: appTodayKey(),
+  });
+
+  const dayBadges =
+    movement.recurrenceId || movement.installmentPlanId
+      ? account
+        ? movementDayBadges(account.id, movements ?? [])
+        : {}
+      : undefined;
+
+  const recurrence = recurrences?.find((item) => item.id === movement.recurrenceId);
+  const plan = plans?.find((item) => item.id === movement.installmentPlanId);
+  const planPosition = plan
+    ? installmentAmounts(plan).findIndex((_, index) => installmentDueDate(plan, index) === movement.date)
+    : -1;
+  const planProgress = plan ? installmentProgress(plan) : null;
+  const budgetStatus = budgets?.statuses.find(
+    (status) =>
+      status.budget.category === movement.category &&
+      status.budget.currency === movement.currency,
+  );
+  const groupMember = group?.members.find((candidate) => candidate.name === CURRENT_USER.name);
+  const myShare = groupExpense?.shares.find((share) => share.memberId === groupMember?.id);
+  const payer = group?.members.find((candidate) => candidate.id === groupExpense?.payerMemberId);
+
+  const contextFields = [
+    monthCategoryMinor > 0 ? (
+      <DetailField
+        key="month-category"
+        label={`Gasto de ${movement.category} en el mes`}
+        value={moneyValue(monthCategoryMinor, movement.currency)}
+      />
+    ) : null,
+    monthPercent !== null ? (
+      <DetailField key="month-percent" label="% del gasto del mes" value={`${monthPercent} %`} />
+    ) : null,
+    isCurrentMonth && budgetStatus ? (
+      <DetailField
+        key="budget"
+        label={`Presupuesto de ${movement.category}`}
+        value={`${budgetStatus.percent} % · quedan ${formatMinor(
+          budgetStatus.remainingMinor,
+          budgetStatus.budget.currency,
+        )}`}
+      />
+    ) : null,
+    recurrence ? (
+      <DetailField
+        key="recurrence-next"
+        label="Próximo cobro"
+        value={
+          recurrence.paused ? 'Pausada' : formatLongDate(recurrence.nextDate)
+        }
+      />
+    ) : null,
+    recurrence ? (
+      <DetailField
+        key="recurrence-frequency"
+        label="Frecuencia"
+        value={frequencyLabel(recurrence.frequency)}
+      />
+    ) : null,
+    planProgress ? (
+      <DetailField
+        key="plan-installment"
+        label="Cuota"
+        value={
+          planPosition >= 0
+            ? `${planPosition + 1} de ${planProgress.total}`
+            : `${planProgress.paid} pagadas de ${planProgress.total}`
+        }
+      />
+    ) : null,
+    planProgress ? (
+      <DetailField
+        key="plan-remaining"
+        label="Pendiente del plan"
+        value={moneyValue(planProgress.remainingAmountMinor, movement.currency)}
+      />
+    ) : null,
+    payer ? <DetailField key="group-payer" label="Pagó" value={payer.name} /> : null,
+    myShare ? (
+      <DetailField
+        key="group-share"
+        label="Tu parte"
+        value={moneyValue(myShare.amountMinor, groupExpense?.currency ?? movement.currency)}
+      />
+    ) : null,
+  ].filter(Boolean);
+
+  const hasContext = contextFields.length > 0;
+
+  return (
+    <div>
+      <PageTitle title={movement.concept} />
+      <Stack gap={3}>
+        <div className="lg:hidden">
+          <PageHeaderResponsive title={movement.concept} />
+        </div>
+        <section
+          aria-label="Importe y acciones"
+          className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6"
+        >
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Amount
+              minor={movement.amountMinor}
+              currency={movement.currency}
+              type={movement.type}
+              signed
+              className="text-ui-40-bold-tight xl:text-ui-52-bold-tight"
+            />
+            <p className="text-ui-13-strong text-text-primary">
+              <span className="font-bold">
+                {movement.type === 'income' ? 'Ingreso' : 'Gasto'}
+              </span>
+              <span className="font-normal italic">
+                {' · '}
+                {movement.category}
+                {account ? ` · ${account.name}` : ''}
+              </span>
+            </p>
+          </div>
+
+          {actions.confirmDelete ? null : (
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              <Button size="sm" variant="secondary" onClick={() => actions.setEditing(true)}>
+                Editar
+              </Button>
+              <Button size="sm" variant="tertiary" onClick={() => actions.setConfirmDelete(true)}>
+                Eliminar
+              </Button>
+            </div>
+          )}
+        </section>
+
+        {actions.confirmDelete ? (
+          <Card padding="md" className="flex flex-col gap-3">
+            <SectionHeader title="Eliminar movimiento" />
+            <p className="text-ui-12 text-text-secondary">
+              El movimiento se eliminará de la cuenta y del listado. Podrás deshacerlo justo
+              después.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="tertiary" onClick={() => actions.setConfirmDelete(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={() => void actions.remove()} loading={actions.busy}>
+                Eliminar movimiento
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <DetailColumns
+            className="gap-4"
+            rootRef={columnsRef}
+            aside={
+              <Card padding="md" className="flex h-full min-h-0 flex-col gap-2.5">
+                <CalendarPanel data-calendar-filter className="min-h-0 flex-1">
+                  <Calendar
+                    value={movement.date}
+                    showToday={false}
+                    dayBadges={dayBadges}
+                  />
+                </CalendarPanel>
+              </Card>
+            }
+          >
+            <Card padding="md" className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain">
+              <div className="flex flex-col gap-2.5">
+                <SectionHeader title="Detalle" />
+                <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                  <DetailField
+                    label="Cuenta"
+                    value={
+                      account ? (
+                        <span className="inline-flex min-w-0 items-center gap-1.5">
+                          <BankIcon bankId={account.bankId} size={16} />
+                          <Link
+                            href={`/cuentas/${account.id}`}
+                            className="truncate text-accent-strong underline-offset-4 hover:underline"
+                          >
+                            {account.name}
+                          </Link>
+                        </span>
+                      ) : (
+                        '—'
+                      )
+                    }
+                  />
+                  <DetailField label="Fecha" value={formatLongDate(movement.date)} />
+                  <DetailField
+                    label="Tipo"
+                    value={movement.type === 'income' ? 'Ingreso' : 'Gasto'}
+                  />
+                  <DetailField
+                    label="Categoría"
+                    value={
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        {categoryColors?.[movement.category] ? (
+                          <CategoryDot color={categoryColors[movement.category]} />
+                        ) : null}
+                        <span className="truncate">{movement.category}</span>
+                      </span>
+                    }
+                  />
+                  <DetailField
+                    label="Saldo antes"
+                    value={balanceBefore ? moneyValue(balanceBefore.minor, balanceBefore.currency) : '—'}
+                  />
+                  <DetailField
+                    label="Saldo después"
+                    value={balanceAfter ? moneyValue(balanceAfter.minor, balanceAfter.currency) : '—'}
+                  />
+                  <DetailField
+                    label="Registrado"
+                    value={formatLongDate(movement.createdAt.slice(0, 10))}
+                  />
+                  {member ? <DetailField label="Autor" value={member.name} /> : null}
+                </div>
+              </div>
+
+              {hasContext || movement.recurrenceId || movement.installmentPlanId || movement.groupExpenseId ? (
+                <div className="flex flex-col gap-2.5">
+                  <SectionHeader title="Contexto" />
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                    {movement.recurrenceId ? (
+                      <DetailField
+                        label="Recurrencia"
+                        value={
+                          <Link href={`/recurrentes/${movement.recurrenceId}`} className={linkClass}>
+                            Ver recurrencia
+                          </Link>
+                        }
+                      />
+                    ) : null}
+                    {movement.installmentPlanId ? (
+                      <DetailField
+                        label="Plan de plazos"
+                        value={
+                          <Link href={`/cuotas/${movement.installmentPlanId}`} className={linkClass}>
+                            Ver plan
+                          </Link>
+                        }
+                      />
+                    ) : null}
+                    {movement.groupExpenseId ? (
+                      <DetailField
+                        label="Gasto grupal"
+                        value={
+                          groupExpense ? (
+                            <Link href={`/grupos/${groupExpense.groupId}`} className={linkClass}>
+                              Ver en el grupo
+                            </Link>
+                          ) : (
+                            '—'
+                          )
+                        }
+                      />
+                    ) : null}
+                    {contextFields}
+                  </div>
+                </div>
+              ) : null}
+
+              {dayMovements.length > 1 ? (
+                <div className="flex flex-col gap-2">
+                  <SectionHeader
+                    title="Ese día"
+                    action={
+                      <span className="text-ui-10 text-text-secondary">
+                        Neto{' '}
+                        <span className="font-tabular text-ui-11-strong text-text-primary">
+                          {formatMinor(dayNetMinor, movement.currency, { signed: true })}
+                        </span>
+                      </span>
+                    }
+                  />
+                  <div className="flex flex-col">
+                    {dayMovements.map((item) => (
+                      <MovementRow
+                        key={item.id}
+                        concept={item.concept}
+                        category={item.category}
+                        categoryColor={categoryColors?.[item.category]}
+                        dateLabel={formatLongDate(item.date)}
+                        amountMinor={item.amountMinor}
+                        currency={item.currency}
+                        type={item.type}
+                        icon={null}
+                        onClick={() => router.push(`/movimientos/${item.id}`)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {movement.note ? (
+                <div className="flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
+                  <p className="text-ui-10 text-text-secondary">Nota</p>
+                  <p className="whitespace-pre-wrap text-ui-12 text-text-primary">
+                    {movement.note}
+                  </p>
+                </div>
+              ) : null}
+            </Card>
+          </DetailColumns>
+        )}
+      </Stack>
+
+      <MovementDialog
+        accounts={accounts}
+        movement={movement}
+        open={actions.editing}
+        onClose={() => actions.setEditing(false)}
+      />
+    </div>
+  );
+}

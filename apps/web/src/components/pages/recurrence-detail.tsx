@@ -1,54 +1,40 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import {
-  deleteRecurrence,
-  formatMinor,
-  frequencyLabel,
-  setRecurrencePaused,
-  updateRecurrence,
-} from '@akari/domain';
+import { formatMinor, frequencyLabel } from '@akari/domain';
 import {
   Banner,
   Button,
   Card,
   CategoryDot,
   DateField,
+  DetailColumns,
+  DetailField,
   Icon,
-  InfoRow,
   Modal,
   SectionHeader,
   Stack,
   StatePage,
+  SlidingTabs,
   cn,
-  useToast,
 } from '@akari/ui';
-import { useCategoryColors, useRecurrenceDetail } from '../hooks';
-import { useData } from '../providers';
+import { useCategoryColors, useRecurrenceDetail } from '../../hooks';
+import { useRecurrenceDetailActions } from '../../hooks/screens/use-recurrence-detail-actions';
 import { ActionLink } from '../action-link';
 import { PageTitle } from '../page-title';
 import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { PaymentCalendar } from '../payment-calendar';
-import { recurrencePaymentEntries } from '../../lib/payment-entries';
 import { RecurrenceDialog } from '../recurrence-dialog';
 import { appTodayKey } from '../../lib/clock';
-import { errorMessage, formatLongDate } from '../../lib/format';
+import { buildRecurrenceDetailView } from '../../lib/recurrence-detail';
+import { formatLongDate, formatShortDate } from '../../lib/format';
 
 export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string }) {
   const detail = useRecurrenceDetail(recurrenceId);
   const categoryColors = useCategoryColors();
-  const { repositories } = useData();
-  const router = useRouter();
-  const { toast } = useToast();
-  const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [dateOpen, setDateOpen] = useState(false);
-  const [nextDate, setNextDate] = useState('');
-  const [dateError, setDateError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
+  const today = appTodayKey();
+  const actions = useRecurrenceDetailActions({ recurrence: detail?.recurrence, today });
 
   if (detail === undefined) return <PageLoader />;
 
@@ -65,79 +51,11 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
   }
 
   const { recurrence, account, movements } = detail;
-  const today = appTodayKey();
-  const registered = movements.filter((movement) => movement.type === recurrence.type);
-  const registeredTotal = registered.reduce((sum, movement) => sum + movement.amountMinor, 0);
-  const paidWord = recurrence.type === 'income' ? 'Cobrado' : 'Pagado';
-
-  const entries = recurrencePaymentEntries(recurrence, movements, today);
-
-  const openDateModal = () => {
-    setNextDate(recurrence.nextDate);
-    setDateError(undefined);
-    setDateOpen(true);
-  };
-
-  const togglePause = async () => {
-    setBusy(true);
-    try {
-      await setRecurrencePaused(repositories, recurrence.id, !recurrence.paused);
-      toast({
-        title: recurrence.paused ? 'Recurrencia reanudada' : 'Recurrencia pausada',
-        tone: 'success',
-      });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido actualizar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveDate = async () => {
-    if (!nextDate) {
-      setDateError('La fecha es obligatoria');
-      return;
-    }
-    setBusy(true);
-    setDateError(undefined);
-    try {
-      await updateRecurrence(repositories, recurrence.id, {
-        type: recurrence.type,
-        amountMinor: recurrence.amountMinor,
-        concept: recurrence.concept,
-        category: recurrence.category,
-        frequency: recurrence.frequency,
-        nextDate,
-        endDate: recurrence.endDate ?? null,
-      });
-      toast({ title: 'Fecha actualizada', tone: 'success' });
-      setDateOpen(false);
-    } catch (error) {
-      setDateError(errorMessage(error, 'No se ha podido cambiar la fecha'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await deleteRecurrence(repositories, recurrence.id);
-      toast({ title: 'Recurrencia finalizada', tone: 'success' });
-      router.push('/pagos');
-    } catch (error) {
-      toast({
-        title: 'No se ha podido finalizar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-      setBusy(false);
-    }
-  };
+  const { registered, registeredTotal, paidWord, entries } = buildRecurrenceDetailView({
+    recurrence,
+    movements,
+    today,
+  });
 
   return (
     <div>
@@ -153,7 +71,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           <div className="flex min-w-0 flex-col gap-1.5">
             <p
               className={cn(
-                'font-tabular text-[40px] font-bold leading-none xl:text-[52px]',
+                'font-tabular text-ui-40-bold-tight xl:text-ui-52-bold-tight',
                 recurrence.type === 'income'
                   ? 'text-status-positive-text'
                   : 'text-text-primary',
@@ -178,7 +96,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               size="sm"
               variant="secondary"
               icon={<Icon name="pencil" size={16} />}
-              onClick={() => setEditing(true)}
+              onClick={() => actions.setEditing(true)}
             >
               Editar
             </Button>
@@ -186,30 +104,32 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               size="sm"
               variant="secondary"
               icon={<Icon name={recurrence.paused ? 'play' : 'pause'} size={16} />}
-              onClick={() => void togglePause()}
-              loading={busy}
+              onClick={() => void actions.togglePause()}
+              loading={actions.busy}
             >
               {recurrence.paused ? 'Reanudar' : 'Pausar'}
             </Button>
-            <Button size="sm" variant="tertiary" onClick={() => setConfirmDelete(true)}>
+            <Button size="sm" variant="tertiary" onClick={() => actions.setConfirmDelete(true)}>
               Finalizar
             </Button>
           </div>
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          <PaymentCalendar
-            entries={entries}
-            onChangeBaseDate={openDateModal}
-            emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
-          />
-
+        <DetailColumns
+          className="gap-4"
+          aside={
+            <PaymentCalendar
+              entries={entries}
+              onChangeBaseDate={actions.openDateModal}
+              emptyMessage="Sin pagos registrados ni próximos para esta recurrencia."
+            />
+          }
+        >
           <Card padding="md" className="flex h-full flex-col gap-2.5">
             <SectionHeader title="Detalle" />
-            <div className="flex flex-col">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               {account ? (
-                <InfoRow
-                  className="border-b border-border-subtle py-2"
+                <DetailField
                   label="Cuenta"
                   value={
                     <Link
@@ -221,48 +141,36 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
                   }
                 />
               ) : null}
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField
                 label="Categoría"
                 value={
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
                     {categoryColors?.[recurrence.category] ? (
                       <CategoryDot color={categoryColors[recurrence.category]} />
                     ) : null}
-                    {recurrence.category}
+                    <span className="truncate">{recurrence.category}</span>
                   </span>
                 }
               />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField
                 label="Tipo"
                 value={recurrence.type === 'income' ? 'Ingreso' : 'Gasto'}
               />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Frecuencia"
-                value={frequencyLabel(recurrence.frequency)}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField label="Frecuencia" value={frequencyLabel(recurrence.frequency)} />
+              <DetailField
                 label="Fecha de fin"
                 value={recurrence.endDate ? formatLongDate(recurrence.endDate) : 'Sin fin'}
               />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
-                label="Alta"
-                value={formatLongDate(recurrence.createdAt.slice(0, 10))}
-              />
-              <InfoRow
-                className="border-b border-border-subtle py-2"
+              <DetailField label="Alta" value={formatLongDate(recurrence.createdAt.slice(0, 10))} />
+              <DetailField
                 label={`${paidWord} hasta ahora`}
-                value={formatMinor(registeredTotal, recurrence.currency)}
+                value={
+                  <span className="font-tabular">
+                    {formatMinor(registeredTotal, recurrence.currency)}
+                  </span>
+                }
               />
-              <InfoRow
-                className="py-2"
-                label="Pagos registrados"
-                value={String(registered.length)}
-              />
+              <DetailField label="Pagos registrados" value={String(registered.length)} />
             </div>
 
             {recurrence.paused ? (
@@ -272,39 +180,86 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               </Banner>
             ) : null}
 
-            <div className="mt-auto flex flex-col gap-1 rounded-xl bg-surface-sunken p-4">
-              <p className="text-ui-10 text-text-secondary">
-                {recurrence.paused ? 'En pausa' : 'Próximo pago'}
-              </p>
-              <p className="font-tabular text-ui-24-bold text-text-primary">
-                {formatMinor(recurrence.amountMinor, recurrence.currency)}
-              </p>
-              <p className="text-ui-11 text-text-secondary">
-                {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
-              </p>
+            <div className="mt-auto flex items-center justify-between gap-4 rounded-xl bg-surface-sunken p-4">
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="text-ui-10 text-text-secondary">
+                  {recurrence.paused ? 'En pausa' : 'Próximo pago'}
+                </p>
+                <p className="font-tabular text-ui-24-bold text-text-primary">
+                  {formatMinor(recurrence.amountMinor, recurrence.currency)}
+                </p>
+                <p className="text-ui-11 text-text-secondary">
+                  {recurrence.paused ? 'Reanuda para retomar el calendario' : formatLongDate(recurrence.nextDate)}
+                </p>
+              </div>
+              {recurrence.paused ? null : (
+                <Button size="sm" onClick={actions.openRegister}>
+                  {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+                </Button>
+              )}
             </div>
           </Card>
-        </div>
+        </DetailColumns>
       </Stack>
 
       <RecurrenceDialog
         accounts={account ? [account] : []}
         account={account}
         recurrence={recurrence}
-        open={editing}
-        onClose={() => setEditing(false)}
+        open={actions.editing}
+        onClose={() => actions.setEditing(false)}
       />
 
+      {recurrence.paused ? null : (
+        <Modal
+          open={actions.confirmRegister}
+          onClose={() => actions.setConfirmRegister(false)}
+          title={recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+          footer={
+            <>
+              <Button onClick={() => void actions.register()} loading={actions.paying}>
+                {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-ui-13-strong text-text-primary">
+              ¿Seguro que quieres registrar{' '}
+              {recurrence.type === 'income' ? 'el cobro' : 'el pago'} de{' '}
+              {formatMinor(recurrence.amountMinor, recurrence.currency)} correspondiente al{' '}
+              {formatLongDate(recurrence.nextDate)}?
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
+              <SlidingTabs
+                ariaLabel="Fecha del movimiento"
+                options={[
+                  { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
+                  {
+                    value: 'scheduled',
+                    label: `Fecha prevista · ${formatShortDate(recurrence.nextDate)}`,
+                  },
+                ]}
+                value={actions.paymentDateMode}
+                onChange={(value) => actions.setPaymentDateMode(value as 'today' | 'scheduled')}
+              />
+            </div>
+            <p className="text-ui-12 text-text-secondary">
+              Se creará un movimiento en {account?.name ?? 'la cuenta de la recurrencia'} y la
+              próxima fecha avanzará según la frecuencia.
+            </p>
+          </div>
+        </Modal>
+      )}
+
       <Modal
-        open={dateOpen}
-        onClose={() => setDateOpen(false)}
+        open={actions.dateOpen}
+        onClose={() => actions.setDateOpen(false)}
         title="Cambiar fecha base"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => setDateOpen(false)} disabled={busy}>
-              Cancelar
-            </Button>
-            <Button onClick={() => void saveDate()} loading={busy}>
+            <Button onClick={() => void actions.saveDate()} loading={actions.busy}>
               Guardar fecha
             </Button>
           </>
@@ -317,28 +272,21 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           </p>
           <DateField
             label="Próxima fecha"
-            value={nextDate}
-            onValueChange={setNextDate}
-            error={dateError}
+            value={actions.nextDate}
+            onValueChange={actions.setNextDate}
+            error={actions.dateError}
             required
           />
         </div>
       </Modal>
 
       <Modal
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        open={actions.confirmDelete}
+        onClose={() => actions.setConfirmDelete(false)}
         title="Finalizar recurrencia"
         footer={
           <>
-            <Button
-              variant="tertiary"
-              onClick={() => setConfirmDelete(false)}
-              disabled={busy}
-            >
-              Cancelar
-            </Button>
-            <Button onClick={() => void remove()} loading={busy}>
+            <Button onClick={() => void actions.remove()} loading={actions.busy}>
               Finalizar
             </Button>
           </>

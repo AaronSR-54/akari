@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { formatMinor, type CategoryBudgetState } from '@akari/domain';
 import { categoryColorVar } from './categories.js';
 import { CategoryDot } from './category-dot.js';
@@ -239,7 +239,320 @@ export function BudgetRow({
   return <div className={classes}>{content}</div>;
 }
 
-/** Cifra grande de margen y franja; base de la variante compacta. */
+const budgetStateText: Record<CategoryBudgetState, string> = {
+  ok: 'text-status-positive-text',
+  risk: 'text-status-warning-text',
+  over: 'text-status-danger-text',
+};
+
+const budgetStateTint: Record<CategoryBudgetState, string> = {
+  ok: '--color-status-positive',
+  risk: '--color-status-warning',
+  over: '--color-status-danger',
+};
+
+const budgetStateSoft: Record<CategoryBudgetState, string> = {
+  ok: 'bg-status-positive-soft',
+  risk: 'bg-status-warning-soft',
+  over: 'bg-status-danger-soft',
+};
+
+const budgetStateAria: Record<CategoryBudgetState, string> = {
+  ok: 'dentro del límite',
+  risk: 'en riesgo',
+  over: 'excedida',
+};
+
+const budgetStateCard: Record<CategoryBudgetState, string> = {
+  ok: 'bg-surface-sunken',
+  risk: 'bg-status-warning-soft',
+  over: 'bg-status-danger-soft',
+};
+
+/**
+ * Resumen global del panel de límites: etiqueta, acción y una línea con la
+ * cifra grande del margen o el exceso, el límite sumado y el porcentaje usado.
+ */
+export function BudgetSummary({
+  limitMinor,
+  remainingMinor,
+  percent,
+  currency,
+  action,
+  className,
+}: {
+  limitMinor: number;
+  remainingMinor: number;
+  percent: number;
+  currency: string;
+  /** Acción alineada con la etiqueta, en la misma fila. */
+  action?: ReactNode;
+  className?: string;
+}) {
+  const over = remainingMinor < 0;
+  return (
+    <div className={cn('flex flex-col gap-0.5', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className={cn('text-ui-11', over ? 'text-status-danger-text' : 'text-text-secondary')}>
+          {over ? 'Te has pasado' : 'Te quedan'}
+        </p>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      <p
+        data-budget-summary-line
+        className="flex flex-wrap items-baseline gap-x-1.5 font-tabular"
+      >
+        <span
+          className={cn(
+            'text-ui-28-bold',
+            over ? 'text-status-danger-text' : 'text-text-primary',
+          )}
+        >
+          {formatMinor(Math.abs(remainingMinor), currency)}
+        </span>
+        <span className="text-ui-10 text-text-secondary">
+          de {formatMinor(limitMinor, currency)} ·{' '}
+          <span data-budget-percent className="italic">
+            {percent} %
+          </span>
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Tarjeta de la categoría enfocada: su punto de color, su nombre, la acción de
+ * editar y una línea con el margen o el exceso, el límite y el porcentaje
+ * usado; la barra de esa categoría va justo debajo. El resto de categorías vive
+ * en los chips para que el bloque no crezca con cada límite nuevo.
+ */
+export function BudgetFocusCard({
+  category,
+  color,
+  spentMinor,
+  limitMinor,
+  remainingMinor,
+  percent,
+  state,
+  currency,
+  onEdit,
+  className,
+}: {
+  category: string;
+  /** Color del catálogo para el punto que identifica la categoría. */
+  color?: string | null;
+  spentMinor: number;
+  limitMinor: number;
+  remainingMinor: number;
+  percent: number;
+  state: CategoryBudgetState;
+  currency: string;
+  onEdit: () => void;
+  className?: string;
+}) {
+  const exhausted = state === 'over' && remainingMinor === 0;
+  const ariaState = exhausted ? 'límite agotado' : budgetStateAria[state];
+
+  return (
+    <section
+      aria-label={`Detalle de ${category}, ${ariaState}`}
+      aria-live="polite"
+      data-budget-focus
+      className={cn(
+        'flex flex-col rounded-xl px-3 py-2.5',
+        budgetStateCard[state],
+        className,
+      )}
+    >
+      <div className="flex items-center gap-1.5">
+        <span data-budget-focus-dot className="shrink-0">
+          <CategoryDot color={color} />
+        </span>
+        <h3 className="min-w-0 truncate text-ui-12-strong text-text-primary">{category}</h3>
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Editar límite de ${category}`}
+          className="ml-auto shrink-0 text-ui-10-strong text-accent-strong underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          Editar
+        </button>
+      </div>
+      <p
+        data-budget-focus-detail
+        className="mt-1 flex flex-wrap items-baseline gap-x-1.5 font-tabular"
+      >
+        <span
+          className={cn(
+            'text-ui-20-bold',
+            remainingMinor < 0 ? 'text-status-danger-text' : 'text-text-primary',
+          )}
+        >
+          {formatMinor(Math.abs(remainingMinor), currency)}
+        </span>
+        <span className="text-ui-10 text-text-secondary">
+          de {formatMinor(limitMinor, currency)} ·{' '}
+          <span data-budget-percent className="italic">
+            {percent} %
+          </span>
+        </span>
+      </p>
+      <div className="mt-auto pt-1.5">
+        <BudgetCategoryBar
+          segment={{ label: category, color, limitMinor, spentMinor, percent, state }}
+          currency={currency}
+        />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Barra de una sola categoría: pinta el uso de su límite con el color de la
+ * categoría y reserva el rojo para el tramo que supera el 100 %. Acompaña a la
+ * cifra del héroe y cambia con el chip enfocado, sin añadir filas de detalle.
+ */
+export function BudgetCategoryBar({
+  segment,
+  currency,
+  className,
+}: {
+  segment: BudgetStripSegment;
+  currency: string;
+  className?: string;
+}) {
+  const token = categoryColorVar(segment.color);
+  const ratio =
+    segment.limitMinor > 0
+      ? (segment.spentMinor / segment.limitMinor) * 100
+      : segment.spentMinor > 0
+        ? 100
+        : 0;
+  const fill = Math.min(100, Math.max(0, ratio));
+  const excess = Math.max(0, Math.min(100, ratio - 100));
+  const overBy = Math.max(1, segment.percent - 100);
+
+  return (
+    <div
+      role="img"
+      aria-label={`${segment.label}: ${formatMinor(segment.spentMinor, currency)} de ${formatMinor(segment.limitMinor, currency)}, ${segment.percent} %${segment.percent > 100 ? ` (superado un ${overBy} %)` : ''}`}
+      data-budget-category-bar={segment.label}
+      className={cn(
+        'relative h-2.5 w-full overflow-hidden rounded-full',
+        token ? undefined : 'bg-surface-sunken',
+        className,
+      )}
+      style={{
+        backgroundColor: token
+          ? `color-mix(in srgb, var(${token}) 22%, var(--color-surface-raised))`
+          : undefined,
+      }}
+    >
+      <div
+        aria-hidden="true"
+        className={cn('h-full rounded-full', token ? undefined : stateFill[segment.state])}
+        style={{
+          width: `${fill}%`,
+          backgroundColor: token ? `var(${token})` : undefined,
+        }}
+        data-budget-category-fill={segment.label}
+      />
+      {excess > 0 ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 right-0 bg-status-danger"
+          style={{ width: `${excess}%` }}
+          data-budget-category-excess={segment.label}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export type BudgetChipItem = {
+  id: string;
+  category: string;
+  /** Color del catálogo; el punto identifica la categoría. */
+  color?: string | null;
+  percent: number;
+  state: CategoryBudgetState;
+};
+
+/**
+ * Chips de categorías con límite, ordenados de peor a mejor. Cada uno lleva el
+ * punto de color de su categoría y el tinte de su estado; al pulsar uno se
+ * enfoca su detalle. El desbordamiento se resume en un chip «+N» que abre la
+ * lista completa, de forma que el panel no crece con el número de límites.
+ */
+export function BudgetStateChips({
+  items,
+  focusedId,
+  onFocus,
+  hiddenCount,
+  onShowAll,
+  className,
+}: {
+  items: BudgetChipItem[];
+  focusedId: string;
+  onFocus: (id: string) => void;
+  hiddenCount: number;
+  onShowAll: () => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Categorías con límite, ordenadas de peor a mejor"
+      data-budget-chips
+      className={cn('flex flex-wrap gap-1.5', className)}
+    >
+      {items.map((item) => {
+        const active = item.id === focusedId;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onFocus(item.id)}
+            aria-pressed={active}
+            aria-label={`${item.category}, ${budgetStateAria[item.state]}, ${item.percent} %`}
+            data-budget-chip={item.category}
+            className={cn(
+              'inline-flex max-w-40 items-center gap-1 rounded-full border px-2.5 py-1.5 text-ui-11-strong transition-[background-color,box-shadow,color,border-color] duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+              budgetStateText[item.state],
+              active
+                ? cn('border-transparent', budgetStateSoft[item.state])
+                : 'border-border-subtle bg-surface-default hover:bg-surface-sunken',
+            )}
+            style={{
+              boxShadow: active
+                ? `inset 0 0 0 1.5px var(${budgetStateTint[item.state]})`
+                : undefined,
+            }}
+          >
+            <span data-budget-chip-dot className="shrink-0">
+              <CategoryDot color={item.color} className="h-1.5 w-1.5" />
+            </span>
+            <span className="min-w-0 truncate">{item.category}</span>
+          </button>
+        );
+      })}
+      {hiddenCount > 0 ? (
+        <button
+          type="button"
+          onClick={onShowAll}
+          aria-label={`Ver los ${hiddenCount} límites restantes`}
+          data-budget-more
+          className="rounded-full border border-border-subtle bg-surface-default px-2.5 py-1.5 text-ui-11-strong text-text-secondary transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          +{hiddenCount}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Cifra grande de margen y franja; base del resumen global y de la variante compacta. */
 export function BudgetMeter({
   limitMinor,
   remainingMinor,
@@ -248,6 +561,7 @@ export function BudgetMeter({
   currency,
   periodLabel,
   segments,
+  action,
   className,
 }: {
   limitMinor: number;
@@ -255,18 +569,28 @@ export function BudgetMeter({
   percent: number;
   state: CategoryBudgetState;
   currency: string;
-  periodLabel: string;
-  segments: BudgetStripSegment[];
+  /** Periodo visible junto a la etiqueta; el panel completo lo omite. */
+  periodLabel?: string;
+  /** Franja de todas las categorías; solo la usa la variante compacta. */
+  segments?: BudgetStripSegment[];
+  /** Acción alineada con la etiqueta, dentro del mismo bloque que el medidor. */
+  action?: ReactNode;
   className?: string;
 }) {
   const over = remainingMinor < 0;
   const exposed = over ? Math.max(1, percent - 100) : 0;
+  const label = periodLabel
+    ? `${over ? 'Te has pasado' : 'Te quedan'} · ${periodLabel.toLocaleLowerCase('es')}`
+    : over
+      ? 'Te has pasado'
+      : 'Te quedan';
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
+    <div className={cn('flex flex-col gap-3', className)} data-budget-meter>
       <div className="flex flex-col gap-0.5">
-        <p className="text-ui-11 text-text-secondary">
-          {over ? `Te has pasado · ${periodLabel.toLocaleLowerCase('es')}` : `Te quedan · ${periodLabel.toLocaleLowerCase('es')}`}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="text-ui-11 text-text-secondary">{label}</p>
+          {action ? <div className="shrink-0">{action}</div> : null}
+        </div>
         <p
           className={cn(
             'font-tabular text-ui-28-bold',
@@ -286,19 +610,21 @@ export function BudgetMeter({
           )}
         </p>
       </div>
-      <BudgetStrip
-        segments={segments}
-        currency={currency}
-        ariaLabel={
-          over
-            ? `Has superado tu límite un ${exposed} %. ${segments
-                .map((segment) => `${segment.label}: ${segment.percent} %`)
-                .join(', ')}`
-            : `Presupuesto usado al ${percent} %. ${segments
-                .map((segment) => `${segment.label}: ${segment.percent} %`)
-                .join(', ')}`
-        }
-      />
+      {segments && segments.length > 0 ? (
+        <BudgetStrip
+          segments={segments}
+          currency={currency}
+          ariaLabel={
+            over
+              ? `Has superado tu límite un ${exposed} %. ${segments
+                  .map((segment) => `${segment.label}: ${segment.percent} %`)
+                  .join(', ')}`
+              : `Presupuesto usado al ${percent} %. ${segments
+                  .map((segment) => `${segment.label}: ${segment.percent} %`)
+                  .join(', ')}`
+          }
+        />
+      ) : null}
     </div>
   );
 }
@@ -321,6 +647,7 @@ export function CategoryDonut({
   currency,
   colors,
   periodLabel = 'Este mes',
+  action,
   className,
 }: {
   items: Array<{ category: string; amountMinor: number; percent: number; count: number }>;
@@ -329,6 +656,8 @@ export function CategoryDonut({
   /** Color elegido por categoría; si falta, se usa la escala cálida de respaldo. */
   colors?: Record<string, string | undefined>;
   periodLabel?: string;
+  /** Acción al pie de la leyenda, dentro del mismo bloque que el reparto. */
+  action?: ReactNode;
   className?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
@@ -355,11 +684,18 @@ export function CategoryDonut({
     : 0;
 
   return (
-    <div className={cn('flex flex-col items-center gap-5 sm:flex-row sm:items-center', className)}>
+    <div
+      className={cn(
+        'flex flex-col items-center gap-5 xs:flex-row xs:gap-4 sm:gap-5',
+        action ? 'xs:items-stretch' : 'sm:items-center',
+        className,
+      )}
+      data-category-donut
+    >
       <div
         role="group"
         aria-label={`${periodLabel}: ${formatMinor(totalMinor, currency)} de gasto. ${summary}`}
-        className="relative h-44 w-44 shrink-0 self-center sm:h-48 sm:w-48"
+        className="relative h-48 w-48 shrink-0 self-center xs:h-40 xs:w-40 xxs:h-48 xxs:w-48 sm:h-48 sm:w-48"
       >
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
           {arcs.map((arc, index) => (
@@ -393,9 +729,13 @@ export function CategoryDonut({
         </svg>
         <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-center">
           {activeItem ? (
-            <div className="elevation-2 max-w-36 rounded-lg border border-border-subtle bg-surface-raised px-3 py-2">
+            <div className="elevation-2 max-w-40 rounded-lg border border-border-subtle bg-surface-raised px-3 py-2">
               <p className="truncate text-ui-10 text-text-secondary">{activeItem.category}</p>
-              <p className="text-ui-13-strong text-text-primary">
+              <p className="font-tabular text-ui-14-bold text-text-primary">
+                {formatMinor(activeItem.amountMinor, currency)}
+              </p>
+              <p className="text-ui-10 text-text-secondary">
+                {activeItem.percent} % ·{' '}
                 {activeItem.count === 1 ? '1 movimiento' : `${activeItem.count} movimientos`}
               </p>
               <p className="font-tabular text-ui-10 text-text-secondary">
@@ -412,34 +752,41 @@ export function CategoryDonut({
           )}
         </div>
       </div>
-      <ul className="flex w-full min-w-0 flex-col gap-1.5">
-        {items.map((item, index) => (
-          <li
-            key={item.category}
-            onMouseEnter={() => setActive(index)}
-            onMouseLeave={() => setActive(null)}
-            className="flex min-w-0 items-center gap-2 px-1.5 py-0.5 text-ui-11"
-          >
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: `var(${toneFor(item.category, index)})` }}
-            />
-            <span
-              className={cn(
-                'min-w-0 flex-1 truncate transition-colors duration-fast',
-                active === index ? 'text-accent-strong' : 'text-text-primary',
-              )}
+      <div className="flex w-full min-w-0 flex-col">
+        {action ? <div className="flex justify-end pb-2">{action}</div> : null}
+        <ul
+          className={cn(
+            'flex w-full min-w-0 flex-col gap-1.5',
+            action ? 'xs:my-auto' : undefined,
+          )}
+        >
+          {items.map((item, index) => (
+            <li
+              key={item.category}
+              onMouseEnter={() => setActive(index)}
+              onMouseLeave={() => setActive(null)}
+              className="flex min-w-0 items-center gap-2 px-0 py-0.5 text-ui-13 sm:gap-2.5 sm:px-1.5"
             >
-              {item.category}
-            </span>
-            <span className="font-tabular shrink-0 text-text-secondary">{item.percent} %</span>
-            <span className="font-tabular shrink-0 text-text-primary">
-              {formatMinor(item.amountMinor, currency)}
-            </span>
-          </li>
-        ))}
-      </ul>
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: `var(${toneFor(item.category, index)})` }}
+              />
+              <span
+                className={cn(
+                  'min-w-0 flex-1 truncate transition-colors duration-fast',
+                  active === index ? 'text-accent-strong' : 'text-text-primary',
+                )}
+              >
+                {item.category}
+              </span>
+              <span className="font-tabular hidden shrink-0 text-text-secondary sm:inline">
+                {item.percent} %
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

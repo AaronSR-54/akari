@@ -1,8 +1,6 @@
 import {
   endOfMonth,
   format,
-  isAfter,
-  isBefore,
   parseISO,
   startOfDay,
   startOfMonth,
@@ -10,7 +8,6 @@ import {
   startOfYear,
   subMonths,
 } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   aggregateBalances,
   calculateAccountBalance,
@@ -21,9 +18,16 @@ import {
   upcomingPayments,
 } from './accounts.js';
 import { isBankId, normalizeBankId } from './banks.js';
+import { cleanBankConcept } from './category-inference.js';
+import { isContactCode, normalizeContactCode } from './contacts.js';
+import type { CsvImportSummary, CsvNormalizedRow } from './csv.js';
+import { movementDuplicateKey } from './csv.js';
 import { NotFoundError, ValidationError } from './errors.js';
 import {
   addFrequency,
+  businessDateKey,
+  countInstallmentsBefore,
+  firstOccurrenceOnOrAfter,
   installmentAmounts,
   installmentDueDate,
   installmentDueDateFor,
@@ -54,6 +58,10 @@ import type {
   CategoryBudgetStatus,
   CategoryColor,
   CategoryTotals,
+  Contact,
+  ContactSource,
+  CsvImportLink,
+  CsvImportProfile,
   Frequency,
   Group,
   GroupExpense,
@@ -64,9 +72,11 @@ import type {
   Movement,
   MovementInput,
   MovementType,
+  PeriodRange,
   PlannedMovement,
   Recurrence,
   Settings,
+  StatsPeriod,
   Transfer,
 } from './types.js';
 import { categoryColorKeys } from './types.js';
@@ -158,6 +168,209 @@ export async function updateProfileName(
   value: string,
 ): Promise<Settings> {
   return updateProfilePreferences(repositories, { displayName: value });
+}
+
+const MAX_CSV_IMPORT_PROFILES = 20;
+const CSV_DATE_FORMATS = ['DD/MM/YYYY', 'DD-MM-YYYY', 'DD.MM.YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD'];
+
+function validateCsvMapping(mapping: CsvImportProfile['mapping']): void {
+  const index = (value: number | null, field: string) => {
+    if (value !== null && (!Number.isInteger(value) || value < 0)) {
+      throw new ValidationError('La columna del mapeo no es válida', field);
+    }
+  };
+  if (!Number.isInteger(mapping.columns.date) || mapping.columns.date < 0) {
+    throw new ValidationError('La columna de fecha es obligatoria', 'date');
+  }
+  if (!Number.isInteger(mapping.columns.concept) || mapping.columns.concept < 0) {
+    throw new ValidationError('La columna de concepto es obligatoria', 'concept');
+  }
+  if (!Number.isInteger(mapping.columns.amount) || mapping.columns.amount < 0) {
+    throw new ValidationError('La columna de importe es obligatoria', 'amount');
+  }
+  index(mapping.columns.type, 'type');
+  index(mapping.columns.category, 'category');
+  index(mapping.columns.currency, 'currency');
+  if (![',', ';', '\t'].includes(mapping.delimiter)) {
+    throw new ValidationError('El separador no es válido', 'delimiter');
+  }
+  if (!CSV_DATE_FORMATS.includes(mapping.dateFormat)) {
+    throw new ValidationError('El formato de fecha no es válido', 'dateFormat');
+  }
+  if (!['locale', 'plain'].includes(mapping.amountFormat)) {
+    throw new ValidationError('El formato de importe no es válido', 'amountFormat');
+  }
+}
+
+export type CsvImportProfileInput = Omit<CsvImportProfile, 'updatedAt'>;
+
+export async function saveCsvImportProfile(
+  repositories: Repositories,
+  input: CsvImportProfileInput,
+): Promise<Settings> {
+  const id = input.id.trim();
+  if (!id) throw new ValidationError('El identificador del mapeo es obligatorio', 'id');
+  const label = input.label.trim();
+  if (!label) throw new ValidationError('El nombre del mapeo es obligatorio', 'label');
+  if (label.length > 60) {
+    throw new ValidationError('El nombre del mapeo no puede superar 60 caracteres', 'label');
+  }
+  validateCsvMapping(input.mapping);
+
+  const settings = await repositories.settings.get();
+  const profiles = settings.csvImportProfiles ?? [];
+  const exists = profiles.some((profile) => profile.id === id);
+  if (!exists && profiles.length >= MAX_CSV_IMPORT_PROFILES) {
+    throw new ValidationError(
+      `Puedes guardar como máximo ${MAX_CSV_IMPORT_PROFILES} mapeos`,
+      'csvImportProfiles',
+    );
+  }
+
+  const profile: CsvImportProfile = {
+    id,
+    label,
+    bankId: input.bankId,
+    mapping: input.mapping,
+    updatedAt: nowIso(),
+  };
+  const next = exists
+    ? profiles.map((item) => (item.id === id ? profile : item))
+    : [...profiles, profile];
+
+  return repositories.settings.update({ csvImportProfiles: next });
+}
+
+export async function deleteCsvImportProfile(
+  repositories: Repositories,
+  id: string,
+): Promise<Settings> {
+  const settings = await repositories.settings.get();
+  const profiles = settings.csvImportProfiles ?? [];
+  return repositories.settings.update({
+    csvImportProfiles: profiles.filter((profile) => profile.id !== id),
+  });
+}
+
+const MAX_CSV_IMPORT_LINKS = 200;
+
+function csvImportLinkConceptKey(concept: string): string {
+  const cleaned = cleanBankConcept(concept);
+  if (cleaned) return cleaned;
+  return concept
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export type CsvImportLinkInput = {
+  accountId: string;
+  /** Uno de los dos destinos: un movimiento ya registrado o una recurrencia. */
+  movementId?: string;
+  recurrenceId?: string;
+  /** Concepto del banco que se está asociando. */
+  concept: string;
+  amountMinor: number;
+  type: MovementType;
+  currency: string;
+};
+
+/**
+ * Guarda en ajustes el vínculo entre un patrón del extracto y un movimiento
+ * existente o una recurrencia. Las próximas importaciones de la misma cuenta y
+ * patrón reconocerán la fila sin volver a preguntar.
+ */
+export async function saveCsvImportLink(
+  repositories: Repositories,
+  input: CsvImportLinkInput,
+): Promise<Settings> {
+  const account = await repositories.accounts.get(input.accountId);
+  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+  const hasMovement = Boolean(input.movementId);
+  const hasRecurrence = Boolean(input.recurrenceId);
+  if (hasMovement === hasRecurrence) {
+    throw new ValidationError('Elige un movimiento o una recurrencia, pero no ambos', 'movementId');
+  }
+
+  let movement: Movement | undefined;
+  if (input.movementId) {
+    movement = await repositories.movements.get(input.movementId);
+    if (!movement || movement.accountId !== account.id) {
+      throw new ValidationError('El movimiento seleccionado no existe en la cuenta', 'movementId');
+    }
+  }
+
+  let recurrence: Recurrence | undefined;
+  if (input.recurrenceId) {
+    recurrence = await repositories.recurrences.get(input.recurrenceId);
+    if (!recurrence || recurrence.accountId !== account.id) {
+      throw new ValidationError(
+        'La recurrencia seleccionada no existe en la cuenta',
+        'recurrenceId',
+      );
+    }
+    if (recurrence.type !== input.type) {
+      throw new ValidationError('La recurrencia no coincide con el tipo de la fila', 'type');
+    }
+  }
+
+  const concept = input.concept.trim();
+  if (!concept) throw new ValidationError('El concepto es obligatorio', 'concept');
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new ValidationError('El importe debe ser mayor que cero', 'amountMinor');
+  }
+  if (input.type !== 'expense' && input.type !== 'income') {
+    throw new ValidationError('El tipo de movimiento no es válido', 'type');
+  }
+  const currency = input.currency.toUpperCase();
+  if (currency !== account.currency.toUpperCase()) {
+    throw new ValidationError('La divisa no coincide con la cuenta', 'currency');
+  }
+
+  const conceptKey = csvImportLinkConceptKey(concept);
+  const id = `link:${account.id}:${input.type}:${input.amountMinor}:${currency}:${conceptKey}`;
+  const link: CsvImportLink = {
+    id,
+    accountId: account.id,
+    ...(movement ? { movementId: movement.id } : {}),
+    ...(recurrence ? { recurrenceId: recurrence.id } : {}),
+    concept,
+    conceptKey,
+    amountMinor: input.amountMinor,
+    type: input.type,
+    currency,
+    createdAt: nowIso(),
+  };
+
+  const settings = await repositories.settings.get();
+  const links = settings.csvImportLinks ?? [];
+  // Un patrón solo puede apuntar a un destino: al cambiar de movimiento a
+  // recurrencia (o al revés) se sustituye el vínculo anterior.
+  const samePattern = (item: CsvImportLink) =>
+    item.accountId === account.id &&
+    item.type === input.type &&
+    item.currency.toUpperCase() === currency &&
+    item.conceptKey === conceptKey;
+  const remaining = links.filter((item) => !samePattern(item) || item.id === id);
+  const exists = remaining.some((item) => item.id === id);
+  const next = exists
+    ? remaining.map((item) => (item.id === id ? link : item))
+    : [...remaining, link];
+  const trimmed = next.length > MAX_CSV_IMPORT_LINKS ? next.slice(-MAX_CSV_IMPORT_LINKS) : next;
+  return repositories.settings.update({ csvImportLinks: trimmed });
+}
+
+export async function deleteCsvImportLink(
+  repositories: Repositories,
+  id: string,
+): Promise<Settings> {
+  const settings = await repositories.settings.get();
+  const links = settings.csvImportLinks ?? [];
+  return repositories.settings.update({
+    csvImportLinks: links.filter((link) => link.id !== id),
+  });
 }
 
 function validateDate(value: string): void {
@@ -263,39 +476,69 @@ export async function deleteAccount(repositories: Repositories, accountId: strin
   await repositories.accounts.delete(accountId);
 }
 
+function validateMovementValues(input: {
+  account: Account;
+  amountMinor: number;
+  concept: string;
+  date: string;
+  memberId?: string | null;
+}): void {
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new ValidationError('El importe debe ser mayor que cero', 'amountMinor');
+  }
+  if (!input.concept.trim()) throw new ValidationError('El concepto es obligatorio', 'concept');
+  validateDate(input.date);
+  if (input.memberId && !input.account.members?.some((member) => member.id === input.memberId)) {
+    throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
+  }
+}
+
 export async function recordMovement(
   repositories: Repositories,
   input: MovementInput,
+  options: { today?: Date } = {},
 ): Promise<Movement> {
   const work = async (): Promise<Movement> => {
     const account = await repositories.accounts.get(input.accountId);
     if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
-    if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
-      throw new ValidationError('El importe debe ser mayor que cero', 'amountMinor');
-    }
-    if (!input.concept.trim()) throw new ValidationError('El concepto es obligatorio', 'concept');
-    validateDate(input.date);
-    if (input.memberId && !account.members?.some((member) => member.id === input.memberId)) {
-      throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
-    }
+    validateMovementValues({
+      account,
+      amountMinor: input.amountMinor,
+      concept: input.concept,
+      date: input.date,
+      memberId: input.memberId,
+    });
+    const now = options.today ?? new Date();
+    const timestamp = now.toISOString();
 
     let recurrenceId: string | undefined;
     if (input.repeat) {
-      const recurrence = {
-        id: createId('rec'),
-        accountId: account.id,
-        type: input.type,
-        amountMinor: input.amountMinor,
-        currency: account.currency,
-        concept: input.concept.trim(),
-        category: input.category,
-        frequency: input.repeat.frequency,
-        nextDate: addFrequency(input.date, input.repeat.frequency),
-        endDate: input.repeat.endDate ?? null,
-        createdAt: nowIso(),
-      };
-      await repositories.recurrences.put(recurrence);
-      recurrenceId = recurrence.id;
+      const createdKey = format(now, 'yyyy-MM-dd');
+      // Una repetición creada hoy empieza en la próxima ocurrencia desde hoy:
+      // los periodos anteriores al alta no se convierten en movimientos.
+      const nextDate = firstOccurrenceOnOrAfter(
+        addFrequency(input.date, input.repeat.frequency),
+        input.repeat.frequency,
+        createdKey,
+      );
+      const endDate = input.repeat.endDate ?? null;
+      if (!endDate || nextDate <= endDate) {
+        const recurrence = {
+          id: createId('rec'),
+          accountId: account.id,
+          type: input.type,
+          amountMinor: input.amountMinor,
+          currency: account.currency,
+          concept: input.concept.trim(),
+          category: input.category,
+          frequency: input.repeat.frequency,
+          nextDate,
+          endDate,
+          createdAt: timestamp,
+        };
+        await repositories.recurrences.put(recurrence);
+        recurrenceId = recurrence.id;
+      }
     }
 
     const movement: Movement = {
@@ -310,10 +553,139 @@ export async function recordMovement(
       note: input.note,
       memberId: input.memberId ?? null,
       recurrenceId,
-      createdAt: nowIso(),
+      createdAt: timestamp,
     };
     await repositories.movements.put(movement);
     return movement;
+  };
+
+  return repositories.transaction ? repositories.transaction(work) : work();
+}
+
+export type CsvImportRow = CsvNormalizedRow & {
+  /** La persona confirmó importar una fila marcada como duplicada. */
+  allowDuplicate?: boolean;
+  /** La persona decidió omitir una fila marcada como duplicada. */
+  skip?: boolean;
+  /** Recurrencia a la que pertenece el pago, si se ha asociado. */
+  recurrenceId?: string | null;
+};
+
+export type ImportMovementsInput = {
+  accountId: string;
+  rows: CsvImportRow[];
+};
+
+/**
+ * Crea movimientos a partir de filas CSV ya normalizadas. Omite los duplicados
+ * exactos y rechaza las filas que no pasan la validación de movimiento.
+ */
+export async function importMovements(
+  repositories: Repositories,
+  input: ImportMovementsInput,
+): Promise<CsvImportSummary> {
+  const work = async (): Promise<CsvImportSummary> => {
+    const account = await repositories.accounts.get(input.accountId);
+    if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+
+    const existing = await repositories.movements.listByAccount(account.id);
+    const recurrences = (await repositories.recurrences.list()).filter(
+      (recurrence) => recurrence.accountId === account.id,
+    );
+    const recurrenceById = new Map(recurrences.map((recurrence) => [recurrence.id, recurrence]));
+    const linkedRecurrenceDates = new Map<string, string>();
+    const seen = new Set(existing.map((movement) => movementDuplicateKey(movement)));
+    const timestamp = nowIso();
+    let imported = 0;
+    let skipped = 0;
+    let rejected = 0;
+
+    for (const row of input.rows) {
+      if (row.error || !row.date || row.amountMinor === null || !row.type) {
+        rejected += 1;
+        continue;
+      }
+      if (row.currency.toUpperCase() !== account.currency.toUpperCase()) {
+        rejected += 1;
+        continue;
+      }
+      try {
+        validateMovementValues({
+          account,
+          amountMinor: row.amountMinor,
+          concept: row.concept,
+          date: row.date,
+        });
+      } catch {
+        rejected += 1;
+        continue;
+      }
+
+      if (row.skip) {
+        skipped += 1;
+        continue;
+      }
+
+      const recurrence = row.recurrenceId ? recurrenceById.get(row.recurrenceId) : undefined;
+      if (
+        row.recurrenceId &&
+        (!recurrence ||
+          recurrence.type !== row.type ||
+          recurrence.currency.toUpperCase() !== account.currency.toUpperCase())
+      ) {
+        rejected += 1;
+        continue;
+      }
+
+      const key = movementDuplicateKey({
+        date: row.date,
+        type: row.type,
+        amountMinor: row.amountMinor,
+        concept: row.concept,
+      });
+      if (seen.has(key) && !row.allowDuplicate) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(key);
+
+      await repositories.movements.put({
+        id: createId('mov'),
+        accountId: account.id,
+        type: row.type,
+        amountMinor: row.amountMinor,
+        currency: account.currency,
+        date: row.date,
+        concept: row.concept.trim(),
+        category: row.category || 'Otros',
+        memberId: null,
+        ...(recurrence ? { recurrenceId: recurrence.id } : {}),
+        createdAt: timestamp,
+      });
+      if (recurrence) {
+        const current = linkedRecurrenceDates.get(recurrence.id);
+        if (!current || row.date > current) linkedRecurrenceDates.set(recurrence.id, row.date);
+      }
+      imported += 1;
+    }
+
+    for (const [recurrenceId, latestDate] of linkedRecurrenceDates) {
+      const recurrence = recurrenceById.get(recurrenceId);
+      if (!recurrence) continue;
+      const nextDate = nextOccurrenceAfter(
+        recurrence.nextDate,
+        recurrence.frequency,
+        parseISO(latestDate),
+      );
+      if (nextDate === recurrence.nextDate) continue;
+      if (recurrence.endDate && nextDate > recurrence.endDate) {
+        await repositories.recurrences.delete(recurrence.id);
+      } else {
+        await repositories.recurrences.put({ ...recurrence, nextDate });
+      }
+    }
+
+    return { imported, skipped, rejected };
   };
 
   return repositories.transaction ? repositories.transaction(work) : work();
@@ -533,6 +905,7 @@ function normalizePrincipal(
 export async function createInstallmentPlan(
   repositories: Repositories,
   input: InstallmentPlanInput,
+  options: { today?: Date } = {},
 ): Promise<InstallmentPlan> {
   const account = await repositories.accounts.get(input.accountId);
   if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
@@ -562,6 +935,8 @@ export async function createInstallmentPlan(
     );
   }
 
+  const now = options.today ?? new Date();
+  const timestamp = now.toISOString();
   const plan: InstallmentPlan = {
     id: createId('plan'),
     accountId: account.id,
@@ -580,10 +955,17 @@ export async function createInstallmentPlan(
       : {}),
     ...(principalMinor != null ? { principalMinor } : {}),
     ...(lastDueDate ? { lastDueDate } : {}),
-    createdAt: nowIso(),
+    createdAt: timestamp,
   };
-  await repositories.installments.put(plan);
-  return plan;
+  // Las cuotas vencidas antes del alta ya estaban pagadas: se cuentan sin
+  // crear movimientos para no restarlas otra vez del saldo.
+  const minimumPaid = countInstallmentsBefore(plan, format(now, 'yyyy-MM-dd'));
+  const saved: InstallmentPlan =
+    minimumPaid > paidInstallments
+      ? { ...plan, paidInstallments: minimumPaid }
+      : plan;
+  await repositories.installments.put(saved);
+  return saved;
 }
 
 export type RecurrenceInput = {
@@ -646,17 +1028,32 @@ function normalizeRecurrenceInput(input: RecurrenceEditInput): {
 export async function createRecurrence(
   repositories: Repositories,
   input: RecurrenceInput,
+  options: { today?: Date } = {},
 ): Promise<Recurrence> {
   const account = await repositories.accounts.get(input.accountId);
   if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
   const normalized = normalizeRecurrenceInput(input);
+  const now = options.today ?? new Date();
+  const timestamp = now.toISOString();
+  const nextDate = firstOccurrenceOnOrAfter(
+    normalized.nextDate,
+    normalized.frequency,
+    format(now, 'yyyy-MM-dd'),
+  );
+  if (normalized.endDate && nextDate > normalized.endDate) {
+    throw new ValidationError(
+      'La recurrencia no tiene ocurrencias desde su fecha de alta',
+      'nextDate',
+    );
+  }
 
   const recurrence: Recurrence = {
     id: createId('rec'),
     accountId: account.id,
     ...normalized,
+    nextDate,
     currency: account.currency,
-    createdAt: nowIso(),
+    createdAt: timestamp,
   };
   await repositories.recurrences.put(recurrence);
   return recurrence;
@@ -674,9 +1071,21 @@ export async function updateRecurrence(
     throw new ValidationError('La cuenta de la recurrencia no existe', 'accountId');
   }
   const normalized = normalizeRecurrenceInput(input);
+  const nextDate = firstOccurrenceOnOrAfter(
+    normalized.nextDate,
+    normalized.frequency,
+    businessDateKey(existing.createdAt),
+  );
+  if (normalized.endDate && nextDate > normalized.endDate) {
+    throw new ValidationError(
+      'La recurrencia no tiene ocurrencias desde su fecha de alta',
+      'nextDate',
+    );
+  }
   const updated: Recurrence = {
     ...existing,
     ...normalized,
+    nextDate,
     currency: account.currency,
   };
   await repositories.recurrences.put(updated);
@@ -847,6 +1256,7 @@ export async function deleteInstallmentPlan(
 export async function registerInstallment(
   repositories: Repositories,
   planId: string,
+  input: { date?: string } = {},
 ): Promise<Movement> {
   const work = async (): Promise<Movement> => {
     const plan = await repositories.installments.get(planId);
@@ -854,13 +1264,14 @@ export async function registerInstallment(
     if (plan.finishedAt) throw new ValidationError('El plan de plazos está finalizado');
     const next = nextInstallment(plan);
     if (!next) throw new ValidationError('El plan de plazos ya está completado');
+    if (input.date) validateDate(input.date);
     const movement: Movement = {
       id: paymentMovementId('installment', plan.id, next.number),
       accountId: plan.accountId,
       type: 'expense',
       amountMinor: next.amountMinor,
       currency: plan.currency,
-      date: next.dueDate,
+      date: input.date ?? next.dueDate,
       concept: `${plan.concept} · cuota ${next.number}/${plan.installments}`,
       category: 'Plazos',
       installmentPlanId: plan.id,
@@ -874,6 +1285,18 @@ export async function registerInstallment(
     return movement;
   };
   return repositories.transaction ? repositories.transaction(work) : work();
+}
+
+async function advanceRecurrenceAfterPayment(
+  repositories: Repositories,
+  recurrence: Recurrence,
+): Promise<void> {
+  const nextDate = addFrequency(recurrence.nextDate, recurrence.frequency);
+  if (recurrence.endDate && nextDate > recurrence.endDate) {
+    await repositories.recurrences.delete(recurrence.id);
+  } else {
+    await repositories.recurrences.put({ ...recurrence, nextDate });
+  }
 }
 
 export async function payRecurrence(
@@ -894,8 +1317,23 @@ export async function payRecurrence(
     if (memberId && !account.members?.some((member) => member.id === memberId)) {
       throw new ValidationError('El miembro no pertenece a la cuenta', 'memberId');
     }
+
+    // Idempotencia: un segundo pago de la misma recurrencia y fecha devuelve el
+    // movimiento ya creado y no vuelve a avanzar `nextDate`.
+    const alreadyPaid = (await repositories.movements.listByAccount(account.id)).find(
+      (movement) => movement.recurrenceId === recurrence.id && movement.date === input.date,
+    );
+    if (alreadyPaid) {
+      if (recurrence.nextDate <= input.date) {
+        await advanceRecurrenceAfterPayment(repositories, recurrence);
+      }
+      return alreadyPaid;
+    }
+
     const movement: Movement = {
-      id: paymentMovementId('recurrence', recurrence.id, recurrence.nextDate),
+      // Id determinista por fecha para que dos pagos concurrentes escriban el
+      // mismo registro.
+      id: paymentMovementId('recurrence', recurrence.id, input.date),
       accountId: account.id,
       type: recurrence.type,
       amountMinor: recurrence.amountMinor,
@@ -908,12 +1346,7 @@ export async function payRecurrence(
       createdAt: nowIso(),
     };
     await repositories.movements.put(movement);
-    const nextDate = addFrequency(recurrence.nextDate, recurrence.frequency);
-    if (recurrence.endDate && nextDate > recurrence.endDate) {
-      await repositories.recurrences.delete(recurrence.id);
-    } else {
-      await repositories.recurrences.put({ ...recurrence, nextDate });
-    }
+    await advanceRecurrenceAfterPayment(repositories, recurrence);
     return movement;
   };
   return repositories.transaction ? repositories.transaction(work) : work();
@@ -934,11 +1367,11 @@ export async function registerDuePayments(
   const todayKey = format(options.today ?? new Date(), 'yyyy-MM-dd');
 
   const work = async (): Promise<Movement[]> => {
-    const [accounts, recurrences, plans] = await Promise.all([
-      repositories.accounts.list(),
-      repositories.recurrences.list(),
-      repositories.installments.list(),
-    ]);
+    // Secuencial a propósito: la transacción de los repositorios cifrados
+    // mantiene un único waitFor activo cada vez.
+    const accounts = await repositories.accounts.list();
+    const recurrences = await repositories.recurrences.list();
+    const plans = await repositories.installments.list();
     const activeAccounts = new Set(
       accounts.filter((account) => !account.archivedAt).map((account) => account.id),
     );
@@ -950,10 +1383,22 @@ export async function registerDuePayments(
         await repositories.recurrences.delete(recurrence.id);
         continue;
       }
-      let nextDate = recurrence.nextDate;
+      const createdKey = businessDateKey(recurrence.createdAt);
+      // Las ocurrencias anteriores al alta no se convierten en movimientos:
+      // se saltan y la próxima fecha avanza sin tocar el saldo.
+      let nextDate = firstOccurrenceOnOrAfter(
+        recurrence.nextDate,
+        recurrence.frequency,
+        createdKey,
+      );
       let occurrences = 0;
       while (nextDate <= todayKey && occurrences < MAX_AUTO_RECURRENCE_OCCURRENCES) {
         if (recurrence.endDate && nextDate > recurrence.endDate) break;
+        if (nextDate < createdKey) {
+          nextDate = addFrequency(nextDate, recurrence.frequency);
+          occurrences += 1;
+          continue;
+        }
         const movement: Movement = {
           id: paymentMovementId('recurrence', recurrence.id, nextDate),
           accountId: recurrence.accountId,
@@ -984,9 +1429,16 @@ export async function registerDuePayments(
       if (plan.finishedAt || !activeAccounts.has(plan.accountId)) continue;
       if (plan.paidInstallments >= plan.installments) continue;
       const amounts = installmentAmounts(plan);
+      const createdKey = businessDateKey(plan.createdAt);
       let paid = plan.paidInstallments;
       while (paid < plan.installments) {
         const dueDate = installmentDueDate(plan, paid);
+        // Las cuotas vencidas antes del alta ya estaban pagadas: avanzan el
+        // progreso sin crear un movimiento que vuelva a restar del saldo.
+        if (dueDate < createdKey) {
+          paid += 1;
+          continue;
+        }
         if (dueDate > todayKey) break;
         const number = paid + 1;
         const movement: Movement = {
@@ -1463,6 +1915,7 @@ export type Overview = {
   };
   upcoming: ReturnType<typeof upcomingPayments>;
   installments: InstallmentPlan[];
+  recurrences: Recurrence[];
   recentMovements: Movement[];
   movementCount: number;
   dailyExpenses: ReturnType<typeof dailyTotals>;
@@ -1490,6 +1943,23 @@ function activeInstallments(
       const bDue = nextInstallment(b)?.dueDate ?? '';
       return aDue.localeCompare(bDue) || a.id.localeCompare(b.id);
     });
+}
+
+function activeRecurrences(recurrences: Recurrence[], accounts: Account[]): Recurrence[] {
+  const accountIds = new Set(accounts.map((account) => account.id));
+  return recurrences
+    .filter(
+      (recurrence) =>
+        accountIds.has(recurrence.accountId) &&
+        recurrence.type === 'expense' &&
+        !recurrence.paused,
+    )
+    .sort(
+      (a, b) =>
+        a.nextDate.localeCompare(b.nextDate) ||
+        a.concept.localeCompare(b.concept, 'es') ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 export async function getOverview(
@@ -1545,6 +2015,7 @@ export async function getOverview(
     },
     upcoming: upcomingPayments(recurrences, installments, activeAccounts, today),
     installments: activeInstallments(installments, activeAccounts, today),
+    recurrences: activeRecurrences(recurrences, activeAccounts),
     recentMovements: movements
       .filter((movement) => activeAccounts.some((account) => account.id === movement.accountId))
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
@@ -1556,149 +2027,6 @@ export async function getOverview(
         calculateAccountBalance(account, movements, todayKey),
       ]),
     ),
-  };
-}
-
-export type QuickAnswers = {
-  currency: string;
-  biggestExpense: {
-    hasData: boolean;
-    concept?: string;
-    amountMinor?: number;
-    category?: string;
-    date?: string;
-    period: string;
-  };
-  avoidable: {
-    hasData: boolean;
-    amountMinor: number;
-    items: Array<{ concept: string; amountMinor: number; reason: string }>;
-    period: string;
-  };
-  topCategory: {
-    hasData: boolean;
-    category?: string;
-    amountMinor?: number;
-    period: string;
-  };
-  weekExpense: { hasData: boolean; amountMinor: number; period: string };
-  daily: ReturnType<typeof dailyTotals>;
-  summary: {
-    monthExpenseMinor: number;
-    monthIncomeMinor: number;
-    savingsMinor: number;
-    savingsPercent: number | null;
-  };
-};
-
-export async function getQuickAnswers(
-  repositories: Repositories,
-  today = new Date(),
-): Promise<QuickAnswers> {
-  const [accounts, movements, recurrences] = await Promise.all([
-    repositories.accounts.list(),
-    repositories.movements.list(),
-    repositories.recurrences.list(),
-  ]);
-  const currency = accounts.find((account) => !account.archivedAt)?.currency ?? 'EUR';
-  const monthStart = startOfMonth(today);
-  const relevant = movements.filter(
-    (movement) =>
-      movement.currency === currency &&
-      movement.type === 'expense' &&
-      !isBefore(parseISO(movement.date), monthStart) &&
-      !isAfter(parseISO(movement.date), today),
-  );
-
-  const biggest = [...relevant].sort((a, b) => b.amountMinor - a.amountMinor)[0];
-  const byCategory = new Map<string, number>();
-  for (const movement of relevant) {
-    byCategory.set(
-      movement.category,
-      (byCategory.get(movement.category) ?? 0) + movement.amountMinor,
-    );
-  }
-  const topCategory = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
-
-  const avoidableItems: Array<{ concept: string; amountMinor: number; reason: string }> = [];
-  for (const recurrence of recurrences) {
-    if (recurrence.type !== 'expense' || recurrence.currency !== currency) continue;
-    if (recurrence.category !== 'Suscripciones') continue;
-    avoidableItems.push({
-      concept: recurrence.concept,
-      amountMinor: recurrence.amountMinor,
-      reason: 'Suscripción activa',
-    });
-  }
-  for (const movement of relevant) {
-    if (movement.category !== 'Ocio' && movement.category !== 'Compras') continue;
-    avoidableItems.push({
-      concept: movement.concept,
-      amountMinor: movement.amountMinor,
-      reason: `Categoría ${movement.category}`,
-    });
-  }
-
-  const weekStart = startOfWeek(today, { weekStartsOn: 1 });
-  const weekExpense = movements
-    .filter(
-      (movement) =>
-        movement.currency === currency &&
-        movement.type === 'expense' &&
-        !isBefore(parseISO(movement.date), weekStart) &&
-        !isAfter(parseISO(movement.date), today),
-    )
-    .reduce((sum, movement) => sum + movement.amountMinor, 0);
-
-  const monthIncome = movements
-    .filter(
-      (movement) =>
-        movement.currency === currency &&
-        movement.type === 'income' &&
-        !isBefore(parseISO(movement.date), monthStart) &&
-        !isAfter(parseISO(movement.date), today),
-    )
-    .reduce((sum, movement) => sum + movement.amountMinor, 0);
-  const monthExpenseTotal = relevant.reduce((sum, movement) => sum + movement.amountMinor, 0);
-
-  const period = format(monthStart, "LLLL 'de' yyyy", { locale: es });
-
-  return {
-    currency,
-    biggestExpense: biggest
-      ? {
-          hasData: true,
-          concept: biggest.concept,
-          amountMinor: biggest.amountMinor,
-          category: biggest.category,
-          date: biggest.date,
-          period,
-        }
-      : { hasData: false, period },
-    avoidable: {
-      hasData: avoidableItems.length > 0,
-      amountMinor: avoidableItems.reduce((sum, item) => sum + item.amountMinor, 0),
-      items: avoidableItems,
-      period,
-    },
-    topCategory: topCategory
-      ? { hasData: true, category: topCategory[0], amountMinor: topCategory[1], period }
-      : { hasData: false, period },
-    weekExpense: {
-      hasData: weekExpense > 0,
-      amountMinor: weekExpense,
-      period: `Semana del ${format(weekStart, 'd MMM', { locale: es })}`,
-    },
-    daily: dailyTotals(movements, currency, 7, today),
-    summary: {
-      monthExpenseMinor: monthExpenseTotal,
-      monthIncomeMinor: monthIncome,
-      savingsMinor: monthIncome - monthExpenseTotal,
-      savingsPercent:
-        monthIncome === 0
-          ? null
-          : Math.round(((monthIncome - monthExpenseTotal) / monthIncome) * 100),
-    },
   };
 }
 
@@ -1717,6 +2045,48 @@ export function budgetPeriodStart(period: BudgetPeriod, today = new Date()): Dat
   return startOfMonth(today);
 }
 
+const statsToBudgetPeriod: Record<StatsPeriod, BudgetPeriod> = {
+  week: 'weekly',
+  month: 'monthly',
+  year: 'yearly',
+};
+
+/** Rango cerrado a hoy del periodo elegido en el panel de estadísticas. */
+export function periodRange(period: StatsPeriod, today = new Date()): PeriodRange {
+  const budgetPeriod = statsToBudgetPeriod[period];
+  const start = budgetPeriodStart(budgetPeriod, today);
+  return {
+    startKey: format(start, 'yyyy-MM-dd'),
+    endKey: format(today, 'yyyy-MM-dd'),
+    label: budgetPeriodLabel(budgetPeriod),
+  };
+}
+
+type Rational = { numerator: number; denominator: number };
+
+/** Importe de un periodo expresado en meses: semanal ×52/12 y anual ÷12. */
+const monthlyFactor: Record<BudgetPeriod, Rational> = {
+  weekly: { numerator: 52, denominator: 12 },
+  monthly: { numerator: 1, denominator: 1 },
+  yearly: { numerator: 1, denominator: 12 },
+};
+
+/**
+ * Convierte el importe de un límite entre periodos con aritmética entera y una
+ * sola división al final. Un mensual equivale a doce anuales y a 52/12 semanales.
+ */
+export function normalizeLimitAmount(
+  amountMinor: number,
+  from: BudgetPeriod,
+  to: BudgetPeriod,
+): number {
+  const origin = monthlyFactor[from];
+  const target = monthlyFactor[to];
+  const numerator = amountMinor * origin.numerator * target.denominator;
+  const denominator = origin.denominator * target.numerator;
+  return Math.round(numerator / denominator);
+}
+
 function budgetState(percent: number): CategoryBudgetState {
   if (percent >= 100) return 'over';
   if (percent >= 80) return 'risk';
@@ -1727,22 +2097,28 @@ export function categoryBudgetStatus(
   budget: CategoryBudget,
   movements: Movement[],
   today = new Date(),
+  period: StatsPeriod = 'month',
 ): CategoryBudgetStatus {
-  const start = budgetPeriodStart(budget.period, today);
-  const todayKey = format(today, 'yyyy-MM-dd');
+  const range = periodRange(period, today);
+  const limitMinor = normalizeLimitAmount(
+    budget.amountMinor,
+    budget.period,
+    statsToBudgetPeriod[period],
+  );
   const spentMinor = movements.reduce((sum, movement) => {
     if (movement.type !== 'expense') return sum;
     if (movement.currency !== budget.currency) return sum;
     if (movement.category !== budget.category) return sum;
-    if (movement.date < format(start, 'yyyy-MM-dd') || movement.date > todayKey) return sum;
+    if (movement.date < range.startKey || movement.date > range.endKey) return sum;
     return sum + movement.amountMinor;
   }, 0);
-  const rawPercent = budget.amountMinor <= 0 ? 100 : (spentMinor / budget.amountMinor) * 100;
+  const rawPercent = limitMinor <= 0 ? 100 : (spentMinor / limitMinor) * 100;
   const percent = Math.round(rawPercent);
   return {
     budget,
+    limitMinor,
     spentMinor,
-    remainingMinor: budget.amountMinor - spentMinor,
+    remainingMinor: limitMinor - spentMinor,
     percent,
     state: budgetState(rawPercent),
   };
@@ -1758,7 +2134,7 @@ export type BudgetSummary = {
 
 /** Agrega límites del mismo periodo y divisa; no suma importes incompatibles. */
 export function budgetSummary(statuses: CategoryBudgetStatus[]): BudgetSummary {
-  const limitMinor = statuses.reduce((sum, status) => sum + status.budget.amountMinor, 0);
+  const limitMinor = statuses.reduce((sum, status) => sum + status.limitMinor, 0);
   const spentMinor = statuses.reduce((sum, status) => sum + status.spentMinor, 0);
   const rawPercent = limitMinor <= 0 ? 0 : (spentMinor / limitMinor) * 100;
   const percent = Math.round(rawPercent);
@@ -1772,31 +2148,25 @@ export function budgetSummary(statuses: CategoryBudgetStatus[]): BudgetSummary {
 }
 
 /**
- * Gasto del mes en curso por categoría, para el desglose circular.
+ * Gasto del periodo elegido por categoría, para el desglose circular.
  * Ordena de mayor a menor y agrupa la cola en «Otros» a partir de la sexta.
  */
 export function categoryTotals(
   movements: Movement[],
   currency: string,
-  today = new Date(),
+  range: PeriodRange,
 ): CategoryTotals {
-  const start = startOfMonth(today);
-  const startKey = format(start, 'yyyy-MM-dd');
-  const todayKey = format(today, 'yyyy-MM-dd');
   const byCategory = new Map<string, { amountMinor: number; count: number }>();
   for (const movement of movements) {
     if (movement.type !== 'expense') continue;
     if (movement.currency !== currency) continue;
-    if (movement.date < startKey || movement.date > todayKey) continue;
+    if (movement.date < range.startKey || movement.date > range.endKey) continue;
     const entry = byCategory.get(movement.category) ?? { amountMinor: 0, count: 0 };
     entry.amountMinor += movement.amountMinor;
     entry.count += 1;
     byCategory.set(movement.category, entry);
   }
-  const totalMinor = [...byCategory.values()].reduce(
-    (sum, entry) => sum + entry.amountMinor,
-    0,
-  );
+  const totalMinor = [...byCategory.values()].reduce((sum, entry) => sum + entry.amountMinor, 0);
   if (totalMinor === 0) return { totalMinor: 0, items: [] };
 
   const sorted = [...byCategory.entries()].sort(
@@ -1828,6 +2198,66 @@ export function categoryTotals(
       percent: Math.round((entry.amountMinor / totalMinor) * 100),
       count: entry.count,
     })),
+  };
+}
+
+export type TopExpenseItem = {
+  id: string;
+  concept: string;
+  category: string;
+  date: string;
+  amountMinor: number;
+  /** Peso del gasto sobre el total del periodo, redondeado. */
+  percent: number;
+};
+
+export type TopExpensesResult = {
+  hasData: boolean;
+  currency: string;
+  period: string;
+  totalMinor: number;
+  /** Número de gastos del periodo, aunque el ranking solo pinte unos pocos. */
+  count: number;
+  items: TopExpenseItem[];
+};
+
+/**
+ * Gastos del periodo en la divisa de referencia, de mayor a menor importe.
+ * Devuelve la lista completa para que la vista decida cuántas filas caben en
+ * el alto disponible sin fijar un top arbitrario.
+ */
+export function topExpenses(
+  movements: Movement[],
+  currency: string,
+  range: PeriodRange,
+): TopExpensesResult {
+  const relevant = movements.filter(
+    (movement) =>
+      movement.type === 'expense' &&
+      movement.currency === currency &&
+      movement.date >= range.startKey &&
+      movement.date <= range.endKey,
+  );
+  const totalMinor = relevant.reduce((sum, movement) => sum + movement.amountMinor, 0);
+  const items = [...relevant]
+    .sort((a, b) => b.amountMinor - a.amountMinor || b.date.localeCompare(a.date))
+    .map((movement) => ({
+      id: movement.id,
+      concept: movement.concept,
+      category: movement.category,
+      date: movement.date,
+      amountMinor: movement.amountMinor,
+      percent:
+        totalMinor > 0 ? Math.round((movement.amountMinor / totalMinor) * 100) : 0,
+    }));
+
+  return {
+    hasData: items.length > 0,
+    currency,
+    period: range.label,
+    totalMinor,
+    count: relevant.length,
+    items,
   };
 }
 
@@ -2058,13 +2488,51 @@ export async function deleteCategory(
     if (conflict) {
       await repositories.categoryBudgets.delete(budget.id);
     } else {
-      await repositories.categoryBudgets.put({ ...budget, category: target.name, updatedAt: nowIso() });
+      await repositories.categoryBudgets.put({
+        ...budget,
+        category: target.name,
+        updatedAt: nowIso(),
+      });
     }
   }
 
   await repositories.categories.delete(categoryId);
 }
 
+export async function createContact(
+  repositories: Repositories,
+  input: { name?: string; inviteCode: string; source: ContactSource },
+): Promise<Contact> {
+  const providedName = input.name?.trim() ?? '';
+  if (providedName.length > 40) {
+    throw new ValidationError('El nombre del contacto no es válido');
+  }
+  const inviteCode = normalizeContactCode(input.inviteCode);
+  if (!isContactCode(inviteCode)) {
+    throw new ValidationError('El código de invitación no es válido');
+  }
+  const existing = await repositories.contacts.list();
+  if (existing.some((contact) => contact.inviteCode === inviteCode)) {
+    throw new ValidationError('Ese contacto ya está en tu lista');
+  }
+  const now = nowIso();
+  const contact: Contact = {
+    id: createId('ctc'),
+    name: providedName || inviteCode,
+    nameResolved: Boolean(providedName),
+    inviteCode,
+    status: 'pending',
+    source: input.source,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await repositories.contacts.put(contact);
+  return contact;
+}
+
+export async function deleteContact(repositories: Repositories, id: string): Promise<void> {
+  await repositories.contacts.delete(id);
+}
 
 export function payableToLabel(
   group: Group,

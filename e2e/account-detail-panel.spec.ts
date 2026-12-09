@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { openNewAccount, seedDemo } from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from './base';
+import { openIndividualMovement, openNewAccount, seedDemo } from './helpers';
 
 async function openFirstAccount(page: Page) {
   await page.locator('a[data-account]').first().click();
@@ -112,8 +113,8 @@ test.describe('panel de cuenta', () => {
     const sheet = await dialog.boundingBox();
     expect(sheet).not.toBeNull();
     expect(Math.round(sheet!.y + sheet!.height)).toBe(844);
-    expect(sheet!.y).toBeGreaterThan(200);
-    await dialog.getByRole('button', { name: /Cuenta conjunta/ }).click();
+    expect(sheet!.height).toBeLessThanOrEqual(844 * 0.9 + 2);
+    await dialog.getByRole('option', { name: /Cuenta conjunta/ }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Cuenta conjunta', exact: true }).first()).toBeVisible();
   });
@@ -219,13 +220,7 @@ test.describe('panel de cuenta', () => {
     await seedDemo(page);
     await openFirstAccount(page);
 
-    await page
-      .getByRole('button', { name: 'Añadir movimiento' })
-      .filter({ visible: true })
-      .first()
-      .click();
-    const movementDialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(movementDialog).toBeVisible();
+    const movementDialog = await openIndividualMovement(page);
     await movementDialog.getByLabel('Importe').fill('25');
     await movementDialog.getByLabel('Concepto').fill('Café de prueba');
     await movementDialog.getByRole('button', { name: 'Guardar movimiento' }).click();
@@ -264,8 +259,7 @@ test.describe('panel de cuenta', () => {
       .getByRole('button', { name: 'Añadir movimiento' })
       .filter({ visible: true });
     await expect(addButtons).toHaveCount(1);
-    await addButtons.first().click();
-    await expect(page.getByRole('dialog', { name: 'Nuevo movimiento' })).toBeVisible();
+    await openIndividualMovement(page, addButtons.first());
   });
 
   test('edita y elimina una cuenta desde la pantalla de edición', async ({ page }) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Button, IconButton } from './buttons.js';
 import { cn } from './cn.js';
 import {
@@ -72,6 +72,12 @@ const badgeSurface: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
   accent: 'bg-accent-soft',
 };
 
+const badgeBorder: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
+  positive: 'border border-status-positive',
+  danger: 'border border-status-danger',
+  accent: 'border border-accent-default',
+};
+
 const badgeText: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
   positive: 'text-status-positive-text',
   danger: 'text-status-danger-text',
@@ -88,9 +94,22 @@ export type CalendarProps = {
   showToday?: boolean;
   /** Marcadores compactos por día, por ejemplo el importe de un pago. */
   dayBadges?: Record<string, CalendarDayBadge>;
-  /** Reduce la altura de las celdas para paneles que deben caber sin scroll. */
-  dense?: boolean;
 };
+
+/** Superficie hundida común para calendarios embebidos en páginas. */
+export type CalendarPanelProps = HTMLAttributes<HTMLDivElement>;
+
+export function CalendarPanel({ className, ...props }: CalendarPanelProps) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-4',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
@@ -106,7 +125,6 @@ export function Calendar({
   onRangeChange,
   showToday = true,
   dayBadges,
-  dense = false,
 }: CalendarProps) {
   const monthLabelId = useId();
   const tooltipIdPrefix = useId();
@@ -314,10 +332,7 @@ export function Calendar({
         />
       </div>
 
-      <div
-        data-testid="calendar-body"
-        className={cn('flex flex-1 flex-col justify-center', dense ? 'min-h-0' : 'min-h-80')}
-      >
+      <div data-testid="calendar-body" className="flex min-h-0 flex-1 flex-col justify-center">
       {view === 'days' ? (
         <div role="grid" aria-labelledby={gridLabel} className="flex flex-col gap-1">
           <div role="row" className="grid grid-cols-7">
@@ -328,7 +343,7 @@ export function Calendar({
                 aria-label={weekday.long}
                 className={cn(
                   'flex items-center justify-center text-ui-10 text-text-tertiary',
-                  dense ? 'h-6' : 'h-8',
+                  'h-6',
                 )}
               >
                 {weekday.short}
@@ -414,7 +429,7 @@ export function Calendar({
                       onClick={() => selectDay(key)}
                       className={cn(
                         'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
-                        dense ? 'h-9' : 'h-11',
+                        'h-10',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(
@@ -428,6 +443,7 @@ export function Calendar({
                         !selected && !dayInRange && !badge && 'hover:bg-surface-sunken',
                         !badge && !outside && !selected && !dayInRange && 'text-text-primary',
                         badge && cn(badgeSurface[badgeTone], badgeText[badgeTone]),
+                        badge && badgeBorder[badgeTone],
                         !selected && !dayInRange && (badge ? 'hover:brightness-95' : ''),
                         selected && !badge && 'bg-accent-default text-accent-ink hover:brightness-95',
                         selected && badge && 'ring-2 ring-accent-default',

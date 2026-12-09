@@ -12,6 +12,7 @@ import {
 import { ThemeProvider, ToastProvider } from '@akari/ui';
 import {
   DEMO_SEED_VERSION,
+  createCodec,
   createRepositories,
   createTrackedRepositories,
   hasLocalData,
@@ -20,27 +21,32 @@ import {
   storageErrorMessage,
   type AkariDB,
   type AkariRepositories,
+  type DataCodec,
   type LocalChangeListener,
 } from '@akari/data';
 import { appNow } from '../lib/clock';
-import { demoDatabaseName, demoModeEnabled } from '../lib/demo-mode';
+import { demoDatabaseName, resolveCurrentDemoMode } from '../lib/demo-mode';
 import { CloudProvider } from './cloud-provider';
+import { VaultProvider } from './vault-provider';
 
 type DataContextValue = {
   db: AkariDB;
   repositories: AkariRepositories;
+  codec: DataCodec;
   ready: boolean;
   error: string | null;
   subscribeLocalChanges: (listener: LocalChangeListener) => () => void;
 };
 
-const DataContext = createContext<DataContextValue | null>(null);
+export const DataContext = createContext<DataContextValue | null>(null);
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [db] = useState(() => openDatabase(demoModeEnabled ? demoDatabaseName : undefined));
+  const [demoMode] = useState(() => resolveCurrentDemoMode());
+  const [db] = useState(() => openDatabase(demoMode ? demoDatabaseName : undefined));
+  const [codec] = useState(() => createCodec());
   const listeners = useRef(new Set<LocalChangeListener>());
   const [repositories] = useState(() =>
-    createTrackedRepositories(createRepositories(db), db, (table) => {
+    createTrackedRepositories(createRepositories(db, codec), db, (table) => {
       for (const listener of listeners.current) listener(table);
     }),
   );
@@ -61,7 +67,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
     const prepare = async () => {
       await db.open();
-      if (!demoModeEnabled) return;
+      if (!demoMode) return;
       const settings = await repositories.settings.get();
       if (settings.demoLoaded) return;
       if (await hasLocalData(db)) return;
@@ -79,7 +85,7 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [db, attempt, repositories]);
+  }, [db, attempt, repositories, demoMode]);
 
   useEffect(() => {
     if (!ready) return;
@@ -103,21 +109,28 @@ export function Providers({ children }: { children: ReactNode }) {
           value={{
             db,
             repositories,
+            codec,
             ready,
             error,
             subscribeLocalChanges,
           }}
         >
-          <CloudProvider
-            db={db}
-            repositories={repositories}
-            ready={ready}
-            subscribeLocalChanges={subscribeLocalChanges}
-          >
-            <div data-retry={attempt} className="contents">
-              <RetryBridge onRetry={() => setAttempt((value) => value + 1)}>{children}</RetryBridge>
-            </div>
-          </CloudProvider>
+          <VaultProvider ready={ready} demoMode={demoMode}>
+            <CloudProvider
+              db={db}
+              repositories={repositories}
+              codec={codec}
+              ready={ready}
+              demoMode={demoMode}
+              subscribeLocalChanges={subscribeLocalChanges}
+            >
+              <div data-retry={attempt} className="contents">
+                <RetryBridge onRetry={() => setAttempt((value) => value + 1)}>
+                  {children}
+                </RetryBridge>
+              </div>
+            </CloudProvider>
+          </VaultProvider>
         </DataContext.Provider>
       </ToastProvider>
     </ThemeProvider>

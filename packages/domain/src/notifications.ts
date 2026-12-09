@@ -16,8 +16,8 @@ export type NotificationKind = 'payment' | 'joint-activity' | 'settlement';
 export type NotificationTone = 'danger' | 'warning' | 'info' | 'positive' | 'neutral';
 
 export type NotificationAction =
-  | { type: 'pay-recurrence'; recurrenceId: string }
-  | { type: 'pay-installment'; planId: string }
+  | { type: 'open-recurrence'; recurrenceId: string }
+  | { type: 'open-installment'; planId: string }
   | { type: 'open-account'; accountId: string }
   | { type: 'open-group'; groupId: string };
 
@@ -47,6 +47,8 @@ export type BuildNotificationsInput = {
   today: Date;
   currentMemberName: string;
   seenIds?: string[];
+  /** Identificadores de avisos descartados con «Limpiar». */
+  dismissedIds?: string[];
   /** Días de antelación para pagos y actividad. */
   days?: number;
   /** Días hacia atrás para actividad conjunta y liquidaciones recibidas. */
@@ -75,10 +77,12 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
     today,
     currentMemberName,
     seenIds = [],
+    dismissedIds = [],
     days = 14,
     activityDays = 7,
   } = input;
   const seen = new Set(seenIds);
+  const dismissed = new Set(dismissedIds);
   const todayKey = dayKey(today);
   const sinceKey = daysAgo(today, activityDays);
   const activeAccounts = accounts.filter((account) => !account.archivedAt);
@@ -114,11 +118,11 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
       amountMinor: payment.amountMinor,
       currency: payment.currency,
       date: payment.date,
-      href: null,
+      href: isInstallment ? `/cuotas/${payment.id}` : `/recurrentes/${payment.id}`,
       seen: seen.has(id),
       action: isInstallment
-        ? { type: 'pay-installment', planId: payment.id }
-        : { type: 'pay-recurrence', recurrenceId: payment.id },
+        ? { type: 'open-installment', planId: payment.id }
+        : { type: 'open-recurrence', recurrenceId: payment.id },
     });
   }
 
@@ -211,7 +215,7 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
     }
   }
 
-  return notifications.sort(
-    (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'es'),
-  );
+  return notifications
+    .filter((notification) => !dismissed.has(notification.id))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'es'));
 }

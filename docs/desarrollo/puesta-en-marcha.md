@@ -54,7 +54,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-public-key>
 
 Sin esas variables la app arranca en modo local y la tarjeta de cuenta aparece como «Sin configurar». Nunca uses la `service_role` key en el cliente. La guía completa está en [Nube y sincronización](./nube-supabase.md) y en [`supabase/README.md`](../../supabase/README.md).
 
-En un worktree, crea `apps/web/.env.local` dentro de ese worktree para probar la nube.
+Los worktrees enlazan automáticamente `apps/web/.env.local` desde el checkout principal al reclamar o al arrancar el frontal, así que la nube queda configurada sin copiar el archivo. Si ese worktree necesita credenciales distintas, puede sustituir el enlace por su propio `.env.local`.
 
 ## Build de producción
 
@@ -90,7 +90,7 @@ Proyectos E2E:
 - En `/ajustes` puedes volver a cargar ejemplos o reiniciar todos los datos.
 - El reloj usa la **fecha real del dispositivo** (`apps/web/src/lib/clock.ts`). Los datos de ejemplo se siembran relativos a ese día, con tres meses de historial, así que la gráfica de saldo del mes y la tarjeta de balance se ven coherentes cualquier día.
 - Para fijar una fecha reproducible sin tocar código, define `NEXT_PUBLIC_AKARI_NOW` con un ISO 8601, por ejemplo `2026-11-29T12:00:00`, y reinicia el servidor. El E2E la fija en `playwright.config.ts` para mantener sus expectativas estables.
-- Exporta una copia antes de reiniciar o de recargar ejemplos: el archivo no está cifrado en esta fase.
+- Exporta una copia antes de reiniciar o de recargar ejemplos. La copia se cifra con una contraseña propia y se restaura introduciéndola de nuevo.
 
 ## Scripts
 

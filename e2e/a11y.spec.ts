@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 import { chooseOption, seedDemo } from './helpers';
 
 const routes = [
@@ -7,7 +7,6 @@ const routes = [
   '/movimientos',
   '/grupos',
   '/pagos',
-  '/preguntas',
   '/ajustes',
   '/cuentas/demo-acc-day',
   '/recurrentes/demo-rec-netflix',
@@ -20,7 +19,9 @@ test.describe('accesibilidad', () => {
     await seedDemo(page);
     for (const route of routes) {
       await page.goto(route);
-      await page.waitForTimeout(250);
+      // La pantalla de carga se desvanece con el logo aún en el DOM; esperamos
+      // a que termine para no medir un estado transitorio de bajo contraste.
+      await expect(page.locator('.akari-loading--fullscreen')).toHaveCount(0);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa'])
         .exclude('nextjs-portal')
@@ -32,11 +33,10 @@ test.describe('accesibilidad', () => {
     }
   });
 
-  test('la modal de detalle no tiene violaciones graves', async ({ page }) => {
+  test('la página de detalle no tiene violaciones graves', async ({ page }) => {
     await seedDemo(page);
-    await page.goto('/movimientos');
-    await page.getByRole('button', { name: /Cena con amigos/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Cena con amigos' })).toBeVisible();
+    await page.goto('/movimientos/demo-mov-dinner');
+    await expect(page.getByRole('heading', { name: 'Cena con amigos' })).toBeVisible();
     // Los botones animan su color al habilitarse; axe debe medir el estado estable.
     await page.evaluate(async () => {
       await Promise.all(

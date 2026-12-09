@@ -1,0 +1,290 @@
+# Guía de UI de akari (referencia para agentes de IA)
+
+> **Lectura obligatoria** antes de implementar o modificar cualquier interfaz. Este documento es la fuente única para tokens, jerarquía de componentes, decisiones de diseño/funcionalidad y reglas de uso. Si una decisión o un componente no está aquí, se añade aquí en el mismo cambio que lo introduce.
+
+Relacionado: `docs/desarrollo/mapa-diseno-codigo.md` (mapa pantalla → código), `docs/desarrollo/convenciones.md` (convenciones generales), `docs/desarrollo/desviaciones.md` (divergencias respecto al diseño histórico).
+
+---
+
+## 1. Cómo usar este documento
+
+1. Lee las secciones 2 (tokens) y 3 (jerarquía) antes de tocar UI.
+2. Busca el componente en la sección 4 (catálogo) por nivel; si no existe, créalo en el nivel correcto (sección 3.1) y añádelo al catálogo en el mismo cambio.
+3. Contrasta la decisión que vas a tomar con la sección 5; si no está, añádela con justificación.
+4. Al terminar, pasa el checklist de la sección 9.
+5. Mantén este archivo sincronizado: cualquier cambio de token, componente o decisión actualiza este documento en el mismo PR.
+
+---
+
+## 2. Tokens
+
+Fuente única: `packages/tokens/src/tokens.ts`. Generados (no editar a mano): `packages/tokens/generated/tokens.css`, `packages/tokens/generated/tailwind-preset.cjs`, `packages/tokens/generated/catalog.json`. Consumo en código vía clases de Tailwind generadas y variables CSS; nunca valores literales en componentes ni pantallas.
+
+> **Regla de oro:** si un color, espacio, tamaño, radio, sombra, tracking o breakpoint no está en tokens, se añade a `tokens.ts` y se regenera. No se escribe el valor a mano en el componente. `test/packages/tokens/src/no-arbitrary.test.ts` falla ante un `-[Npx]`, `#hex` o `rgb()` no justificado (y `test/packages/ui/catalog.test.ts` exige documentar cada componente exportado).
+
+### 2.1 Colores
+
+- **Primitivos**: `color/paper-*`, `color/ink-*`, `color/amber-*`, `color/positive-*`, `color/danger-*`, `color/info-*`, `color/night-*`, `color/dark-*` (ver `primitiveColors`).
+- **Semánticos** (usar siempre en UI): `surface/*`, `text/*`, `border/*`, `accent/*`, `status/*`, `focus/ring`, `overlay/scrim`, `data/*`, `chart/*` (ver `semanticColors`). Cada uno tiene valor claro y oscuro.
+
+Regla: la UI consume **semánticos**, no primitivos, salvo componentes base del design system.
+
+### 2.2 Espaciado, radios, tamaños, bordes
+
+- `space/*`: escala de 4 px (`space/1`=4 … `space/24`=96). Admite medios pasos (`0.75`=3, `4.5`=18, `5.5`=22).
+- `radius/*`: `none` 0, `sm` 6, `md` 10, `lg` 14, `xl` 20, `full` 999.
+- `size/*`: `icon-sm` 16, `icon-md` 20, `icon-lg` 24, `touch-min` 44, `control-sm` 36, `control-md` 44, `control-lg` 52, `control-xs` 34, `control-tight` 38, `avatar-xs` 30, `hairline` 5, `row-relaxed` 54, `top-expense-min` 162, `sidebar-collapsed` 76, `sidebar-expanded` 240, `header` 72, `content-offset` 108, `content-offset-expanded` 272.
+- Utilidades semánticas: `h-header`, `w-sidebar-collapsed`, `w-sidebar-expanded`, `h-avatar-xs`, `h-control-xs`, `h-control-tight`, `h-hairline`, `h-row-relaxed`, `min-h-top-expense-min`, `left-content-offset`, `left-content-offset-expanded`.
+- `border/width-*`: 1, 2.
+
+### 2.3 Tipografía
+
+- Familia: `fontFamily` = `'Inter Variable', Inter, system-ui, -apple-system, sans-serif`.
+- Dos escalas: editorial (`Display/*`, `Heading/*`, `Body/*`, `Label/*`, `Caption`, `Numeric/*`) y UI compacta (`UI/8` … `UI/52 Bold`). Importes monetarios usan `Numeric/*` con cifras tabulares.
+- Utilidades de tamaño con `line-height`/peso exactos: `text-ui-13-semibold-tall`, `text-ui-13-bold-tall`, `text-ui-40-bold-tight`, `text-ui-52-bold-tight`, `text-ui-40-bold-tall`, `text-ui-52-bold-tall`; escala del logo: `text-brand-logo-s|m|l|xl|xxl`.
+- Regla: no usar tamaños sueltos; siempre un estilo de `textStyles` o una utilidad publicada.
+
+### 2.4 Movimiento
+
+- `motion/fast` 120 ms, `motion/base` 180 ms, `motion/slow` 280 ms.
+- Solo animar opacidad y transformaciones. Respetar `prefers-reduced-motion` (duración cero, cambio perceptible por color/texto/posición final).
+
+### 2.5 Elevación e iconos
+
+- `Elevation/1` (reposo), `Elevation/2` (activa/popover), `Elevation/3` (modal/sheet/menú).
+- Iconos: set de trazo coherente en `packages/ui/src/icons.tsx` en tamaños tokenizados (16/20/24). Iconos con significado requieren etiqueta textual o `aria-label`.
+
+### 2.6 Grids, tracking y breakpoints
+
+- `Grid/Mobile 4col`: 4 columnas, gutter 16, margin 24.
+- `Grid/Web 12col`: 12 columnas, gutter 24, margin 72.
+- Contenido de escritorio centrado con ancho máximo; no estirar más allá.
+- `tracking/overline` 0.14em → `tracking-overline`; `tracking/overline-wide` 0.16em → `tracking-overline-wide`.
+- `screen/xs` 360 px → `xs:`; `screen/xxs` 390 px → `xxs:`.
+- Escala de marca: `brandSizes.logo` (texto, círculo, gap y caja) para no repartir números en `logo.tsx`.
+
+---
+
+## 3. Jerarquía de componentes y reglas de composición
+
+### 3.1 Niveles
+
+De menor a mayor abstracción:
+
+1. **Primitivos**: piezas atómicas sin lógica de dominio ni datos. No importan entidades de dominio. Ejemplos: `Button`, `IconButton`, `Fab`, `Icon`, `Avatar`, `Badge`, `Card`, `Skeleton`, `Checkbox`, `Switch`, campos de formulario, `Modal`, `BottomSheet`, `FloatingScrim`, `Banner`, controles de navegación (`SlidingTabs`), layout (`Grid`, `Stack`, `Inline`, `FormActions`, `PageContainer`), `Link`, `Logo`, `CategoryDot`, visualización de datos (`Amount`, `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut`).
+2. **Compuestos**: combinan primitivos para un propósito reutilizable y autocontenido. Ejemplos: `Calendar`, `MonthDayPicker`, `DateRangeField`, `StatePage`, `Toast` (provider + toast), `Modal` con scrim.
+3. **Patrones**: bloques de UI recurrentes ligados a un dominio o flujo. Ejemplos: `AccountCard`, `BalanceCard`, `BalanceSummary`, `Budget*`, `MovementList`, `MovementRow`, `MonthBalance`, `StatCard`, `TopExpenseList`, `InfoRow`, `DetailField`, `DetailColumns`, `SectionHeader`, `PageHeader`, `SettingRow`, `CategoryBreakdown`, y en `apps/web`: `AccountPanel`, `StatsPanel`, `BalanceMovementsWidget`, `TopExpensesView`, `UpcomingInstallments`, `ProgressInstallments`, `LoadingScreen`.
+4. **Plantillas**: estructuras de página completas. Ejemplos: `AppShell`, `StatePage` (layout `page`/`panel`), layouts de dashboard y detalle en `apps/web/src/components/pages/*`.
+
+### 3.2 Reglas de composición
+
+- Un nivel solo consume niveles iguales o inferiores.
+- No se redibuja un primitivo dentro de un compuesto, patrón o plantilla: se reutiliza el publicado.
+- Los patrones no duplican la lógica de presentación de los compuestos; la delegan.
+- Las plantillas no contienen lógica de dominio; componen patrones y compuestos.
+- Si un componente no encaja en ningún nivel o duplica uno existente, se consolida en el nivel más bajo aplicable (ver anti-patrones).
+
+### 3.3 Prohibiciones
+
+- No declarar colores, espaciados, radios, sombras ni tamaños literales en componentes ni pantallas.
+- No crear variantes equivalentes con nombres distintos.
+- No sobrescribir colores o tipografía con valores ajenos a los tokens desde una pantalla.
+- No usar el desplegable nativo del navegador para selección única (`SelectField`/`SelectPill` con panel propio).
+- No usar el selector de fecha nativo (`DateField`/`DateRangeField` con calendario propio).
+
+---
+
+## 4. Catálogo de componentes
+
+### 4.1 Primitivos (`packages/ui`)
+
+| Componente | Propósito | Estados/Variantes clave | Cuándo usar / no usar |
+| --- | --- | --- | --- |
+| `Button` | Acción principal/secundaria | default, hover, focus, pressed, disabled, loading | Acciones; no para navegación (usar `Link`). |
+| `IconButton` | Acción con solo icono | idem | Acciones compactas con icono; siempre `aria-label`. |
+| `Fab` | Acción flotante primaria | — | Alta global de movimiento; una por pantalla. |
+| `Icon` | Icono tokenizado | tamaños sm/md/lg | Siempre con etiqueta si tiene significado. |
+| `Avatar` | Identidad de persona/cuenta | tamaños, tonos | Miembros, cuentas. |
+| `Badge` | Etiqueta de estado/categoría | tonos | Estados y metadatos; no para acciones. |
+| `Card` | Superficie elevada | — | Contenedor de contenido; no anidar `Card` en `Card`. |
+| `Skeleton` | Placeholder de carga | tipos | Carga; combinar con estado vacío. |
+| `Checkbox`, `Switch` | Booleano | checked, disabled | Formularios y ajustes. |
+| `TextField`, `TextareaField` | Texto libre | error, disabled, ayuda | Formularios. |
+| `AmountField` | Importe monetario | — | Solo importes; valida con `money`. |
+| `DateField`, `DateRangeField` | Fecha/periodo | — | Usar siempre; nunca `<input type="date">`. |
+| `SelectField`, `SelectPill`, `SelectInline`, `SelectLabel` | Selección única con panel propio | open, focus, disabled | Nunca el desplegable nativo. |
+| `SearchField` | Búsqueda | — | Filtros y búsqueda. |
+| `FieldShell` | Envoltura de campo (label, ayuda, error) | — | Reutilizar en campos nuevos. |
+| `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. Las modales de contenido animan el cambio de alto. |
+| `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
+| `SlidingTabs` | Selección de vista y filtros segmentados | activo, tamaños sm/md/lg, teclado | Filtros y vistas dentro de una pantalla; único control segmentado. |
+| `Grid`, `Stack`, `Inline` | Layout | — | Espaciado por tokens; no `style` con px. |
+| `FormActions` | Barra de acciones de un formulario | `padded` | Cierre de formularios; alinea a la derecha y separa las acciones del último campo. |
+| `PageContainer` | Ancho máximo y centrado | — | Raíz de página. |
+| `Link` | Navegación | — | Enlaces; no botones. |
+| `Logo` | Marca | formatos/tamaños | Cabeceras y onboarding. |
+| `CategoryDot` | Punto de color de categoría | — | Listas de categorías. |
+| `DateTile` | Ficha de fecha (día y mes) de una fila | — | Listas de pagos, agendas y resúmenes. |
+| `Amount` | Importe formateado | signo, alineación derecha | Siempre para dinero. |
+| `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
+| `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy», altura compacta única (celda `h-9`, cabecera `h-6`) | Selección de fecha; nunca nativo. |
+
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconIncome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconRepeat`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+
+### 4.2 Compuestos (`packages/ui`)
+
+| Componente | Propósito | Cuándo usar |
+| --- | --- | --- |
+| `AnchoredSelectProvider` / `useAnchoredSelect` | Anclaje de panel de selector al documento | Selectores complejos. |
+| `CalendarPanel` | Superficie hundida, con padding, para calendarios embebidos | Calendarios de movimientos, pagos y detalle de movimiento; sin borde ni cabecera propia. |
+| `MonthDayPicker` | Selector de día con calendario | Fechas únicas. |
+| `StatePage` (layout `page`/`panel`) | Estado vacío/error/carga de pantalla | Pantallas y paneles sin datos. |
+| `Toast` (vía `ToastProvider`/`useToast`) | Feedback transitorio con duración | Confirmaciones y avisos breves. |
+| `ThemeProvider` | Proveedor de tema claro/oscuro/sistema | Raíz de la app; no anidar. |
+
+### 4.3 Patrones (`packages/ui` y `apps/web`)
+
+| Componente | Propósito |
+| --- | --- |
+| `AccountCard`, `BalanceCard`, `BalanceSummary`, `StatCard` | Tarjetas de cuenta/saldo. |
+| `BudgetCategoryBar`, `BudgetFocusCard`, `BudgetMeter`, `BudgetRow`, `BudgetStateChips`, `BudgetStrip`, `BudgetSummary` | Presupuestos y límites. |
+| `MovementList`, `MovementRow` | Listados de movimientos. |
+| `MonthBalance` | Gráfica de saldo mensual. |
+| `TopExpenseList` | Ranking de gastos. |
+| `InfoRow`, `DetailField`, `DetailColumns` | Filas de detalle. |
+| `SectionHeader`, `PageHeader`, `SettingRow` | Cabeceras y filas de ajustes. |
+| `CategoryBreakdown` | Desglose por categoría. |
+| `AccountPanel`, `StatsPanel` (`apps/web`) | Paneles de cuenta y estadísticas. |
+| `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
+| `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
+| `UpcomingInstallments` (`apps/web`), `ProgressInstallments`, `ProgressInline` (`packages/ui`) | Próximas cuotas y progreso de plazos: apilado en detalles, compacto en resúmenes. |
+| `GroupSummaryStats`, `GroupSettlement`, `GroupExpenseList`, `GroupMembersCard` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen, Gastos y Miembros. |
+| `GroupsWidget` (`apps/web`) | Widget del dashboard con la posición personal en los grupos pendientes. |
+| `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
+| `ContactsDialog` (`apps/web`) | Libreta local de contactos con dos apartados: invitación propia (QR/código) y alta por código o cámara. |
+| `LoadingScreen` (`apps/web`) | Pantalla de carga de marca. |
+
+### 4.4 Plantillas (`packages/ui` y `apps/web`)
+
+| Componente | Propósito |
+| --- | --- |
+| `PageContainer` | Ancho máximo y centrado. |
+| `StatePage` (layout `page`) | Plantilla de estado de página. |
+| `AppShell` (`apps/web`) | Shell principal (sidebar/header, móvil). |
+| Páginas en `apps/web/src/components/pages/*` | Plantillas de pantalla (dashboard, movimientos, detalle, etc.). |
+
+---
+
+## 5. Decisiones de diseño y funcionalidad
+
+| ID | Decisión | Justificación | Implementación | Fecha |
+| --- | --- | --- | --- | --- |
+| UI-001 | Tokens como fuente única; sin valores literales en UI | Cambio global sin editar componentes; consistencia | `packages/tokens`, `packages/ui`, `apps/web` | 2026-03 |
+| UI-002 | Tema claro/oscuro vía tokens semánticos | Adaptación sin reescribir estilos; contraste AA | `theme.tsx`, `theme-script.ts`, CSS generado | 2026-03 |
+| UI-003 | Inter con escala editorial + UI compacta; cifras tabulares en importes | Jerarquía tipográfica y estabilidad de importes | `tokens.ts` (`textStyles`), `@fontsource-variable/inter` | 2026-03 |
+| UI-004 | Espaciado de 4 px, radios por función, layout con ancho máximo | Ritmo visual y responsive | `space`, `radius`, `grids` | 2026-03 |
+| UI-005 | Animar opacidad y transformaciones; el alto de las modales es la excepción medida para evitar saltos; respetar movimiento reducido | Rendimiento, continuidad visual y accesibilidad | `motion/*`, `Modal`, `prefers-reduced-motion` | 2026-03 |
+| UI-006 | Iconos de trazo coherente en tamaños tokenizados | Consistencia visual | `icons.tsx`, `size/icon-*` | 2026-03 |
+| UI-007 | Paleta de gráficos con color + segundo canal (patrón/marcador/etiqueta) | Accesibilidad en claro/oscuro | `chart/*`, `data/*` | 2026-03 |
+| UI-008 | Selectores con panel propio, sin desplegable nativo | Control total de UX y accesibilidad | `SelectField`, `SelectPill` | 2026-03 |
+| UI-009 | Campo de fecha con calendario propio | UX consistente y accesible | `DateField`, `DateRangeField` | 2026-03 |
+| UI-010 | Overlays con scrim, blur de fondo y bloqueo de scroll | Foco y contexto | `FloatingScrim`, `Modal`, `BottomSheet` | 2026-03 |
+| UI-011 | Barra de scroll teñida y auto-ocultable | Coherencia visual | CSS global, `no-scrollbar` | 2026-03 |
+| UI-012 | Importes: cifras tabulares, signo explícito, alineación derecha, ancho fijo | Legibilidad de dinero | `Amount`, `data-display.tsx` | 2026-03 |
+| UI-013 | Estados vacíos de pantalla con panel propio (`StatePage layout="panel"`) | Consistencia en listas/detalle | `states.tsx`, `StatePage` | 2026-03 |
+| UI-014 | Objetivo táctil mínimo 44×44 px en móvil; foco visible en web | Accesibilidad | `size/touch-min`, `focus/ring` | 2026-03 |
+| UI-015 | Logo: círculo ámbar a la derecha del glifo, apoyado en línea base | Identidad de marca | `logo.tsx` | 2026-03 |
+| UI-016 | Favicon = icono compacto (trazo «ı» + círculo), no monograma «a» | Identidad de marca | `apps/web` (favicon) | 2026-03 |
+| UI-017 | Cuatro niveles de componentes con reglas de composición | Evitar duplicación y clarificar uso | Sección 3 de este documento | 2026-12 |
+| UI-018 | Referencia única AI-readable en `docs/desarrollo/ui-design-system.md` | Fuente consultable por agentes | Este archivo | 2026-12 |
+| UI-019 | Un único selector segmentado (`SlidingTabs`) para vistas y filtros | Evitar tres variantes equivalentes y unificar aspecto y teclado | `packages/ui/src/segmented.tsx` | 2026-12 |
+| UI-020 | Carril segmentado con borde semántico y controles hundidos con límite visible en ambos temas | En oscuro `surface/sunken` coincide con el lienzo y el control desaparecía | `SlidingTabs`, panel de filtros | 2026-12 |
+| UI-021 | Un único selector de cuenta (`AccountSelect`) con tarjetas, panel anclado y hoja inferior, y disparadores `heading`/`pill`/`subtitle`/`field`; en campos el panel iguala el ancho del disparador | Evitar `AccountMenu`/`AccountPicker` duplicados y unificar el aspecto en detalle, filtros y formularios | `apps/web/src/components/account-select.tsx` | 2026-12 |
+| UI-022 | Movimientos y pagos comparten `DetailColumns` (7/13) y el panel `data-filters-panel` en tarjeta; en pagos el calendario vive dentro de esa tarjeta | Un solo patrón de dos columnas y de filtros para ambas pantallas, con el calendario integrado | `movements.tsx`, `payments.tsx` | 2026-12 |
+| UI-023 | Los calendarios embebidos usan `CalendarPanel` (superficie hundida y padding común), sin borde, sin cabecera propia y con la misma densidad | Evitar que movimientos y pagos muestren el mismo calendario con padding, altura de celda y encabezados distintos | `packages/ui/src/calendar.tsx`, `movements.tsx`, `payments.tsx`, `movement-detail.tsx` | 2026-12 |
+| UI-024 | Las superficies hundidas no llevan borde: el contraste de `surface/sunken` las delimita | Evitar dobles contornos y unificar el aspecto del hundido | `Card` variante `sunken`, `CalendarPanel` | 2026-12 |
+| UI-025 | Modales: cierre único con ✕ de 44 px, alto adaptable hasta 90dvh y selectores anclados dentro de modales | Evitar capas apiladas y botones de cierre duplicados | `Modal`, `AnchoredSelectProvider`, `DateField`, `SelectField` | 2026-12 |
+| UI-026 | Avisos: la bandeja se limpia con un botón de cabecera y la limpieza persiste; el disco del icono usa el fondo hundido | Coherencia con el panel y control explícito de la bandeja | `useClearNotifications`, `dismissedNotificationIds`, `bg-surface-sunken` | 2026-12 |
+| UI-027 | Todas las pantallas comparten la separación cabecera-contenido del Resumen y los carruseles de escritorio paginan con el gesto horizontal del trackpad, una página por gesto aunque el impulso siga llegando | Consistencia del shell y scroll vertical natural de la página | `app-shell.tsx`, `useCarousel`, `wheelDelta` | 2026-12 |
+| UI-028 | El panel de pagos anima el cambio entre calendario y lista con una transición de altura; con `prefers-reduced-motion` la transición desaparece | Evitar saltos bruscos en el detalle y respetar la preferencia de movimiento | `useAnimatedHeight`, `payment-calendar.tsx` | 2026-12 |
+| UI-029 | El widget de balance muestra tres movimientos y alterna el saldo estimado entre total, cambio previsto, media diaria y variación con un control «Cambiar»; la vista de balance cierra con el resumen de ingresos, gastos y neto del mes para ocupar el alto de la tarjeta | Presentar el mismo dato del mes sin añadir otra tarjeta ni dejar hueco vacío | `balance-movements-widget.tsx` (`BALANCE_MOVEMENT_LIMIT`) | 2026-12 |
+| UI-030 | «Próximos pagos» muestra cuatro pagos por página en escritorio y pagina todos los activos, sin tope total | Que ningún pago quede fuera del resumen | `UpcomingInstallments` (`DASHBOARD_DESKTOP_PAGE_SIZE`) | 2026-12 |
+| UI-031 | Contactos en un modal con dos apartados —«Tu invitación» y «Añadir contacto»—, QR y código numérico de 8 dígitos | Un único flujo para Grupos y Ajustes, invitar y añadir sin mezclar acciones y código fácil de dictar | `contacts-dialog.tsx` (`SlidingTabs`) | 2026-12 |
+| UI-032 | El alta de movimiento elige entre individual y grupal; el gasto grupal se registra en modal | Un único punto de entrada y la página del grupo queda informativa | `movement-composer.tsx`, `group-expense-dialog.tsx`, `group-detail.tsx` | 2026-12 |
+| UI-033 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
+| UI-034 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
+| UI-035 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; `prefers-reduced-motion` desactiva la animación | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
+| UI-037 | «Próximos pagos» usa una fila de agenda con ficha de fecha (día y mes) a la izquierda, concepto e importe de la próxima cuota y, debajo, el estado. Los planes muestran `ProgressInline` con «x de y»; las recurrencias, una cápsula de cadencia con `IconRepeat`. El enlace cubre la fila y el control de progreso vive fuera de él. El contador de activos se oculta en móvil | Igualar el ritmo de la lista con la fecha como ancla, sin perder la barra ni el control de detalle, y evitar que la cabecera se parta en pantallas estrechas | `upcoming-installments.tsx`, `ProgressInline`, `IconRepeat` | 2026-12 |
+| UI-038 | La lista de `/pagos` reutiliza `DateTile`, `ProgressInline` y la cápsula de cadencia de «Próximos pagos»: ficha de fecha, concepto con las etiquetas de estado, la barra de la cuota o la cápsula —de cadencia en gastos y «Ingreso» en tono positivo en ingresos—, la categoría de la recurrencia separada de la cuenta por una regla vertical, y el importe a la derecha; la ficha pasa a `surface-raised` al hacer hover | Una sola gramática de fila entre el resumen y la lista de pagos, sin perder de vista qué pago es recurrente, cuál a plazos y cuál un cobro | `payment-list.tsx`, `payments.ts`, `DateTile`, `ProgressInline` | 2026-12 |
+| UI-039 | Los días con marcador del calendario llevan un borde de 1 px en el tono fuerte de su estado sobre el fondo suave | En claro, el ámbar y el rosa suaves se confundían con la superficie hundida; el borde distingue las fechas sin cargar el mes | `calendar.tsx` (`badgeBorder`) | 2026-12 |
+| UI-036 | En móvil, Pagos abre una cabecera compacta cuando el calendario grande sale por arriba: mes visible, total del mes con ticker y carril semanal. El día activo es el primer pago visible; solo los días con pagos son seleccionables y saltan a su primera fila. El resaltado se desliza entre días y la semana entra según la dirección del scroll, con `prefers-reduced-motion` desactivado | Mantener el contexto del mes sin tapar la lista y convertir el calendario en navegador coherente con el scroll | `payments.tsx`, `payments-week-strip.tsx`, `use-payments-scroll.ts`, `payment-list.tsx` | 2026-12 |
+
+Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
+
+---
+
+## 6. Patrones de pantalla y plantillas
+
+- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximos pagos (planes y recurrencias en filas de agenda), widget de grupos y panel de estadísticas.
+- **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
+- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
+- **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes. En móvil, al salir el calendario por arriba, aparece una cabecera compacta con el mes, el total y un carril semanal sincronizado con el primer pago visible; los días con pagos llevan al primer pago de ese día.
+- **Grupos** (`groups.tsx`, `group-detail.tsx`): posición personal («Te deben»/«Debes»/«Saldado») con punto de estado y «Contactos» como acción secundaria. El detalle mantiene la posición y «Registrar gasto» arriba y reparte el contenido en `SlidingTabs`: **Resumen** (datos, liquidación con las transferencias propias primero, historial y últimos gastos), **Gastos** (lista completa) y **Miembros** (lectura + `GroupMembersDialog`).
+- **Contactos** (`contacts-dialog.tsx`): QR y código propio, alta por código o cámara, lista de pendientes.
+- **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
+- **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración.
+- Shell (`app-shell.tsx`, `sidebar-nav.tsx`, `desktop-header.tsx`, `header-nav.tsx`): navegación principal de escritorio, header alternativo, responsive 1024/768, atajos ⌘K/Ctrl+K y Escape.
+
+---
+
+## 7. Estados, accesibilidad y movimiento
+
+- **Estados de carga**: `Skeleton` + `LoadingScreen` (marca) para carga inicial.
+- **Estados vacíos**: `StatePage` con `layout="panel"` en listas y detalle.
+- **Estados de error**: `Banner` inline o `StatePage` según alcance.
+- **Accesibilidad**: foco visible, `aria-*`, objetivo táctil ≥44 px, alternativas textuales para iconos, navegación por teclado en selectores y calendario, anuncio a lectores de pantalla.
+- **Movimiento**: opacidad y transformaciones; el alto de las modales es la excepción medida; duraciones tokenizadas; `prefers-reduced-motion` → duración cero con cambio perceptible.
+
+---
+
+## 8. Anti-patrones y prohibiciones
+
+- Valores literales de color/espaciado/radio/sombra/tamaño en componentes o pantallas.
+- Redibujar un primitivo dentro de un compuesto/patrón/plantilla.
+- Duplicar funcionalidad con nombre distinto.
+- Sobrescribir tokens desde una pantalla.
+- Usar desplegable o selector de fecha nativo.
+- Componentes sin nivel asignado en el catálogo.
+- Modificar `docs/diseno/`, `design/` u `openspec/specs/diseno/*` en el flujo de changes (referencia histórica).
+
+---
+
+## 9. Checklist para nueva UI
+
+Antes de mergear un cambio que toque UI:
+
+- [ ] ¿Los colores/espaciados/radios/sombras/tamaños provienen de tokens?
+- [ ] ¿Usaste utilidades semánticas (`h-header`, `w-sidebar-collapsed`, `h-avatar-xs`, `h-control-xs`, `h-hairline`, `h-row-relaxed`, `min-h-top-expense-min`, `tracking-overline`, `xs:`/`xxs:`, `text-ui-*`, `text-brand-logo-*`) en lugar de `-[Npx]`?
+- [ ] ¿Pasa `test/packages/tokens/src/no-arbitrary.test.ts` sin nuevas excepciones, o están justificadas en `ALLOWLIST`?
+- [ ] ¿El componente tiene nivel asignado y está en el catálogo (sección 4)?
+- [ ] ¿Se compone a partir de niveles iguales o inferiores sin redibujar primitivos?
+- [ ] ¿Los importes usan `Amount`/`Numeric/*` con cifras tabulares?
+- [ ] ¿Los selectores usan panel propio y los campos de fecha calendario propio?
+- [ ] ¿Los filtros de vista usan `SlidingTabs` como único control segmentado?
+- [ ] ¿Los overlays usan `Modal`/`BottomSheet` con scrim y bloqueo de scroll?
+- [ ] ¿Los estados vacíos usan `StatePage`?
+- [ ] ¿La accesibilidad cumple foco visible, 44 px, `aria-*`?
+- [ ] ¿El movimiento respeta `prefers-reduced-motion`?
+- [ ] ¿Se actualizó este documento si cambió un token, componente o decisión?
+
+---
+
+## 10. Mantenimiento y sincronización
+
+- Este archivo se actualiza en el mismo cambio que introduce o modifica un token, componente o decisión.
+- Los cambios de UI deben referenciar este documento y pasar el checklist de la sección 9.
+- `test/packages/ui/catalog.test.ts` falla si un componente exportado de `packages/ui` no aparece documentado aquí.
+- `test/packages/tokens/src/no-arbitrary.test.ts` falla si aparece un `-[Npx]`, `#hex` o `rgb()` no justificado; la allowlist vive en ese mismo test con su motivo.
+- Las divergencias respecto al diseño histórico se registran en `docs/desarrollo/desviaciones.md`.
+- El mapa pantalla → código vive en `docs/desarrollo/mapa-diseno-codigo.md`.
+- Revisión periódica: auditar de nuevo cuando se añadan ≥5 componentes nuevos o cambie el design system.

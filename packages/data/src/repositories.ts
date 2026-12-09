@@ -2,10 +2,15 @@ import {
   defaultSettings,
   toStorageError,
   type Account,
+  type Contact,
   type PlannedMovement,
   type Settings,
 } from '@akari/domain';
+import Dexie from 'dexie';
 import { SCHEMA_VERSION, type AkariDB } from './db.js';
+import { createCodec, type DataCodec } from './crypto/codec.js';
+import type { SealedEntity, SealedRow } from './crypto/sealed.js';
+import type { DataTable } from './tables.js';
 
 export async function runStorage<T>(operation: () => Promise<T>): Promise<T> {
   try {
@@ -29,13 +34,48 @@ export function wrapRepository<T extends object>(target: T): T {
   return wrapped as T;
 }
 
-export function createRepositories(db: AkariDB) {
+export function createRepositories(db: AkariDB, codec: DataCodec = createCodec()) {
+  const openOne = async <T extends { id: string }>(
+    table: DataTable,
+    row: T | undefined,
+  ): Promise<T | undefined> => {
+    if (!row) return undefined;
+    const opening = codec.open<T>(table, row as unknown as SealedRow | T);
+    // Dentro de una transacción de Dexie el descifrado debe mantenerla viva;
+    // en claro no hay trabajo criptográfico que esperar.
+    return codec.mode === 'unlocked' ? Dexie.waitFor(opening) : opening;
+  };
+
+  const openAll = async <T extends { id: string }>(
+    table: DataTable,
+    rows: T[],
+  ): Promise<T[]> => {
+    // Secuencial: dentro de una transacción de Dexie, varios waitFor
+    // concurrentes pueden dejar la transacción esperando para siempre.
+    const opened: T[] = [];
+    for (const row of rows) {
+      const entity = await openOne(table, row);
+      if (entity) opened.push(entity);
+    }
+    return opened;
+  };
+
+  const sealRow = async <T extends { id: string }>(
+    table: DataTable,
+    entity: T,
+  ): Promise<T> => {
+    const sealing = codec.seal(table, entity as SealedEntity);
+    return (await (codec.mode === 'unlocked' ? Dexie.waitFor(sealing) : sealing)) as unknown as T;
+  };
+
   const accounts = {
     list: async (): Promise<Account[]> =>
-      (await db.accounts.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    get: async (id: string) => db.accounts.get(id),
+      (await openAll('accounts', await db.accounts.toArray())).sort((a, b) =>
+        a.createdAt.localeCompare(b.createdAt),
+      ),
+    get: async (id: string) => openOne('accounts', await db.accounts.get(id)),
     put: async (account: Account) => {
-      await db.accounts.put(account);
+      await db.accounts.put(await sealRow('accounts', account));
     },
     delete: async (id: string) => {
       await db.accounts.delete(id);
@@ -43,12 +83,31 @@ export function createRepositories(db: AkariDB) {
   };
 
   const movements = {
-    list: async () => db.movements.orderBy('date').reverse().toArray(),
+    list: async () => openAll('movements', await db.movements.orderBy('date').reverse().toArray()),
     listByAccount: async (accountId: string) =>
-      db.movements.where('accountId').equals(accountId).reverse().sortBy('date'),
-    get: async (id: string) => db.movements.get(id),
+      openAll(
+        'movements',
+        await db.movements
+          .where('[accountId+date]')
+          .between([accountId, Dexie.minKey], [accountId, Dexie.maxKey])
+          .reverse()
+          .toArray(),
+      ),
+    listRecurrenceLinked: async () =>
+      (
+        await openAll(
+          'movements',
+          await db.movements.where('recurrenceId').above('').toArray(),
+        )
+      ).sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          a.createdAt.localeCompare(b.createdAt) ||
+          a.id.localeCompare(b.id),
+      ),
+    get: async (id: string) => openOne('movements', await db.movements.get(id)),
     put: async (movement: Parameters<typeof db.movements.put>[0]) => {
-      await db.movements.put(movement);
+      await db.movements.put(await sealRow('movements', movement));
     },
     delete: async (id: string) => {
       await db.movements.delete(id);
@@ -69,10 +128,10 @@ export function createRepositories(db: AkariDB) {
   };
 
   const recurrences = {
-    list: async () => db.recurrences.toArray(),
-    get: async (id: string) => db.recurrences.get(id),
+    list: async () => openAll('recurrences', await db.recurrences.toArray()),
+    get: async (id: string) => openOne('recurrences', await db.recurrences.get(id)),
     put: async (recurrence: Parameters<typeof db.recurrences.put>[0]) => {
-      await db.recurrences.put(recurrence);
+      await db.recurrences.put(await sealRow('recurrences', recurrence));
     },
     delete: async (id: string) => {
       await db.recurrences.delete(id);
@@ -80,12 +139,12 @@ export function createRepositories(db: AkariDB) {
   };
 
   const installments = {
-    list: async () => db.installments.toArray(),
+    list: async () => openAll('installments', await db.installments.toArray()),
     listByAccount: async (accountId: string) =>
-      db.installments.where('accountId').equals(accountId).toArray(),
-    get: async (id: string) => db.installments.get(id),
+      openAll('installments', await db.installments.where('accountId').equals(accountId).toArray()),
+    get: async (id: string) => openOne('installments', await db.installments.get(id)),
     put: async (plan: Parameters<typeof db.installments.put>[0]) => {
-      await db.installments.put(plan);
+      await db.installments.put(await sealRow('installments', plan));
     },
     delete: async (id: string) => {
       await db.installments.delete(id);
@@ -94,10 +153,12 @@ export function createRepositories(db: AkariDB) {
 
   const groups = {
     list: async () =>
-      (await db.groups.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    get: async (id: string) => db.groups.get(id),
+      (await openAll('groups', await db.groups.toArray())).sort((a, b) =>
+        a.createdAt.localeCompare(b.createdAt),
+      ),
+    get: async (id: string) => openOne('groups', await db.groups.get(id)),
     put: async (group: Parameters<typeof db.groups.put>[0]) => {
-      await db.groups.put(group);
+      await db.groups.put(await sealRow('groups', group));
     },
     delete: async (id: string) => {
       await db.groups.delete(id);
@@ -105,12 +166,20 @@ export function createRepositories(db: AkariDB) {
   };
 
   const groupExpenses = {
-    list: async () => db.groupExpenses.orderBy('date').reverse().toArray(),
+    list: async () =>
+      openAll('groupExpenses', await db.groupExpenses.orderBy('date').reverse().toArray()),
     listByGroup: async (groupId: string) =>
-      db.groupExpenses.where('groupId').equals(groupId).reverse().sortBy('date'),
-    get: async (id: string) => db.groupExpenses.get(id),
+      openAll(
+        'groupExpenses',
+        await db.groupExpenses
+          .where('[groupId+date]')
+          .between([groupId, Dexie.minKey], [groupId, Dexie.maxKey])
+          .reverse()
+          .toArray(),
+      ),
+    get: async (id: string) => openOne('groupExpenses', await db.groupExpenses.get(id)),
     put: async (expense: Parameters<typeof db.groupExpenses.put>[0]) => {
-      await db.groupExpenses.put(expense);
+      await db.groupExpenses.put(await sealRow('groupExpenses', expense));
     },
     delete: async (id: string) => {
       await db.groupExpenses.delete(id);
@@ -118,11 +187,11 @@ export function createRepositories(db: AkariDB) {
   };
 
   const transfers = {
-    list: async () => db.transfers.toArray(),
+    list: async () => openAll('transfers', await db.transfers.toArray()),
     listByGroup: async (groupId: string) =>
-      db.transfers.where('groupId').equals(groupId).toArray(),
+      openAll('transfers', await db.transfers.where('groupId').equals(groupId).toArray()),
     put: async (transfer: Parameters<typeof db.transfers.put>[0]) => {
-      await db.transfers.put(transfer);
+      await db.transfers.put(await sealRow('transfers', transfer));
     },
     delete: async (id: string) => {
       await db.transfers.delete(id);
@@ -131,10 +200,12 @@ export function createRepositories(db: AkariDB) {
 
   const categoryBudgets = {
     list: async () =>
-      (await db.categoryBudgets.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    get: async (id: string) => db.categoryBudgets.get(id),
+      (await openAll('categoryBudgets', await db.categoryBudgets.toArray())).sort((a, b) =>
+        a.createdAt.localeCompare(b.createdAt),
+      ),
+    get: async (id: string) => openOne('categoryBudgets', await db.categoryBudgets.get(id)),
     put: async (budget: Parameters<typeof db.categoryBudgets.put>[0]) => {
-      await db.categoryBudgets.put(budget);
+      await db.categoryBudgets.put(await sealRow('categoryBudgets', budget));
     },
     delete: async (id: string) => {
       await db.categoryBudgets.delete(id);
@@ -143,25 +214,42 @@ export function createRepositories(db: AkariDB) {
 
   const categories = {
     list: async () =>
-      (await db.categories.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    get: async (id: string) => db.categories.get(id),
+      (await openAll('categories', await db.categories.toArray())).sort((a, b) =>
+        a.createdAt.localeCompare(b.createdAt),
+      ),
+    get: async (id: string) => openOne('categories', await db.categories.get(id)),
     put: async (category: Parameters<typeof db.categories.put>[0]) => {
-      await db.categories.put(category);
+      await db.categories.put(await sealRow('categories', category));
     },
     delete: async (id: string) => {
       await db.categories.delete(id);
     },
   };
 
+  const contacts = {
+    list: async (): Promise<Contact[]> =>
+      (await openAll('contacts', await db.contacts.toArray())).sort((a, b) =>
+        a.name.localeCompare(b.name, 'es'),
+      ),
+    get: async (id: string): Promise<Contact | undefined> =>
+      openOne('contacts', await db.contacts.get(id)),
+    put: async (contact: Contact) => {
+      await db.contacts.put(await sealRow('contacts', contact));
+    },
+    delete: async (id: string) => {
+      await db.contacts.delete(id);
+    },
+  };
+
   const settings = {
     get: async (): Promise<Settings> => {
-      const stored = await db.settings.get('app');
+      const stored = await openOne('settings', await db.settings.get('app'));
       return { ...defaultSettings, ...stored, id: 'app' };
     },
     update: async (patch: Partial<Settings>): Promise<Settings> => {
       const current = await settings.get();
       const next: Settings = { ...current, ...patch, id: 'app' };
-      await db.settings.put(next);
+      await db.settings.put(await sealRow('settings', next));
       return next;
     },
   };
@@ -178,6 +266,7 @@ export function createRepositories(db: AkariDB) {
     settings: wrapRepository(settings),
     categoryBudgets: wrapRepository(categoryBudgets),
     categories: wrapRepository(categories),
+    contacts: wrapRepository(contacts),
     transaction: <T>(work: () => Promise<T>) => db.transaction('rw', db.tables, work),
   };
 }

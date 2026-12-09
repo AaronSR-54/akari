@@ -1,15 +1,19 @@
-import { expect, test } from '@playwright/test';
-import { chooseOption, seedDemo, startEmpty } from './helpers';
+import { expect, test } from './base';
+import {
+  openIndividualMovement,
+  seedDemo,
+  setShellMode,
+  startEmpty,
+} from './helpers';
 
 test.describe('shell web', () => {
-  test('sidebar, tablet y móvil sin desbordamiento', async ({ page }) => {
+  test('sidebar y móvil sin desbordamiento', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await expect(page.locator('aside')).toBeVisible();
 
     await page.setViewportSize({ width: 900, height: 900 });
-    await expect(page.locator('aside')).toBeHidden();
-    await expect(page.getByRole('navigation', { name: 'Navegación principal' }).first()).toBeVisible();
+    await expect(page.locator('aside')).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('navigation', { name: 'Navegación principal' }).last()).toBeVisible();
@@ -94,7 +98,7 @@ test.describe('shell web', () => {
         .toBeLessThanOrEqual(1);
     }
 
-    await page.goto('/preguntas');
+    await page.goto('/');
     const noScrollbar = page.locator('.no-scrollbar').first();
     await expect(noScrollbar).toBeVisible();
     const hidden = await noScrollbar.evaluate((element) => ({
@@ -114,15 +118,15 @@ test.describe('shell web', () => {
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 
     const aside = page.locator('aside');
-    const header = page.locator('header.h-\\[72px\\]');
+    const header = page.locator('header.h-header');
     await expect(header).toBeVisible();
     await expect(header).toContainText('Ajustes');
-    await expect(header).not.toContainText('Tu perfil y los datos guardados en este dispositivo');
+    await expect(header).not.toContainText('Perfil, preferencias y datos');
     await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toHaveCount(1);
     await expect(header.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
     await expect(page).toHaveTitle('Ajustes · akari', { timeout: 30_000 });
     await expect(
-      page.locator('main').getByText('Tu perfil y los datos guardados en este dispositivo', {
+      page.locator('main').getByText('Perfil, preferencias y datos', {
         exact: false,
       }),
     ).toBeVisible();
@@ -131,7 +135,7 @@ test.describe('shell web', () => {
     const contentHeader = page.locator('main header').first();
     const contentBox = await contentHeader.boundingBox();
     const gap = (contentBox?.y ?? 0) - ((before.header?.y ?? 0) + (before.header?.height ?? 0));
-    expect(gap).toBeGreaterThanOrEqual(24);
+    expect(Math.round(gap)).toBe(0);
     const mainPadding = await page.locator('main').evaluate((element) => {
       const style = getComputedStyle(element);
       return { top: style.paddingTop, bottom: style.paddingBottom };
@@ -148,11 +152,24 @@ test.describe('shell web', () => {
     await expect(header).toBeVisible();
   });
 
+  test('la cabecera de pagos muestra solo el título', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    const header = page.locator('header.h-header');
+    await expect(header.getByRole('heading', { name: 'Pagos', level: 1 })).toBeVisible();
+    await expect(header).not.toContainText('Tus suscripciones, facturas y compras a plazos');
+    await expect(page.getByText('Tus suscripciones, facturas y compras a plazos')).toHaveCount(0);
+    await expect(page.locator('main [data-hero="payments"]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pagos', level: 1 })).toHaveCount(1);
+  });
+
   test('el resumen lleva el saludo sin subtítulo en la cabecera', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
 
-    const header = page.locator('header.h-\\[72px\\]');
+    const header = page.locator('header.h-header');
     await expect(header.getByRole('heading', { name: /Buen[oa]s/ })).toBeVisible();
     await expect(header).not.toContainText('domingo, 29 de noviembre');
     await expect(page.locator('[data-hero="balance"]')).toContainText(
@@ -196,12 +213,11 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 600 });
     await seedDemo(page);
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
-    await expect(page.getByLabel('Navegación de escritorio')).toHaveAttribute('data-value', 'header');
+    await setShellMode(page, 'header');
 
     const nav = page.locator('header.sticky.top-0:visible');
     await expect(nav).toBeVisible();
-    await expect(page.locator('header.h-\\[72px\\]')).toHaveCount(0);
+    await expect(page.locator('header.h-header')).toHaveCount(0);
     expect((await nav.boundingBox())?.y).toBe(0);
 
     const scroller = page.locator('main');
@@ -224,8 +240,7 @@ test.describe('shell web', () => {
     await expect(page.getByRole('button', { name: 'Buscar' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
 
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
-    await expect(page.getByLabel('Navegación de escritorio')).toHaveAttribute('data-value', 'header');
+    await setShellMode(page, 'header');
     await expect(page.locator('aside')).toHaveCount(0);
     await expect(
       page.locator('header.sticky.top-0:visible').getByRole('img', { name: 'Marta' }),
@@ -243,7 +258,7 @@ test.describe('shell web', () => {
 
     await accederAjustes();
 
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
     await page.goto('/');
     await accederAjustes();
 
@@ -262,6 +277,7 @@ test.describe('shell web', () => {
     await expect(page.getByRole('heading', { name: 'Cuenta diaria' })).toBeVisible();
     await expect(page).toHaveTitle('Cuenta diaria · akari', { timeout: 30_000 });
     await expect(page.locator('[data-hero="balance"]')).toBeVisible();
+    await expect(page).toHaveTitle('Cuenta diaria · akari');
 
     await page.goto('/movimientos?cuenta=demo-acc-day');
     const mobile = (page.viewportSize()?.width ?? 0) < 768;
@@ -277,7 +293,7 @@ test.describe('shell web', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('el destino Cuentas abre el detalle de la primera cuenta activa', async ({ page }) => {
+  test('ninguna navegación ofrece el destino Cuentas y las rutas de cuenta marcan Resumen', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     const primera = page.locator('[data-panel="accounts"] a[data-account]').first();
@@ -286,30 +302,25 @@ test.describe('shell web', () => {
     expect(accountId).toBeTruthy();
 
     const nav = page.locator('aside[aria-label="Navegación principal"]:visible');
-    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
-    await expect(cuentas).toHaveAttribute('href', `/cuentas/${accountId}`);
-    await cuentas.click();
-    await expect(page).toHaveURL(new RegExp(`/cuentas/${accountId}$`));
-    await expect(cuentas).toHaveAttribute('aria-current', 'page');
+    await expect(nav.locator('ul a')).toHaveCount(4);
+    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await page.goto(`/cuentas/${accountId}`);
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
 
     await page.goto(`/cuentas/${accountId}/editar`);
-    await expect(cuentas).toHaveAttribute('aria-current', 'page');
-
-    await page.goto('/');
-    await expect(cuentas).not.toHaveAttribute('aria-current', 'page');
-  });
-
-  test('sin cuentas, Cuentas lleva al resumen con el alta', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await startEmpty(page);
-    const nav = page.locator('aside[aria-label="Navegación principal"]:visible');
-    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
-    await expect(cuentas).toHaveAttribute('href', '/');
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
 
     await page.goto('/movimientos');
-    await cuentas.click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('button', { name: 'Añadir cuenta' }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).not.toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   test('el desplegable muestra una lista única por fecha y limpia el indicador al abrir', async ({ page }) => {
@@ -339,15 +350,17 @@ test.describe('shell web', () => {
     await expect(items.nth(4)).toContainText('Suscripción vídeo');
     await expect(items.nth(5)).toContainText('Viaje · cuota');
     await expect(items.last()).toBeInViewport();
-    const payment = dialog.getByRole('button', { name: /Viaje · cuota/ });
+    const payment = dialog.getByRole('link', { name: /Viaje · cuota/ });
     await expect(payment).toHaveAttribute('data-tone', 'danger');
     await expect(payment).toHaveClass(/bg-status-danger-soft/);
+    await expect(payment).toHaveAttribute('href', '/cuotas/demo-plan-trip');
     await expect(payment).toContainText('Próxima');
-    await expect(items.nth(3).getByRole('button')).toHaveClass(/bg-status-info-soft/);
-    await expect(items.nth(4).getByRole('button')).toHaveClass(/bg-status-info-soft/);
+    await expect(items.nth(3).getByRole('link')).toHaveClass(/bg-status-info-soft/);
+    await expect(items.nth(4).getByRole('link')).toHaveClass(/bg-status-info-soft/);
     await expect(payment).toContainText('Saldo');
     await expect(payment).toContainText('Cuenta conjunta');
     await expect(dialog.getByText('Pagar')).toHaveCount(0);
+    await expect(dialog.getByRole('link', { name: 'Ver todos los pagos' })).toHaveCount(0);
 
     const clearedBell = page.getByRole('button', { name: 'Avisos' });
     await expect(clearedBell).toBeVisible();
@@ -358,21 +371,41 @@ test.describe('shell web', () => {
     await expect(clearedBell).toBeFocused();
   });
 
-  test('paga una suscripción al pulsar su aviso', async ({ page }) => {
+  test('abre la suscripción desde su aviso y registra el pago en el detalle', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await page.getByRole('button', { name: 'Avisos, 6 pendientes' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Avisos' });
-    const row = dialog.getByRole('button', { name: /Suscripción vídeo/ });
+    const row = dialog.getByRole('link', { name: /Suscripción vídeo/ });
     await expect(row).toBeVisible();
     await row.click();
-    await expect(page.getByText('Pago registrado')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Suscripción vídeo/ })).toHaveCount(0);
 
-    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/recurrentes\/demo-rec-netflix$/);
+    await expect(page.getByRole('heading', { name: 'Suscripción vídeo' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Registrar pago' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Registrar pago' });
+    await expect(confirm).toContainText('¿Seguro que quieres registrar el pago');
+    await expect(confirm.getByRole('tab', { name: /Fecha prevista/ })).toBeVisible();
+    await confirm.getByRole('button', { name: 'Registrar pago' }).click();
+    await expect(page.getByText('Pago registrado')).toBeVisible();
+
     await page.goto('/movimientos');
     await expect(page.getByText('Suscripción vídeo').first()).toBeVisible();
+  });
+
+  test('abre el plan desde un aviso de cuota', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.getByRole('button', { name: 'Avisos, 6 pendientes' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Avisos' });
+    const row = dialog.getByRole('link', { name: /Viaje · cuota/ });
+    await expect(row).toHaveAttribute('href', '/cuotas/demo-plan-trip');
+    await row.click();
+
+    await expect(page).toHaveURL(/\/cuotas\/demo-plan-trip$/);
+    await expect(page.getByRole('heading', { name: 'Viaje' }).first()).toBeVisible();
   });
 
   test('la actividad conjunta muestra al autor y abre la cuenta', async ({ page }) => {
@@ -417,9 +450,7 @@ test.describe('shell web', () => {
     await expect(page.getByRole('dialog', { name: 'Avisos' })).toBeHidden();
 
     await page.goto('/cuentas/demo-acc-joint');
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-    const movementDialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(movementDialog).toBeVisible();
+    const movementDialog = await openIndividualMovement(page);
     await expect(movementDialog.getByText('Registrado por')).toBeVisible();
     await movementDialog.getByLabel('Importe').fill('10');
     await movementDialog.getByLabel('Concepto').fill('Cena nueva');
@@ -433,7 +464,7 @@ test.describe('shell web', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
 
     const bells = page.getByRole('button', { name: /^Avisos/ });
     await expect(bells).toHaveCount(1);
@@ -474,7 +505,7 @@ test.describe('shell web', () => {
 
     await aside.getByRole('link', { name: 'Movimientos' }).focus();
     await expect(aside).toHaveAttribute('data-expanded', 'true');
-    await page.locator('header.h-\\[72px\\]').getByRole('heading', { level: 1 }).click();
+    await page.locator('header.h-header').getByRole('heading', { level: 1 }).click();
     await expect(aside).toHaveAttribute('data-expanded', 'false');
   });
 
@@ -492,16 +523,11 @@ test.describe('shell web', () => {
     expect(await overflow()).toBeLessThanOrEqual(1);
 
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
     await expect.poll(() => navHeight('header nav a:visible')).toBe(44);
     const headerAvatar = page.locator('header.sticky.top-0:visible [role="img"][aria-label="Marta"]');
     expect(Math.round((await headerAvatar.boundingBox())?.width ?? 0)).toBe(40);
     expect(await overflow()).toBeLessThanOrEqual(1);
-
-    await page.setViewportSize({ width: 900, height: 900 });
-    await expect.poll(() => navHeight('header nav a:visible')).toBe(44);
-    const tabletAvatar = page.locator('header [role="img"][aria-label="Marta"]:visible');
-    expect(Math.round((await tabletAvatar.boundingBox())?.width ?? 0)).toBe(40);
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileAvatar = page.locator('[role="img"][aria-label="Marta"]:visible').last();
@@ -524,7 +550,7 @@ test.describe('shell web', () => {
     await expect.poll(logoHeight).toBe(32);
 
     await page.goto('/ajustes');
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
+    await setShellMode(page, 'header');
     await expect(page.locator('header.sticky.top-0:visible')).toBeVisible();
     await expect.poll(logoHeight).toBe(32);
   });
@@ -610,7 +636,7 @@ test.describe('shell web', () => {
 
     await aside.hover();
     await aside.getByRole('button', { name: 'Colapsar navegación' }).click();
-    await page.locator('header.h-\\[72px\\]').getByRole('heading', { level: 1 }).click();
+    await page.locator('header.h-header').getByRole('heading', { level: 1 }).click();
     await page.mouse.move(700, 500);
     await expect(aside).toHaveAttribute('data-expanded', 'false');
     await expect.poll(async () => Math.round((await main.boundingBox())?.x ?? 0)).toBe(Math.round(compactMain?.x ?? 0));
@@ -655,7 +681,7 @@ test.describe('shell web', () => {
     const heights = await nav
       .locator('a, button')
       .evaluateAll((elements) => elements.map((el) => Math.round(el.getBoundingClientRect().height)));
-    expect(heights).toHaveLength(6);
+    expect(heights).toHaveLength(5);
     for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
 
     const active = nav.locator('a[aria-current="page"]');
@@ -715,15 +741,16 @@ test.describe('shell web', () => {
     expect((await nav.boundingBox())?.y).toBe(yBefore);
   });
 
-  test('la barra móvil reparte cinco destinos a 320 px', async ({ page }) => {
+  test('la barra móvil reparte cuatro destinos a 320 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await seedDemo(page);
     const nav = page.locator('nav.fixed[aria-label="Navegación principal"]:visible');
 
-    await expect(nav.getByRole('link')).toHaveCount(5);
+    await expect(nav.getByRole('link')).toHaveCount(4);
+    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveCount(0);
     await expect(nav.getByRole('button', { name: 'Añadir movimiento' })).toBeVisible();
-    const cuentas = nav.getByRole('link', { name: 'Cuentas' });
-    await expect(cuentas).toHaveAttribute('href', /^\/cuentas\//);
+    await expect(nav.getByRole('link', { name: 'Grupos' })).toHaveAttribute('href', '/grupos');
+    await expect(nav.getByRole('link', { name: 'Pagos' })).toHaveAttribute('href', '/pagos');
 
     const etiquetas = await nav.locator('a').evaluateAll((links) =>
       links.map((link) => {
@@ -738,12 +765,21 @@ test.describe('shell web', () => {
     expect(etiquetas.filter((etiqueta) => etiqueta.opacidad === '1')).toHaveLength(1);
     expect(etiquetas.find((etiqueta) => etiqueta.activo)?.opacidad).toBe('1');
 
-    await cuentas.click();
-    await expect(page).toHaveURL(/\/cuentas\//);
-    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    const pagos = nav.getByRole('link', { name: 'Pagos' });
+    await pagos.click();
+    await expect(page).toHaveURL(/\/pagos/);
+    await expect(pagos).toHaveAttribute('aria-current', 'page');
+
+    await expect
+      .poll(async () => {
+        const indicador = await nav.locator('[data-active-indicator]').boundingBox();
+        const activo = await pagos.boundingBox();
+        if (!indicador || !activo) return Number.POSITIVE_INFINITY;
+        return Math.abs(
+          indicador.x + indicador.width / 2 - (activo.x + activo.width / 2),
+        );
+      })
+      .toBeLessThan(2);
 
     expect(
       await page.evaluate(
@@ -775,19 +811,19 @@ test.describe('shell web', () => {
       });
 
     const inicio = await leer();
-    expect(inicio).toHaveLength(6);
+    expect(inicio).toHaveLength(5);
     expect(inicio.filter((p) => p.opacidad === '1')).toHaveLength(1);
     expect(inicio.find((p) => p.activo)?.opacidad).toBe('1');
 
     await nav.getByRole('link', { name: 'Movimientos' }).click();
     await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute('aria-current', 'page');
     await expect.poll(async () => (await leer()).find((p) => p.activo)?.opacidad).toBe('1');
-    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(4);
+    await expect.poll(async () => (await leer()).filter((p) => p.opacidad === '0').length).toBe(3);
     const despues = await leer();
     // El botón central y la columna derecha no se mueven; en la izquierda, el activo
     // crece y desplaza a su hermano dentro de la columna.
-    for (const indice of [2, 3, 4, 5]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
-    expect(despues[1].iconoX).not.toBe(inicio[1].iconoX);
+    for (const indice of [2, 3, 4]) expect(despues[indice].iconoX).toBe(inicio[indice].iconoX);
+    expect(despues[0].iconoX).not.toBe(inicio[0].iconoX);
     expect(despues.find((p) => p.activo)?.opacidad).toBe('1');
 
     const indicador = nav.locator('[data-active-indicator]');

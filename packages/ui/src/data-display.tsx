@@ -12,6 +12,7 @@ import {
 import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { CategoryDot } from './category-dot.js';
 import { cn } from './cn.js';
+import { dateTileParts, formatBusinessDateLong } from './dates.js';
 import { IconArrows } from './icons.js';
 import { Card, Stack } from './layout.js';
 
@@ -172,6 +173,7 @@ export function MovementRow({
   type,
   accountName,
   compact = false,
+  dense = false,
   icon,
   iconTone = 'type',
   onClick,
@@ -188,6 +190,8 @@ export function MovementRow({
   type: MovementType;
   accountName?: string;
   compact?: boolean;
+  /** Sin relleno horizontal ni vertical, para listas densas dentro de un widget. */
+  dense?: boolean;
   /** Distintivo opcional (por ejemplo, el banco de la cuenta origen). `null` lo oculta. */
   icon?: ReactNode | null;
   /** `plain` deja solo el distintivo, sin el color que indica gasto o ingreso. */
@@ -235,7 +239,10 @@ export function MovementRow({
           currency={currency}
           type={type}
           signed
-          className={cn('whitespace-nowrap text-right', compact ? 'text-ui-13' : 'text-ui-14-strong')}
+          className={cn(
+            'whitespace-nowrap text-right',
+            compact ? 'text-ui-13' : 'text-ui-14-strong',
+          )}
         />
         {action}
       </span>
@@ -243,8 +250,9 @@ export function MovementRow({
   );
 
   const classes = cn(
-    'flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left',
-    compact ? 'min-h-13' : 'min-h-14',
+    'flex items-center gap-3 rounded-lg text-left',
+    dense ? 'mx-3 px-2 py-2' : 'w-full px-2 py-2',
+    dense ? 'min-h-12' : compact ? 'min-h-13' : 'min-h-14',
     onClick && 'transition-colors duration-fast hover:bg-surface-sunken',
   );
 
@@ -256,6 +264,24 @@ export function MovementRow({
     );
   }
   return <div className={classes}>{content}</div>;
+}
+
+/**
+ * Texto del importe tal y como lo dibuja `Amount`, para reservar a la columna
+ * solo el ancho que necesita el importe más largo del día.
+ */
+function movementAmountLabel(movement: Movement): string {
+  const value =
+    movement.type === 'expense' ? -Math.abs(movement.amountMinor) : movement.amountMinor;
+  return formatMinor(value, movement.currency, { signed: true });
+}
+
+function amountColumnWidth(movements: Movement[]): string {
+  const longest = movements.reduce(
+    (max, movement) => Math.max(max, movementAmountLabel(movement).length),
+    0,
+  );
+  return `calc(${longest + 2}ch + 2rem)`;
 }
 
 /**
@@ -284,10 +310,7 @@ export function MovementList({
   /** Etiqueta de la cabecera de día; por defecto usa `formatDate`. */
   formatDayLabel?: (date: string) => string;
   /** Distintivo de la cuenta; `null` lo oculta (por ejemplo, al filtrar por cuenta). */
-  renderAccountIcon?: (
-    account: Account | undefined,
-    size?: AccountIconSize,
-  ) => ReactNode;
+  renderAccountIcon?: (account: Account | undefined, size?: AccountIconSize) => ReactNode;
   /** Colores del catálogo por nombre de categoría, para el punto de cada fila. */
   categoryColors?: Record<string, string>;
   /** Permite usar el mismo componente con conjuntos distintos por viewport. */
@@ -298,75 +321,82 @@ export function MovementList({
     () => new Map(accounts.map((account) => [account.id, account])),
     [accounts],
   );
-  const dayLabel = (date: string) => (formatDayLabel ?? formatDate ?? ((value: string) => value))(date);
+  const dayLabel = (date: string) =>
+    (formatDayLabel ?? formatDate ?? ((value: string) => value))(date);
   const iconFor = (accountId: string, size?: AccountIconSize) =>
     renderAccountIcon ? renderAccountIcon(accountById.get(accountId), size) : undefined;
 
   const renderGroups = () => (
     <Stack gap={5}>
-      {groups.map((group) => (
-        <div key={group.date}>
-          <p
-            data-day-group
-            data-date={group.date}
-            className="pb-1 pl-4 pt-3 text-left text-ui-12-strong text-text-primary"
-          >
-            <span data-day-band>{dayLabel(group.date)}</span>
-          </p>
-          <Card padding="none" data-day-card className="overflow-hidden">
-            <table className="w-full border-separate border-spacing-0 text-left">
-              <tbody>
-                {group.movements.map((movement) => (
-                  <tr
-                    key={movement.id}
-                    onClick={(event) => {
-                      if ((event.target as Element).closest('button, a')) return;
-                      onSelect(movement.id);
-                    }}
-                    className="group cursor-pointer transition-colors hover:bg-surface-sunken"
-                  >
-                    <td className="p-4 align-middle">
-                      <div className="flex h-10 items-center gap-2 text-ui-14-strong text-text-primary">
-                        {!accountFilterActive ? iconFor(movement.accountId, 32) : null}
-                        <button
-                          type="button"
-                          onClick={() => onSelect(movement.id)}
-                          className="min-w-0 flex-1 text-left"
-                        >
-                          <span data-concept className="block truncate">
-                            {movement.concept}
-                          </span>
-                          <span className="block truncate text-ui-11 font-normal text-text-secondary">
-                            {categoryColors?.[movement.category] ? (
-                              <span className="inline-flex items-center gap-1.5 align-middle text-text-secondary">
-                                <CategoryDot color={categoryColors[movement.category]} />
-                                {movement.category}
-                              </span>
-                            ) : (
-                              movement.category
-                            )}
-                          </span>
-                        </button>
-                      </div>
-                    </td>
-                    <td className="p-4 align-middle">
-                      <div className="flex h-10 items-center justify-end text-right">
-                        <Amount
-                          minor={movement.amountMinor}
-                          currency={movement.currency}
-                          type={movement.type}
-                          signed
-                          className="text-ui-14-strong"
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </div>
-      ))}
+      {groups.map((group) => {
+        const columnWidth = amountColumnWidth(group.movements);
+        return (
+          <div key={group.date}>
+            <p
+              data-day-group
+              data-date={group.date}
+              className="pb-1 pl-4 pt-3 text-left text-ui-12-strong text-text-primary"
+            >
+              <span data-day-band>{dayLabel(group.date)}</span>
+            </p>
+            <Card padding="none" data-day-card className="overflow-hidden">
+              <table className="w-full table-fixed border-separate border-spacing-0 text-left">
+                <tbody>
+                  {group.movements.map((movement) => (
+                    <tr
+                      key={movement.id}
+                      onClick={(event) => {
+                        if ((event.target as Element).closest('button, a')) return;
+                        onSelect(movement.id);
+                      }}
+                      className="group cursor-pointer transition-colors hover:bg-surface-sunken"
+                    >
+                      <td className="max-w-0 p-4 align-middle">
+                        <div className="flex h-10 items-center gap-2 text-ui-14-strong text-text-primary">
+                          {!accountFilterActive ? iconFor(movement.accountId, 32) : null}
+                          <button
+                            type="button"
+                            onClick={() => onSelect(movement.id)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <span data-concept className="block truncate" title={movement.concept}>
+                              {movement.concept}
+                            </span>
+                            <span className="block truncate text-ui-11 font-normal text-text-secondary">
+                              {categoryColors?.[movement.category] ? (
+                                <span className="inline-flex items-center gap-1.5 align-middle text-text-secondary">
+                                  <CategoryDot color={categoryColors[movement.category]} />
+                                  {movement.category}
+                                </span>
+                              ) : (
+                                movement.category
+                              )}
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                      <td
+                        className="whitespace-nowrap p-4 align-middle"
+                        style={{ width: columnWidth }}
+                      >
+                        <div className="flex h-10 items-center justify-end text-right">
+                          <Amount
+                            minor={movement.amountMinor}
+                            currency={movement.currency}
+                            type={movement.type}
+                            signed
+                            className="text-ui-14-strong"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+        );
+      })}
     </Stack>
   );
 
@@ -434,7 +464,7 @@ export function BalanceCard({
             <p
               className={cn(
                 'text-ui-11 text-text-secondary',
-                bare && 'text-[13px] font-semibold leading-normal text-text-primary',
+                bare && 'text-ui-13-semibold-tall text-text-primary',
               )}
             >
               <span className={cn(bare && 'font-bold')}>{label}</span>
@@ -444,7 +474,7 @@ export function BalanceCard({
             </p>
           )}
           {balances.length === 0 ? (
-            <p className="text-[40px] font-bold text-text-tertiary xl:text-[52px]">—</p>
+            <p className="text-ui-40-bold-tall text-text-tertiary xl:text-ui-52-bold-tall">—</p>
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {balances.map((balance) => (
@@ -452,7 +482,7 @@ export function BalanceCard({
                   key={balance.currency}
                   minor={balance.minor}
                   currency={balance.currency}
-                  className="text-[40px] font-bold xl:text-[52px]"
+                  className="text-ui-40-bold-tall xl:text-ui-52-bold-tall"
                 />
               ))}
             </div>
@@ -506,13 +536,27 @@ export function BalanceSummary({
         </div>
       )}
       {footer ? (
-        <div className={cn('text-ui-10', variant === 'alert' ? 'text-status-danger-text' : 'text-text-secondary')}>
+        <div
+          className={cn(
+            'text-ui-10',
+            variant === 'alert' ? 'text-status-danger-text' : 'text-text-secondary',
+          )}
+        >
           {footer}
         </div>
       ) : null}
     </div>
   );
 }
+
+export type ProgressStatus = 'on-track' | 'overdue' | 'completed' | 'finished';
+
+const progressTone: Record<ProgressStatus, string> = {
+  'on-track': 'bg-accent-default',
+  overdue: 'bg-status-danger',
+  completed: 'bg-status-positive',
+  finished: 'bg-border-strong',
+};
 
 export function ProgressInstallments({
   paid,
@@ -521,24 +565,23 @@ export function ProgressInstallments({
   status,
   percent,
   remainingLabel,
+  value,
+  foot,
   showStatus = false,
 }: {
   paid: number;
   total: number;
   label?: string;
-  status: 'on-track' | 'overdue' | 'completed' | 'finished';
+  status: ProgressStatus;
   percent: number;
   remainingLabel?: string;
+  /** Sustituye el texto «paid de total»; permite un control propio. */
+  value?: ReactNode;
+  /** Sustituye el pie; `null` lo oculta. */
+  foot?: ReactNode | null;
   showStatus?: boolean;
 }) {
-  const tone =
-    status === 'overdue'
-      ? 'bg-status-danger'
-      : status === 'completed'
-        ? 'bg-status-positive'
-        : status === 'finished'
-          ? 'bg-border-strong'
-          : 'bg-accent-default';
+  const tone = progressTone[status];
   const statusLabel =
     status === 'overdue'
       ? 'Atrasado'
@@ -547,20 +590,22 @@ export function ProgressInstallments({
         : status === 'finished'
           ? 'Finalizado'
           : 'Al día';
-  const foot =
+  const defaultFoot =
     remainingLabel ??
     (status === 'completed'
       ? 'Completado'
       : status === 'finished'
         ? 'Finalizado'
         : `Quedan ${Math.max(0, total - paid)} cuotas`);
+  const footContent = foot === undefined ? defaultFoot : foot;
+  const showFootRow = footContent !== null || showStatus;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="text-ui-12-strong text-text-primary">{label}</p>
-        <p className="text-ui-12-strong text-text-secondary">
-          {paid} de {total}
-        </p>
+        <div className="text-ui-12-strong text-text-secondary">
+          {value ?? `${paid} de ${total}`}
+        </div>
       </div>
       <div
         className="h-2 overflow-hidden rounded-full bg-surface-sunken"
@@ -570,25 +615,97 @@ export function ProgressInstallments({
         aria-valuenow={paid}
         aria-label={`${label}: ${paid} de ${total}`}
       >
-        <div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.min(100, percent)}%` }} />
+        <div
+          className={cn('h-full rounded-full', tone)}
+          style={{ width: `${Math.min(100, percent)}%` }}
+        />
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-ui-11 text-text-secondary">{foot}</p>
-        {showStatus ? (
-          <Badge
-            tone={
-              status === 'overdue'
-                ? 'negative'
-                : status === 'completed'
-                  ? 'positive'
-                  : 'neutral'
-            }
-          >
-            {statusLabel}
-          </Badge>
-        ) : null}
-      </div>
+      {showFootRow ? (
+        <div className="flex items-center justify-between gap-2">
+          {footContent === null ? <span /> : <p className="text-ui-11 text-text-secondary">{footContent}</p>}
+          {showStatus ? (
+            <Badge
+              tone={
+                status === 'overdue'
+                  ? 'negative'
+                  : status === 'completed'
+                    ? 'positive'
+                    : 'neutral'
+              }
+            >
+              {statusLabel}
+            </Badge>
+          ) : null}
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * Progreso compacto de una sola fila: barra corta y etiqueta. Pensado para
+ * resúmenes donde el detalle apilado de `ProgressInstallments` no cabe.
+ */
+export function ProgressInline({
+  paid,
+  total,
+  percent,
+  status,
+  label = 'Plazos',
+  value,
+  className,
+}: {
+  paid: number;
+  total: number;
+  percent: number;
+  status: ProgressStatus;
+  label?: string;
+  /** Contenido de la etiqueta; por defecto «paid de total». */
+  value?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={cn('inline-flex h-6 shrink-0 items-center gap-2', className)}>
+      <span
+        className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-border-subtle"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={paid}
+        aria-label={`${label}: ${paid} de ${total}`}
+      >
+        <span
+          className={cn('block h-full rounded-full', progressTone[status])}
+          style={{ width: `${Math.min(100, percent)}%` }}
+        />
+      </span>
+      <span className="whitespace-nowrap text-ui-10-strong text-text-secondary">
+        {value ?? `${paid} de ${total}`}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Ficha de fecha de una fila de agenda: día y mes corto, centrados, sobre una
+ * superficie hundida que pasa a elevada cuando la fila está en hover.
+ */
+export function DateTile({ date, className }: { date: string; className?: string }) {
+  const { day, month } = dateTileParts(date);
+  return (
+    <time
+      dateTime={date}
+      aria-label={formatBusinessDateLong(date)}
+      className={cn(
+        'flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-surface-sunken transition-colors duration-fast group-hover:bg-surface-raised',
+        className,
+      )}
+    >
+      <span className="text-ui-17-strong leading-none text-text-primary">{day}</span>
+      <span className="text-ui-8-strong uppercase leading-none tracking-overline text-text-tertiary">
+        {month}
+      </span>
+    </time>
   );
 }
 
@@ -620,7 +737,10 @@ export function ChartBars({
       ) : null}
       <div className={cn('flex items-end gap-2.5', compact ? 'h-12' : 'h-24')}>
         {values.map((value, index) => (
-          <div key={`${labels[index]}-${index}`} className="flex h-full flex-1 items-end justify-center">
+          <div
+            key={`${labels[index]}-${index}`}
+            className="flex h-full flex-1 items-end justify-center"
+          >
             <div
               className={cn(
                 'w-5 rounded-t-sm',
@@ -634,7 +754,10 @@ export function ChartBars({
       </div>
       <div className="flex gap-2.5">
         {labels.map((label, index) => (
-          <span key={`${label}-${index}`} className="flex-1 text-center text-ui-9 text-text-secondary">
+          <span
+            key={`${label}-${index}`}
+            className="flex-1 text-center text-ui-9 text-text-secondary"
+          >
             {label}
           </span>
         ))}
@@ -675,9 +798,7 @@ export function ChartArea({
   const line = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
   const first = points[0];
   const last = points[points.length - 1];
-  const area = first && last
-    ? `${line} L ${last.x} 38 L ${first.x} 38 Z`
-    : '';
+  const area = first && last ? `${line} L ${last.x} 38 L ${first.x} 38 Z` : '';
   const lastTop = last ? (last.y / 40) * 100 : 0;
   const tooltipAbove = lastTop > 55;
   return (
@@ -757,9 +878,14 @@ export function ChartArea({
         ) : null}
       </div>
       {showLabels ? (
-        <div className={cn('flex text-ui-9 text-text-secondary', values.length === 1 && 'justify-end')}>
+        <div
+          className={cn('flex text-ui-9 text-text-secondary', values.length === 1 && 'justify-end')}
+        >
           {labels.map((label, index) => (
-            <span key={`${label}-${index}`} className="flex-1 text-center first:text-left last:text-right">
+            <span
+              key={`${label}-${index}`}
+              className="flex-1 text-center first:text-left last:text-right"
+            >
               {label}
             </span>
           ))}
@@ -774,13 +900,7 @@ export function ChartArea({
   );
 }
 
-export function ChartSparkline({
-  values,
-  ariaLabel,
-}: {
-  values: number[];
-  ariaLabel: string;
-}) {
+export function ChartSparkline({ values, ariaLabel }: { values: number[]; ariaLabel: string }) {
   const max = Math.max(...values, 1);
   return (
     <div className="flex h-8 items-end gap-1" role="img" aria-label={ariaLabel}>

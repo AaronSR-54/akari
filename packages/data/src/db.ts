@@ -4,6 +4,7 @@ import type {
   Account,
   Category,
   CategoryBudget,
+  Contact,
   Group,
   GroupExpense,
   InstallmentPlan,
@@ -14,8 +15,9 @@ import type {
   Transfer,
 } from '@akari/domain';
 import type { SyncMetaRow, SyncStateRow } from './sync/types.js';
+import type { VaultRecord } from './crypto/vault.js';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 9;
 
 export class AkariDB extends Dexie {
   accounts!: Table<Account, string>;
@@ -25,12 +27,14 @@ export class AkariDB extends Dexie {
   installments!: Table<InstallmentPlan, string>;
   categoryBudgets!: Table<CategoryBudget, string>;
   categories!: Table<Category, string>;
+  contacts!: Table<Contact, string>;
   groups!: Table<Group, string>;
   groupExpenses!: Table<GroupExpense, string>;
   transfers!: Table<Transfer, string>;
   settings!: Table<Settings, string>;
   syncState!: Table<SyncStateRow, string>;
   syncMeta!: Table<SyncMetaRow, string>;
+  vault!: Table<VaultRecord, string>;
 
   constructor(name = 'akari') {
     super(name);
@@ -145,21 +149,67 @@ export class AkariDB extends Dexie {
         }
       });
 
-    // v7 añade las partidas previstas del planificador; no toca los datos.
-    this.version(7).stores({
-      accounts: 'id, type, bankId, includeInTotal, archivedAt',
-      movements: 'id, accountId, date, type, category, recurrenceId, installmentPlanId, [accountId+date]',
-      plannedMovements: 'id, accountId, date, type, category',
-      recurrences: 'id, accountId, nextDate',
+    // v7 añade la bóveda, deja como índices solo los campos que las consultas
+    // siguen necesitando y retira el selector de navegación: el escritorio
+    // vuelve siempre a la barra lateral.
+    this.version(7)
+      .stores({
+        accounts: 'id',
+        movements: 'id, accountId, date, recurrenceId, [accountId+date]',
+        recurrences: 'id',
+        installments: 'id, accountId',
+        categoryBudgets: 'id',
+        categories: 'id',
+        groups: 'id',
+        groupExpenses: 'id, groupId, date, [groupId+date]',
+        transfers: 'id, groupId',
+        settings: 'id',
+        syncState: 'key, table, dirty, updatedAt',
+        syncMeta: 'key',
+        vault: 'id',
+      })
+      .upgrade(async (transaction) => {
+        const table = transaction.table<Settings>('settings');
+        const settings = await table.get('app');
+        if (!settings || settings.shellMode === 'sidebar') return;
+        await table.put({ ...settings, shellMode: 'sidebar' });
+      });
+
+    // v8 añade la libreta de contactos local; no toca las tablas previas.
+    this.version(8).stores({
+      accounts: 'id',
+      movements: 'id, accountId, date, recurrenceId, [accountId+date]',
+      recurrences: 'id',
       installments: 'id, accountId',
-      categoryBudgets: 'id, category, currency, period',
-      categories: 'id, name, createdAt',
+      categoryBudgets: 'id',
+      categories: 'id',
+      contacts: 'id',
       groups: 'id',
       groupExpenses: 'id, groupId, date, [groupId+date]',
-      transfers: 'id, groupId, status',
+      transfers: 'id, groupId',
       settings: 'id',
       syncState: 'key, table, dirty, updatedAt',
       syncMeta: 'key',
+      vault: 'id',
+    });
+
+    // v9 añade las partidas previstas del planificador; no toca los datos.
+    this.version(9).stores({
+      accounts: 'id',
+      movements: 'id, accountId, date, recurrenceId, [accountId+date]',
+      plannedMovements: 'id, accountId, date, type, category',
+      recurrences: 'id',
+      installments: 'id, accountId',
+      categoryBudgets: 'id',
+      categories: 'id',
+      contacts: 'id',
+      groups: 'id',
+      groupExpenses: 'id, groupId, date, [groupId+date]',
+      transfers: 'id, groupId',
+      settings: 'id',
+      syncState: 'key, table, dirty, updatedAt',
+      syncMeta: 'key',
+      vault: 'id',
     });
   }
 }

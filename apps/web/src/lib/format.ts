@@ -12,7 +12,7 @@ export function formatShortDate(value: string): string {
 }
 
 export function formatLongDate(value: string): string {
-  return format(parseDateOnly(value), 'd MMM yyyy', { locale: es });
+  return format(parseDateOnly(value), "d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
 export function formatDayMonth(value: string): string {
@@ -29,9 +29,9 @@ export function formatWeekdayDate(value: string): string {
   return format(parseDateOnly(value), 'EEE d MMM', { locale: es });
 }
 
-/** «jueves 26 de noviembre» para descripciones accesibles. */
+/** «jueves 26 de noviembre de 2026» para descripciones accesibles. */
 export function formatWeekdayFullDate(value: string): string {
-  return format(parseDateOnly(value), "EEEE d 'de' MMMM", { locale: es });
+  return format(parseDateOnly(value), "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
 /** Rango corto para el tooltip del gráfico: «23–29 nov». */
@@ -60,7 +60,7 @@ export function formatWeekdayLabels(count = 7): string[] {
 }
 
 export function formatFullDate(date = appNow()): string {
-  return format(date, "EEEE, d 'de' MMMM", { locale: es });
+  return format(date, "EEEE, d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
 export function formatMonthYear(date = appNow()): string {
@@ -83,4 +83,18 @@ export function formatUpdated(iso: string): string {
 
 export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
+}
+
+/** Tamaño legible para el panel de almacenamiento. */
+export function formatBytes(value: number | null): string {
+  if (value === null) return '—';
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${(value / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Porcentaje de cuota usada, con un mínimo visible para la barra. */
+export function storageUsagePercent(usage: number | null, quota: number | null): number {
+  if (!usage || !quota) return 0;
+  return Math.min(100, Math.round((usage / quota) * 100));
 }

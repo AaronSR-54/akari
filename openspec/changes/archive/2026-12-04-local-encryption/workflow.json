@@ -1,0 +1,12 @@
+{
+  "changeId": "local-encryption",
+  "branch": "local-encryption",
+  "cards": [
+    {
+      "publicId": "wlghpq1fu62f",
+      "title": "[local-encryption] Cifrado local de datos y copias (S1)"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/60",
+  "claimedAt": "2026-12-04T11:06:55.004Z"
+}

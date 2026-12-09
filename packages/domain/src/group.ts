@@ -217,6 +217,39 @@ export function memberName(group: Group, memberId: string): string {
   return group.members.find((member) => member.id === memberId)?.name ?? 'Miembro';
 }
 
+/** Busca a la persona por el nombre visible del perfil, sin distinguir mayúsculas. */
+export function findMemberByName(group: Group, name: string): Member | undefined {
+  const target = name.trim().toLocaleLowerCase('es');
+  if (!target) return undefined;
+  return group.members.find(
+    (member) => member.name.trim().toLocaleLowerCase('es') === target,
+  );
+}
+
+export type MemberSettlementPosition = {
+  /** Lo que otras personas deben pagarte. */
+  incomingMinor: number;
+  /** Lo que debes pagar a otras personas. */
+  outgoingMinor: number;
+  /** Saldo a tu favor (positivo) o en contra (negativo). */
+  netMinor: number;
+};
+
+/** Posición pendiente de una persona dentro de la liquidación mínima del grupo. */
+export function memberSettlementPosition(
+  settlement: SettlementTransfer[],
+  memberId: string | null | undefined,
+): MemberSettlementPosition {
+  if (!memberId) return { incomingMinor: 0, outgoingMinor: 0, netMinor: 0 };
+  let incomingMinor = 0;
+  let outgoingMinor = 0;
+  for (const transfer of settlement) {
+    if (transfer.toMemberId === memberId) incomingMinor += transfer.amountMinor;
+    if (transfer.fromMemberId === memberId) outgoingMinor += transfer.amountMinor;
+  }
+  return { incomingMinor, outgoingMinor, netMinor: incomingMinor - outgoingMinor };
+}
+
 export function roleAllowsRoleChange(member: Member | undefined): boolean {
   return member?.role === 'admin';
 }

@@ -1,25 +1,27 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { aggregateBalances, calculateAccountBalance } from '@akari/domain';
 import {
   Amount,
   BalanceCard,
-  BottomSheet,
   Button,
   Calendar,
+  CalendarPanel,
   Card,
   CategoryDot,
   cn,
+  DetailColumns,
   IconDownload,
   IconSliders,
+  IconUpload,
   MOBILE_MEDIA_QUERY,
+  Modal,
   MovementList,
   SearchField,
-  SelectLabel,
   SelectPill,
   Stack,
   StatePage,
@@ -27,23 +29,27 @@ import {
   useMediaQuery,
   type BusinessDateRange,
 } from '@akari/ui';
-import { useAccounts, useCategories, useCategoryColors, useMovements, useSettings } from '../../components/hooks';
+import {
+  useAccounts,
+  useCategories,
+  useCategoryColors,
+  useMovements,
+  useSettings,
+} from '../../hooks';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
-import { MovementDetailDialog } from '../../components/movement-detail-dialog';
 import { BankIcon } from '../../components/bank-icon';
+import { AccountSelect } from '../../components/account-select';
 import { useMovementComposer } from '../../components/movement-composer';
+import { useImportCsv } from '../../components/import-csv-composer';
 import { PageLoader } from '../../components/page-loader';
 import { appNow } from '../../lib/clock';
 import { balanceOrZero } from '../../lib/balances';
 import { formatFullDate } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
-
-type TypeFilter = 'all' | 'expense' | 'income' | 'subscriptions';
-
-const MOBILE_TOP_BAR_HEIGHT = 56;
-const COMPACT_BALANCE_LINE = 164;
+import { filterMovements, type MovementTypeFilter } from '../../lib/movement-filters';
+import { useMovementsScroll } from '../../hooks/layout/use-movements-scroll';
 
 const typeOptions = [
   { value: 'all' as const, label: 'Todos' },
@@ -55,7 +61,6 @@ const typeOptions = [
 export function MovementsScreen() {
   const searchParams = useSearchParams();
   const initialAccount = searchParams.get('cuenta') ?? '';
-  const initialMovementId = searchParams.get('movimiento') ?? '';
   const accounts = useAccounts();
   const movements = useMovements();
   const settings = useSettings();
@@ -71,45 +76,21 @@ export function MovementsScreen() {
       : movementCategoryOptions;
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<TypeFilter>('all');
+  const [type, setType] = useState<MovementTypeFilter>('all');
   const [period, setPeriod] = useState<BusinessDateRange>({});
   const [category, setCategory] = useState('all');
   const [accountId, setAccountId] = useState(initialAccount);
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const router = useRouter();
   const openMovement = useMovementComposer();
+  const openImport = useImportCsv();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [compactBalance, setCompactBalance] = useState(false);
-  const [visibleDate, setVisibleDate] = useState<string | null>(null);
   const balanceRef = useRef<HTMLDivElement>(null);
-  const initialMovementOpened = useRef(false);
+  const { compactBalance, visibleDate } = useMovementsScroll({ isMobile, balanceRef });
 
-  // Deep link desde el planificador: abre el movimiento cuando los datos están
-  // listos y deja la lista intacta si el identificador no existe.
-  useEffect(() => {
-    if (initialMovementOpened.current || !initialMovementId || !movements) return;
-    initialMovementOpened.current = true;
-    if (movements.some((movement) => movement.id === initialMovementId)) {
-      setDetailId(initialMovementId);
-    }
-  }, [initialMovementId, movements]);
-
-  const filtered = useMemo(() => {
-    if (!movements) return [];
-    const normalized = query.trim().toLowerCase();
-    return movements
-      .filter((movement) => {
-        if (normalized && !movement.concept.toLowerCase().includes(normalized)) return false;
-        if (type === 'expense' && movement.type !== 'expense') return false;
-        if (type === 'income' && movement.type !== 'income') return false;
-        if (type === 'subscriptions' && movement.category !== 'Suscripciones') return false;
-        if (period.start && movement.date < period.start) return false;
-        if (period.end && movement.date > period.end) return false;
-        if (category !== 'all' && movement.category !== category) return false;
-        if (accountId && movement.accountId !== accountId) return false;
-        return true;
-      })
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [movements, query, type, period, category, accountId]);
+  const filtered = useMemo(
+    () => filterMovements(movements ?? [], { query, type, period, category, accountId }),
+    [movements, query, type, period, category, accountId],
+  );
 
   const todayKey = toBusinessKey(appNow());
   const primaryCurrency = settings?.primaryCurrency ?? 'EUR';
@@ -123,53 +104,6 @@ export function MovementsScreen() {
     }
     return balanceOrZero(aggregateBalances(accounts, movements, todayKey), primaryCurrency);
   }, [accounts, movements, accountId, todayKey, primaryCurrency]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (!isMobile) {
-      delete root.dataset.compactBalance;
-      setCompactBalance(false);
-      setVisibleDate(null);
-      return;
-    }
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const card = balanceRef.current;
-      const shouldCompact = Boolean(card && card.getBoundingClientRect().bottom <= MOBILE_TOP_BAR_HEIGHT);
-      setCompactBalance(shouldCompact);
-      if (shouldCompact) {
-        root.dataset.compactBalance = 'true';
-      } else {
-        delete root.dataset.compactBalance;
-      }
-      if (!shouldCompact) {
-        setVisibleDate(null);
-        return;
-      }
-      const groups = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-day-group][data-date]'),
-      ).filter((element) => element.getBoundingClientRect().width > 0);
-      const active =
-        groups.filter((element) => element.getBoundingClientRect().top <= COMPACT_BALANCE_LINE).pop() ??
-        groups[0];
-      setVisibleDate(active?.dataset.date ?? null);
-    };
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
-    const target: EventTarget = scroller ?? window;
-    update();
-    target.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      target.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-      delete root.dataset.compactBalance;
-    };
-  }, [isMobile]);
 
   const historicalKey =
     compactBalance && visibleDate ? toBusinessKey(subDays(parseISO(visibleDate), 1)) : null;
@@ -186,6 +120,17 @@ export function MovementsScreen() {
       primaryCurrency,
     );
   }, [accounts, movements, accountId, balances, historicalKey, primaryCurrency]);
+
+  const accountBalances = useMemo(
+    () =>
+      Object.fromEntries(
+        (accounts ?? []).map((account) => [
+          account.id,
+          { minor: calculateAccountBalance(account, movements ?? [], todayKey).minor },
+        ]),
+      ),
+    [accounts, movements, todayKey],
+  );
 
   const exportCsv = useCallback(() => {
     const name = (id: string) => accounts?.find((account) => account.id === id)?.name ?? '—';
@@ -208,7 +153,9 @@ export function MovementsScreen() {
 
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? '—';
   const accountFilterActive = Boolean(accountId);
-  const baseBalanceLabel = accountFilterActive ? `Saldo Actual de ${accountName(accountId)}` : 'Saldo Actual';
+  const baseBalanceLabel = accountFilterActive
+    ? `Saldo Actual de ${accountName(accountId)}`
+    : 'Saldo Actual';
   const periodActive = Boolean(period.start || period.end);
 
   const hasFilters = Boolean(
@@ -229,8 +176,16 @@ export function MovementsScreen() {
 
   const actionButtons = (
     <>
-      <Button variant="secondary" size="sm" onClick={exportCsv}>
-        Exportar CSV
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label="Importar movimientos"
+        onClick={() => openImport({ accountId: accountId || undefined })}
+      >
+        Importar
+      </Button>
+      <Button variant="secondary" size="sm" aria-label="Exportar CSV" onClick={exportCsv}>
+        Exportar
       </Button>
       <Button size="sm" onClick={() => openMovement()}>
         Añadir movimiento
@@ -239,13 +194,9 @@ export function MovementsScreen() {
   );
 
   const calendar = (
-    <div data-calendar-filter className="rounded-xl border-transparent bg-surface-sunken">
-      <Calendar
-        range={period}
-        onRangeChange={changePeriod}
-        showToday={false}
-      />
-    </div>
+    <CalendarPanel data-calendar-filter>
+      <Calendar range={period} onRangeChange={changePeriod} showToday={false} />
+    </CalendarPanel>
   );
 
   const searchControl = (
@@ -257,53 +208,52 @@ export function MovementsScreen() {
       onChange={(event) => {
         setQuery(event.target.value);
       }}
-      className="min-w-0 flex-1 !rounded-xl !border-0 !bg-surface-sunken md:w-72 md:flex-none lg:w-full"
+      className="min-w-0 flex-1 !rounded-xl !bg-surface-sunken md:w-72 md:flex-none lg:w-full"
     />
   );
-
-  const accountOptions = [
-    { value: '', label: 'Todas las cuentas' },
-    ...accounts.map((account) => ({
-      value: account.id,
-      label: account.name,
-      icon: <BankIcon bankId={account.bankId} size={16} />,
-    })),
-  ];
 
   const accountLabel = (
-    <SelectLabel
+    <AccountSelect
       ariaLabel="Cuenta"
+      variant="subtitle"
       value={accountId}
-      onChange={(value) => setAccountId(value)}
-      options={accountOptions}
+      onChange={setAccountId}
+      accounts={accounts ?? []}
+      balances={accountBalances}
+      emptyLabel="Todas las cuentas"
+      allowEmpty
+      showIcon
     />
   );
 
-  const advancedFilters = (
+  const advancedFilters = (stacked = false) => (
     <>
-      <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:ml-auto lg:grid lg:ml-0 lg:w-full">
+      <div
+        className={
+          stacked
+            ? 'grid grid-cols-1 gap-2'
+            : 'grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:ml-auto lg:grid lg:ml-0 lg:w-full'
+        }
+      >
         <SelectPill
           ariaLabel="Tipo"
           placeholder="Tipo"
-          className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
+          className="w-full !rounded-xl !bg-surface-sunken md:w-auto lg:w-full"
           value={type}
           onChange={(value) => {
-            setType(value as TypeFilter);
+            setType(value as MovementTypeFilter);
           }}
           options={typeOptions}
         />
         <SelectPill
           ariaLabel="Categoría"
           placeholder="Categorías"
-          className="w-full !rounded-xl !border-0 !border-transparent !bg-surface-sunken md:w-auto lg:w-full"
+          className="w-full !rounded-xl !bg-surface-sunken md:w-auto lg:w-full"
           value={category}
           onChange={(value) => {
             setCategory(value);
           }}
-          options={[
-            { value: 'all', label: 'Todas las categorías' },
-            ...categoryFilterOptions,
-          ]}
+          options={[{ value: 'all', label: 'Todas las categorías' }, ...categoryFilterOptions]}
         />
       </div>
       <div className="w-full">{calendar}</div>
@@ -317,10 +267,10 @@ export function MovementsScreen() {
   ) : null;
 
   const filterFields = (
-    <Card data-filters-panel padding="sm" className="hidden md:block">
+    <Card data-filters-panel padding="md" className="hidden md:block">
       <div className="flex flex-col gap-2.5 lg:items-stretch">
         {searchControl}
-        {advancedFilters}
+        {advancedFilters()}
       </div>
     </Card>
   );
@@ -343,37 +293,58 @@ export function MovementsScreen() {
     <div>
       <PageTitle title="Movimientos" />
       <div className="flex flex-col">
-        <div className="mt-2 flex items-center justify-between gap-3 md:hidden">
+        <div className="mt-2 flex flex-col gap-3 md:hidden">
           <h1 className="text-ui-28-bold text-text-primary">Movimientos</h1>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label="Exportar CSV"
-            icon={<IconDownload size={18} />}
-            onClick={exportCsv}
-          />
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Importar movimientos"
+              icon={<IconUpload size={18} />}
+              onClick={() => openImport({ accountId: accountId || undefined })}
+            >
+              Importar
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Exportar CSV"
+              icon={<IconDownload size={18} />}
+              onClick={exportCsv}
+            >
+              Exportar
+            </Button>
+          </div>
         </div>
         <div className="hidden md:block">
           <PageHeaderResponsive title="Movimientos" />
         </div>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
-          <Stack gap={5} data-side-panel className="min-w-0 self-start lg:sticky lg:top-0">
-            <div ref={balanceRef}>
-              <BalanceCard
-                label={baseBalanceLabel}
-                dateLabel={formatFullDate()}
-                balances={balances}
-                labelControl={compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel}
-                bare
-              />
-            </div>
-            <div className="hidden md:block">
-              {filterFields}
-              {clearFiltersButton}
-            </div>
-          </Stack>
-          <div className="min-w-0 lg:flex lg:flex-col lg:self-stretch">
-            <div className="lg:mt-[23px] xl:mt-[41px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+        <DetailColumns
+          className="lg:items-start"
+          asideClassName="lg:self-stretch"
+          mainClassName="lg:flex lg:flex-col lg:self-stretch"
+          aside={
+            <Stack gap={5} data-side-panel className="min-w-0 self-start lg:sticky lg:top-0">
+              <div ref={balanceRef}>
+                <BalanceCard
+                  label={baseBalanceLabel}
+                  dateLabel={formatFullDate()}
+                  balances={balances}
+                  labelControl={
+                    compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel
+                  }
+                  bare
+                />
+              </div>
+              <div className="hidden md:block">
+                {filterFields}
+                {clearFiltersButton}
+              </div>
+            </Stack>
+          }
+        >
+          <div data-movements-main className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+            <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               {isMobile ? (
                 <div data-mobile-toolbar className={cn('mb-3', compactBalance && 'invisible')}>
                   {mobileFilters}
@@ -382,7 +353,7 @@ export function MovementsScreen() {
                 <div className="mb-3 flex items-center justify-end gap-2">{actionButtons}</div>
               )}
               {filtered.length === 0 ? (
-                <div className="lg:mt-[31px] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+                <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
                   <StatePage
                     layout="panel"
                     type="empty"
@@ -409,7 +380,7 @@ export function MovementsScreen() {
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
                     categoryColors={categoryColors}
-                    onSelect={setDetailId}
+                    onSelect={(id) => router.push(`/movimientos/${id}`)}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
                       <BankIcon bankId={account?.bankId} size={size} />
@@ -421,7 +392,7 @@ export function MovementsScreen() {
                     accounts={accounts}
                     accountFilterActive={accountFilterActive}
                     categoryColors={categoryColors}
-                    onSelect={setDetailId}
+                    onSelect={(id) => router.push(`/movimientos/${id}`)}
                     formatDayLabel={dayLabelFor}
                     renderAccountIcon={(account, size) => (
                       <BankIcon bankId={account?.bankId} size={size} />
@@ -431,7 +402,7 @@ export function MovementsScreen() {
               )}
             </div>
           </div>
-        </div>
+        </DetailColumns>
       </div>
       {compactBalance ? (
         <div
@@ -467,11 +438,10 @@ export function MovementsScreen() {
         </div>
       ) : null}
       {isMobile ? (
-        <BottomSheet
+        <Modal
           open={filtersOpen}
           onClose={() => setFiltersOpen(false)}
           title="Filtros"
-          className="h-[calc(100dvh-64px)] !max-h-[calc(100dvh-64px)]"
           footer={
             <Button className="w-full" onClick={() => setFiltersOpen(false)}>
               Ver movimientos
@@ -479,17 +449,11 @@ export function MovementsScreen() {
           }
         >
           <div className="flex flex-col gap-2.5">
-            {advancedFilters}
+            {advancedFilters(true)}
             {clearFiltersButton}
           </div>
-        </BottomSheet>
+        </Modal>
       ) : null}
-      <MovementDetailDialog
-        movementId={detailId}
-        open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
-        showBankIcon={!accountId}
-      />
     </div>
   );
 }

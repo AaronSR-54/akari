@@ -32,6 +32,8 @@
 
 ## Componentes
 
+Las reglas de composición, propiedad por capa y variantes están en [Convenciones de componentes](./convenciones-componentes.md).
+
 - Cada componente reutilizable vive en `packages/ui/src`; las pantallas no dibujan botones, campos o filas equivalentes.
 - Todo control interactivo tiene foco visible, nombre accesible y objetivo táctil de 44 × 44 px.
 - Los formularios muestran etiqueta visible, ayuda o error en texto, y anuncian el error con `role="alert"`.
@@ -46,6 +48,7 @@
 
 ## Pruebas
 
+- Los tests viven en `test/` con la misma ruta que el código de `src` (`test/apps/web/src/...`, `test/packages/<paquete>/src/...`, `test/scripts/...`) y usan los alias `@web`, `@domain`, `@data`, `@ui`, `@tokens`, `@scripts` y `@test`. `test/tsconfig.json` los typechequea.
 - Unidad de dominio: saldos, proyecciones, reparto, liquidación, cuotas, conversión y validaciones.
 - Componentes: variantes, teclado, foco, errores y axe.
 - Datos: CRUD, integridad, migraciones, seed, copia y errores de cuota.
@@ -62,6 +65,8 @@
 ## Lista de comprobación antes de una PR
 
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` pasan.
+- [ ] El test de arquitectura pasa y no se ha ampliado la lista base de excepciones de componentes.
+- [ ] El código nuevo sigue las convenciones de componentes y nace con su prueba si contiene lógica pura.
 - [ ] La prueba de paridad de tokens pasa y `fundamentos.md` está actualizado si cambió un token.
 - [ ] `npm run e2e` pasa en los tres proyectos.
 - [ ] La pantalla nueva está en `mapa-diseno-codigo.md` con su spec y prueba.

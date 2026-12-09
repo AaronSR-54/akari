@@ -1,0 +1,24 @@
+{
+  "changeId": "unify-selectors",
+  "branch": "unify-selectors",
+  "cards": [
+    {
+      "publicId": "rafe7ogaaghr",
+      "title": "fix: unificar selectores de filtros"
+    },
+    {
+      "publicId": "2zd8i7uf1yqp",
+      "title": "fix: unificar selector de cuentas"
+    },
+    {
+      "publicId": "1wj4ro62loqu",
+      "title": "fix: en la pantalla de pagos, el selector en modo oscuro no se ve correctamente."
+    },
+    {
+      "publicId": "d4d84ctpu3uc",
+      "title": "fix: unificar columnas pagos/movimientos"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/64",
+  "claimedAt": "2026-12-05T10:02:52.875Z"
+}

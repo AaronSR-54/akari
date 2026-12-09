@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 import {
   chooseOption,
   expectGreetingForViewport,
+  openIndividualMovement,
   openNewAccount,
   seedDemo,
   startEmpty,
@@ -12,14 +13,38 @@ const toNumber = (text: string | null) => {
   return text?.includes('−') || text?.includes('-') ? -value : value;
 };
 
+const widthOf = (page: { viewportSize: () => { width: number } | null }) =>
+  page.viewportSize()?.width ?? 1440;
+
 test.describe('dashboard hero', () => {
+  test('abre la importación CSV desde el resumen', async ({ page }) => {
+    await seedDemo(page);
+    const trigger = page
+      .getByRole('button', { name: 'Importar movimientos' })
+      .filter({ visible: true })
+      .first();
+    await expect(trigger).toBeVisible();
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expect(
+        page.locator('header').getByRole('button', { name: 'Importar movimientos' }),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .locator('[data-hero="quick"]')
+          .getByRole('button', { name: 'Importar movimientos' }),
+      ).toBeVisible();
+    }
+    await trigger.click();
+    await expect(page.getByRole('dialog', { name: 'Importar movimientos' })).toBeVisible();
+  });
+
   test('el saludo del resumen se adapta al breakpoint', async ({ page }) => {
     await seedDemo(page);
     await expectGreetingForViewport(page);
 
-    const width = page.viewportSize()?.width ?? 0;
+    const width = widthOf(page);
     if (width >= 1024) {
-      const header = page.locator('header.h-\\[72px\\]');
+      const header = page.locator('header.h-header');
       await expect(header.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(header).not.toContainText('domingo, 29 de noviembre');
     }
@@ -63,223 +88,147 @@ test.describe('dashboard hero', () => {
     });
     expect(geometry?.amountBeforeLabel).toBe(true);
 
-    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    if (widthOf(page) >= 1024) {
       expect(Math.round(geometry?.top ?? 0)).toBe(72);
       expect(Math.round(geometry?.height ?? 0)).toBe(107);
 
-      const header = page.locator('header.h-\\[72px\\]');
+      const header = page.locator('header.h-header');
       const chart = page.locator('[data-hero="month"] > div').first();
-      const [headerBox, chartBox] = await Promise.all([
-        header.boundingBox(),
-        chart.boundingBox(),
-      ]);
+      const [headerBox, chartBox] = await Promise.all([header.boundingBox(), chart.boundingBox()]);
       expect(chartBox?.y ?? 0).toBeGreaterThanOrEqual(
         (headerBox?.y ?? 0) + (headerBox?.height ?? 0),
       );
     }
   });
 
-  test('saldo del mes con base y detalle diario, y balance en tarjeta', async ({ page }) => {
+  test('compone próximas cuotas, gráfico y balance/movimientos en columnas equilibradas', async ({
+    page,
+  }) => {
     await seedDemo(page);
-
-    const balance = page.locator('[data-hero="balance"]');
-    const monthBlock = page.locator('[data-hero="month"]');
+    const upcoming = page.locator('[data-hero="upcoming-slot"]');
+    const chart = page.locator('[data-hero="month"]');
+    const widget = page.locator('[data-panel="balance-movements"]');
     const quick = page.locator('[data-hero="quick"]');
-    const recent = page.locator('[data-hero="recent"]');
-    const summary = page.locator('[data-hero="month-summary"]');
-    await expect(balance).toContainText('Saldo actual · domingo, 29 de noviembre');
-    const amountBox = await balance.locator('[data-amount]').first().boundingBox();
-    const labelBox = await balance.locator('p').filter({ hasText: 'Saldo actual' }).boundingBox();
-    expect(amountBox).not.toBeNull();
-    expect(labelBox).not.toBeNull();
-    if (amountBox && labelBox) expect(labelBox.y).toBeGreaterThan(amountBox.y);
-    await expect(monthBlock).toBeVisible();
-    await expect(monthBlock).not.toContainText('Base 1 nov');
-    await expect(recent).toContainText('Últimos movimientos');
-    const recentLogo = recent.locator('[data-bank]').first();
-    await expect(recentLogo).toBeVisible();
-    const logoBox = await recentLogo.boundingBox();
-    expect(logoBox?.width).toBe(32);
-    expect(logoBox?.height).toBe(32);
-    await expect(recent.getByRole('link', { name: 'Ver todos' })).toHaveAttribute(
+    const accounts = page.locator('section[aria-labelledby="cuentas"]');
+    const stats = page.locator('section[aria-labelledby="estadisticas"]');
+
+    await expect(upcoming).toBeVisible();
+    await expect(chart).toBeVisible();
+    await expect(widget).toBeVisible();
+    await expect(widget).toContainText('Últimos movimientos');
+    await expect(widget.getByRole('link', { name: 'Ver todos' })).toHaveAttribute(
       'href',
       '/movimientos',
     );
-    await expect(quick).toBeVisible();
-    await expect(quick).toHaveAttribute('aria-label', 'Accesos rápidos');
-    const isDesktopWidth = (page.viewportSize()?.width ?? 1280) >= 768;
-    const nuevoQuick = quick.getByRole('button', { name: 'Nuevo movimiento' });
-    if (isDesktopWidth) {
-      await expect(nuevoQuick).toBeVisible();
-    } else {
-      await expect(nuevoQuick).toBeHidden();
-    }
-    await expect(quick.getByRole('button', { name: 'Nueva cuenta' })).toBeVisible();
-    await expect(quick.getByRole('link', { name: 'Preguntas rápidas' })).toHaveAttribute(
-      'href',
-      '/preguntas',
-    );
-    await expect(quick.getByRole('link', { name: 'Exportar' })).toHaveAttribute(
-      'href',
-      '/ajustes',
-    );
-    const addNav = page.locator('nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]');
-    if (isDesktopWidth) {
-      await expect(addNav).toBeHidden();
-      const deskPills = [
-        nuevoQuick,
-        quick.getByRole('button', { name: 'Nueva cuenta' }),
-        quick.getByRole('link', { name: 'Preguntas rápidas' }),
-        quick.getByRole('link', { name: 'Exportar' }),
-      ];
-      for (const pill of deskPills) await expect(pill).toBeVisible();
-      const deskTops = await Promise.all(
-        deskPills.map(async (pill) => (await pill.boundingBox())?.y ?? 0),
-      );
-      expect(Math.max(...deskTops) - Math.min(...deskTops)).toBeLessThanOrEqual(2);
-    } else {
-      await expect(addNav).toBeVisible();
-      const pills = [
-        quick.getByRole('button', { name: 'Nueva cuenta' }),
-        quick.getByRole('link', { name: 'Preguntas rápidas' }),
-        quick.getByRole('link', { name: 'Exportar' }),
-      ];
-      for (const pill of pills) await expect(pill).toBeVisible();
-      const pillTops = await Promise.all(
-        pills.map(async (pill) => (await pill.boundingBox())?.y ?? 0),
-      );
-      expect(Math.max(...pillTops) - Math.min(...pillTops)).toBeLessThanOrEqual(2);
-    }
-    await expect(recent.getByRole('link', { name: 'Preguntas rápidas' })).toHaveCount(0);
-    await expect(summary).toContainText('Balance del mes');
-    await expect(summary).toContainText('+2.152,01 €');
-    await expect(summary).toContainText('Saldo total estimado a fin de mes: 15.898,84 €');
-    await expect(summary).not.toContainText('Ingresos');
+    await expect(widget.getByText(/Brunch de domingo/).first()).toBeVisible();
 
-    expect(await balance.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
-      'rgba(0, 0, 0, 0)',
-    );
-    expect(await balance.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('0px');
-
-    const summaryCard = summary.locator('div').first();
-    expect(await summaryCard.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
-    expect(await summaryCard.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
-
-    const chartBox = await monthBlock.evaluate(async (element) => {
-      try {
-        await Promise.all(
-          element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
-        );
-      } catch {
-        /* sin Web Animations: seguir con la medición */
+    if (widthOf(page) >= 1024) {
+      const [upcomingBox, chartBox, widgetBox, quickBox] = await Promise.all([
+        upcoming.boundingBox(),
+        chart.boundingBox(),
+        widget.boundingBox(),
+        quick.boundingBox(),
+      ]);
+      expect(upcomingBox).not.toBeNull();
+      expect(chartBox).not.toBeNull();
+      expect(widgetBox).not.toBeNull();
+      expect(quickBox).not.toBeNull();
+      if (upcomingBox && chartBox && widgetBox && quickBox) {
+        expect(Math.abs(upcomingBox.y - chartBox.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(upcomingBox.x - 140)).toBeLessThanOrEqual(1);
+        expect(Math.abs(upcomingBox.width - chartBox.width)).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(upcomingBox.y + upcomingBox.height - (quickBox.y + quickBox.height)),
+        ).toBeLessThanOrEqual(1);
+        expect(Math.abs(chartBox.y + chartBox.height - 8 - widgetBox.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(widgetBox.y + widgetBox.height + 8 - quickBox.y)).toBeLessThanOrEqual(1);
       }
-      return null;
-    }).then(() => monthBlock.boundingBox());
-    const summaryBox = await summary.boundingBox();
-    expect(chartBox).not.toBeNull();
-    expect(summaryBox).not.toBeNull();
-    if (chartBox && summaryBox) {
-      const lineTop = await monthBlock.evaluate((element) => {
-        const path = element.querySelector('svg path[fill="none"]');
-        const svg = element.querySelector('svg');
-        if (!path || !svg) return null;
-        // El punto más alto toca el borde superior del área de dibujo; el
-        // contenedor reserva 10 px para que el marcador no quede bajo la cabecera.
-        return path.getBoundingClientRect().top - svg.getBoundingClientRect().top;
-      });
-      expect(lineTop).not.toBeNull();
-      if (lineTop !== null) expect(Math.abs(lineTop)).toBeLessThanOrEqual(2);
-      const svgFill = await monthBlock.evaluate((element) => {
-        const svg = element.querySelector('svg');
-        if (!svg) return null;
-        const box = element.getBoundingClientRect();
-        const paddingTop = Number.parseFloat(getComputedStyle(element).paddingTop) || 0;
-        return svg.getBoundingClientRect().height - (box.height - paddingTop);
-      });
-      expect(svgFill).not.toBeNull();
-      if (svgFill !== null) expect(Math.abs(svgFill)).toBeLessThanOrEqual(1);
-      if ((page.viewportSize()?.width ?? 0) >= 1024) {
-        expect(summaryBox.y - (chartBox.y + chartBox.height)).toBeLessThanOrEqual(1);
-      } else {
-        expect(summaryBox.y).toBeGreaterThan(chartBox.y);
-        const recentBox = await recent.boundingBox();
-        expect(recentBox).not.toBeNull();
-        if (recentBox) {
-          expect(recentBox.y).toBeGreaterThan(summaryBox.y);
-          const quickBoxM = await quick.boundingBox();
-          expect(quickBoxM).not.toBeNull();
-          if (quickBoxM) {
-            expect(quickBoxM.y).toBeGreaterThan(recentBox.y + recentBox.height);
-          }
-          expect(Math.abs(summaryBox.y - (chartBox.y + chartBox.height))).toBeLessThanOrEqual(1);
-          expect(recentBox.y - (summaryBox.y + summaryBox.height)).toBeGreaterThanOrEqual(16);
-          expect(chartBox.height).toBeLessThan(160);
-          await expect(balance).toHaveCSS('text-align', 'left');
-          const recentCard = recent.locator('div').first();
-          expect(await recentCard.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe(
-            '1px',
-          );
-          expect(await summaryCard.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe(
-            '0px',
-          );
-          expect(await summaryCard.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe(
-            'none',
-          );
+    } else {
+      const order = [balanceOf(page), chart, widget, quick, accounts, upcoming, stats];
+      let previousBottom = 0;
+      for (const block of order) {
+        await expect(block).toBeVisible();
+        const box = await block.boundingBox();
+        expect(box).not.toBeNull();
+        if (box) {
+          // La gráfica y el widget se solapan 8 px a propósito para quedar unidos.
+          expect(box.y).toBeGreaterThanOrEqual(previousBottom - 12);
+          previousBottom = box.y + box.height;
         }
       }
 
-      if ((page.viewportSize()?.width ?? 0) >= 1024) {
-        const balanceBox = await balance.boundingBox();
-        const recentBox = await recent.boundingBox();
-        expect(balanceBox).not.toBeNull();
-        expect(recentBox).not.toBeNull();
-        if (balanceBox && recentBox) {
-          expect(Math.abs(chartBox.y - balanceBox.y)).toBeLessThanOrEqual(1);
-          const quickBox = await quick.boundingBox();
-          expect(quickBox).not.toBeNull();
-          if (quickBox) {
-            expect(quickBox.y).toBeGreaterThan(summaryBox.y + summaryBox.height);
-            expect(quickBox.y - (summaryBox.y + summaryBox.height)).toBeGreaterThanOrEqual(8);
-          }
-          expect(quickBox ? quickBox.height : 0).toBeGreaterThan(0);
-          const leftBottom = recentBox.y + recentBox.height;
-          const rightBottom = quickBox.y + quickBox.height;
-          expect(Math.abs(leftBottom - rightBottom)).toBeLessThanOrEqual(2);
-        }
-      }
-
-      if ((page.viewportSize()?.width ?? 0) >= 1024) {
-        const amountSize = await balance
-          .locator('[data-amount]')
-          .first()
-          .evaluate((element) => getComputedStyle(element).fontSize);
-        expect(amountSize).toBe('52px');
-        await expect(balance).not.toContainText('estimado a fin de mes');
-        await expect(balance).not.toContainText('Sin proyección');
-        await expect(balance).not.toHaveCSS('text-align', 'center');
-        const recentCard = recent.locator('div').first();
-        expect(await recentCard.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe(
-          '1px',
-        );
+      // El aire entre el widget y los accesos es el mismo que entre los
+      // accesos y cuentas, para que el bloque no quede pegado al widget.
+      const [widgetBox, quickBox, accountsBox] = await Promise.all([
+        widget.boundingBox(),
+        quick.boundingBox(),
+        accounts.boundingBox(),
+      ]);
+      expect(widgetBox).not.toBeNull();
+      expect(quickBox).not.toBeNull();
+      expect(accountsBox).not.toBeNull();
+      if (widgetBox && quickBox && accountsBox) {
+        const afterWidget = quickBox.y - (widgetBox.y + widgetBox.height);
+        const afterQuick = accountsBox.y - (quickBox.y + quickBox.height);
+        expect(Math.abs(afterWidget - afterQuick)).toBeLessThanOrEqual(1);
+        expect(afterWidget).toBeGreaterThanOrEqual(20);
       }
     }
 
-    await expect(page.locator('[data-hero="upcoming"]')).toHaveCount(0);
-
-    const bar = monthBlock.getByRole('group', { name: /Saldo del mes por día/ });
-    await expect(bar).toBeVisible();
-    expect(await page.getByText('Gastos por semana').count()).toBe(0);
-    expect(await page.getByRole('img', { name: /Movimientos de la semana/ }).count()).toBe(0);
-
-    const questions = quick.getByRole('link', { name: 'Preguntas rápidas' });
-    await expect(questions).toBeVisible();
-    await expect(questions).toHaveAttribute('href', '/preguntas');
-
-    await page.locator('a[data-account="demo-acc-day"]').first().click();
-    await expect(page).toHaveURL(/\/cuentas\/demo-acc-day/);
+    const movementsHeight = (await widget.boundingBox())?.height ?? 0;
+    await widget.getByRole('button', { name: 'Ir a 2 de 2' }).click();
+    await expect(widget.getByRole('button', { name: 'Ir a 2 de 2' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await expect(widget).toContainText('Balance del mes');
+    await expect(widget).toContainText('Ingresos del mes');
+    await expect(widget).toContainText('Gastos del mes');
+    await expect(widget).toContainText('Neto del mes');
+    const balanceHeight = (await widget.boundingBox())?.height ?? 0;
+    expect(Math.abs(balanceHeight - movementsHeight)).toBeLessThanOrEqual(1);
   });
 
-  test('el gráfico deja espacio lateral y el detalle iguala el fondo de las cuentas', async ({ page }) => {
+  test('los accesos rápidos quedan fuera del hero y no incluyen preguntas', async ({ page }) => {
+    await seedDemo(page);
+    const quick = page.locator('[data-hero="quick"]');
+    await expect(quick).toHaveAttribute('aria-label', 'Accesos rápidos');
+    const width = widthOf(page);
+    const nuevo = quick.getByRole('button', { name: 'Nuevo movimiento' });
+    if (width >= 768) {
+      await expect(nuevo).toBeVisible();
+    } else {
+      await expect(nuevo).toBeHidden();
+    }
+    const pills = [
+      ...(width >= 768 ? [nuevo] : []),
+      quick.getByRole('button', { name: 'Nueva cuenta' }),
+      quick.getByRole('button', { name: 'Importar movimientos' }),
+    ];
+    for (const pill of pills) await expect(pill).toBeVisible();
+    const tops = await Promise.all(pills.map(async (pill) => (await pill.boundingBox())?.y ?? 0));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
+    await expect(quick.getByRole('link', { name: /Preguntas/ })).toHaveCount(0);
+
+    const hero = page.locator('[data-hero="upcoming-slot"]');
+    const widget = page.locator('[data-panel="balance-movements"]');
+    const quickBox = await quick.boundingBox();
+    const heroBox = await hero.boundingBox();
+    const widgetBox = await widget.boundingBox();
+    expect(quickBox).not.toBeNull();
+    expect(heroBox).not.toBeNull();
+    expect(widgetBox).not.toBeNull();
+    if (quickBox && heroBox && widgetBox) {
+      if (width >= 1024) {
+        expect(quickBox.x).toBeGreaterThan(heroBox.x + heroBox.width);
+      }
+      expect(quickBox.y).toBeGreaterThanOrEqual(widgetBox.y + widgetBox.height);
+    }
+  });
+
+  test('el gráfico deja espacio lateral y el detalle iguala el fondo de las cuentas', async ({
+    page,
+  }) => {
     await seedDemo(page);
     const month = page.locator('[data-hero="month"]');
     const monthBox = await month.boundingBox();
@@ -298,27 +247,14 @@ test.describe('dashboard hero', () => {
     const detailBackground = await detail.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     );
-    const accountBackground = await page
-      .locator('a[data-account]')
-      .first()
-      .evaluate((element) => getComputedStyle(element).backgroundColor);
-    expect(detailBackground).toBe(accountBackground);
-
-    if ((page.viewportSize()?.width ?? 0) < 1024) {
-      const summary = page.locator('[data-hero="month-summary"]');
-      const detailZ = await detail.evaluate((element) => Number(getComputedStyle(element).zIndex));
-      const summaryZ = await summary.evaluate((element) => Number(getComputedStyle(element).zIndex));
-      expect(detailZ).toBeGreaterThan(summaryZ);
-      const detailOnTop = await detail.evaluate((element) => {
-        const target = element as HTMLElement;
-        const previous = target.style.pointerEvents;
-        target.style.pointerEvents = 'auto';
-        const box = target.getBoundingClientRect();
-        const topmost = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        target.style.pointerEvents = previous;
-        return Boolean(topmost?.closest('[data-testid="month-balance-detail"]'));
-      });
-      expect(detailOnTop).toBe(true);
+    expect(detailBackground).not.toBe('rgba(0, 0, 0, 0)');
+    if (widthOf(page) >= 1024) {
+      // En escritorio las cuentas siguen sobre superficie hundida, como el detalle.
+      const accountBackground = await page
+        .locator('a[data-account]')
+        .first()
+        .evaluate((element) => getComputedStyle(element).backgroundColor);
+      expect(detailBackground).toBe(accountBackground);
     }
   });
 
@@ -369,20 +305,21 @@ test.describe('dashboard hero', () => {
     await expect(month.getByText('Cierre del mes anterior')).toBeHidden();
   });
 
-  test('registrar un movimiento actualiza el gasto del mes y el detalle del día', async ({ page }) => {
+  test('registrar un movimiento actualiza el balance del widget y el detalle del día', async ({
+    page,
+  }) => {
     await seedDemo(page);
-    const summary = page.locator('[data-hero="month-summary"]');
-    const total = summary.locator('p.font-tabular').first();
+    const widget = page.locator('[data-panel="balance-movements"]');
+    const total = widget.locator('p.font-tabular').first();
     const before = await total.textContent();
 
-    const addNavButton = page.locator('nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]');
-    if (await addNavButton.isVisible()) {
-      await addNavButton.click();
-    } else {
-      await page.getByRole('button', { name: 'Nuevo movimiento' }).first().click();
-    }
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const addNavButton = page.locator(
+      'nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]',
+    );
+    const trigger = (await addNavButton.isVisible())
+      ? addNavButton
+      : page.getByRole('button', { name: 'Nuevo movimiento' }).first();
+    const dialog = await openIndividualMovement(page, trigger);
     await expect(page).toHaveURL(/\/$/);
     await dialog.getByLabel('Importe').fill('25');
     await dialog.getByLabel('Concepto').fill('Entradas');
@@ -392,7 +329,9 @@ test.describe('dashboard hero', () => {
     await expect(page).toHaveURL(/\/$/);
 
     await expect(total).toBeVisible();
-    expect(toNumber(await total.textContent())).toBeCloseTo(toNumber(before) - 25, 2);
+    await expect
+      .poll(async () => toNumber(await total.textContent()))
+      .toBeCloseTo(toNumber(before) - 25, 2);
 
     const month = page.locator('[data-hero="month"]');
     const bar = month.getByRole('group', { name: /Saldo del mes por día/ });
@@ -404,7 +343,86 @@ test.describe('dashboard hero', () => {
     await expect(month.getByText('Saldo tras el día')).toBeVisible();
   });
 
-  test('responsive sin desbordamiento y avance visible con movimiento reducido', async ({ page }) => {
+  test('en móvil el detalle del día se queda fijo al tocar y va por encima del widget', async ({
+    page,
+  }) => {
+    test.skip(widthOf(page) >= 768, 'Solo móvil');
+
+    await seedDemo(page);
+    const month = page.locator('[data-hero="month"]');
+    const chart = month.getByRole('group', { name: /Saldo del mes por día/ });
+    const box = await chart.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+
+    const x = box.x + box.width * 0.4;
+    const y = box.y + box.height * 0.55;
+    await page.evaluate(
+      ({ x, y }) => {
+        const target = document.elementFromPoint(x, y);
+        if (!target) return;
+        for (const type of ['pointerdown', 'pointerup', 'pointerleave']) {
+          target.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              pointerType: 'touch',
+              clientX: x,
+              clientY: y,
+              buttons: type === 'pointerdown' ? 1 : 0,
+            }),
+          );
+        }
+      },
+      { x, y },
+    );
+
+    const detail = month.getByTestId('month-balance-detail');
+    await expect(detail).toBeVisible();
+    await expect(chart).toHaveAttribute('data-chart-pinned', 'true');
+
+    // Sigue visible tras soltar el dedo, sin mantener la pulsación.
+    await page.waitForTimeout(400);
+    await expect(detail).toBeVisible();
+
+    // La gráfica no crea un contexto z-0: su detalle z-30 supera al widget z-10.
+    expect(await month.evaluate((element) => getComputedStyle(element).zIndex)).toBe('auto');
+    expect(await detail.evaluate((element) => getComputedStyle(element).zIndex)).toBe('30');
+
+    // Tocar fuera lo cierra.
+    await page.evaluate(() => {
+      document.body.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+      );
+    });
+    await expect(detail).toBeHidden();
+  });
+
+  test('en móvil el último widget del resumen queda sin degradado al final', async ({ page }) => {
+    test.skip(widthOf(page) >= 768, 'Solo móvil');
+
+    await seedDemo(page);
+    const main = page.locator('main[data-shell-scroll]');
+    await expect(main).toBeVisible();
+
+    // Arriba del todo, el desvanecido inferior sigue avisando de más contenido.
+    await main.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }));
+    const initialMask = await main.evaluate((element) => getComputedStyle(element).maskImage);
+    expect(initialMask).toContain('calc(100% - 200px)');
+
+    // Al llegar al final solo queda el desvanecido superior.
+    await main.evaluate((element) =>
+      element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }),
+    );
+    await expect(main).toHaveClass(/content-fade-mask-end/);
+    const endMask = await main.evaluate((element) => getComputedStyle(element).maskImage);
+    expect(endMask).not.toContain('calc(100% - 200px)');
+    expect(endMask).toContain('56px');
+  });
+
+  test('responsive sin desbordamiento y avance visible con movimiento reducido', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await seedDemo(page);
 
@@ -416,7 +434,7 @@ test.describe('dashboard hero', () => {
     expect(await monthBlock.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
     await expect(monthBlock.getByRole('group', { name: /Saldo del mes por día/ })).toBeVisible();
 
-    for (const width of [390, 768, 1440]) {
+    for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -425,17 +443,25 @@ test.describe('dashboard hero', () => {
     }
   });
 
-  test('las cuentas son un único panel del bento con encabezado', async ({ page }) => {
+  test('las cuentas son un único panel con carrusel responsive', async ({ page }) => {
     await seedDemo(page);
 
     const accounts = page.locator('section[aria-labelledby="cuentas"]');
     await expect(accounts).toBeVisible();
     const panel = accounts.locator('[data-panel="accounts"]');
     await expect(panel).toHaveCount(1);
-    await expect(panel.getByRole('heading', { name: 'Cuentas · 3 cuentas en este dispositivo' })).toBeVisible();
-    const manage = panel.getByRole('link', { name: 'Gestionar cuentas' });
-    await expect(manage).toHaveCount(0);
-    const blocks = accounts.locator('a[data-account]');
+    const width = widthOf(page);
+    const heading = panel.getByRole('heading', { name: 'Cuentas · 3 cuentas en este dispositivo' });
+    if (width >= 1024) {
+      await expect(heading).toBeVisible();
+    } else {
+      await expect(heading).toHaveCount(0);
+    }
+    await expect(panel.getByRole('link', { name: 'Gestionar cuentas' })).toHaveCount(0);
+
+    const list = accounts.getByRole('list', { name: 'Cuentas del dispositivo' });
+    await expect(list).toBeVisible();
+    const blocks = list.locator('[data-account]');
     await expect(blocks).toHaveCount(3);
 
     const panelBackground = await panel.evaluate(
@@ -450,9 +476,8 @@ test.describe('dashboard hero', () => {
       await expect(accounts.getByText(name)).toBeVisible();
     }
     for (const bank of ['bbva', 'caixabank', 'santander']) {
-      await expect(accounts.locator(`a[data-account] [data-bank="${bank}"]`)).toHaveCount(1);
+      await expect(list.locator(`[data-account] [data-bank="${bank}"]`)).toHaveCount(1);
     }
-    await expect(accounts.locator('[data-accounts-header]')).toHaveCount(0);
 
     const tops: number[] = [];
     for (const block of await blocks.all()) {
@@ -461,99 +486,247 @@ test.describe('dashboard hero', () => {
       if (box) tops.push(box.y);
     }
     expect(tops).toHaveLength(3);
-    const width = page.viewportSize()?.width ?? 0;
-    if (width >= 1024) {
-      expect(new Set(tops.map((top) => Math.round(top))).size).toBe(1);
-    } else if (width >= 640) {
-      expect(Math.abs(tops[0]! - tops[1]!)).toBeLessThanOrEqual(1);
-      expect(tops[2]!).toBeGreaterThan(tops[1]!);
-    } else {
-      expect(tops[1]!).toBeGreaterThan(tops[0]!);
-      expect(tops[2]!).toBeGreaterThan(tops[1]!);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+
+    if (width < 1024) {
+      // En móvil y tablet el carrusel llega al borde del viewport, pero las
+      // tarjetas arrancan en el relleno del contenido, no pegadas al borde.
+      const listBox = await list.boundingBox();
+      const firstBox = await blocks.first().boundingBox();
+      expect(listBox).not.toBeNull();
+      expect(firstBox).not.toBeNull();
+      if (listBox && firstBox) {
+        expect(Math.abs(listBox.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(listBox.width - width)).toBeLessThanOrEqual(1);
+        expect(firstBox.x).toBeGreaterThanOrEqual(16);
+        expect(firstBox.x).toBeLessThanOrEqual(24);
+      }
     }
 
-    const hero = page.locator('section[aria-label="Resumen de saldo y gastos del mes"]');
-    const heroBox = await hero.boundingBox();
-    const accountsBox = await accounts.boundingBox();
-    expect(heroBox).not.toBeNull();
-    expect(accountsBox).not.toBeNull();
-    if (heroBox && accountsBox) {
-      expect(Math.abs(accountsBox.width - heroBox.width)).toBeLessThanOrEqual(1);
-      expect(accountsBox.y).toBeGreaterThan(heroBox.y + heroBox.height);
+    const metrics = await list.evaluate((element) => ({
+      client: element.clientWidth,
+      scroll: element.scrollWidth,
+      snap: getComputedStyle(element).scrollSnapType,
+      first: (element.firstElementChild as HTMLElement | null)?.getBoundingClientRect().width ?? 0,
+    }));
+    expect(metrics.snap).toContain('x');
+    const ratio = metrics.first / metrics.client;
+    if (width < 640) {
+      expect(ratio).toBeGreaterThan(0.65);
+      expect(ratio).toBeLessThanOrEqual(0.85);
+    } else if (width < 1024) {
+      expect(ratio).toBeGreaterThan(0.42);
+      expect(ratio).toBeLessThan(0.58);
+    } else {
+      // En escritorio el carrusel pagina: el primer hijo es una página con
+      // rejilla de tres cuentas, no una tarjeta suelta.
+      const page = list.locator(':scope > [role="presentation"]').first();
+      const pageBox = await page.boundingBox();
+      const cardBox = await blocks.first().boundingBox();
+      expect(pageBox).not.toBeNull();
+      expect(cardBox).not.toBeNull();
+      if (pageBox && cardBox) {
+        expect(Math.abs(pageBox.width - metrics.client)).toBeLessThanOrEqual(1);
+        const contentWidth = metrics.client - 48;
+        expect(cardBox.width / contentWidth).toBeGreaterThan(0.28);
+        expect(cardBox.width / contentWidth).toBeLessThan(0.38);
+      }
+      // Con tres cuentas cabe una sola página y los puntos no aparecen.
+      await expect(panel.getByRole('group', { name: 'Páginas de cuentas' })).toHaveCount(0);
     }
+    if (width < 1024) {
+      expect(metrics.scroll).toBeGreaterThan(metrics.client + 1);
+    }
+
+    const listBox = await list.boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(listBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+    if (listBox && panelBox && width < 1024) {
+      // Sin contenedor en móvil: el carrusel sangra hasta el borde del contenido.
+      expect(listBox.x).toBeLessThanOrEqual(panelBox.x + 1);
+      expect(listBox.x + listBox.width).toBeGreaterThanOrEqual(panelBox.x + panelBox.width - 1);
+    }
+    if (width < 1024) {
+      const panelPadding = await panel.evaluate((element) => getComputedStyle(element).paddingLeft);
+      expect(panelPadding).toBe('0px');
+    }
+    await expect(accounts.getByRole('group', { name: 'Cuentas en carrusel' })).toHaveCount(0);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
   });
 
-  test('muestra las próximas cuotas bajo Cuentas en filas', async ({ page }) => {
+  test('muestra los próximos pagos en el hero con páginas de cuatro', async ({ page }) => {
     await seedDemo(page);
 
-    const accounts = page.locator('section[aria-labelledby="cuentas"]');
     const panel = page.locator('[data-panel="installments"]');
-    await expect(panel.getByRole('heading', { name: 'Próximas cuotas' })).toBeVisible();
-    const plans = panel.locator('[data-installment-plan]');
-    await expect(plans).toHaveCount(4);
+    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    if (widthOf(page) >= 640) {
+      await expect(panel.getByText('20 pagos activos')).toBeVisible();
+    } else {
+      await expect(panel.getByText('20 pagos activos')).toBeHidden();
+    }
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
       '/pagos',
     );
-    await expect(plans.nth(0)).toContainText('Viaje');
-    await expect(plans.nth(1)).toContainText('Portátil');
-    await expect(plans.nth(2)).toContainText('Móvil');
-    await expect(plans.nth(3)).toContainText('Sofá');
-    await expect(panel.locator('[data-installment-plan="demo-plan-washer"]')).toHaveCount(0);
+    await expect(
+      panel.getByRole('group', { name: 'Próximos pagos en carrusel' }),
+    ).toBeVisible();
 
-    const laptop = panel.locator('[data-installment-plan="demo-plan-laptop"]');
-    await expect(laptop).toContainText('2 de 6');
-    await expect(laptop).toContainText('Quedan 4 cuotas · 600,00 €');
-    await expect(laptop).toContainText('Próxima: 150,00 € · 29 dic');
-    await expect(laptop.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
-    await expect(laptop).toHaveAttribute('href', '/cuotas/demo-plan-laptop');
-    await expect(laptop).toHaveAttribute('aria-label', 'Ver detalle de Portátil');
+    const entries = panel.locator('a[data-recurrence], a[data-installment-plan]');
+    await expect(entries).toHaveCount(20);
+    await expect(entries.nth(0)).toContainText('Alquiler');
+    await expect(entries.nth(1)).toContainText('Suscripción vídeo');
+    await expect(entries.nth(2)).toContainText('Viaje');
+    await expect(entries.nth(3)).toContainText('Clases de piano');
+    await expect(entries.nth(0).locator('..').getByRole('progressbar')).toHaveCount(0);
+    await expect(entries.nth(1).locator('..').getByRole('progressbar')).toHaveCount(0);
 
-    const backgroundBefore = await laptop.evaluate(
+    const trip = panel.locator('[data-installment-plan="demo-plan-trip"]');
+    const tripRow = trip.locator('..');
+    await expect(tripRow).toContainText('0 de 3');
+    await expect(tripRow).toContainText('500,00 €');
+    await expect(tripRow.locator('time')).toHaveAttribute('aria-label', '11 de diciembre de 2026');
+    await expect(tripRow.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    await expect(trip).toHaveAttribute('href', '/cuotas/demo-plan-trip');
+    await expect(trip).toHaveAttribute('aria-label', 'Ver detalle de Viaje');
+
+    const progress = panel.getByRole('button', { name: /Progreso de Viaje: 0 de 3/ });
+    await progress.click();
+    await expect(
+      panel.getByRole('button', { name: /Progreso de Viaje: Quedan 3 cuotas/ }),
+    ).toBeVisible();
+    await panel.getByRole('button', { name: /Progreso de Viaje: Quedan 3 cuotas/ }).click();
+    await expect(
+      panel.getByRole('button', { name: /Progreso de Viaje: 0,00\s*€ de 1\.500,00\s*€/ }),
+    ).toBeVisible();
+    await panel
+      .getByRole('button', { name: /Progreso de Viaje: 0,00\s*€ de 1\.500,00\s*€/ })
+      .click();
+
+    const row = trip.locator('..');
+    await page.mouse.move(0, 0);
+    const backgroundBefore = await row.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     );
-    await laptop.hover();
+    await trip.hover();
     await expect
-      .poll(() => laptop.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .poll(() => row.evaluate((element) => getComputedStyle(element).backgroundColor))
       .not.toBe(backgroundBefore);
 
+    const width = widthOf(page);
+    const accounts = page.locator('section[aria-labelledby="cuentas"]');
+    const upcomingSlot = page.locator('[data-hero="upcoming-slot"]');
     const accountsBox = await accounts.boundingBox();
-    const panelBox = await panel.boundingBox();
+    const slotBox = await upcomingSlot.boundingBox();
     expect(accountsBox).not.toBeNull();
-    expect(panelBox).not.toBeNull();
-    if (accountsBox && panelBox) {
-      expect(panelBox.y).toBeGreaterThan(accountsBox.y + accountsBox.height);
+    expect(slotBox).not.toBeNull();
+    if (accountsBox && slotBox) {
+      if (width >= 1024) {
+        expect(slotBox.y + slotBox.height).toBeLessThanOrEqual(accountsBox.y);
+      } else {
+        expect(slotBox.y).toBeGreaterThan(accountsBox.y + accountsBox.height);
+      }
     }
 
     await expect(page.getByText('El próximo pago vence pronto')).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Registrar cuota' })).toHaveCount(0);
 
-    const tops: number[] = [];
-    for (const plan of await plans.all()) {
-      const box = await plan.boundingBox();
-      expect(box).not.toBeNull();
-      if (box) tops.push(box.y);
+    const boxes = (
+      await Promise.all((await entries.all()).map((entry) => entry.boundingBox()))
+    ).filter((box): box is NonNullable<typeof box> => box !== null);
+    // Cada página apila sus filas (misma x, y creciente) y la siguiente página
+    // empieza a la derecha, con cuatro pagos en escritorio y dos en móvil.
+    const pages = new Map<number, number[]>();
+    for (const box of boxes) {
+      const key = Math.round(box.x);
+      pages.set(key, [...(pages.get(key) ?? []), box.y]);
     }
-    expect(tops).toHaveLength(4);
-    for (let index = 1; index < tops.length; index += 1) {
-      expect(tops[index]!).toBeGreaterThan(tops[index - 1]!);
+    const columnXs = [...pages.keys()].sort((a, b) => a - b);
+    const firstPage = pages.get(columnXs[0]!)!;
+    expect(firstPage.length).toBe(Math.min(width >= 1024 ? 4 : 2, boxes.length));
+    for (const x of columnXs) {
+      const ys = pages.get(x)!;
+      for (let index = 1; index < ys.length; index += 1) {
+        expect(ys[index]!).toBeGreaterThan(ys[index - 1]!);
+      }
     }
+    for (let index = 1; index < columnXs.length; index += 1) {
+      expect(columnXs[index]!).toBeGreaterThan(columnXs[index - 1]!);
+    }
+  });
+
+  test('mantiene Próximos pagos con estado vacío y enlace a Pagos', async ({ page }) => {
+    test.skip(widthOf(page) < 768, 'En móvil el bloque no se renderiza sin pagos');
+
+    await startEmpty(page);
+    await openNewAccount(page);
+    await page.getByLabel('Nombre de la cuenta').fill('Solo cuenta');
+    await page.getByLabel('Saldo inicial').fill('1000');
+    await page.getByRole('button', { name: 'Guardar cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    await page.goto('/');
+
+    const panel = page.locator('[data-panel="installments"]');
+    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    await expect(panel).toContainText('No tienes pagos activos');
+    await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
+      'href',
+      '/pagos',
+    );
+    await expect(panel.locator('[data-installment-plan]')).toHaveCount(0);
+  });
+
+  test('una variación pequeña no ocupa toda la altura de la gráfica', async ({ page }) => {
+    await startEmpty(page);
+    await openNewAccount(page);
+    await page.getByLabel('Nombre de la cuenta').fill('Cuenta grande');
+    await page.getByLabel('Saldo inicial').fill('1000');
+    await page.getByRole('button', { name: 'Guardar cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    await page.goto('/');
+
+    const addNavButton = page.locator(
+      'nav[aria-label="Navegación principal"] button[aria-label="Añadir movimiento"]',
+    );
+    const trigger = (await addNavButton.isVisible())
+      ? addNavButton
+      : page.getByRole('button', { name: 'Nuevo movimiento' }).first();
+    const dialog = await openIndividualMovement(page, trigger);
+    await dialog.getByLabel('Importe').fill('5');
+    await dialog.getByLabel('Concepto').fill('Café');
+    await chooseOption(page, 'Categoría', 'Ocio');
+    await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+    await expect(dialog).toBeHidden();
+
+    const line = page.locator('[data-hero="month"] svg path[fill="none"]');
+    const path = await line.getAttribute('d');
+    const points = [
+      ...(path ?? '').matchAll(/C [\d.-]+ [\d.-]+ [\d.-]+ [\d.-]+ ([\d.-]+) ([\d.-]+)/g),
+    ].map((match) => Number(match[2]));
+    const lastY = points.at(-1);
+    expect(lastY).toBeGreaterThan(0);
+    expect(lastY).toBeLessThan(2);
   });
 
   test('abre el detalle del plan desde el resumen', async ({ page }) => {
     await seedDemo(page);
 
-    await page.locator('[data-installment-plan="demo-plan-laptop"]').click();
-    await expect(page).toHaveURL(/\/cuotas\/demo-plan-laptop$/);
-    await expect(page.getByRole('heading', { name: 'Portátil', exact: true }).first()).toBeVisible();
+    await page.locator('[data-installment-plan="demo-plan-trip"]').click();
+    await expect(page).toHaveURL(/\/cuotas\/demo-plan-trip$/);
+    await expect(page.getByRole('heading', { name: 'Viaje', exact: true }).first()).toBeVisible();
     await expect(
-      page.getByRole('progressbar', { name: 'Cuotas pagadas: 2 de 6' }),
-    ).toHaveAttribute('aria-valuenow', '2');
+      page.getByRole('progressbar', { name: 'Cuotas pagadas: 0 de 3' }),
+    ).toHaveAttribute('aria-valuenow', '0');
     await expect(page.getByText('Próxima cuota')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Calendario de pagos' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Cuenta diaria' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Cuenta conjunta' })).toHaveAttribute(
       'href',
-      '/cuentas/demo-acc-day',
+      '/cuentas/demo-acc-joint',
     );
 
     await page.getByRole('button', { name: 'Editar' }).click();
@@ -580,17 +753,250 @@ test.describe('dashboard hero', () => {
     await expect(accounts.locator('a[data-account]')).toHaveCount(1);
     await expect(accounts.getByText('Única')).toBeVisible();
 
-    for (const name of ['Segunda', 'Tercera', 'Cuarta', 'Quinta']) await addAccount(name);
+    for (const name of ['Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta']) await addAccount(name);
     await page.goto('/');
-    const rows = accounts.locator('a[data-account]');
-    await expect(rows).toHaveCount(5);
+    await expect(accounts.locator('a[data-account]')).toHaveCount(6);
 
-    for (const width of [390, 768, 1440]) {
+    for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow, `desbordamiento a ${width}px`).toBeLessThanOrEqual(1);
     }
+
+    const pages = page.getByRole('group', { name: 'Páginas de cuentas' });
+    await expect(pages).toBeVisible();
+    await expect(pages.getByRole('button')).toHaveCount(2);
+    await pages.getByRole('button', { name: 'Ir a 2 de 2' }).click();
+    await expect(pages.getByRole('button', { name: 'Ir a 2 de 2' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
   });
 });
+
+test.describe('panel de estadísticas', () => {
+  test('cambia de periodo y recorre categorías, límites y mayores gastos', async ({ page }) => {
+    await seedDemo(page);
+    const stats = page.locator('[data-panel="stats"]');
+    await expect(stats).toBeVisible();
+    const carousel = stats.locator('[data-stats-carousel]');
+    await expect(carousel).toBeVisible();
+
+    // «Configurar» abre la leyenda dentro del mismo bloque que el reparto,
+    // sin una fila propia que alargue el panel.
+    const categoriesView = stats.locator('[data-stats-view="categories"]');
+    const chart = categoriesView.locator('[data-category-donut]');
+    const chartBox = await chart.boundingBox();
+    const listBox = await chart.locator('ul').first().boundingBox();
+    const configureBox = await categoriesView
+      .getByRole('button', { name: 'Configurar' })
+      .boundingBox();
+    expect(chartBox).not.toBeNull();
+    expect(listBox).not.toBeNull();
+    expect(configureBox).not.toBeNull();
+    if (chartBox && listBox && configureBox) {
+      expect(configureBox.y).toBeGreaterThanOrEqual(chartBox.y - 1);
+      expect(configureBox.y + configureBox.height).toBeLessThanOrEqual(listBox.y + 1);
+    }
+
+    await expect(stats.getByText('Este mes').first()).toBeVisible();
+    await stats.getByRole('tab', { name: 'Semana', exact: true }).click();
+    await expect(stats.getByText('Esta semana').first()).toBeVisible();
+    await stats.getByRole('tab', { name: 'Año', exact: true }).click();
+    await expect(stats.getByText('Este año').first()).toBeVisible();
+
+    await carousel.evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: 'instant' }));
+    await expect(stats.getByRole('heading', { name: 'Mayores gastos' })).toBeVisible();
+    const ranking = stats.locator('[data-panel="top-expenses"]');
+    const rows = ranking.locator('[data-top-expense-item]');
+    await expect(rows.first()).toContainText('Alquiler');
+    await expect(rows.first()).toContainText('850,00 €');
+    await expect(rows.first().locator('[data-top-expense-percent]')).toHaveClass(/italic/);
+
+    // El número de filas sale del alto disponible: caben filas completas, con
+    // un mínimo de tres, no un top fijo.
+    const rankingListBox = await ranking.locator('[data-top-expenses-list]').boundingBox();
+    const rowCount = await rows.count();
+    expect(rankingListBox).not.toBeNull();
+    expect(rowCount).toBeGreaterThanOrEqual(3);
+    if (rankingListBox) {
+      expect(Math.abs(rowCount - Math.floor(rankingListBox.height / 54))).toBeLessThanOrEqual(1);
+    }
+
+    // Pulsar una fila abre la página de detalle del movimiento.
+    await ranking.getByRole('button', { name: /^Puesto 1: Alquiler/ }).click();
+    await expect(page).toHaveURL(/\/movimientos\/[^/]+$/);
+    await expect(page.getByRole('heading', { name: 'Alquiler' }).first()).toBeVisible();
+  });
+
+  test('en móvil el anillo manda y la leyenda ocupa su lado', async ({ page }) => {
+    test.skip(widthOf(page) >= 640, 'Composición móvil');
+
+    await seedDemo(page);
+    const stats = page.locator('[data-panel="stats"]');
+    const chart = stats.locator('[data-stats-view="categories"] [data-category-donut]');
+    await chart.scrollIntoViewIfNeeded();
+    await expect(chart).toBeVisible();
+
+    const ring = chart.locator('[role="group"]').first();
+    await expect(ring).toBeVisible();
+    const ringBox = await ring.boundingBox();
+    const listBox = await chart.locator('ul').boundingBox();
+    expect(ringBox).not.toBeNull();
+    expect(listBox).not.toBeNull();
+    if (ringBox && listBox) {
+      // El anillo queda a la izquierda y la leyenda a su lado, no debajo.
+      expect(ringBox.width).toBeGreaterThanOrEqual(188);
+      expect(ringBox.x + ringBox.width).toBeLessThanOrEqual(listBox.x + 1);
+      expect(listBox.y).toBeGreaterThanOrEqual(ringBox.y - 1);
+      expect(listBox.y).toBeLessThan(ringBox.y + ringBox.height);
+    }
+
+    // El porcentaje no se pinta en la leyenda móvil: vive en el detalle.
+    await expect(chart.getByText('93 %')).toBeHidden();
+
+    // Por debajo de 360 px se apila para no truncar los nombres.
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.waitForTimeout(300);
+    const narrowRingBox = await ring.boundingBox();
+    const narrowListBox = await chart.locator('ul').boundingBox();
+    expect(narrowRingBox).not.toBeNull();
+    expect(narrowListBox).not.toBeNull();
+    if (narrowRingBox && narrowListBox) {
+      expect(narrowRingBox.width).toBeGreaterThanOrEqual(188);
+      expect(narrowListBox.y).toBeGreaterThanOrEqual(
+        narrowRingBox.y + narrowRingBox.height - 1,
+      );
+    }
+  });
+
+  test('normaliza los límites al periodo global y no ofrece selector propio', async ({ page }) => {
+    await seedDemo(page);
+    const stats = page.locator('[data-panel="stats"]');
+    const carousel = stats.locator('[data-stats-carousel]');
+    await carousel.evaluate((element) =>
+      element.scrollTo({ left: element.clientWidth, behavior: 'instant' }),
+    );
+
+    const budgets = stats.locator('[data-panel="budgets"]');
+    await expect(stats.getByRole('heading', { name: 'Límites de gasto' })).toBeVisible();
+    await expect(budgets.getByRole('button', { name: 'Mensual' })).toHaveCount(0);
+    await expect(budgets.getByRole('button', { name: 'Semanal' })).toHaveCount(0);
+
+    await budgets.getByRole('button', { name: 'Añadir límite' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo límite' });
+    await dialog.getByLabel(/Importe del límite/).fill('400');
+    await dialog.getByRole('button', { name: 'Crear límite' }).click();
+    await expect(dialog).toBeHidden();
+
+    // El resumen global abre la vista; debajo va el card de la categoría
+    // enfocada con su barra y después los chips.
+    const summary = budgets.locator('[data-budget-summary]');
+    const focus = budgets.locator('[data-budget-focus]');
+    const bar = budgets.locator('[data-budget-category-bar]');
+    await expect(summary).toContainText('Te quedan');
+    await expect(summary.locator('[data-budget-summary-line]')).toContainText('%');
+    await expect(focus).toBeVisible();
+    await expect(focus).toContainText('Alimentación');
+    await expect(focus).toContainText(/de .* %/);
+    await expect(bar).toBeVisible();
+    await expect(bar).toHaveAttribute('data-budget-category-bar', 'Alimentación');
+    const addLimit = budgets.getByRole('button', { name: 'Añadir límite' });
+    const viewBox = await stats.locator('[data-stats-view="budgets"]').boundingBox();
+    const summaryBox = await summary.boundingBox();
+    const focusBox = await focus.boundingBox();
+    const barBox = await bar.boundingBox();
+    const addLimitBox = await addLimit.boundingBox();
+    expect(viewBox).not.toBeNull();
+    expect(summaryBox).not.toBeNull();
+    expect(focusBox).not.toBeNull();
+    expect(barBox).not.toBeNull();
+    expect(addLimitBox).not.toBeNull();
+    if (viewBox && summaryBox && focusBox && barBox && addLimitBox) {
+      expect(summaryBox.y - viewBox.y).toBeLessThanOrEqual(1);
+      expect(focusBox.y).toBeGreaterThanOrEqual(summaryBox.y + summaryBox.height - 1);
+      expect(barBox.y).toBeGreaterThan(focusBox.y);
+      expect(barBox.y + barBox.height).toBeLessThanOrEqual(focusBox.y + focusBox.height);
+      expect(addLimitBox.y).toBeGreaterThanOrEqual(summaryBox.y);
+      expect(addLimitBox.y + addLimitBox.height).toBeLessThanOrEqual(
+        summaryBox.y + summaryBox.height + 1,
+      );
+    }
+
+    await stats.getByRole('tab', { name: 'Año', exact: true }).click();
+    await expect(budgets).toContainText('4.800,00 €');
+    await stats.getByRole('tab', { name: 'Semana', exact: true }).click();
+    await expect(budgets).toContainText('92,31 €');
+  });
+});
+
+test.describe('navegación de carruseles', () => {
+  test('pasa de panel con la rueda y el teclado en escritorio', async ({ page }) => {
+    test.skip(widthOf(page) < 1024, 'Gestos de ratón de escritorio');
+    await seedDemo(page);
+
+    const stats = page.locator('[data-panel="stats"]');
+    const statsCarousel = stats.locator('[data-stats-carousel]');
+    await statsCarousel.scrollIntoViewIfNeeded();
+    await statsCarousel.hover();
+    await page.mouse.wheel(160, 0);
+    await expect(stats.getByRole('heading', { name: 'Límites de gasto' })).toBeVisible();
+    await expect(stats.getByRole('button', { name: 'Ir a 2 de 3' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    // La rueda vertical no pagina: la página se desplaza con normalidad.
+    await page.mouse.wheel(0, 160);
+    await expect(stats.getByRole('button', { name: 'Ir a 2 de 3' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    const widget = page.locator('[data-panel="balance-movements"]');
+    const balanceCarousel = widget.getByRole('group', {
+      name: 'Últimos movimientos y balance',
+    });
+    await balanceCarousel.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(widget.getByRole('button', { name: 'Ir a 2 de 2' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await page.keyboard.press('ArrowLeft');
+    await expect(widget.getByRole('button', { name: 'Ir a 1 de 2' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  test('arrastra los paneles con el ratón y hace snap', async ({ page }) => {
+    test.skip(widthOf(page) < 1024, 'Gestos de ratón de escritorio');
+    await seedDemo(page);
+
+    const panel = page.locator('[data-panel="installments"]');
+    const carousel = panel.getByRole('group', { name: 'Próximos pagos en carrusel' });
+    await carousel.scrollIntoViewIfNeeded();
+    const box = await carousel.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+
+    await page.mouse.move(box.x + box.width - 30, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 12 });
+    await page.mouse.up();
+
+    // El arrastre no debe activar el enlace de la tarjeta que queda debajo.
+    await expect(page).toHaveURL(/\/$/);
+    await expect(panel.getByRole('button', { name: /^Ir a 2 de \d+$/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+});
+
+function balanceOf(page: import('@playwright/test').Page) {
+  return page.locator('[data-hero="balance"]');
+}

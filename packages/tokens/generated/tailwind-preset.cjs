@@ -127,18 +127,94 @@ module.exports = {
         "80": "320px",
         "96": "384px",
         "0.5": "2px",
+        "0.75": "3px",
         "1.5": "6px",
         "2.5": "10px",
         "3.5": "14px",
         "4.5": "18px",
         "5.5": "22px",
         "6.5": "26px",
-        "7.5": "30px"
+        "7.5": "30px",
+        "icon-sm": "16px",
+        "icon-md": "20px",
+        "icon-lg": "24px",
+        "touch-min": "44px",
+        "control-sm": "36px",
+        "control-md": "44px",
+        "control-lg": "52px",
+        "control-xs": "34px",
+        "control-tight": "38px",
+        "avatar-xs": "30px",
+        "hairline": "5px",
+        "row-relaxed": "54px",
+        "top-expense-min": "162px",
+        "sidebar-collapsed": "76px",
+        "sidebar-expanded": "240px",
+        "header": "72px",
+        "content-offset": "108px",
+        "content-offset-expanded": "272px"
       },
       "boxShadow": {
         "elevation-1": "var(--elevation-1)",
         "elevation-2": "var(--elevation-2)",
         "elevation-3": "var(--elevation-3)"
+      },
+      "letterSpacing": {
+        "overline": "0.14em",
+        "overline-wide": "0.16em"
+      },
+      "screens": {
+        "xs": "360px",
+        "xxs": "390px"
+      },
+      "fontSize": {
+        "brand-logo-s": "18px",
+        "brand-logo-m": "20px",
+        "brand-logo-l": "40px",
+        "brand-logo-xl": "52px",
+        "brand-logo-xxl": "92px",
+        "ui-13-semibold-tall": [
+          "13px",
+          {
+            "lineHeight": "1.5",
+            "fontWeight": "600"
+          }
+        ],
+        "ui-13-bold-tall": [
+          "13px",
+          {
+            "lineHeight": "1.5",
+            "fontWeight": "700"
+          }
+        ],
+        "ui-40-bold-tight": [
+          "40px",
+          {
+            "lineHeight": "1",
+            "fontWeight": "700"
+          }
+        ],
+        "ui-52-bold-tight": [
+          "52px",
+          {
+            "lineHeight": "1",
+            "fontWeight": "700"
+          }
+        ],
+        "ui-40-bold-tall": [
+          "40px",
+          {
+            "lineHeight": "1.5",
+            "fontWeight": "700"
+          }
+        ],
+        "ui-52-bold-tall": [
+          "52px",
+          {
+            "lineHeight": "1.5",
+            "fontWeight": "700"
+          }
+        ]
       },
       "maxWidth": {
         "content": "1296px",

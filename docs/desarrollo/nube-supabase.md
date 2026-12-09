@@ -16,7 +16,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-public-key>
 
 Sin estas variables la app arranca en modo local y el panel de cuenta explica que la nube no está disponible. Nunca uses la `service_role` key en el cliente.
 
-En un worktree, crea `apps/web/.env.local` dentro de ese worktree. Si prefieres tener un único archivo en la raíz, puedes hacer que `apps/web/.env.local` sea un enlace simbólico a `../../.env.local`.
+Los worktrees enlazan automáticamente `apps/web/.env.local` desde el checkout principal al reclamar o al arrancar el frontal. Si un worktree necesita credenciales distintas, puede sustituir el enlace por su propio `.env.local`.
 
 ## Arquitectura
 
@@ -63,21 +63,23 @@ Todas las tablas de datos llevan `user_id`, `created_at`, `updated_at` y `delete
 - El acceso con Google usa OAuth de Supabase: el proveedor debe estar habilitado en el proyecto y `${origin}/entrar` debe estar autorizado como URL de redirección.
 - `user_id` tiene `default auth.uid()` y las políticas comprueban el propietario en lectura, alta, actualización y borrado.
 - Verificación manual con dos usuarios en [`supabase/README.md`](../../supabase/README.md).
+- El espacio local está cifrado con contraseña, pero la sincronización descifra en memoria antes de empujar: Supabase recibe y devuelve las filas en claro. El motor no sincroniza mientras el espacio está bloqueado.
+- Ver [`Cifrado local`](./cifrado-local.md) para el modelo de amenaza y los formatos.
 
-No hay cifrado de extremo a extremo: Supabase cifra en tránsito y en reposo según su infraestructura, pero el contenido es legible para quien administre el proyecto. No uses datos sensibles reales hasta que exista cifrado de extremo a extremo.
+No hay cifrado de extremo a extremo: Supabase cifra en tránsito y en reposo según su infraestructura, pero el contenido es legible para quien administre el proyecto. El cifrado local protege el dispositivo y las copias, no la nube.
 
 ## Acceso y sesión
 
-- Las rutas del grupo `(app)` requieren un usuario de nube o una sesión temporal local. Sin ninguno, `AppShell` redirige a `/entrar`; la compuerta espera a que Supabase responda para no rebotar una sesión activa y no se aplica a `/entrar`, `/onboarding` ni al modo demo de desarrollo.
+- Las rutas del grupo `(app)` requieren un usuario de nube o una sesión temporal local; el espacio local se descifra solo con su clave de dispositivo. Sin sesión, `AppShell` redirige a `/entrar`; la compuerta espera a que Supabase responda para no rebotar una sesión activa y no se aplica a `/entrar`, `/onboarding` ni al modo demo de desarrollo.
 - «Continuar sin registrarte» crea una sesión temporal en `localStorage` (`akari:temporary-session`) con un identificador y la fecha de inicio. No crea cuenta, no se sincroniza, sobrevive a recargas y se descarta al conectar una cuenta.
 - Al cerrar sesión o perder la sesión de Supabase se vuelve a `/entrar`; los datos locales siguen en el dispositivo y se recuperan al continuar sin cuenta o al volver a iniciar sesión.
 - Un dispositivo que ya tenía datos antes de esta compuerta verá `/entrar` una vez; al continuar sin cuenta recupera su espacio local intacto. No hay migración de IndexedDB ni SQL.
 
 ## Onboarding y ajustes
 
-- `/onboarding` es un asistente de cinco pasos: nombre, divisa principal, día de ingreso opcional, bancos compatibles (paso informativo de CSV) y cuenta en la nube. Hay un atajo para omitir todo el asistente.
+- `/onboarding` es un asistente de cinco pasos: nombre, divisa principal, día de ingreso opcional, bancos compatibles con la importación de movimientos (CSV o Excel) y cuenta en la nube. Hay un atajo para omitir todo el asistente.
 - La primera cuenta y el primer movimiento se crean ya dentro de la app, sin tarjeta de «Primeros pasos» ni invitaciones duplicadas en el detalle de una cuenta vacía.
-- El paso de bancos muestra los iconos circulares de los bancos soportados y explica que la importación CSV llegará próximamente; todavía no procesa archivos. La copia de privacidad indica que el archivo se procesará en el navegador, que no se usa para nada más y que Supabase cifra en tránsito y en reposo, sin prometer cifrado de extremo a extremo.
+- El paso de bancos muestra los iconos circulares de los bancos soportados y explica que la importación de movimientos (CSV o Excel) ya está disponible desde Movimientos y el resumen; el asistente no procesa archivos. La copia de privacidad indica que el archivo se procesa en el navegador, que no se sube a ningún servicio ni se usa para nada más y que Supabase cifra en tránsito y en reposo, sin prometer cifrado de extremo a extremo.
 - Al crear cuenta se suben los datos propios existentes (bootstrap). La demo local se descarta antes de vincular y nunca se sube. Si el alta viene de `/entrar` y el asistente no estaba completado, se continúa en `/onboarding`; al terminar u omitir se abre el resumen.
 - Al iniciar sesión se descargan los de la cuenta. Si el dispositivo tiene datos propios que aún no pertenecen a ninguna cuenta, al pulsar «Entrar» la misma caja muestra el paso para subirlos a la cuenta o empezar solo con los de la cuenta. La demo y el catálogo de categorías de fábrica no activan ese paso. Un inicio de sesión normal abre el resumen sin repetir el asistente.
 - «Continuar sin registrarte» crea la sesión temporal local y abre el resumen si el dispositivo ya tiene datos locales (el asistente queda completado); si está vacío, abre el onboarding.
