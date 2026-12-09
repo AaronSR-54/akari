@@ -126,6 +126,34 @@ describe('fields', () => {
     expect(container.querySelector('.min-h-4')).toBeInTheDocument();
   });
 
+  it('convierte la ayuda en tooltip de la etiqueta dentro de una modal', () => {
+    render(
+      <Modal open onClose={() => undefined} title="Nuevo movimiento">
+        <TextField label="Concepto" help="Ej. Cena" />
+        <Switch
+          checked={false}
+          onChange={() => undefined}
+          label="Repetir"
+          help="Crea una suscripción."
+        />
+      </Modal>,
+    );
+
+    expect(screen.getAllByRole('button', { name: 'Mostrar ayuda' })).toHaveLength(2);
+    expect(screen.getByRole('tooltip', { name: 'Ej. Cena' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Concepto/ })).toHaveAccessibleDescription(
+      'Ej. Cena',
+    );
+    expect(screen.getByRole('tooltip', { name: 'Crea una suscripción.' })).toBeInTheDocument();
+  });
+
+  it('mantiene la ayuda visible fuera de una modal', () => {
+    render(<TextField label="Concepto" help="Ej. Cena" />);
+
+    expect(screen.queryByRole('button', { name: /Más información/ })).toBeNull();
+    expect(screen.getByText('Ej. Cena').tagName).toBe('P');
+  });
+
   it('renderiza cantidad con símbolo y cifras tabulares', () => {
     render(<AmountField label="Importe" value="12,50" currency="EUR" onChange={() => undefined} />);
     const input = screen.getByRole('textbox', { name: /Importe/ });

@@ -152,6 +152,16 @@ export function IconWarning(props: IconProps) {
   );
 }
 
+export function IconInfo(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11v5" />
+      <path d="M12 8v.01" />
+    </svg>
+  );
+}
+
 export function IconClose(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -267,6 +277,7 @@ export const icons = {
   search: IconSearch,
   bell: IconBell,
   warning: IconWarning,
+  info: IconInfo,
   qr: IconQr,
   camera: IconCamera,
   clock: IconClock,

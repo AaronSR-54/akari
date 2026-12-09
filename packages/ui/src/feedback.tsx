@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { cn } from './cn.js';
 import { IconButton } from './buttons.js';
 import { AnchoredSelectProvider } from './anchored-select.js';
+import { fieldHelpModeContext } from './field-help.js';
 import { IconClose } from './icons.js';
 import { useAnimatedModalHeight } from './modal-height.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
@@ -220,7 +221,9 @@ export function Modal({
               bodyClassName,
             )}
           >
-            {children}
+            <fieldHelpModeContext.Provider value="tooltip">
+              {children}
+            </fieldHelpModeContext.Provider>
           </div>
           {footer ? (
             <div

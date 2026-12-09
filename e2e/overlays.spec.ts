@@ -37,7 +37,9 @@ test.describe('overlays', () => {
     await expect(dialog).toBeHidden();
     expect(await scroller.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
-    expect(await page.evaluate(() => document.documentElement.dataset.scrollLocked)).toBeUndefined();
+    expect(
+      await page.evaluate(() => document.documentElement.dataset.scrollLocked),
+    ).toBeUndefined();
 
     await scroller.evaluate((element) => element.scrollTo(0, 0));
     await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(0);
@@ -77,7 +79,9 @@ test.describe('overlays', () => {
     await expect(dialog).toBeHidden();
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
     expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
-    expect(await page.evaluate(() => document.documentElement.dataset.scrollLocked)).toBeUndefined();
+    expect(
+      await page.evaluate(() => document.documentElement.dataset.scrollLocked),
+    ).toBeUndefined();
   });
 
   test('limpia la bandeja de avisos y la mantiene vacía al reabrir', async ({ page }) => {
@@ -142,5 +146,19 @@ test.describe('overlays', () => {
     expect(metrics.background).toMatch(/rgba\(/);
     expect(Math.abs(metrics.footerTop - metrics.bodyBottom)).toBeLessThanOrEqual(1);
     expect(Math.abs(metrics.footerBottom - metrics.panelBottom)).toBeLessThanOrEqual(1);
+  });
+
+  test('la ayuda de un campo de modal se muestra como tooltip en la etiqueta', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/movimientos');
+    const dialog = await openIndividualMovement(page);
+
+    const help = dialog.locator('[data-field-help="Importe"]');
+    const tooltip = dialog.getByRole('tooltip', { name: 'Se restará del saldo de la cuenta.' });
+    await expect(help).toBeVisible();
+    await expect(tooltip).toHaveCSS('opacity', '0');
+
+    await help.hover();
+    await expect(tooltip).toHaveCSS('opacity', '1');
   });
 });
