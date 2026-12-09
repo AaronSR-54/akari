@@ -15,10 +15,15 @@ import { useAnchoredSelect } from './anchored-select.js';
 import { Button } from './buttons.js';
 import { cn } from './cn.js';
 import { Calendar } from './calendar.js';
-import { formatBusinessDateLong, formatBusinessRangeLabel, type BusinessDateRange } from './dates.js';
+import {
+  formatBusinessDateLong,
+  formatBusinessRangeLabel,
+  type BusinessDateRange,
+} from './dates.js';
 import { Modal } from './feedback.js';
+import { useFieldHelpMode } from './field-help.js';
 import { useFloatingPanel } from './floating.js';
-import { IconCalendar, IconChevronDown, IconSearch } from './icons.js';
+import { IconCalendar, IconChevronDown, IconInfo, IconSearch } from './icons.js';
 import { MOBILE_MEDIA_QUERY, useMediaQuery } from './media.js';
 
 const controlClass =
@@ -65,34 +70,83 @@ export function FieldShell({
   children,
   className,
 }: FieldShellProps) {
-  const describedBy = error ? `${id}-error` : help ? `${id}-help` : undefined;
+  const helpMode = useFieldHelpMode();
+  const tooltipHelp = helpMode === 'tooltip' ? help : undefined;
+  const helpId = `${id}-help`;
+  const describedBy =
+    [error ? `${id}-error` : null, help ? helpId : null].filter(Boolean).join(' ') || undefined;
+
+  const labelNode = (
+    <label id={`${id}-label`} htmlFor={id} className="text-ui-12-strong text-text-primary">
+      {label}
+      {required ? (
+        <>
+          <span aria-hidden="true" className="text-status-danger">
+            {' '}
+            *
+          </span>
+          <span className="sr-only"> (obligatorio)</span>
+        </>
+      ) : null}
+    </label>
+  );
+
   return (
     <div className={cn('flex flex-col gap-1.5', className)} data-describedby={describedBy}>
-      <label id={`${id}-label`} htmlFor={id} className="text-ui-12-strong text-text-primary">
-        {label}
-        {required ? (
-          <>
-            <span aria-hidden="true" className="text-status-danger">
-              {' '}
-              *
-            </span>
-            <span className="sr-only"> (obligatorio)</span>
-          </>
-        ) : null}
-      </label>
+      {tooltipHelp ? (
+        <div className="group relative flex min-h-5 items-center gap-1.5">
+          {labelNode}
+          <FieldHelpTooltip id={helpId} label={label} text={tooltipHelp} />
+        </div>
+      ) : (
+        labelNode
+      )}
       {children}
-      <div className="min-h-4 text-ui-11">
-        {error ? (
-          <p id={`${id}-error`} role="alert" className="text-status-danger-text">
-            {error}
-          </p>
-        ) : help ? (
-          <p id={`${id}-help`} className="text-text-secondary">
-            {help}
-          </p>
-        ) : null}
-      </div>
+      {tooltipHelp ? (
+        error ? (
+          <div className="min-h-4 text-ui-11">
+            <p id={`${id}-error`} role="alert" className="text-status-danger-text">
+              {error}
+            </p>
+          </div>
+        ) : null
+      ) : (
+        <div className="min-h-4 text-ui-11">
+          {error ? (
+            <p id={`${id}-error`} role="alert" className="text-status-danger-text">
+              {error}
+            </p>
+          ) : help ? (
+            <p id={helpId} className="text-text-secondary">
+              {help}
+            </p>
+          ) : null}
+        </div>
+      )}
     </div>
+  );
+}
+
+function FieldHelpTooltip({ id, label, text }: { id: string; label: string; text: string }) {
+  return (
+    <>
+      <button
+        type="button"
+        data-field-help={label}
+        aria-label="Mostrar ayuda"
+        aria-describedby={id}
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-text-tertiary transition-colors duration-fast hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+      >
+        <IconInfo size={16} />
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-30 mt-1 w-max max-w-56 rounded-lg bg-surface-default px-2.5 py-2 text-left text-ui-10 text-text-secondary opacity-0 shadow-sm ring-1 ring-border-subtle transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none"
+      >
+        {text}
+      </span>
+    </>
   );
 }
 
@@ -1133,16 +1187,30 @@ export function Switch({
 }: SwitchProps) {
   const generated = useId();
   const fieldId = id ?? generated;
+  const helpMode = useFieldHelpMode();
+  const tooltipHelp = helpMode === 'tooltip' && !hideLabel ? help : undefined;
+  const helpId = `${fieldId}-help`;
+  const labelClass = hideLabel ? 'sr-only' : 'text-ui-12-strong text-text-primary';
   return (
     <div className="flex items-center justify-between gap-4">
       <div>
-        <label
-          htmlFor={fieldId}
-          className={hideLabel ? 'sr-only' : 'text-ui-12-strong text-text-primary'}
-        >
-          {label}
-        </label>
-        {help ? <p className="text-ui-10 text-text-tertiary">{help}</p> : null}
+        {tooltipHelp ? (
+          <div className="group relative flex min-h-5 items-center gap-1.5">
+            <label htmlFor={fieldId} className={labelClass}>
+              {label}
+            </label>
+            <FieldHelpTooltip id={helpId} label={label} text={tooltipHelp} />
+          </div>
+        ) : (
+          <label htmlFor={fieldId} className={labelClass}>
+            {label}
+          </label>
+        )}
+        {!tooltipHelp && help ? (
+          <p id={helpId} className="text-ui-10 text-text-tertiary">
+            {help}
+          </p>
+        ) : null}
       </div>
       <button
         id={fieldId}
@@ -1150,6 +1218,7 @@ export function Switch({
         role="switch"
         aria-checked={checked}
         aria-label={label}
+        aria-describedby={help ? helpId : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(

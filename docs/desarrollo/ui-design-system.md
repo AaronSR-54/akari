@@ -108,13 +108,13 @@ De menor a mayor abstracción:
 | `Badge` | Etiqueta de estado/categoría | tonos | Estados y metadatos; no para acciones. |
 | `Card` | Superficie elevada | — | Contenedor de contenido; no anidar `Card` en `Card`. |
 | `Skeleton` | Placeholder de carga | tipos | Carga; combinar con estado vacío. |
-| `Checkbox`, `Switch` | Booleano | checked, disabled | Formularios y ajustes. |
+| `Checkbox`, `Switch` | Booleano | checked, disabled | Formularios y ajustes; la ayuda de `Switch` pasa a tooltip dentro de una modal. |
 | `TextField`, `TextareaField` | Texto libre | error, disabled, ayuda | Formularios. |
 | `AmountField` | Importe monetario | — | Solo importes; valida con `money`. |
 | `DateField`, `DateRangeField` | Fecha/periodo | — | Usar siempre; nunca `<input type="date">`. |
 | `SelectField`, `SelectPill`, `SelectInline`, `SelectLabel` | Selección única con panel propio | open, focus, disabled | Nunca el desplegable nativo. |
 | `SearchField` | Búsqueda | — | Filtros y búsqueda. |
-| `FieldShell` | Envoltura de campo (label, ayuda, error) | — | Reutilizar en campos nuevos. |
+| `FieldShell` | Envoltura de campo (label, ayuda, error) | — | Reutilizar en campos nuevos; dentro de una modal la ayuda se muestra como tooltip junto a la etiqueta. |
 | `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. Las modales de contenido animan el cambio de alto. |
 | `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
 | `SlidingTabs` | Selección de vista y filtros segmentados | activo, tamaños sm/md/lg, teclado | Filtros y vistas dentro de una pantalla; único control segmentado. |
@@ -129,7 +129,7 @@ De menor a mayor abstracción:
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy», mes controlado opcional (`month`/`onMonthChange`), altura compacta única (celda `h-9`, cabecera `h-6`) | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconCheck`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconIncome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconRepeat`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInfo`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
