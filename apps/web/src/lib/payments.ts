@@ -8,6 +8,7 @@ import {
   installmentProgress,
   nextInstallment,
   type Account,
+  type Frequency,
   type InstallmentPlan,
   type Recurrence,
 } from '@akari/domain';
@@ -33,6 +34,11 @@ export type PaymentEntry = {
   date: string;
   status: PaymentStatus;
   meta: string;
+  /** Frecuencia cuando la entrada es una recurrencia. */
+  frequency?: Frequency;
+  /** Número y total de cuota cuando la entrada es una ocurrencia de un plan. */
+  installmentNumber?: number;
+  installmentTotal?: number;
   income: boolean;
 };
 
@@ -115,6 +121,7 @@ export function buildPaymentEntries({
     date: recurrence.nextDate,
     status: recurrence.paused ? 'paused' : recurrence.nextDate < today ? 'overdue' : 'pending',
     meta: `${frequencyLabel(recurrence.frequency)} · ${accountName(recurrence.accountId)}`,
+    frequency: recurrence.frequency,
     income: recurrence.type === 'income',
   }));
 
@@ -143,6 +150,8 @@ export function buildPaymentEntries({
         : next
           ? `Cuota ${next.number} de ${plan.installments} · ${accountName(plan.accountId)}`
           : `${progress.total} cuotas registradas · ${accountName(plan.accountId)}`,
+      installmentNumber: next?.number ?? progress.total,
+      installmentTotal: progress.total,
       income: false,
     };
   });
@@ -193,6 +202,7 @@ export function buildPaymentSchedule({
           date: cursor,
           status: cursor < today ? 'overdue' : 'pending',
           meta,
+          frequency: recurrence.frequency,
           income: recurrence.type === 'income',
         });
         cursor = addFrequency(cursor, recurrence.frequency);
@@ -221,6 +231,8 @@ export function buildPaymentSchedule({
           date,
           status: date < today ? 'overdue' : 'pending',
           meta: `Cuota ${position + 1} de ${plan.installments} · ${accountName}`,
+          installmentNumber: position + 1,
+          installmentTotal: plan.installments,
           income: false,
         });
       });

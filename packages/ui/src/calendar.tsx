@@ -72,6 +72,12 @@ const badgeSurface: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
   accent: 'bg-accent-soft',
 };
 
+const badgeBorder: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
+  positive: 'border border-status-positive',
+  danger: 'border border-status-danger',
+  accent: 'border border-accent-default',
+};
+
 const badgeText: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
   positive: 'text-status-positive-text',
   danger: 'text-status-danger-text',
@@ -437,6 +443,7 @@ export function Calendar({
                         !selected && !dayInRange && !badge && 'hover:bg-surface-sunken',
                         !badge && !outside && !selected && !dayInRange && 'text-text-primary',
                         badge && cn(badgeSurface[badgeTone], badgeText[badgeTone]),
+                        badge && badgeBorder[badgeTone],
                         !selected && !dayInRange && (badge ? 'hover:brightness-95' : ''),
                         selected && !badge && 'bg-accent-default text-accent-ink hover:brightness-95',
                         selected && badge && 'ring-2 ring-accent-default',
