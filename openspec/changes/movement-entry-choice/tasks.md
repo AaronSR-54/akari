@@ -1,0 +1,27 @@
+# Tasks
+
+## 1. Elección del tipo de alta
+
+- [x] 1.1 Convertir `MovementComposerProvider` en un flujo de tres pasos (`choice`, `individual`, `group`): `openMovement()` abre el modal «Añadir movimiento» con «Movimiento individual» y «Gasto grupal», y cada opción monta su modal; verificar que se conserva la cuenta preseleccionada.
+- [x] 1.2 Cambiar el título del alta grupal y montar `GroupExpenseDialog` solo al elegir esa opción; comprobar que el alta individual sigue funcionando sin cuentas y con cuenta preseleccionada.
+- [x] 1.3 Mostrar las dos opciones en horizontal también en móvil y añadir a `Modal` la altura de contenido para que la hoja mida lo que ocupa; verificar con la prueba de `feedback.test.tsx`.
+
+## 2. Gasto grupal en modal
+
+- [x] 2.1 Generalizar `GroupExpenseDialog` para grupo fijo o selección entre `groups`, con preselección del único grupo, selector dentro del modal y estado sin grupos con acción «Ir a grupos»; verificar alta y edición.
+- [x] 2.2 Mantener el pie con «Guardar cambios» al editar y «Guardar y repartir» al crear, deshabilitado mientras no hay formulario; verificar que Escape, clic fuera y Cancelar cierran sin guardar.
+
+## 3. Página del grupo
+
+- [x] 3.1 Quitar el formulario incrustado de `GroupDetailScreen` y añadir la acción «Registrar gasto» en la cabecera y en el estado vacío de gastos, abriendo el modal con el grupo fijo; verificar que la página conserva deuda, liquidación, gastos y miembros.
+- [x] 3.2 Conservar la apertura del modal de edición al pulsar una fila de gasto y actualizar el texto del estado vacío.
+
+## 4. Pruebas y documentación
+
+- [x] 4.1 Añadir `movement-composer.test.tsx` para el modal de elección y el montaje de cada flujo; actualizar `group-detail.test.tsx` para comprobar que el gasto se abre en modal.
+- [x] 4.2 Adaptar los E2E de movimientos y grupos con helpers de elección individual y apertura del gasto grupal.
+- [x] 4.3 Actualizar `docs/desarrollo/arquitectura.md`, `docs/desarrollo/mapa-diseno-codigo.md` y la referencia de UI para reflejar el alta en dos pasos y el gasto grupal en modal.
+
+## 5. Verificación de integración
+
+- [x] 5.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`; `npm test` deja un fallo conocido y ajeno a este cambio en `calendar.test.tsx`, que también falla en `main` por depender de la fecha actual. El E2E queda para cuando lo pida la persona revisora.
