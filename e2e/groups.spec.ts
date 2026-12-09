@@ -17,8 +17,9 @@ test.describe('gastos grupales', () => {
     await page.goto('/grupos');
     await page.getByRole('link', { name: /Piso compartido/ }).click();
     await expect(page.getByRole('heading', { name: 'Piso compartido' })).toBeVisible();
-    await expect(page.getByText('Debes')).toBeVisible();
-    await expect(page.getByText(/50,00/).first()).toBeVisible();
+    const position = page.locator('[data-panel="group-position"]');
+    await expect(position).toContainText('Debes');
+    await expect(position.getByText(/50,00/).first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Gestionar miembros' }).click();
     const members = page.getByRole('dialog', { name: 'Miembros y roles' });
@@ -30,8 +31,8 @@ test.describe('gastos grupales', () => {
 
     await page.getByRole('button', { name: 'Marcar saldada' }).first().click();
     await expect(page.getByText('Transferencia saldada')).toBeVisible();
-    await expect(page.getByText('Debes')).toBeVisible();
-    await expect(page.getByText(/20,00/).first()).toBeVisible();
+    await expect(position).toContainText('Debes');
+    await expect(position.getByText(/20,00/).first()).toBeVisible();
     await expect(page.getByText(/Luis → Ana/)).toBeVisible();
 
     const dialog = await openNewExpense(page);
@@ -88,7 +89,7 @@ test.describe('gastos grupales', () => {
     await expense.getByLabel('Concepto').fill('Taxi');
     await expense.getByLabel('Importe').fill('30');
     await expense.getByRole('button', { name: 'Guardar y repartir' }).click();
-    await expect(page.getByText('Te deben')).toBeVisible();
+    await expect(page.locator('[data-panel="group-position"]')).toContainText('Te deben');
     await expect(page.getByText(/15,00/).first()).toBeVisible();
   });
 
