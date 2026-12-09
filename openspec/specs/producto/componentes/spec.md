@@ -97,12 +97,41 @@ Los componentes de feedback SHALL incluir salida explícita, scrim propio en ove
 
 ### Requirement: Sin estilos ni componentes duplicados
 
-La librería MUST NOT contener variantes equivalentes con nombres distintos ni permitir que una pantalla sobrescriba colores o tipografía con valores ajenos a los tokens.
+La librería SHALL exponer un único control segmentado para las selecciones de vista y filtro y un único patrón de selección de cuenta, reutilizables por todas las pantallas. MUST NOT contener variantes equivalentes con nombres distintos ni permitir que una pantalla sobrescriba colores o tipografía con valores ajenos a los tokens.
 
 #### Scenario: Auditoría de duplicados
 
 - **WHEN** se revisa la librería
-- **THEN** cada componente tiene una única definición por comportamiento y las pantallas solo ajustan ancho, contenido y disposición
+- **THEN** cada comportamiento tiene una única definición y no existen dos componentes exportados que resuelvan la misma selección con distinto nombre, disparador o panel
+
+#### Scenario: Un selector segmentado para todos los filtros
+
+- **WHEN** se revisa cualquier control de vista o filtro segmentado de la app
+- **THEN** usa el mismo componente, con el mismo carril, la misma píldora activa y el mismo comportamiento de teclado y foco en todas las pantallas
+
+#### Scenario: Un selector de cuenta para todos los puntos
+
+- **WHEN** se revisa cualquier punto donde se elige o filtra por cuenta
+- **THEN** usa el mismo selector de tarjetas, con el mismo panel en escritorio y la misma hoja inferior en móvil, y no un desplegable simple distinto
+
+### Requirement: Carril del selector visible en ambos temas
+
+El carril de todo control segmentado SHALL distinguirse de la superficie que lo rodea en tema claro y en tema oscuro. MUST NOT depender solo del color de la píldora activa ni de una superficie que coincida con el lienzo.
+
+#### Scenario: Selector en tema oscuro
+
+- **WHEN** se abre un selector segmentado en tema oscuro sobre el lienzo o dentro de una tarjeta
+- **THEN** el carril y su límite se distinguen del fondo que lo rodea y la píldora activa sigue siendo reconocible
+
+#### Scenario: Selector en tema claro
+
+- **WHEN** se abre un selector segmentado en tema claro
+- **THEN** el carril, su límite y la píldora activa mantienen el contraste que ya tenían
+
+#### Scenario: Controles hundidos del panel de filtros
+
+- **WHEN** se consulta el panel de filtros en tema oscuro
+- **THEN** los campos y selectores hundidos del panel se distinguen del fondo del panel, sin depender de un borde nativo del navegador
 
 ### Requirement: Selector de opción única con panel propio
 
@@ -356,7 +385,7 @@ El calendario SHALL ser operable solo con teclado, anunciar el día activo, la f
 
 ### Requirement: Calendario en hoja inferior en móvil
 
-En vistas móviles el campo de fecha SHALL presentar el mismo calendario dentro de una hoja inferior modal anclada al borde inferior, con el scrim del sistema, el scroll de fondo bloqueado y el foco retenido, y SHALL cerrarla al elegir o cancelar devolviendo el foco al disparador.
+En vistas móviles el campo de fecha SHALL presentar el mismo calendario dentro de una hoja inferior modal anclada al borde inferior, con el scrim del sistema, el scroll de fondo bloqueado y el foco retenido, y SHALL cerrarla al elegir o cancelar devolviendo el foco al disparador. Cuando el campo viva dentro de un modal, SHALL usar el panel flotante anclado al disparador, sin abrir una segunda hoja.
 
 #### Scenario: Apertura en móvil
 
@@ -380,8 +409,9 @@ En vistas móviles el campo de fecha SHALL presentar el mismo calendario dentro 
 
 #### Scenario: Hoja sobre otro modal
 
-- **WHEN** la hoja de fecha se abre desde un formulario que ya está dentro de un modal
-- **THEN** Escape y la trampa de foco afectan solo a la hoja, y al cerrarla el modal inferior sigue abierto con su estado y su foco
+- **WHEN** el campo de fecha se abre desde un formulario que ya está dentro de un modal en móvil
+- **THEN** el calendario aparece en un panel flotante anclado al disparador, no en una segunda hoja inferior
+- **AND** el modal inferior sigue abierto con su estado y su foco
 
 #### Scenario: Sin hoja fuera de móvil
 
@@ -390,7 +420,7 @@ En vistas móviles el campo de fecha SHALL presentar el mismo calendario dentro 
 
 ### Requirement: Selector en hoja inferior en móvil
 
-En vistas móviles, los selectores SHALL presentar sus opciones dentro de una hoja inferior modal anclada al borde inferior, con scrim, scroll de fondo bloqueado y foco retenido, y SHALL cerrarla al elegir o cancelar devolviendo el foco al disparador.
+En vistas móviles, los selectores SHALL presentar sus opciones dentro de una hoja inferior modal anclada al borde inferior, con scrim, scroll de fondo bloqueado y foco retenido, y SHALL cerrarla al elegir o cancelar devolviendo el foco al disparador. Cuando el selector viva dentro de un modal, SHALL usar el panel flotante anclado al disparador, sin abrir una segunda hoja.
 
 #### Scenario: Apertura en móvil
 
@@ -406,6 +436,12 @@ En vistas móviles, los selectores SHALL presentar sus opciones dentro de una ho
 
 - **WHEN** se cierra la hoja con Escape, con la ✕ o pulsando el scrim
 - **THEN** el valor anterior se conserva y el foco vuelve al disparador
+
+#### Scenario: Selector dentro de un modal
+
+- **WHEN** se abre un selector de cuenta, categoría, tipo o periodo desde un modal en móvil
+- **THEN** sus opciones aparecen en un panel flotante anclado al disparador, no en una segunda hoja inferior
+- **AND** el modal inferior sigue abierto con su estado y su foco
 
 #### Scenario: Sin hoja en escritorio
 
@@ -597,7 +633,7 @@ Las pantallas de detalle SHALL presentar sus datos en bloques hundidos con una e
 
 ### Requirement: Modal reutilizable con forma responsive
 
-La aplicación SHALL usar un único componente de modal reutilizable para todos los diálogos. En escritorio y tablet SHALL mostrarse centrado, con ancho máximo y bordes redondeados. En móvil SHALL mostrarse como hoja inferior anclada al borde, a ancho completo, con esquinas superiores redondeadas y altura máxima hasta la cabecera de la aplicación, dejando visible el encabezado de la pantalla.
+La aplicación SHALL usar un único componente de modal reutilizable para todos los diálogos. En escritorio y tablet SHALL mostrarse centrado, con ancho máximo y bordes redondeados. En móvil SHALL mostrarse como hoja inferior anclada al borde, a ancho completo, con esquinas superiores redondeadas, altura según el contenido y un máximo del 90 % del alto del viewport, dejando visible el encabezado de la pantalla.
 
 #### Scenario: Modal en escritorio
 
@@ -613,8 +649,13 @@ La aplicación SHALL usar un único componente de modal reutilizable para todos 
 #### Scenario: Altura en móvil
 
 - **WHEN** se abre cualquier modal en un viewport inferior a 768 px
-- **THEN** la hoja ocupa todo el ancho y el 90 % del alto del viewport, dejando visible el fondo sobre la cabecera
+- **THEN** la hoja ocupa todo el ancho y crece según su contenido hasta un máximo del 90 % del alto del viewport, sin dejar aire vacío en los modales pequeños
 - **AND** el cuerpo se expande y el pie de acciones queda pegado al borde inferior de la hoja
+
+#### Scenario: Espaciados alineados
+
+- **WHEN** se abre un modal en móvil
+- **THEN** la cabecera, el cuerpo y el pie comparten el mismo margen horizontal
 
 #### Scenario: Formularios y confirmaciones
 
@@ -670,22 +711,17 @@ La librería SHALL mantener su catálogo (componente, nivel, props públicas, es
 
 ### Requirement: Tamaño único del calendario
 
-Los calendarios de la aplicación SHALL usar el tamaño compacto de Pagos, con celdas de día de 40 px de alto y cabecera de 24 px, en Pagos, el detalle de un movimiento, una recurrencia y un plan de cuotas. El calendario de rango de Movimientos SHALL usar una variante `comfortable` algo más alta, con celdas de 44 px y cabecera de 28 px. La rejilla MUST NOT estirarse para rellenar el alto disponible.
+Los calendarios embebidos en páginas SHALL usar el panel hundido común y la misma densidad compacta, con celdas de día de 40 px de alto y cabecera de 24 px, en Pagos, el detalle de un movimiento, una recurrencia y un plan de cuotas, y en el rango de Movimientos. La rejilla MUST NOT estirarse para rellenar el alto disponible.
 
-#### Scenario: Calendario de Pagos y de detalle
+#### Scenario: Calendarios de panel
 
-- **WHEN** se compara el calendario de Pagos con el del detalle de un movimiento, una recurrencia o un plan de cuotas
+- **WHEN** se comparan el calendario de Pagos con el del detalle de un movimiento, una recurrencia o un plan de cuotas, y con el rango de Movimientos
 - **THEN** las celdas y la cabecera miden lo mismo y la rejilla conserva su altura compacta aunque el contenedor sea más alto
-
-#### Scenario: Calendario de rango de Movimientos
-
-- **WHEN** se abre el filtro de periodo en Movimientos
-- **THEN** el calendario usa filas algo más altas que el compacto y mantiene el fondo hundido del panel de filtros
 
 #### Scenario: Calendarios de panel sobre fondo hundido
 
 - **WHEN** se abre Pagos, el detalle de un movimiento, una recurrencia o un plan de cuotas
-- **THEN** el calendario se dibuja sobre una superficie hundida redondeada con padding interior, como el calendario de rango de Movimientos
+- **THEN** el calendario se dibuja sobre la superficie hundida común, sin borde ni cabecera propia
 
 ### Requirement: Cambio de vista con altura animada
 
@@ -695,3 +731,22 @@ El panel de pagos SHALL animar el cambio entre las vistas de calendario y lista 
 
 - **WHEN** la persona alterna entre «Calendario» y «Lista» en el detalle de una recurrencia o de un plan de cuotas
 - **THEN** la altura del panel y de la columna de detalle cambia de forma continua en lugar de saltar
+
+### Requirement: Cierre único con la ✕ en los modales
+
+Todo modal SHALL ofrecer un único botón de cierre en la cabecera, con etiqueta accesible «Cerrar» y un objetivo táctil de al menos 44 px. El pie MUST NOT repetir «Cancelar» o «Cerrar» como acción de cierre del modal; los botones que cancelan una confirmación o una edición inline dentro del modal MAY permanecer.
+
+#### Scenario: Un solo cierre en la cabecera
+
+- **WHEN** se abre cualquier modal o hoja de la aplicación
+- **THEN** la cabecera muestra una ✕ de 44 px como único control de cierre y el pie no repite «Cancelar» ni «Cerrar»
+
+#### Scenario: Cierre con la ✕
+
+- **WHEN** la persona pulsa la ✕ de un modal con cambios sin guardar
+- **THEN** el modal se cierra sin guardar y el foco vuelve al control que lo abrió
+
+#### Scenario: Cancelar una confirmación interna
+
+- **WHEN** una confirmación de borrado o una edición inline dentro del modal ofrece «Cancelar»
+- **THEN** ese botón cancela solo la confirmación o la edición y el modal permanece abierto

@@ -71,7 +71,7 @@ Regla: la UI consume **semánticos**, no primitivos, salvo componentes base del 
 
 De menor a mayor abstracción:
 
-1. **Primitivos**: piezas atómicas sin lógica de dominio ni datos. No importan entidades de dominio. Ejemplos: `Button`, `IconButton`, `Fab`, `Icon`, `Avatar`, `Badge`, `Card`, `Skeleton`, `Checkbox`, `Switch`, campos de formulario, `Modal`, `BottomSheet`, `FloatingScrim`, `Banner`, controles de navegación (`SegmentedControl`, `SlidingTabs`, `TabSwitch`), layout (`Grid`, `Stack`, `Inline`, `FormActions`, `PageContainer`), `Link`, `Logo`, `CategoryDot`, visualización de datos (`Amount`, `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut`).
+1. **Primitivos**: piezas atómicas sin lógica de dominio ni datos. No importan entidades de dominio. Ejemplos: `Button`, `IconButton`, `Fab`, `Icon`, `Avatar`, `Badge`, `Card`, `Skeleton`, `Checkbox`, `Switch`, campos de formulario, `Modal`, `BottomSheet`, `FloatingScrim`, `Banner`, controles de navegación (`SlidingTabs`), layout (`Grid`, `Stack`, `Inline`, `FormActions`, `PageContainer`), `Link`, `Logo`, `CategoryDot`, visualización de datos (`Amount`, `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut`).
 2. **Compuestos**: combinan primitivos para un propósito reutilizable y autocontenido. Ejemplos: `Calendar`, `MonthDayPicker`, `DateRangeField`, `StatePage`, `Toast` (provider + toast), `Modal` con scrim.
 3. **Patrones**: bloques de UI recurrentes ligados a un dominio o flujo. Ejemplos: `AccountCard`, `BalanceCard`, `BalanceSummary`, `Budget*`, `MovementList`, `MovementRow`, `MonthBalance`, `StatCard`, `TopExpenseList`, `InfoRow`, `DetailField`, `DetailColumns`, `SectionHeader`, `PageHeader`, `SettingRow`, `CategoryBreakdown`, y en `apps/web`: `AccountPanel`, `StatsPanel`, `BalanceMovementsWidget`, `TopExpensesView`, `UpcomingInstallments`, `ProgressInstallments`, `LoadingScreen`.
 4. **Plantillas**: estructuras de página completas. Ejemplos: `AppShell`, `StatePage` (layout `page`/`panel`), layouts de dashboard y detalle en `apps/web/src/components/pages/*`.
@@ -117,7 +117,7 @@ De menor a mayor abstracción:
 | `FieldShell` | Envoltura de campo (label, ayuda, error) | — | Reutilizar en campos nuevos. |
 | `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. |
 | `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
-| `SegmentedControl`, `SlidingTabs`, `TabSwitch` | Selección de vista | activo | Navegación dentro de una pantalla. |
+| `SlidingTabs` | Selección de vista y filtros segmentados | activo, tamaños sm/md/lg, teclado | Filtros y vistas dentro de una pantalla; único control segmentado. |
 | `Grid`, `Stack`, `Inline` | Layout | — | Espaciado por tokens; no `style` con px. |
 | `FormActions` | Barra de acciones de un formulario | `padded` | Cierre de formularios; alinea a la derecha y separa las acciones del último campo. |
 | `PageContainer` | Ancho máximo y centrado | — | Raíz de página. |
@@ -128,13 +128,14 @@ De menor a mayor abstracción:
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy», altura compacta única (celda `h-9`, cabecera `h-6`) | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
 | Componente | Propósito | Cuándo usar |
 | --- | --- | --- |
 | `AnchoredSelectProvider` / `useAnchoredSelect` | Anclaje de panel de selector al documento | Selectores complejos. |
+| `CalendarPanel` | Superficie hundida, con padding, para calendarios embebidos | Calendarios de movimientos, pagos y detalle de movimiento; sin borde ni cabecera propia. |
 | `MonthDayPicker` | Selector de día con calendario | Fechas únicas. |
 | `StatePage` (layout `page`/`panel`) | Estado vacío/error/carga de pantalla | Pantallas y paneles sin datos. |
 | `Toast` (vía `ToastProvider`/`useToast`) | Feedback transitorio con duración | Confirmaciones y avisos breves. |
@@ -153,6 +154,7 @@ De menor a mayor abstracción:
 | `SectionHeader`, `PageHeader`, `SettingRow` | Cabeceras y filas de ajustes. |
 | `CategoryBreakdown` | Desglose por categoría. |
 | `AccountPanel`, `StatsPanel` (`apps/web`) | Paneles de cuenta y estadísticas. |
+| `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments`, `ProgressInstallments` (`apps/web`) | Próximas cuotas. |
 | `LoadingScreen` (`apps/web`) | Pantalla de carga de marca. |
@@ -190,14 +192,18 @@ De menor a mayor abstracción:
 | UI-016 | Favicon = icono compacto (trazo «ı» + círculo), no monograma «a» | Identidad de marca | `apps/web` (favicon) | 2026-03 |
 | UI-017 | Cuatro niveles de componentes con reglas de composición | Evitar duplicación y clarificar uso | Sección 3 de este documento | 2026-12 |
 | UI-018 | Referencia única AI-readable en `docs/desarrollo/ui-design-system.md` | Fuente consultable por agentes | Este archivo | 2026-12 |
-| UI-019 | Avisos: la bandeja se limpia con un botón de cabecera y la limpieza persiste; el disco del icono usa el fondo hundido | Coherencia con el panel y control explícito de la bandeja | `useClearNotifications`, `dismissedNotificationIds`, `bg-surface-sunken` | 2026-12 |
-| UI-020 | Todas las pantallas comparten la separación cabecera-contenido del Resumen y los carruseles de escritorio paginan con el gesto horizontal del trackpad, una página por gesto aunque el impulso siga llegando | Consistencia del shell y scroll vertical natural de la página | `app-shell.tsx`, `useCarousel`, `wheelDelta` | 2026-12 |
-| UI-021 | Las pantallas con panel lateral y el detalle de cuenta comparten la proporción de columnas de Pagos (`7fr`/`13fr`); los calendarios usan el tamaño compacto de Pagos salvo el rango de Movimientos, que usa la variante `comfortable` algo más alta | Alinear anchos y alturas entre pantallas sin depender de medidas fijas | `DetailColumns`, `Calendar`, `account-detail.tsx` | 2026-12 |
-| UI-022 | Pagos agrupa el selector de tipo, las acciones de alta y el calendario en un único panel blanco, como los filtros de Movimientos | Un solo bloque de control y consulta en el panel lateral | `payments.tsx` (`data-payments-panel`) | 2026-12 |
-| UI-023 | Pagos y los calendarios de detalle (movimiento, recurrencia y cuotas) muestran el calendario sobre el fondo hundido con padding interior, igual que el calendario de rango de Movimientos | Coherencia visual entre todos los calendarios de panel | `payments.tsx`, `payment-calendar.tsx`, `movement-detail.tsx` | 2026-12 |
-| UI-024 | El panel de pagos anima el cambio entre calendario y lista con una transición de altura; con `prefers-reduced-motion` la transición desaparece | Evitar saltos bruscos en el detalle y respetar la preferencia de movimiento | `useAnimatedHeight`, `payment-calendar.tsx` | 2026-12 |
-| UI-025 | El widget de balance muestra tres movimientos y alterna el saldo estimado entre total, cambio previsto, media diaria y variación con un control «Cambiar»; la vista de balance cierra con el resumen de ingresos, gastos y neto del mes para ocupar el alto de la tarjeta | Presentar el mismo dato del mes sin añadir otra tarjeta ni dejar hueco vacío | `balance-movements-widget.tsx` (`BALANCE_MOVEMENT_LIMIT`) | 2026-12 |
-| UI-026 | «Próximos pagos» muestra cuatro pagos por página en escritorio y pagina todos los activos, sin tope total | Que ningún pago quede fuera del resumen | `UpcomingInstallments` (`DASHBOARD_DESKTOP_PAGE_SIZE`) | 2026-12 |
+| UI-019 | Un único selector segmentado (`SlidingTabs`) para vistas y filtros | Evitar tres variantes equivalentes y unificar aspecto y teclado | `packages/ui/src/segmented.tsx` | 2026-12 |
+| UI-020 | Carril segmentado con borde semántico y controles hundidos con límite visible en ambos temas | En oscuro `surface/sunken` coincide con el lienzo y el control desaparecía | `SlidingTabs`, panel de filtros | 2026-12 |
+| UI-021 | Un único selector de cuenta (`AccountSelect`) con tarjetas, panel anclado y hoja inferior, y disparadores `heading`/`pill`/`subtitle`/`field`; en campos el panel iguala el ancho del disparador | Evitar `AccountMenu`/`AccountPicker` duplicados y unificar el aspecto en detalle, filtros y formularios | `apps/web/src/components/account-select.tsx` | 2026-12 |
+| UI-022 | Movimientos y pagos comparten `DetailColumns` (7/13) y el panel `data-filters-panel` en tarjeta; en pagos el calendario vive dentro de esa tarjeta | Un solo patrón de dos columnas y de filtros para ambas pantallas, con el calendario integrado | `movements.tsx`, `payments.tsx` | 2026-12 |
+| UI-023 | Los calendarios embebidos usan `CalendarPanel` (superficie hundida y padding común), sin borde, sin cabecera propia y con la misma densidad | Evitar que movimientos y pagos muestren el mismo calendario con padding, altura de celda y encabezados distintos | `packages/ui/src/calendar.tsx`, `movements.tsx`, `payments.tsx`, `movement-detail.tsx` | 2026-12 |
+| UI-024 | Las superficies hundidas no llevan borde: el contraste de `surface/sunken` las delimita | Evitar dobles contornos y unificar el aspecto del hundido | `Card` variante `sunken`, `CalendarPanel` | 2026-12 |
+| UI-025 | Modales: cierre único con ✕ de 44 px, alto adaptable hasta 90dvh y selectores anclados dentro de modales | Evitar capas apiladas y botones de cierre duplicados | `Modal`, `AnchoredSelectProvider`, `DateField`, `SelectField` | 2026-12 |
+| UI-026 | Avisos: la bandeja se limpia con un botón de cabecera y la limpieza persiste; el disco del icono usa el fondo hundido | Coherencia con el panel y control explícito de la bandeja | `useClearNotifications`, `dismissedNotificationIds`, `bg-surface-sunken` | 2026-12 |
+| UI-027 | Todas las pantallas comparten la separación cabecera-contenido del Resumen y los carruseles de escritorio paginan con el gesto horizontal del trackpad, una página por gesto aunque el impulso siga llegando | Consistencia del shell y scroll vertical natural de la página | `app-shell.tsx`, `useCarousel`, `wheelDelta` | 2026-12 |
+| UI-028 | El panel de pagos anima el cambio entre calendario y lista con una transición de altura; con `prefers-reduced-motion` la transición desaparece | Evitar saltos bruscos en el detalle y respetar la preferencia de movimiento | `useAnimatedHeight`, `payment-calendar.tsx` | 2026-12 |
+| UI-029 | El widget de balance muestra tres movimientos y alterna el saldo estimado entre total, cambio previsto, media diaria y variación con un control «Cambiar»; la vista de balance cierra con el resumen de ingresos, gastos y neto del mes para ocupar el alto de la tarjeta | Presentar el mismo dato del mes sin añadir otra tarjeta ni dejar hueco vacío | `balance-movements-widget.tsx` (`BALANCE_MOVEMENT_LIMIT`) | 2026-12 |
+| UI-030 | «Próximos pagos» muestra cuatro pagos por página en escritorio y pagina todos los activos, sin tope total | Que ningún pago quede fuera del resumen | `UpcomingInstallments` (`DASHBOARD_DESKTOP_PAGE_SIZE`) | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -207,7 +213,8 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 - **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, panel de estadísticas, próximas cuotas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
-- **Movimientos** (`movements.tsx`): chips, tabla, paginación, alta en modal.
+- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
+- **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes.
 - **Grupos** (`groups.tsx`, `group-detail.tsx`): formulario reagrupado, liquidación, historial.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
 - **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración.
@@ -248,6 +255,7 @@ Antes de mergear un cambio que toque UI:
 - [ ] ¿Se compone a partir de niveles iguales o inferiores sin redibujar primitivos?
 - [ ] ¿Los importes usan `Amount`/`Numeric/*` con cifras tabulares?
 - [ ] ¿Los selectores usan panel propio y los campos de fecha calendario propio?
+- [ ] ¿Los filtros de vista usan `SlidingTabs` como único control segmentado?
 - [ ] ¿Los overlays usan `Modal`/`BottomSheet` con scrim y bloqueo de scroll?
 - [ ] ¿Los estados vacíos usan `StatePage`?
 - [ ] ¿La accesibilidad cumple foco visible, 44 px, `aria-*`?

@@ -36,9 +36,6 @@ export function SettingsProfileDialog({
       title="Editar perfil"
       footer={
         <>
-          <Button variant="tertiary" onClick={onClose}>
-            Cancelar
-          </Button>
           <Button onClick={onSave} loading={saving}>
             Guardar
           </Button>

@@ -39,9 +39,6 @@ export function GroupExpenseDialog({
       width="wide"
       footer={
         <>
-          <Button variant="secondary" onClick={close} disabled={saving}>
-            Cancelar
-          </Button>
           <Button type="submit" form={FORM_ID} loading={saving}>
             Guardar cambios
           </Button>

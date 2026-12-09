@@ -4,12 +4,12 @@ import { formatMinor } from '@akari/domain';
 import {
   Button,
   Calendar,
+  CalendarPanel,
   Card,
   DetailColumns,
   Icon,
-  SectionHeader,
   Stack,
-  TabSwitch,
+  SlidingTabs,
   StatePage,
 } from '@akari/ui';
 import { usePaymentsScreen } from '../../hooks/screens/use-payments-screen';
@@ -90,8 +90,8 @@ export function PaymentsScreen() {
               </p>
             </div>
 
-            <Card padding="md" className="flex flex-col gap-2.5" data-payments-panel>
-              <TabSwitch
+            <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
+              <SlidingTabs
                 ariaLabel="Tipo de pago"
                 options={[
                   { value: 'all', label: 'Todo' },
@@ -125,14 +125,8 @@ export function PaymentsScreen() {
                 </Button>
               </div>
 
-              <div className="flex flex-col gap-2.5" data-payments-calendar>
-                <SectionHeader title="Calendario" />
-                <div
-                  data-calendar-filter
-                  className="rounded-xl border-transparent bg-surface-sunken p-2.5"
-                >
-                  <Calendar dayBadges={calendarBadges} showToday={false} />
-                </div>
+              <CalendarPanel data-payments-calendar>
+                <Calendar dayBadges={calendarBadges} showToday={false} />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />
@@ -147,69 +141,69 @@ export function PaymentsScreen() {
                     Vencido
                   </span>
                 </div>
-              </div>
+              </CalendarPanel>
             </Card>
             </div>
           }
         >
           {empty ? (
-              <StatePage
-                layout="panel"
-                type="empty"
-                title={
-                  entries.length === 0
-                    ? 'Todavía no hay pagos programados'
-                    : 'No hay pagos de este tipo'
-                }
-                description={
-                  entries.length === 0
-                    ? 'Añade una suscripción, una factura o una compra a plazos para verla aquí y en tu calendario.'
-                    : 'Cambia el filtro o añade un pago nuevo.'
-                }
-                primaryAction={
-                  <Button onClick={() => setCreatingRecurrence(true)}>Añadir un pago</Button>
-                }
-              />
-            ) : (
-              <Stack gap={5}>
-                {monthGroups.map((group, index) => (
-                  <PaymentMonthSection
-                    key={group.key}
-                    group={group}
-                    today={today}
-                    categoryColors={categoryColors}
-                    priority={index < 2}
-                  />
-                ))}
+            <StatePage
+              layout="panel"
+              type="empty"
+              title={
+                entries.length === 0
+                  ? 'Todavía no hay pagos programados'
+                  : 'No hay pagos de este tipo'
+              }
+              description={
+                entries.length === 0
+                  ? 'Añade una suscripción, una factura o una compra a plazos para verla aquí y en tu calendario.'
+                  : 'Cambia el filtro o añade un pago nuevo.'
+              }
+              primaryAction={
+                <Button onClick={() => setCreatingRecurrence(true)}>Añadir un pago</Button>
+              }
+            />
+          ) : (
+            <Stack gap={5}>
+              {monthGroups.map((group, index) => (
+                <PaymentMonthSection
+                  key={group.key}
+                  group={group}
+                  today={today}
+                  categoryColors={categoryColors}
+                  priority={index < 2}
+                />
+              ))}
 
-                {pausedEntries.length > 0 ? (
-                  <PaymentStatusSection
-                    title="Pausadas"
-                    entries={pausedEntries}
-                    today={today}
-                    categoryColors={categoryColors}
-                  />
-                ) : null}
+              {pausedEntries.length > 0 ? (
+                <PaymentStatusSection
+                  title="Pausadas"
+                  entries={pausedEntries}
+                  today={today}
+                  categoryColors={categoryColors}
+                />
+              ) : null}
 
-                {completedEntries.length > 0 ? (
-                  <PaymentStatusSection
-                    title="Completados"
-                    entries={completedEntries}
-                    today={today}
-                    categoryColors={categoryColors}
-                  />
-                ) : null}
+              {completedEntries.length > 0 ? (
+                <PaymentStatusSection
+                  title="Completados"
+                  entries={completedEntries}
+                  today={today}
+                  categoryColors={categoryColors}
+                />
+              ) : null}
 
-                {finishedEntries.length > 0 ? (
-                  <PaymentStatusSection
-                    title="Finalizados"
-                    entries={finishedEntries}
-                    today={today}
-                    categoryColors={categoryColors}
-                  />
-                ) : null}
-              </Stack>
-            )}
+              {finishedEntries.length > 0 ? (
+                <PaymentStatusSection
+                  title="Finalizados"
+                  entries={finishedEntries}
+                  today={today}
+                  categoryColors={categoryColors}
+                />
+              ) : null}
+            </Stack>
+          )}
         </DetailColumns>
       </div>
 

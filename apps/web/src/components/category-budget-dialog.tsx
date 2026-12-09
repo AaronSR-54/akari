@@ -16,7 +16,7 @@ import {
   CategoryDot,
   Button,
   Modal,
-  SegmentedControl,
+  SlidingTabs,
   SelectField,
   useToast,
 } from '@akari/ui';
@@ -152,9 +152,6 @@ export function CategoryBudgetDialog({
                 Eliminar
               </Button>
             ) : null}
-            <Button variant="secondary" onClick={close} disabled={saving || deleting}>
-              Cancelar
-            </Button>
             <Button type="submit" form="category-budget-form" loading={saving} disabled={deleting}>
               {budget ? 'Guardar' : 'Crear límite'}
             </Button>
@@ -195,7 +192,7 @@ export function CategoryBudgetDialog({
         ) : null}
         <div className="flex flex-col gap-2">
           <p className="text-ui-11-strong text-text-primary">Periodo</p>
-          <SegmentedControl
+          <SlidingTabs
             ariaLabel="Periodo del límite"
             options={periodOptions}
             value={period}

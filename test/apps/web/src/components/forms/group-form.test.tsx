@@ -114,7 +114,7 @@ describe('GroupForm', () => {
 
     const accountSelects = screen.getAllByRole('combobox', { name: 'Cuenta de la app' });
     await user.click(accountSelects[0]!);
-    await user.click(screen.getByRole('option', { name: 'Cuenta diaria · EUR' }));
+    await user.click(screen.getByRole('option', { name: /Cuenta diaria/ }));
 
     expect(screen.getByText('2.400,00 €/mes')).toBeVisible();
     expect(screen.getAllByLabelText(/Ingreso mensual/)).toHaveLength(1);
@@ -189,7 +189,8 @@ describe('GroupDialog', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Nuevo grupo' });
     expect(within(dialog).getAllByRole('button', { name: 'Crear grupo' })).toHaveLength(1);
-    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Cerrar' })).toBeVisible();
 
     await user.type(within(dialog).getByRole('textbox', { name: /Nombre del grupo/ }), 'Viaje');
     await user.type(within(dialog).getByRole('textbox', { name: 'Miembro 1' }), 'Ana');

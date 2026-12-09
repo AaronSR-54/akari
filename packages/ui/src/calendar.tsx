@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Button, IconButton } from './buttons.js';
 import { cn } from './cn.js';
 import {
@@ -88,9 +88,22 @@ export type CalendarProps = {
   showToday?: boolean;
   /** Marcadores compactos por día, por ejemplo el importe de un pago. */
   dayBadges?: Record<string, CalendarDayBadge>;
-  /** Altura de las filas: compacta por defecto o algo más holgada para filtros. */
-  size?: 'compact' | 'comfortable';
 };
+
+/** Superficie hundida común para calendarios embebidos en páginas. */
+export type CalendarPanelProps = HTMLAttributes<HTMLDivElement>;
+
+export function CalendarPanel({ className, ...props }: CalendarPanelProps) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-4',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 
 function clampToMonth(source: Date, year: number, monthIndex: number): Date {
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
@@ -106,9 +119,7 @@ export function Calendar({
   onRangeChange,
   showToday = true,
   dayBadges,
-  size = 'compact',
 }: CalendarProps) {
-  const comfortable = size === 'comfortable';
   const monthLabelId = useId();
   const tooltipIdPrefix = useId();
   const todayKey = todayBusinessKey();
@@ -326,7 +337,7 @@ export function Calendar({
                 aria-label={weekday.long}
                 className={cn(
                   'flex items-center justify-center text-ui-10 text-text-tertiary',
-                  comfortable ? 'h-7' : 'h-6',
+                  'h-6',
                 )}
               >
                 {weekday.short}
@@ -412,7 +423,7 @@ export function Calendar({
                       onClick={() => selectDay(key)}
                       className={cn(
                         'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
-                        comfortable ? 'h-11' : 'h-10',
+                        'h-10',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(

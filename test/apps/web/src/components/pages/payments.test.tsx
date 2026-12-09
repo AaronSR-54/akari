@@ -218,6 +218,10 @@ describe('PaymentsScreen', () => {
 
     const panel = document.querySelector('[data-payments-calendar]');
     expect(panel).not.toBeNull();
+    expect(panel?.className).toContain('bg-surface-sunken');
+    expect(panel?.className).not.toContain('border-border-subtle');
+    expect(screen.queryByRole('heading', { name: 'Calendario' })).toBeNull();
+    expect(document.querySelector('[data-filters-panel]')?.contains(panel)).toBe(true);
     const day = within(panel as HTMLElement).getByRole('button', {
       name: /15 nov 2026, 100,00/,
     });
@@ -228,15 +232,14 @@ describe('PaymentsScreen', () => {
     load();
     render(<PaymentsScreen />);
 
-    const panel = document.querySelector('[data-payments-panel]');
+    const panel = document.querySelector('[data-filters-panel]');
     expect(panel).not.toBeNull();
     const scope = within(panel as HTMLElement);
     expect(scope.getByRole('tab', { name: 'Recurrentes' })).not.toBeNull();
     expect(scope.getByText('Añadir recurrente')).not.toBeNull();
     expect(scope.getByText('Añadir a plazos')).not.toBeNull();
     expect(scope.queryByTestId('calendar-body')).not.toBeNull();
-    expect(scope.getByText('Calendario')).not.toBeNull();
-    const hollow = scope.queryByTestId('calendar-body')?.closest('[data-calendar-filter]');
+    const hollow = scope.queryByTestId('calendar-body')?.closest('[data-payments-calendar]');
     expect(hollow?.className).toContain('bg-surface-sunken');
   });
 

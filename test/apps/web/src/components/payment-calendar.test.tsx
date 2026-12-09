@@ -77,7 +77,7 @@ describe('PaymentCalendar', () => {
     expect(grid).not.toBeNull();
     const hollow = grid.closest('[data-calendar-filter]');
     expect(hollow?.className).toContain('bg-surface-sunken');
-    expect(hollow?.className).toContain('p-2.5');
+    expect(hollow?.className).toContain('p-4');
     const animated = grid.closest('[data-animated-height]');
     expect(animated?.className).toContain('transition-[height]');
     expect(animated?.className).toContain('duration-slow');

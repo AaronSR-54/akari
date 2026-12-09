@@ -17,7 +17,7 @@ import {
 } from '@akari/ui';
 import { GroupExpenseForm } from '../../components/forms/group-expense-form';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
-import { AccountPicker } from '../../components/account-picker';
+import { AccountSelect } from '../../components/account-select';
 import { useAccounts, useGroupSummary, useOverview } from '../../hooks';
 import {
   useGroupDetailActions,
@@ -330,7 +330,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                       className="w-full"
                     />
                     <span className="text-ui-10 text-text-secondary">Cuenta de la app</span>
-                    <AccountPicker
+                    <AccountSelect
                       ariaLabel={`Cuenta de ${member.name}`}
                       value={member.accountId ?? ''}
                       onChange={(value) => void actions.changeMemberAccount(member.id, value)}

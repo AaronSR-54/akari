@@ -25,7 +25,7 @@ import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
 import { useMovementComposer } from '../../components/movement-composer';
 import { BankIcon } from '../../components/bank-icon';
-import { AccountMenu } from '../../components/account-menu';
+import { AccountSelect } from '../../components/account-select';
 import { AccountDialog } from '../../components/account-dialog';
 import { InstallmentPlanDialog } from '../../components/installment-plan-dialog';
 import { RecurrenceDialog } from '../../components/recurrence-dialog';
@@ -115,10 +115,17 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
         <PageHeaderResponsive
           title={account.name}
           titleNode={
-            <AccountMenu
+            <AccountSelect
+              ariaLabel="Cuentas"
+              variant="heading"
+              value={account.id}
+              onChange={(accountId) => {
+                if (accountId && accountId !== account.id) router.push(`/cuentas/${accountId}`);
+              }}
               accounts={activeAccounts}
               balances={overview?.balancesByAccount ?? {}}
-              currentId={account.id}
+              emptyLabel="Sin cuenta"
+              allowEmpty={false}
               heading={{
                 title: account.name,
                 icon: <BankIcon bankId={account.bankId} size={28} />,

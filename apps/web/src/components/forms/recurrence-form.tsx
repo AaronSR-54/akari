@@ -7,14 +7,15 @@ import {
   Card,
   DateField,
   FormActions,
-  SegmentedControl,
+  SlidingTabs,
   SelectField,
   Stack,
   TextField,
 } from '@akari/ui';
 import { useSettings } from '../../hooks';
-import { accountOptions, frequencyOptions, movementCategoryOptions } from '../../lib/options';
+import { frequencyOptions, movementCategoryOptions } from '../../lib/options';
 import { useRecurrenceForm } from '../../hooks/forms/use-recurrence-form';
+import { AccountSelect } from '../account-select';
 
 export function RecurrenceForm({
   accounts,
@@ -24,7 +25,6 @@ export function RecurrenceForm({
   showActions = true,
   framed = true,
   onSaved,
-  onCancel,
   onSavingChange,
 }: {
   accounts: Account[];
@@ -68,7 +68,7 @@ export function RecurrenceForm({
   const form = (
     <form id={formId} onSubmit={submit} noValidate>
       <Stack gap={4}>
-        <SegmentedControl
+        <SlidingTabs
           ariaLabel="Tipo de movimiento"
           options={[
             { value: 'expense', label: 'Gasto' },
@@ -77,14 +77,18 @@ export function RecurrenceForm({
           value={type}
           onChange={setType}
           size="lg"
-          fill
         />
         {fixedAccount ? null : (
-          <SelectField
+          <AccountSelect
+            ariaLabel="Cuenta"
             label="Cuenta"
             value={accountId}
-            onValueChange={setAccountId}
-            options={accountOptions(accounts)}
+            onChange={setAccountId}
+            accounts={accounts}
+            emptyLabel="Selecciona una cuenta"
+            allowEmpty={false}
+            showIcon
+            variant="field"
             error={errors.accountId}
             required
           />
@@ -144,9 +148,6 @@ export function RecurrenceForm({
         </div>
         {showActions ? (
           <FormActions>
-            <Button variant="tertiary" onClick={onCancel}>
-              Cancelar
-            </Button>
             <Button type="submit" loading={saving}>
               {editing ? 'Guardar cambios' : 'Crear recurrencia'}
             </Button>

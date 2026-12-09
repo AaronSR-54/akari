@@ -13,7 +13,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M05` | Resumen | `/` (`DashboardScreen`) | Implementada |
 | `M06` | Alta de cuenta | Modal `AccountDialog` desde el resumen y el selector; edición en `/cuentas/[id]/editar` | Implementada (alta en modal) |
 | `M07` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector de cuentas) |
-| `M08` | Movimientos | `/movimientos` con alta en modal y detalle/edición del movimiento | Implementada |
+| `M08` | Movimientos | `/movimientos` con alta en modal y detalle/edición del movimiento | Implementada (filtros en tarjeta y columnas de pagos) |
 | `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas y barra móvil) | Implementada en modal |
 | `M10` | Plazos | Sección «Próximas cuotas» en `/cuentas/[id]` | Implementada (consulta y enlace al detalle del plan) |
 | `M11` | Gasto grupal | Formulario «Registrar gasto» en `/grupos/[id]` | Implementada (formulario reagrupado) |
@@ -27,7 +27,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M19` | Sin conexión | Local-first; estado disponible en `StatePage` | Parcial: sin cola de sincronización |
 | `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, widget único de balance/movimientos, próximas cuotas en el hero, panel de cuentas en carrusel y panel de estadísticas; sin gráfico semanal) |
 | `W02` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector, balance del mes y altas de plazos y recurrentes) |
-| `W03` | Movimientos (tabla) | `/movimientos` | Implementada (chips, tabla y paginación) |
+| `W03` | Movimientos (tabla) | `/movimientos` | Implementada (filtros en tarjeta, tabla y mismas columnas que pagos) |
 | `W04` | Gasto grupal (web) | `/grupos/[id]` | Implementada (formulario reagrupado + liquidación) |
 | `W05` | Estadísticas del resumen | Panel en `/` | Implementada |
 | `W06` | Datos y sincronización | `/ajustes` | Parcial: datos, copia y almacenamiento; sync diferida |
@@ -82,7 +82,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Listado, búsqueda y filtros | `MovementsScreen` | E2E `accounts-movements` |
 | Suscripciones e ingresos periódicos | `recurrence.ts`, detalle de cuenta | `recurrence.test.ts` |
 | Próximas cuotas | `UpcomingInstallments`, `ProgressInstallments` | `recurrence.test.ts`, detalle de cuenta |
-| Detalle de cuenta | `AccountDetailScreen`, `AccountMenu`, `AccountCard` | E2E `accounts-movements`, `account-detail-panel` |
+| Detalle de cuenta | `AccountDetailScreen`, `AccountSelect`, `AccountCard` | E2E `accounts-movements`, `account-detail-panel` |
 | Alta de cuenta | `AccountForm`, `AccountDialog` | E2E `accounts-movements`, `account-detail-panel` |
 | Dashboard y estadísticas | `DashboardScreen`, `StatsPanel`, `topExpenses`, `periodRange` | E2E `dashboard`, `services.test.ts` |
 
@@ -107,7 +107,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Gasto sin cuenta asociada | opción «Sin cuenta» en formulario | `group.test.ts`, E2E grupo |
 | Gastos y liquidación | filas al estilo de Pagos: gastos en una sola tarjeta sin fechas, pendientes sin cabecera e historial con recuento, icono/avatar, importe y fecha o «Marcar saldada»; cada gasto abre `GroupExpenseDialog` para editarlo | `group-detail.test.tsx`, E2E `groups` |
 | Liquidación entre participantes | panel de liquidación, `computeSettlement` | `group.test.ts`, `group-detail.test.tsx`, E2E liquidación |
-| Cuenta de cobro y divisas | cuenta de cobro informativa en cada transferencia, `AccountPicker` con saldos en «Cuenta de origen» y en cada miembro, tipo de cambio en formulario | `group.test.ts` (`convertMinor`), `group-detail.test.tsx`, E2E `groups` |
+| Cuenta de cobro y divisas | cuenta de cobro informativa en cada transferencia, `AccountSelect` con saldos en «Cuenta de origen» y en cada miembro, tipo de cambio en formulario | `group.test.ts` (`convertMinor`), `group-detail.test.tsx`, E2E `groups` |
 | Historial y estado del gasto | estado en la cabecera del panel y del resumen; historial en `/grupos/[id]` | `group-detail.test.tsx`, E2E `groups` |
 
 ### `producto/datos-locales`

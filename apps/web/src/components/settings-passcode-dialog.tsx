@@ -36,9 +36,6 @@ export function BackupPasscodeDialog({
       title={mode === 'import' ? 'Descifrar la copia' : 'Cifrar la copia'}
       footer={
         <>
-          <Button variant="tertiary" onClick={onClose}>
-            Cancelar
-          </Button>
           <Button loading={busy} onClick={() => void onSubmit(passcode)}>
             {mode === 'import' ? 'Importar' : 'Exportar'}
           </Button>

@@ -55,7 +55,7 @@ describe('columnas de detalle', () => {
     expect(payments).toContain('<DetailColumns');
 
     const movements = readFileSync(path.join(WEB_SRC, 'components/pages/movements.tsx'), 'utf8');
-    expect(movements).toContain('lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]');
+    expect(movements).toContain('<DetailColumns');
     expect(movements).not.toContain('xl:grid-cols-[');
 
     const account = readFileSync(

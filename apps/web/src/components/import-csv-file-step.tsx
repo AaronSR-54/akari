@@ -2,7 +2,7 @@
 
 import type { Account } from '@akari/domain';
 import { Banner, Button, IconUpload } from '@akari/ui';
-import { AccountPicker } from './account-picker';
+import { AccountSelect } from './account-select';
 
 /** Paso inicial: cuenta destino y selector de archivo. */
 export function ImportCsvFileStep({
@@ -27,7 +27,7 @@ export function ImportCsvFileStep({
           Crea una cuenta antes de importar movimientos.
         </Banner>
       ) : (
-        <AccountPicker
+        <AccountSelect
           ariaLabel="Cuenta destino"
           label="Cuenta destino"
           help="Los movimientos importados se guardarán en esta cuenta."

@@ -15,7 +15,7 @@ import {
   SectionHeader,
   Stack,
   StatePage,
-  TabSwitch,
+  SlidingTabs,
   cn,
 } from '@akari/ui';
 import { useCategoryColors, useRecurrenceDetail } from '../../hooks';
@@ -217,13 +217,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           title={recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
           footer={
             <>
-              <Button
-                variant="tertiary"
-                onClick={() => actions.setConfirmRegister(false)}
-                disabled={actions.paying}
-              >
-                Cancelar
-              </Button>
               <Button onClick={() => void actions.register()} loading={actions.paying}>
                 {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
               </Button>
@@ -239,7 +232,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
             </p>
             <div className="flex flex-col gap-1.5">
               <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
-              <TabSwitch
+              <SlidingTabs
                 ariaLabel="Fecha del movimiento"
                 options={[
                   { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
@@ -266,9 +259,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
         title="Cambiar fecha base"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => actions.setDateOpen(false)} disabled={actions.busy}>
-              Cancelar
-            </Button>
             <Button onClick={() => void actions.saveDate()} loading={actions.busy}>
               Guardar fecha
             </Button>
@@ -296,13 +286,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
         title="Finalizar recurrencia"
         footer={
           <>
-            <Button
-              variant="tertiary"
-              onClick={() => actions.setConfirmDelete(false)}
-              disabled={actions.busy}
-            >
-              Cancelar
-            </Button>
             <Button onClick={() => void actions.remove()} loading={actions.busy}>
               Finalizar
             </Button>

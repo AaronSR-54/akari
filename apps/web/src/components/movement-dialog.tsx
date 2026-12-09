@@ -61,20 +61,13 @@ export function MovementDialog({
       title={movement ? 'Editar movimiento' : 'Nuevo movimiento'}
       width="wide"
       footer={
-        accounts.length === 0 ? (
-          <Button variant="secondary" onClick={close}>
-            Cerrar
-          </Button>
-        ) : (
+        accounts.length === 0 ? undefined : (
           <>
             {movement ? (
               <Button variant="tertiary" onClick={remove} loading={deleting} disabled={saving}>
                 Eliminar
               </Button>
             ) : null}
-            <Button variant="secondary" onClick={close} disabled={saving || deleting}>
-              Cancelar
-            </Button>
             <Button type="submit" form={FORM_ID} loading={saving} disabled={deleting}>
               {movement ? 'Guardar' : 'Guardar movimiento'}
             </Button>

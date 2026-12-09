@@ -15,7 +15,7 @@ import {
   SectionHeader,
   Stack,
   StatePage,
-  TabSwitch,
+  SlidingTabs,
   TextField,
 } from '@akari/ui';
 import { useAccounts, useInstallmentDetail } from '../../hooks';
@@ -264,13 +264,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
           title="Registrar cuota"
           footer={
             <>
-              <Button
-                variant="tertiary"
-                onClick={() => actions.setConfirmRegister(false)}
-                disabled={actions.paying}
-              >
-                Cancelar
-              </Button>
               <Button onClick={() => void actions.register(next.dueDate)} loading={actions.paying}>
                 Registrar cuota
               </Button>
@@ -285,7 +278,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
             </p>
             <div className="flex flex-col gap-1.5">
               <p className="text-ui-11 text-text-secondary">Fecha del movimiento</p>
-              <TabSwitch
+              <SlidingTabs
                 ariaLabel="Fecha del movimiento"
                 options={[
                   { value: 'today', label: `Hoy · ${formatShortDate(today)}` },
@@ -312,9 +305,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
         title="Cambiar fecha base"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => actions.setDateOpen(false)} disabled={actions.busy}>
-              Cancelar
-            </Button>
             <Button onClick={() => void actions.saveDate()} loading={actions.busy}>
               Guardar fecha
             </Button>
@@ -342,9 +332,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
         title="Marcar plan como finalizado"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => actions.setFinalizeOpen(false)} disabled={actions.busy}>
-              Cancelar
-            </Button>
             <Button onClick={() => void actions.finish()} loading={actions.busy}>
               Marcar como finalizado
             </Button>
@@ -361,13 +348,6 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
         title="Eliminar plan"
         footer={
           <>
-            <Button
-              variant="tertiary"
-              onClick={() => actions.setConfirmDelete(false)}
-              disabled={actions.busy}
-            >
-              Cancelar
-            </Button>
             <Button
               onClick={() => void actions.remove()}
               loading={actions.busy}

@@ -5,7 +5,6 @@ import {
   Banner,
   Button,
   Inline,
-  SegmentedControl,
   SlidingTabs,
   Stack,
   TextField,
@@ -73,7 +72,7 @@ function LocalDataSelector({
 }) {
   return (
     <Stack gap={2}>
-      <SegmentedControl
+      <SlidingTabs
         ariaLabel="Qué hacer con los datos locales"
         options={[
           { value: 'sync', label: 'Sincronizar' },
@@ -83,7 +82,6 @@ function LocalDataSelector({
         onChange={onChange}
         disabled={disabled}
         size="md"
-        fill
       />
       <p className="text-ui-10 text-text-tertiary">
         {value === 'sync'
@@ -99,7 +97,6 @@ export function CloudAuthForm({
   defaultName = '',
   submitFullWidth = false,
   onConnected,
-  onCancel,
   onAccessIntent,
 }: {
   initialMode?: 'signup' | 'signin';
@@ -150,13 +147,8 @@ export function CloudAuthForm({
     </>
   );
 
-  const cancelAndSubmit = (
+  const submitAction = (
     <Inline className="mt-1 flex-wrap justify-end gap-2">
-      {onCancel ? (
-        <Button variant="tertiary" onClick={onCancel} disabled={busy}>
-          Cancelar
-        </Button>
-      ) : null}
       <Button
         onClick={() => void submit()}
         loading={pending === 'submit'}
@@ -211,7 +203,7 @@ export function CloudAuthForm({
           required
         />
         {feedback}
-        {cancelAndSubmit}
+        {submitAction}
       </Stack>
     ) : (
       <Stack gap={3}>
@@ -281,7 +273,7 @@ export function CloudAuthForm({
         required
       />
       {feedback}
-      {cancelAndSubmit}
+      {submitAction}
     </Stack>
   );
 

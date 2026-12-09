@@ -801,9 +801,9 @@ test.describe('panel de estadísticas', () => {
     }
 
     await expect(stats.getByText('Este mes').first()).toBeVisible();
-    await stats.getByRole('button', { name: 'Semana', exact: true }).click();
+    await stats.getByRole('tab', { name: 'Semana', exact: true }).click();
     await expect(stats.getByText('Esta semana').first()).toBeVisible();
-    await stats.getByRole('button', { name: 'Año', exact: true }).click();
+    await stats.getByRole('tab', { name: 'Año', exact: true }).click();
     await expect(stats.getByText('Este año').first()).toBeVisible();
 
     await carousel.evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: 'instant' }));
@@ -924,9 +924,9 @@ test.describe('panel de estadísticas', () => {
       );
     }
 
-    await stats.getByRole('button', { name: 'Año', exact: true }).click();
+    await stats.getByRole('tab', { name: 'Año', exact: true }).click();
     await expect(budgets).toContainText('4.800,00 €');
-    await stats.getByRole('button', { name: 'Semana', exact: true }).click();
+    await stats.getByRole('tab', { name: 'Semana', exact: true }).click();
     await expect(budgets).toContainText('92,31 €');
   });
 });

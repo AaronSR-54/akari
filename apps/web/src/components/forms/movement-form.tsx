@@ -9,7 +9,7 @@ import {
   Card,
   DateField,
   FormActions,
-  TabSwitch,
+  SlidingTabs,
   SelectField,
   Stack,
   Switch,
@@ -19,6 +19,7 @@ import {
 import { frequencyOptions } from '../../lib/options';
 import { movementCategoryChoices } from '../../lib/movement-form';
 import { useMovementForm } from '../../hooks/forms/use-movement-form';
+import { AccountSelect } from '../account-select';
 
 export function MovementForm({
   accounts,
@@ -30,7 +31,6 @@ export function MovementForm({
   framed = true,
   readOnly = false,
   onSaved,
-  onCancel,
   onSavingChange,
 }: {
   accounts: Account[];
@@ -104,7 +104,7 @@ export function MovementForm({
       data-readonly={readOnly || undefined}
     >
       <Stack gap={4}>
-        <TabSwitch
+        <SlidingTabs
           ariaLabel="Tipo de movimiento"
           options={[
             { value: 'expense', label: 'Gasto' },
@@ -125,11 +125,16 @@ export function MovementForm({
           required
           disabled={readOnly}
         />
-        <SelectField
+        <AccountSelect
+          ariaLabel="Cuenta"
           label="Cuenta"
           value={accountId}
-          onValueChange={changeAccount}
-          options={accounts.map((item) => ({ value: item.id, label: item.name }))}
+          onChange={changeAccount}
+          accounts={accounts}
+          emptyLabel="Selecciona una cuenta"
+          allowEmpty={false}
+          showIcon
+          variant="field"
           error={errors.accountId}
           required
           disabled={readOnly}
@@ -198,9 +203,6 @@ export function MovementForm({
         )}
         {showActions ? (
           <FormActions>
-            <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
-              Cancelar
-            </Button>
             <Button type="submit" loading={saving}>
               {movement ? 'Guardar cambios' : 'Guardar movimiento'}
             </Button>

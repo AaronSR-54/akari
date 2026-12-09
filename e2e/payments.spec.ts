@@ -59,6 +59,47 @@ test.describe('pagos periódicos', () => {
     expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
   });
 
+  test('comparte superficie, padding y densidad con el calendario de movimientos', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+
+    const calendarStyle = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((node) => {
+          const style = window.getComputedStyle(node);
+          return {
+            background: style.backgroundColor,
+            borderWidth: style.borderTopWidth,
+            radius: style.borderTopLeftRadius,
+            padding: style.paddingTop,
+          };
+        });
+
+    const cellHeight = (selector: string) =>
+      page
+        .locator(`${selector} [data-day]`)
+        .first()
+        .evaluate((node) => Math.round(node.getBoundingClientRect().height));
+
+    await page.goto('/pagos');
+    await expect(page.locator('[data-payments-calendar]')).toBeVisible();
+    const pagos = await calendarStyle('[data-payments-calendar]');
+    const pagosCell = await cellHeight('[data-payments-calendar]');
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0);
+
+    await page.goto('/movimientos');
+    await expect(page.locator('[data-calendar-filter]')).toBeVisible();
+    const movimientos = await calendarStyle('[data-calendar-filter]');
+    const movimientosCell = await cellHeight('[data-calendar-filter]');
+
+    expect(pagos).toEqual(movimientos);
+    expect(pagos.borderWidth).toBe('0px');
+    expect(pagos.padding).toBe('16px');
+    expect(pagosCell).toBe(movimientosCell);
+  });
+
   test('reúne recurrentes y pagos a plazos y filtra por tipo', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/pagos');

@@ -80,7 +80,7 @@ describe('CloudAuthDialog', () => {
     await user.click(within(dialog).getByRole('tab', { name: 'Iniciar sesión' }));
 
     expect(
-      within(dialog).queryByRole('group', { name: 'Qué hacer con los datos locales' }),
+      within(dialog).queryByRole('tablist', { name: 'Qué hacer con los datos locales' }),
     ).toBeNull();
 
     await user.type(within(dialog).getByRole('textbox', { name: /Email/ }), 'ana@example.com');
@@ -88,14 +88,14 @@ describe('CloudAuthDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Entrar' }));
 
     expect(
-      within(dialog).getByRole('group', { name: 'Qué hacer con los datos locales' }),
+      within(dialog).getByRole('tablist', { name: 'Qué hacer con los datos locales' }),
     ).toBeVisible();
     expect(
       within(dialog).getByText(/Este dispositivo tiene datos que no están en tu cuenta/),
     ).toBeVisible();
     expect(cloudState.signIn).not.toHaveBeenCalled();
 
-    await user.click(within(dialog).getByRole('button', { name: 'Usar los de la cuenta' }));
+    await user.click(within(dialog).getByRole('tab', { name: 'Usar los de la cuenta' }));
     await user.click(within(dialog).getByRole('button', { name: 'Continuar' }));
 
     expect(cloudState.signIn).toHaveBeenCalledWith('ana@example.com', 'secreto123', {
@@ -119,7 +119,7 @@ describe('CloudAuthDialog', () => {
 
     expect(within(dialog).getByRole('textbox', { name: /Email/ })).toHaveValue('ana@example.com');
     expect(
-      within(dialog).queryByRole('group', { name: 'Qué hacer con los datos locales' }),
+      within(dialog).queryByRole('tablist', { name: 'Qué hacer con los datos locales' }),
     ).toBeNull();
   });
 
@@ -136,7 +136,7 @@ describe('CloudAuthDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Entrar' }));
 
     expect(
-      within(dialog).queryByRole('group', { name: 'Qué hacer con los datos locales' }),
+      within(dialog).queryByRole('tablist', { name: 'Qué hacer con los datos locales' }),
     ).toBeNull();
     expect(cloudState.signIn).toHaveBeenCalled();
   });

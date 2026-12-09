@@ -94,11 +94,11 @@ test.describe('acceso', () => {
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
     await expect(page.getByText(/no están en tu cuenta/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sincronizar' })).toHaveAttribute(
-      'aria-pressed',
+    await expect(page.getByRole('tab', { name: 'Sincronizar' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
-    await page.getByRole('button', { name: 'Usar los de la cuenta' }).click();
+    await page.getByRole('tab', { name: 'Usar los de la cuenta' }).click();
     await page.getByRole('button', { name: 'Volver' }).click();
     await expect(page.getByRole('textbox', { name: /Email/ })).toHaveValue('ana@example.com');
   });

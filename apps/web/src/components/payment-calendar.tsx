@@ -6,10 +6,11 @@ import {
   Amount,
   Button,
   Calendar,
+  CalendarPanel,
   Card,
   Icon,
   SectionHeader,
-  TabSwitch,
+  SlidingTabs,
   cn,
 } from '@akari/ui';
 import { useAnimatedHeight } from '../hooks/layout/use-animated-height';
@@ -83,7 +84,7 @@ export function PaymentCalendar({
         }
       />
 
-      <TabSwitch
+      <SlidingTabs
         ariaLabel="Vista del calendario de pagos"
         className="w-full"
         options={[
@@ -107,17 +108,14 @@ export function PaymentCalendar({
             <p className="py-8 text-center text-ui-11 text-text-secondary">{emptyMessage}</p>
           ) : view === 'calendar' ? (
             <div className="flex flex-col gap-3">
-              <div
-                data-calendar-filter
-                className="rounded-xl border-transparent bg-surface-sunken p-2.5"
-              >
+              <CalendarPanel data-calendar-filter>
                 <Calendar
                   value={selectedDate}
                   onSelect={setSelectedDate}
                   dayBadges={dayBadges}
                   showToday={false}
                 />
-              </div>
+              </CalendarPanel>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ui-10 text-text-secondary">
                 <LegendDot className="bg-status-positive" label="Pagado" />
                 <LegendDot className="bg-accent-default" label="Pendiente" />

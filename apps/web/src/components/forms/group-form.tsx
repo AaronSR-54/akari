@@ -15,12 +15,12 @@ import { useData } from '../providers';
 import { useAccounts, useRecurrences } from '../../hooks';
 import { currencyOptions, memberRoleOptions } from '../../lib/options';
 import { errorMessage } from '../../lib/format';
+import { AccountSelect } from '../account-select';
 
 type DraftMember = { name: string; role: MemberRole; income: string; accountId: string };
 
 export function GroupForm({
   onCreated,
-  onCancel,
   onSavingChange,
   formId = 'group-form',
   showActions = true,
@@ -181,18 +181,16 @@ export function GroupForm({
                 >
                   Quitar
                 </Button>
-                <SelectField
+                <AccountSelect
+                  ariaLabel="Cuenta de la app"
                   label="Cuenta de la app"
                   value={member.accountId}
-                  onValueChange={(value) => updateMember(index, { accountId: value })}
-                  options={[
-                    { value: '', label: 'Sin cuenta (manual)' },
-                    ...accounts.map((account) => ({
-                      value: account.id,
-                      label: `${account.name} · ${account.currency}`,
-                    })),
-                  ]}
-                  containerClassName="md:col-start-1 md:row-start-2"
+                  onChange={(value) => updateMember(index, { accountId: value })}
+                  accounts={accounts ?? []}
+                  emptyLabel="Sin cuenta (manual)"
+                  allowEmpty
+                  variant="field"
+                  className="md:col-start-1 md:row-start-2"
                 />
                 {member.accountId ? (
                   <div
@@ -229,9 +227,6 @@ export function GroupForm({
 
         {showActions ? (
           <FormActions padded={false}>
-            <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
-              Cancelar
-            </Button>
             <Button type="submit" loading={saving}>
               Crear grupo
             </Button>
