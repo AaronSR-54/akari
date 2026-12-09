@@ -14,13 +14,9 @@ import {
 export function GroupDetailPositionCard({
   row,
   action,
-  expenseTotalMinor,
-  expenseCount,
 }: {
   row: GroupSummaryRow;
   action?: ReactNode;
-  expenseTotalMinor: number;
-  expenseCount: number;
 }) {
   const { summary, view, memberId } = row;
   const { group } = summary;
@@ -50,18 +46,6 @@ export function GroupDetailPositionCard({
           {memberCount} {memberCount === 1 ? 'miembro' : 'miembros'} · {group.currency}
         </p>
       </div>
-      <p className="text-ui-11 text-text-secondary">
-        {expenseCount === 0 ? (
-          'Sin gastos todavía'
-        ) : (
-          <>
-            <span className="font-tabular text-text-primary">
-              {formatMinor(expenseTotalMinor, group.currency)}
-            </span>{' '}
-            en {expenseCount} {expenseCount === 1 ? 'gasto' : 'gastos'}
-          </>
-        )}
-      </p>
       {view.kind !== 'settled' ? (
         <p className="text-ui-11 text-text-secondary">{counterpartSummary(row)}</p>
       ) : null}

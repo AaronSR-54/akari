@@ -158,6 +158,18 @@ describe('GroupDetailScreen', () => {
     expect(within(dialog).getByRole('button', { name: 'Guardar y repartir' })).toBeVisible();
   });
 
+  it('muestra la actividad y abre el alta de miembros desde el rail', async () => {
+    const user = userEvent.setup();
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByText('Total gastado')).toBeVisible();
+    expect(screen.getByText('Media por gasto')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Gestionar miembros' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Añadir miembro' }));
+    expect(await screen.findByRole('dialog', { name: 'Miembros y roles' })).toBeVisible();
+  });
+
   it('abre el selector de cuenta con el saldo de cada cuenta', async () => {
     const user = userEvent.setup();
     state.accounts = [

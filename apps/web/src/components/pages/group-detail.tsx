@@ -13,6 +13,7 @@ import {
   cn,
   type SegmentedOption,
 } from '@akari/ui';
+import { GroupActivityCard } from '../../components/group-activity-card';
 import { GroupDetailPositionCard } from '../../components/group-detail-position-card';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { GroupExpenseList } from '../../components/group-expense-list';
@@ -50,6 +51,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
   const [creatingExpense, setCreatingExpense] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [membersAddFocus, setMembersAddFocus] = useState(false);
 
   if (summary === undefined || !accounts || !settings) {
     return <PageLoader />;
@@ -72,10 +74,17 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
   const row = groupSummaryRow(summary, currentUserName(settings));
   const currentMemberId = row.memberId;
-  const expenseTotalMinor = expenses.reduce((sum, expense) => sum + expense.amountMinor, 0);
   const expenseEmptyAction = (
     <Button onClick={() => setCreatingExpense(true)}>Registrar gasto</Button>
   );
+  const openMembers = (focusAdd = false) => {
+    setMembersAddFocus(focusAdd);
+    setMembersOpen(true);
+  };
+  const closeMembers = () => {
+    setMembersOpen(false);
+    setMembersAddFocus(false);
+  };
 
   return (
     <div>
@@ -89,8 +98,6 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             <div className="flex flex-col gap-4 self-start lg:sticky lg:top-0">
               <GroupDetailPositionCard
                 row={row}
-                expenseTotalMinor={expenseTotalMinor}
-                expenseCount={expenses.length}
                 action={
                   <Button
                     icon={<Icon name="add" size={18} />}
@@ -100,6 +107,12 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                     Registrar gasto
                   </Button>
                 }
+              />
+              <GroupActivityCard
+                group={group}
+                expenses={expenses}
+                onManageMembers={() => openMembers(false)}
+                onAddMember={() => openMembers(true)}
               />
             </div>
           }
@@ -181,7 +194,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                   group={group}
                   memberAccountNames={summary.memberAccountNames}
                   currentMemberId={currentMemberId}
-                  onManage={() => setMembersOpen(true)}
+                  onManage={() => openMembers(false)}
                 />
               ) : null}
             </div>
@@ -214,7 +227,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         memberIncomes={summary.memberIncomes}
         actions={actions}
         open={membersOpen}
-        onClose={() => setMembersOpen(false)}
+        onClose={closeMembers}
+        focusAdd={membersAddFocus}
       />
     </div>
   );

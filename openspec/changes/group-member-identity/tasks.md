@@ -49,3 +49,10 @@
 - [x] 6.1 Mover la posición al rail lateral claro 7/13 con importe neto, avatares, direcciones, acción y el gasto acumulado en línea; separar el historial de `GroupSettlement` y componer historial y últimos gastos en dos columnas
 - [x] 6.2 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md` y `docs/desarrollo/mapa-diseno-codigo.md`
 - [x] 6.3 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
+
+## 7. Actividad y accesos de miembros en el rail
+
+- [x] 7.1 Crear `GroupActivityCard` con total gastado, gastos, media por gasto y los botones «Gestionar miembros» y «Añadir miembro»; colocarla bajo la posición en el rail 7/13
+- [x] 7.2 Abrir «Miembros y roles» con el alta desde contactos enfocada desde «Añadir miembro», con aviso cuando no quedan contactos nuevos; probar en `group-detail.test.tsx` y `group-members-dialog.test.tsx`
+- [x] 7.3 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md` y `docs/desarrollo/mapa-diseno-codigo.md`
+- [x] 7.4 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
