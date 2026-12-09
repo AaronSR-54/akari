@@ -24,7 +24,7 @@ export function GroupExpenseList({
         type="empty"
         title="Todavía no hay gastos"
         description="Registra el primero con «Registrar gasto» para empezar a repartir."
-        className="border-0 bg-transparent py-4"
+        className="border-0 bg-transparent px-4 py-6"
         primaryAction={emptyAction}
       />
     );
@@ -40,7 +40,7 @@ export function GroupExpenseList({
           type="button"
           aria-label={`Ver detalle de ${expense.concept}`}
           onClick={() => onOpen(expense.id)}
-          className="flex w-full items-center gap-3 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken first:pt-0 last:pb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+          className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
         >
           <span
             aria-hidden="true"
@@ -63,7 +63,7 @@ export function GroupExpenseList({
             ) : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-0.5">
-            <span className="font-tabular text-ui-14-strong text-text-primary">
+            <span className="font-tabular text-ui-16-bold text-text-primary">
               {formatMinor(expense.amountMinor, expense.currency)}
             </span>
             <span className="text-ui-10 text-text-secondary">{formatLongDate(expense.date)}</span>

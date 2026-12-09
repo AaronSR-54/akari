@@ -149,18 +149,24 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                       aria-labelledby="ultimos-gastos"
                       className={settledTransfers.length > 0 ? 'lg:col-span-3' : undefined}
                     >
-                      <Card padding="md" className="flex flex-col gap-3">
-                        <SectionHeader
-                          id="ultimos-gastos"
-                          title="Últimos gastos"
-                          action={
-                            expenses.length > 3 ? (
-                              <Button variant="tertiary" size="sm" onClick={() => setTab('gastos')}>
-                                Ver todos
-                              </Button>
-                            ) : null
-                          }
-                        />
+                      <Card padding="none" className="overflow-hidden">
+                        <div className="border-b border-border-subtle px-4 py-3">
+                          <SectionHeader
+                            id="ultimos-gastos"
+                            title="Últimos gastos"
+                            action={
+                              expenses.length > 3 ? (
+                                <Button
+                                  variant="tertiary"
+                                  size="sm"
+                                  onClick={() => setTab('gastos')}
+                                >
+                                  Ver todos
+                                </Button>
+                              ) : null
+                            }
+                          />
+                        </div>
                         <GroupExpenseList
                           expenses={expenses}
                           limit={3}
@@ -176,12 +182,14 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
 
               {tab === 'gastos' ? (
                 <section aria-labelledby="gastos-grupo">
-                  <Card padding="md" className="flex flex-col gap-3">
-                    <SectionHeader
-                      id="gastos-grupo"
-                      title="Gastos del grupo"
-                      action={<Badge tone="neutral">{expenses.length}</Badge>}
-                    />
+                  <Card padding="none" className="overflow-hidden">
+                    <div className="border-b border-border-subtle px-4 py-3">
+                      <SectionHeader
+                        id="gastos-grupo"
+                        title="Gastos del grupo"
+                        action={<Badge tone="neutral">{expenses.length}</Badge>}
+                      />
+                    </div>
                     <GroupExpenseList
                       expenses={expenses}
                       memberNames={summary.memberNames}

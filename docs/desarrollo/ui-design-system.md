@@ -158,7 +158,7 @@ De menor a mayor abstracción:
 | `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments` (`apps/web`), `ProgressInstallments`, `ProgressInline` (`packages/ui`) | Próximas cuotas y progreso de plazos: apilado en detalles, compacto en resúmenes. |
-| `GroupSettlement`, `GroupExpenseList` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen y Gastos, cada uno en su caja blanca con filas sobre bloques hundidos. |
+| `GroupSettlement`, `GroupExpenseList` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen y Gastos, cada uno en su caja blanca con cabecera y filas planas al estilo de Movimientos y Pagos. |
 | `GroupTile`, `GroupTotals`, `GroupDetailPositionCard` (`apps/web`) | Gramática compartida por la lista de grupos, el detalle y el widget: tarjeta de posición con «Debes»/«Te deben», balance por divisa y columna lateral del detalle. |
 | `GroupActivityCard` (`apps/web`) | Tarjeta del rail con total gastado, gastos y media por gasto, más los accesos «Gestionar miembros» y «Añadir miembro». |
 | `GroupAddMemberDialog`, `ContactInvitePanel` (`apps/web`) | Alta de miembro con el QR y el código propios y la libreta de contactos guardados; el panel de invitación se comparte con el diálogo de Contactos. |
