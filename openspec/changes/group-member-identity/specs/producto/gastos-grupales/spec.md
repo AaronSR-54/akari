@@ -102,8 +102,8 @@ La aplicación SHALL presentar la lista de grupos como un balance global por div
 - **WHEN** se abre el detalle de un grupo
 - **THEN** la columna lateral muestra una tarjeta clara con el importe neto, avatares, número de miembros, divisa, la contraparte y las dos cajas de «Debes» y «Te deben»
 - **AND** «Registrar gasto» vive dentro de esa tarjeta y debajo una tarjeta de actividad muestra el total gastado, el número de gastos y la media por gasto, con los accesos «Gestionar miembros» y «Añadir miembro»
-- **AND** el contenido a la derecha abre con dos pestañas, Resumen y Gastos, y el resumen presenta la liquidación, el historial y los últimos gastos en cajas blancas, con filas sobre bloques hundidos y sin líneas divisorias
-- **AND** la pestaña Gastos usa el mismo patrón de caja blanca con filas sobre bloque hundido
+- **AND** el contenido a la derecha abre con dos pestañas, Resumen y Gastos, y el resumen presenta la liquidación, el historial y los últimos gastos en cajas blancas con filas planas separadas por finas líneas, sin paneles ni tarjetas anidadas
+- **AND** la pestaña Gastos usa el mismo patrón de caja blanca con filas planas
 
 #### Scenario: Accesos de miembros en el rail
 

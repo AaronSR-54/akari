@@ -33,10 +33,7 @@ export function GroupAddMemberDialog({
           siendo locales: la otra persona no recibe una invitación real todavía.
         </p>
 
-        <section
-          aria-labelledby="invitar-miembro"
-          className="flex flex-col gap-3 rounded-xl border border-border-subtle p-4"
-        >
+        <section aria-labelledby="invitar-miembro" className="flex flex-col gap-3">
           <SectionHeader
             id="invitar-miembro"
             title="Tu invitación"
@@ -57,11 +54,11 @@ export function GroupAddMemberDialog({
             action={<Badge tone="neutral">{available.length}</Badge>}
           />
           {available.length === 0 ? (
-            <p className="rounded-xl border border-border-subtle px-4 py-3 text-ui-11 text-text-secondary">
+            <p className="text-ui-11 text-text-secondary">
               No hay contactos nuevos. Comparte tu QR o añade uno desde «Contactos».
             </p>
           ) : (
-            <div className="flex flex-col divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle">
+            <div className="flex flex-col divide-y divide-border-subtle">
               {available.map((contact) => (
                 <div key={contact.id} className="flex items-center gap-3 px-3 py-2.5">
                   <Avatar

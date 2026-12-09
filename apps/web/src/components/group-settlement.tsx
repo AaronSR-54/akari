@@ -39,14 +39,14 @@ export function GroupSettlement({
             className="border-0 bg-transparent py-4"
           />
         ) : (
-          <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
+          <div className="flex flex-col divide-y divide-border-subtle">
           {visibleSettlement.map((transfer) => {
             const outgoing = currentMemberId === transfer.fromMemberId;
             const incoming = currentMemberId === transfer.toMemberId;
             return (
               <div
                 key={`${transfer.fromMemberId}-${transfer.toMemberId}`}
-                className="flex flex-col gap-3 rounded-lg bg-surface-default px-4 py-3.5 sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar
@@ -149,11 +149,11 @@ export function GroupSettlementHistory({
             </span>
           }
         />
-        <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
+        <div className="flex flex-col divide-y divide-border-subtle">
         {settledTransfers.map((transfer) => (
           <div
             key={transfer.id}
-            className="flex items-center gap-3 rounded-lg bg-surface-default px-4 py-3.5"
+            className="flex items-center gap-3 py-3.5 first:pt-0 last:pb-0"
           >
             <Avatar
               initials={initialsFromName(memberNames[transfer.fromMemberId] ?? '')}

@@ -33,14 +33,14 @@ export function GroupExpenseList({
   const visible = limit ? expenses.slice(0, limit) : expenses;
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
+    <div className="flex flex-col divide-y divide-border-subtle">
       {visible.map((expense) => (
         <button
           key={expense.id}
           type="button"
           aria-label={`Ver detalle de ${expense.concept}`}
           onClick={() => onOpen(expense.id)}
-          className="flex w-full items-center gap-3 rounded-lg bg-surface-default px-4 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+          className="flex w-full items-center gap-3 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken first:pt-0 last:pb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
         >
           <span
             aria-hidden="true"
