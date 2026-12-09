@@ -7,6 +7,7 @@ import type {
   InstallmentPlan,
   Member,
   Movement,
+  PlannedMovement,
   Recurrence,
   Transfer,
 } from '@akari/domain';
@@ -15,6 +16,7 @@ import type { CloudRow, SyncTable } from './types.js';
 export type SyncEntity =
   | Account
   | Movement
+  | PlannedMovement
   | Recurrence
   | InstallmentPlan
   | CategoryBudget
@@ -73,6 +75,21 @@ export function toRemoteRow(
         installment_plan_id: movement.installmentPlanId ?? null,
         group_expense_id: movement.groupExpenseId ?? null,
         created_at: movement.createdAt,
+      };
+    }
+    case 'plannedMovements': {
+      const planned = entity as PlannedMovement;
+      return {
+        id: planned.id,
+        account_id: planned.accountId,
+        type: planned.type,
+        amount_minor: planned.amountMinor,
+        currency: planned.currency,
+        date: planned.date,
+        concept: planned.concept,
+        category: planned.category,
+        note: planned.note ?? null,
+        created_at: planned.createdAt,
       };
     }
     case 'recurrences': {
@@ -223,6 +240,19 @@ export function fromRemoteRow(table: SyncTable, row: CloudRow): SyncEntity {
           row.group_expense_id === null || row.group_expense_id === undefined
             ? undefined
             : str(row.group_expense_id),
+        createdAt: str(row.created_at),
+      }
+    case 'plannedMovements':
+      return {
+        id: str(row.id),
+        accountId: str(row.account_id),
+        type: str(row.type) as PlannedMovement['type'],
+        amountMinor: num(row.amount_minor),
+        currency: str(row.currency),
+        date: str(row.date),
+        concept: str(row.concept),
+        category: str(row.category),
+        note: row.note === null || row.note === undefined ? undefined : str(row.note),
         createdAt: str(row.created_at),
       }
     case 'recurrences':

@@ -33,6 +33,7 @@ export type AkariBackup = {
   data: {
     accounts: unknown[];
     movements: unknown[];
+    plannedMovements: unknown[];
     recurrences: unknown[];
     installments: unknown[];
     categoryBudgets: unknown[];
@@ -119,6 +120,8 @@ export function validateBackup(input: unknown): AkariBackup {
     throw new Error('La copia no contiene datos');
   }
   const data = candidate.data as AkariBackup['data'];
+  // Las copias anteriores a la v7 no incluyen partidas previstas.
+  if (!Array.isArray(data.plannedMovements)) data.plannedMovements = [];
   // Las copias anteriores a la v5 no incluyen límites; se importan sin ellos.
   if (!Array.isArray(data.categoryBudgets)) data.categoryBudgets = [];
   // Las copias anteriores a la v6 no incluyen el catálogo; se reconstruye al leer.

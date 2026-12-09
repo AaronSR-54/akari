@@ -1,15 +1,18 @@
 'use client';
 
 import { PageHeader } from '@akari/ui';
-import { useEffect, type ComponentProps } from 'react';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { useSettings } from '../hooks';
 import { usePageTitle } from './page-title';
 
-type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtMd'>;
+type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtMd'> & {
+  /** Nodo centrado en la cabecera de escritorio, como el selector de vistas. */
+  titleCenter?: ReactNode;
+};
 
-export function PageHeaderResponsive({ titleAction, titleNode, ...props }: Props) {
+export function PageHeaderResponsive({ titleAction, titleNode, titleCenter, ...props }: Props) {
   const settings = useSettings();
-  const { setTitle, setMeta, setTitleAction, setTitleNode } = usePageTitle();
+  const { setTitle, setMeta, setTitleAction, setTitleNode, setTitleCenter } = usePageTitle();
   const hideTitleAtMd = settings?.shellMode !== 'header';
   const meta = props.meta ?? props.description ?? '';
   useEffect(() => {
@@ -22,12 +25,16 @@ export function PageHeaderResponsive({ titleAction, titleNode, ...props }: Props
   useEffect(() => {
     setTitleNode(titleNode ?? null);
   }, [titleNode, setTitleNode]);
+  useEffect(() => {
+    setTitleCenter(titleCenter ?? null);
+  }, [titleCenter, setTitleCenter]);
   useEffect(
     () => () => {
       setTitleAction(null);
       setTitleNode(null);
+      setTitleCenter(null);
     },
-    [setTitleAction, setTitleNode],
+    [setTitleAction, setTitleNode, setTitleCenter],
   );
   return (
     <PageHeader {...props} titleAction={titleAction} titleNode={titleNode} hideTitleAtMd={hideTitleAtMd} />

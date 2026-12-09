@@ -94,6 +94,7 @@ describe('lifecycle', () => {
     expect(await db.accounts.get('demo-acc-day')).toBeUndefined();
     expect(await db.accounts.get('acc_mine')).toBeTruthy();
     expect(await db.movements.count()).toBe(0);
+    expect(await db.plannedMovements.count()).toBe(0);
     expect(await db.recurrences.count()).toBe(0);
     expect(await db.installments.count()).toBe(0);
     expect(await db.groups.count()).toBe(0);

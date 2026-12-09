@@ -83,6 +83,22 @@ export type Movement = {
   createdAt: string;
 };
 
+/** Gasto o ingreso esperado que todavía no afecta al saldo hasta marcarlo. */
+export type PlannedMovement = {
+  id: string;
+  accountId: string;
+  type: MovementType;
+  /** Siempre positivo; el tipo determina el signo. */
+  amountMinor: number;
+  currency: string;
+  /** Fecha prevista de cobro o pago, en `YYYY-MM-DD`. */
+  date: string;
+  concept: string;
+  category: string;
+  note?: string;
+  createdAt: string;
+};
+
 export type Recurrence = {
   id: string;
   accountId: string;

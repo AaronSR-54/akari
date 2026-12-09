@@ -1,6 +1,7 @@
 export const SYNC_TABLES = [
   'accounts',
   'movements',
+  'plannedMovements',
   'recurrences',
   'installments',
   'categoryBudgets',
@@ -16,6 +17,7 @@ export type SyncTable = (typeof SYNC_TABLES)[number];
 export const REMOTE_TABLE: Record<SyncTable, string> = {
   accounts: 'accounts',
   movements: 'movements',
+  plannedMovements: 'planned_movements',
   recurrences: 'recurrences',
   installments: 'installment_plans',
   categoryBudgets: 'category_budgets',

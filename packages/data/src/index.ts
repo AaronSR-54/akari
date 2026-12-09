@@ -28,6 +28,7 @@ export {
   demoGroups,
   demoInstallments,
   demoMovements,
+  demoPlannedMovements,
   demoRecurrences,
   demoTransfers,
   seedDemoData,

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './base';
+import { E2E_NOW } from './clock';
 import { seedDemo } from './helpers';
 
 async function pickNextMonthDay(page: Page, field: string, day: number) {
@@ -382,7 +383,7 @@ test.describe('pagos periódicos', () => {
   test('registra solo el pago vencido al abrir la app', async ({ page }) => {
     // El alta de la recurrencia usa el reloj real; se fija también en el
     // navegador para que coincida con NEXT_PUBLIC_AKARI_NOW del E2E.
-    await page.clock.install({ time: new Date('2026-11-29T12:00:00') });
+    await page.clock.install({ time: E2E_NOW });
     await seedDemo(page);
     await page.goto('/pagos');
 

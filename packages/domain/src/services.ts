@@ -73,6 +73,7 @@ import type {
   MovementInput,
   MovementType,
   PeriodRange,
+  PlannedMovement,
   Recurrence,
   Settings,
   StatsPeriod,
@@ -99,6 +100,11 @@ export function paymentMovementId(
   occurrence: string | number,
 ): string {
   return `mov_${kind}_${entityId}_${occurrence}`;
+}
+
+/** Movimiento real creado al marcar una partida prevista. */
+export function plannedMovementMoveId(plannedId: string): string {
+  return `mov_planned_${plannedId}`;
 }
 
 function nowIso(): string {
@@ -730,6 +736,139 @@ export async function deleteMovement(
 ): Promise<void> {
   await repositories.movements.delete(movementId);
 }
+export type PlannedMovementInput = {
+  accountId: string;
+  type: MovementType;
+  amountMinor: number;
+  date: string;
+  concept: string;
+  category: string;
+  note?: string;
+};
+
+function normalizePlannedMovementInput(
+  account: Account,
+  input: PlannedMovementInput,
+): Pick<
+  PlannedMovement,
+  'accountId' | 'type' | 'amountMinor' | 'currency' | 'date' | 'concept' | 'category' | 'note'
+> {
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new ValidationError('El importe debe ser mayor que cero', 'amountMinor');
+  }
+  const concept = input.concept.trim();
+  if (!concept) throw new ValidationError('El concepto es obligatorio', 'concept');
+  const category = input.category.trim();
+  if (!category) throw new ValidationError('La categoría es obligatoria', 'category');
+  validateDate(input.date);
+  const note = input.note?.trim();
+  return {
+    accountId: account.id,
+    type: input.type,
+    amountMinor: input.amountMinor,
+    currency: account.currency,
+    date: input.date,
+    concept,
+    category,
+    note: note ? note : undefined,
+  };
+}
+
+export async function createPlannedMovement(
+  repositories: Repositories,
+  input: PlannedMovementInput,
+): Promise<PlannedMovement> {
+  const account = await repositories.accounts.get(input.accountId);
+  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+  const planned: PlannedMovement = {
+    id: createId('pln'),
+    ...normalizePlannedMovementInput(account, input),
+    createdAt: nowIso(),
+  };
+  await repositories.plannedMovements.put(planned);
+  return planned;
+}
+
+export async function updatePlannedMovement(
+  repositories: Repositories,
+  plannedId: string,
+  input: PlannedMovementInput,
+): Promise<PlannedMovement> {
+  const existing = await repositories.plannedMovements.get(plannedId);
+  if (!existing) throw new NotFoundError('La partida prevista no existe');
+  const account = await repositories.accounts.get(input.accountId);
+  if (!account) throw new ValidationError('La cuenta seleccionada no existe', 'accountId');
+  const updated: PlannedMovement = {
+    ...existing,
+    ...normalizePlannedMovementInput(account, input),
+  };
+  await repositories.plannedMovements.put(updated);
+  return updated;
+}
+
+export async function deletePlannedMovement(
+  repositories: Repositories,
+  plannedId: string,
+): Promise<void> {
+  const existing = await repositories.plannedMovements.get(plannedId);
+  if (!existing) throw new NotFoundError('La partida prevista no existe');
+  const movement = await repositories.movements.get(plannedMovementMoveId(plannedId));
+  if (movement) {
+    throw new ValidationError('Desmarca la partida antes de eliminarla', 'id');
+  }
+  await repositories.plannedMovements.delete(plannedId);
+}
+
+/**
+ * Marca una partida y crea su movimiento real con la fecha del marcado. Es
+ * idempotente: si el movimiento ya existe, lo devuelve sin duplicarlo.
+ */
+export async function settlePlannedMovement(
+  repositories: Repositories,
+  plannedId: string,
+  options: { date?: string; currentMemberName?: string } = {},
+): Promise<Movement> {
+  const planned = await repositories.plannedMovements.get(plannedId);
+  if (!planned) throw new NotFoundError('La partida prevista no existe');
+  const account = await repositories.accounts.get(planned.accountId);
+  if (!account) throw new ValidationError('La cuenta de la partida no existe', 'accountId');
+  const movementId = plannedMovementMoveId(planned.id);
+  const existing = await repositories.movements.get(movementId);
+  if (existing) return existing;
+
+  const date = options.date ?? format(new Date(), 'yyyy-MM-dd');
+  validateDate(date);
+  const memberId =
+    options.currentMemberName == null
+      ? null
+      : (account.members?.find((member) => member.name === options.currentMemberName)?.id ?? null);
+  const movement: Movement = {
+    id: movementId,
+    accountId: account.id,
+    type: planned.type,
+    amountMinor: planned.amountMinor,
+    currency: planned.currency,
+    date,
+    concept: planned.concept,
+    category: planned.category,
+    note: planned.note,
+    memberId,
+    createdAt: nowIso(),
+  };
+  await repositories.movements.put(movement);
+  return movement;
+}
+
+/** Desmarca una partida eliminando el movimiento vinculado, si existe. */
+export async function unsettlePlannedMovement(
+  repositories: Repositories,
+  plannedId: string,
+): Promise<void> {
+  const planned = await repositories.plannedMovements.get(plannedId);
+  if (!planned) throw new NotFoundError('La partida prevista no existe');
+  await repositories.movements.delete(plannedMovementMoveId(planned.id));
+}
+
 
 export type InstallmentPlanInput = {
   accountId: string;
@@ -1192,9 +1331,9 @@ export async function payRecurrence(
     }
 
     const movement: Movement = {
-      // Id determinista por fecha para que dos pagos concurrentes escriban el
-      // mismo registro.
-      id: paymentMovementId('recurrence', recurrence.id, input.date),
+      // El id codifica la ocurrencia prevista, no la fecha real del pago, para
+      // que la planificación conserve la ocurrencia en su mes si se paga antes.
+      id: paymentMovementId('recurrence', recurrence.id, recurrence.nextDate),
       accountId: account.id,
       type: recurrence.type,
       amountMinor: recurrence.amountMinor,

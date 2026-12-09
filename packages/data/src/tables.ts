@@ -2,6 +2,7 @@
 export const DATA_TABLES = [
   'accounts',
   'movements',
+  'plannedMovements',
   'recurrences',
   'installments',
   'categoryBudgets',
@@ -22,6 +23,7 @@ export type DataTable = (typeof DATA_TABLES)[number];
 export const INDEXED_FIELDS: Record<DataTable, readonly string[]> = {
   accounts: [],
   movements: ['accountId', 'date', 'recurrenceId'],
+  plannedMovements: ['accountId', 'date'],
   recurrences: [],
   installments: ['accountId'],
   categoryBudgets: [],
