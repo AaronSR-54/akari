@@ -288,7 +288,7 @@ export function GroupsWidget({
   const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(visibleRows.length);
 
   return (
-    <Card padding="none" className={cn('py-5', className)} data-panel="groups">
+    <Card padding="none" className={cn('relative py-5', className)} data-panel="groups">
       <div className="flex items-center justify-between gap-3 px-6 max-sm:px-4">
         <div className="flex items-center gap-2">
           <h2 id="grupos-widget" className="text-ui-13-strong text-text-primary">
@@ -296,20 +296,12 @@ export function GroupsWidget({
           </h2>
           {pendingRows.length > 0 ? <Badge tone="neutral">{pendingRows.length}</Badge> : null}
         </div>
-        <div className="flex items-center gap-3">
-          <CarouselDots
-            count={visibleRows.length}
-            index={index}
-            onSelect={goTo}
-            label="Páginas de grupos"
-          />
-          <Link
-            href="/grupos"
-            className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-          >
-            Ver todos
-          </Link>
-        </div>
+        <Link
+          href="/grupos"
+          className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+        >
+          Ver todos
+        </Link>
       </div>
 
       {summaries === undefined ? (
@@ -362,6 +354,13 @@ export function GroupsWidget({
               </div>
             ))}
           </div>
+          <CarouselDots
+            count={visibleRows.length}
+            index={index}
+            onSelect={goTo}
+            label="Páginas de grupos"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2"
+          />
         </>
       )}
     </Card>

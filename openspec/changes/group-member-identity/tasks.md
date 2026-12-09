@@ -34,3 +34,4 @@
 - [x] 4.4 Paginar los grupos de uno en uno con `useCarousel` y `CarouselDots`, sin puntos cuando solo hay un grupo; verificar con `groups-widget.test.tsx`
 - [x] 4.5 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
 - [x] 4.6 Subir la fila de «Mayores gastos» a 58 px y recortar el padding vertical del widget de Grupos para acercar alturas; verificar con `top-expenses.test.tsx` y `groups-widget.test.tsx`
+- [x] 4.7 Devolver los puntos de paginación al pie del widget, dentro del padding inferior, sin alterar la altura; verificar con `groups-widget.test.tsx` y la medición del frontal
