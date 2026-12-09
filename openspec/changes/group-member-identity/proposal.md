@@ -11,6 +11,7 @@ Un grupo recién creado no reconoce a la persona que lo crea. La app deduce qui�
 - Resolver la posición personal primero por ese marcador y, si no existe, mantener la coincidencia por nombre para los grupos creados antes de este cambio.
 - Usar el mismo resolutor en el detalle del grupo, la lista de grupos, el widget del resumen y los avisos.
 - Permitir añadir personas desde la libreta de contactos guardados, tanto al crear el grupo como desde «Miembros y roles».
+- Rediseñar la lista y el detalle de grupos con el mismo lenguaje que el widget del resumen: balance global por divisa, tarjeta blanca por grupo con las direcciones «Debes» y «Te deben», y filas blancas sobre bloques hundidos en el detalle.
 - **Fuera de alcance:** unirse a un grupo por QR o invitación. Hoy los grupos son locales y no se comparten entre cuentas; eso requiere sincronización remota y un change posterior. Tampoco se añade un selector manual de identidad ni el borrado de miembros.
 
 ## Capabilities

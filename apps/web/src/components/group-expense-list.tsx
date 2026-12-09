@@ -35,45 +35,43 @@ export function GroupExpenseList({
   const visible = limit ? expenses.slice(0, limit) : expenses;
 
   return (
-    <Card padding="none" className="overflow-hidden">
-      <div className="flex flex-col divide-y divide-border-subtle">
-        {visible.map((expense) => (
-          <button
-            key={expense.id}
-            type="button"
-            aria-label={`Ver detalle de ${expense.concept}`}
-            onClick={() => onOpen(expense.id)}
-            className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+    <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
+      {visible.map((expense) => (
+        <button
+          key={expense.id}
+          type="button"
+          aria-label={`Ver detalle de ${expense.concept}`}
+          onClick={() => onOpen(expense.id)}
+          className="flex w-full items-center gap-3 rounded-lg bg-surface-default px-4 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+        >
+          <span
+            aria-hidden="true"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-text-secondary"
           >
-            <span
-              aria-hidden="true"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-text-secondary"
-            >
-              <Icon name="users" size={18} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-ui-14-strong text-text-primary">{expense.concept}</p>
-              <p className="truncate text-ui-11 text-text-secondary">
-                Pagó {memberNames[expense.payerMemberId]} · {expense.shares.length}{' '}
-                {expense.shares.length === 1 ? 'participante' : 'participantes'}
+            <Icon name="users" size={18} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-ui-14-strong text-text-primary">{expense.concept}</p>
+            <p className="truncate text-ui-11 text-text-secondary">
+              Pagó {memberNames[expense.payerMemberId]} · {expense.shares.length}{' '}
+              {expense.shares.length === 1 ? 'participante' : 'participantes'}
+            </p>
+            {expense.originalCurrency ? (
+              <p className="text-ui-10 text-text-secondary">
+                Original:{' '}
+                {formatMinor(expense.originalAmountMinor ?? 0, expense.originalCurrency)} · tipo{' '}
+                {expense.exchangeRate}
               </p>
-              {expense.originalCurrency ? (
-                <p className="text-ui-10 text-text-secondary">
-                  Original:{' '}
-                  {formatMinor(expense.originalAmountMinor ?? 0, expense.originalCurrency)} · tipo{' '}
-                  {expense.exchangeRate}
-                </p>
-              ) : null}
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-0.5">
-              <span className="font-tabular text-ui-14-strong text-text-primary">
-                {formatMinor(expense.amountMinor, expense.currency)}
-              </span>
-              <span className="text-ui-10 text-text-secondary">{formatLongDate(expense.date)}</span>
-            </div>
-          </button>
-        ))}
-      </div>
-    </Card>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-0.5">
+            <span className="font-tabular text-ui-14-strong text-text-primary">
+              {formatMinor(expense.amountMinor, expense.currency)}
+            </span>
+            <span className="text-ui-10 text-text-secondary">{formatLongDate(expense.date)}</span>
+          </div>
+        </button>
+      ))}
+    </div>
   );
 }

@@ -1,9 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { memberSettlementPosition, resolveCurrentMember } from '@akari/domain';
 import {
-  Amount,
   Badge,
   Button,
   Icon,
@@ -13,12 +11,14 @@ import {
   StatePage,
   type SegmentedOption,
 } from '@akari/ui';
+import { GroupDetailHero } from '../../components/group-detail-hero';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { GroupExpenseList } from '../../components/group-expense-list';
 import { GroupMembersCard } from '../../components/group-members-card';
 import { GroupMembersDialog } from '../../components/group-members-dialog';
 import { GroupSettlement } from '../../components/group-settlement';
 import { GroupSummaryStats } from '../../components/group-summary-stats';
+import { groupSummaryRow } from '../../components/group-summary';
 import { useAccounts, useGroupSummary, useOverview, useSettings } from '../../hooks';
 import { useGroupDetailActions } from '../../hooks/screens/use-group-detail-actions';
 import { PageTitle } from '../../components/page-title';
@@ -27,7 +27,6 @@ import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
 import { currentUserName } from '../../lib/current-user';
 import { settledTransfersSorted } from '../../lib/group-detail';
-import { groupPositionDotClass, groupPositionView } from '../../lib/group-position';
 
 type GroupTab = 'resumen' | 'gastos' | 'miembros';
 
@@ -67,15 +66,11 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
     );
   }
 
-  const { group, expenses, pendingTotalMinor, transfers, settlement, settlementAccountName } =
-    summary;
+  const { group, expenses, transfers, settlement, settlementAccountName } = summary;
   const settledTransfers = settledTransfersSorted(transfers);
   const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
-  const currentMember = resolveCurrentMember(group, currentUserName(settings));
-  const position = currentMember
-    ? memberSettlementPosition(settlement, currentMember.id)
-    : null;
-  const view = groupPositionView({ position, pendingTotalMinor });
+  const row = groupSummaryRow(summary, currentUserName(settings));
+  const currentMemberId = row.memberId;
   const expenseEmptyAction = (
     <Button onClick={() => setCreatingExpense(true)}>Registrar gasto</Button>
   );
@@ -86,33 +81,18 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
       <Stack gap={5}>
         <PageHeaderResponsive title={group.name} />
 
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div
-            data-hero="pending"
-            className="flex flex-col items-center gap-1 pb-1 text-center lg:items-start lg:text-left"
-          >
-            <p className="flex items-center justify-center gap-1.5 text-ui-13-strong text-text-primary lg:justify-start">
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 shrink-0 rounded-full ${groupPositionDotClass[view.kind]}`}
-              />
-              <span className="font-bold">{view.label}</span>
-            </p>
-            <Amount
-              minor={view.amountMinor}
-              currency={group.currency}
-              className="text-ui-52-bold text-text-primary"
-            />
-            {view.detail ? (
-              <p className="text-ui-10 text-text-secondary">{view.detail}</p>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-end">
-            <Button icon={<Icon name="add" size={18} />} onClick={() => setCreatingExpense(true)}>
+        <GroupDetailHero
+          row={row}
+          action={
+            <Button
+              icon={<Icon name="add" size={18} />}
+              onClick={() => setCreatingExpense(true)}
+              className="max-sm:flex-1"
+            >
               Registrar gasto
             </Button>
-          </div>
-        </div>
+          }
+        />
 
         <SlidingTabs
           options={groupTabs}
@@ -134,7 +114,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 <GroupSettlement
                   settlement={settlement}
                   settledTransfers={settledTransfers}
-                  currentMemberId={currentMember?.id}
+                  currentMemberId={currentMemberId}
                   memberNames={summary.memberNames}
                   currency={group.currency}
                   settlementAccountName={settlementAccountName}
@@ -186,7 +166,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             <GroupMembersCard
               group={group}
               memberAccountNames={summary.memberAccountNames}
-              currentMemberId={currentMember?.id}
+              currentMemberId={currentMemberId}
               onManage={() => setMembersOpen(true)}
             />
           ) : null}

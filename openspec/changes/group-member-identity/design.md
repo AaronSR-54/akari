@@ -57,6 +57,13 @@ Se añade `addGroupMember(repositories, groupId, { name, role? })` en `services.
 - **Decisión:** no se guarda `contactId` en el miembro. El contacto es local y el miembro es una copia; editar el contacto no cambia el grupo. Guardar el vínculo tendría sentido cuando exista la invitación remota.
 - **Contactos pendientes:** se permiten si tienen un nombre conocido; el nombre del código solo se usa cuando no hay otro.
 
+### Gramática visual compartida con el widget
+
+La tarjeta de posición —avatares, dos cajas tintadas «Debes»/«Te deben», «—» en el sentido sin deuda, contraparte y fila «Saldado» cuando no hay deuda— se extrae a `group-summary.tsx` y se reutiliza en el widget, la lista y la cabecera del detalle. La lista añade un panel de balance por divisa y ordena por urgencia; el detalle convierte estadísticas, liquidación, gastos, historial y miembros en filas y tarjetas blancas sobre bloques hundidos, sin divisorias.
+
+- **Por qué:** la lista y el detalle dejan de ser una tarjeta plana con un punto de estado y se leen con la misma jerarquía que el resumen.
+- **Un solo dato:** los importes se agrupan por divisa y se calculan con la misma posición personal que el widget; no hay sumas entre divisas.
+
 ## Risks / Trade-offs
 
 - **El marcador se sincroniza con el grupo** → es correcto mientras cada grupo pertenezca a un perfil; al abrir grupos compartidos habrá que separar identidad local y miembros compartidos.

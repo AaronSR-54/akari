@@ -82,3 +82,25 @@ La aplicación SHALL permitir añadir personas de la libreta de contactos como m
 - **WHEN** un miembro se añadió desde la libreta de contactos
 - **THEN** su nombre se muestra en modo lectura y se cambia desde el contacto, no desde el grupo
 - **AND** solo los miembros escritos a mano se pueden renombrar en el alta
+
+### Requirement: Lista y detalle con la posición personal
+
+La aplicación SHALL presentar la lista de grupos como un balance global por divisa seguido de una tarjeta por grupo con las direcciones «Debes» y «Te deben», y SHALL repetir esa misma lectura en la cabecera del detalle, sin sumar importes de divisas distintas.
+
+#### Scenario: Lista con grupos pendientes
+
+- **WHEN** se abre la pestaña de Grupos y hay grupos con liquidaciones
+- **THEN** la parte superior resume en dos cajas los totales de «Debes» y «Te deben» por divisa
+- **AND** cada grupo aparece como una tarjeta blanca sobre un bloque hundido con avatares, número de miembros, las dos direcciones y la contraparte
+- **AND** los grupos se ordenan primero por lo que la persona debe pagar, después por lo que le deben, luego los que no le afectan y al final los saldados
+- **AND** el sentido sin deuda muestra «—» y un grupo saldado muestra una fila «Saldado» en lugar de dos cajas vacías
+- **AND** cada tarjeta enlaza al detalle del grupo
+- **AND** la lista conserva las acciones «Contactos» y «Crear grupo»
+
+#### Scenario: Detalle con la misma posición
+
+- **WHEN** se abre el detalle de un grupo
+- **THEN** la cabecera muestra una tarjeta con avatares, número de miembros, divisa y las dos cajas de «Debes» y «Te deben», con la contraparte debajo
+- **AND** «Registrar gasto» vive dentro de esa tarjeta
+- **AND** el resumen presenta estadísticas, liquidación, historial y últimos gastos como filas y tarjetas blancas separadas por aire dentro de bloques hundidos, sin líneas divisorias
+- **AND** las pestañas Gastos y Miembros usan el mismo patrón de filas blancas sobre bloque hundido

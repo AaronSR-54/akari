@@ -35,3 +35,11 @@
 - [x] 4.5 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
 - [x] 4.6 Subir la fila de «Mayores gastos» a 58 px y recortar el padding vertical del widget de Grupos para acercar alturas; verificar con `top-expenses.test.tsx` y `groups-widget.test.tsx`
 - [x] 4.7 Devolver los puntos de paginación al pie del widget, dentro del padding inferior, sin alterar la altura; verificar con `groups-widget.test.tsx` y la medición del frontal
+
+## 5. Rediseño de la lista y el detalle de grupos
+
+- [x] 5.1 Extraer `GroupTile`, `GroupTotals`, `GroupPositionBlock` y la posición compartida a `group-summary.tsx` y reutilizarlos en el widget del resumen
+- [x] 5.2 Rediseñar la pestaña de Grupos con el panel de balance por divisa y la rejilla de tarjetas blancas sobre bloques hundidos; probar en `groups.test.tsx`
+- [x] 5.3 Llevar la tarjeta de posición a `GroupDetailHero` y convertir estadísticas, liquidación, gastos, historial y miembros a filas blancas sobre bloques hundidos; probar en `group-detail.test.tsx`
+- [x] 5.4 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md` y `docs/desarrollo/mapa-diseno-codigo.md`
+- [x] 5.5 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`

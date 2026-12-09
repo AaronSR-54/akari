@@ -30,14 +30,17 @@ export function GroupMembersCard({
           </div>
         }
       />
-      <div className="flex flex-col divide-y divide-border-subtle">
+      <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
         {group.members.map((member) => {
           const accountName = memberAccountNames[member.id];
           return (
-            <div key={member.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+            <div
+              key={member.id}
+              className="flex items-center gap-3 rounded-lg bg-surface-default px-3 py-2.5"
+            >
               <Avatar
                 initials={initialsFromName(member.name)}
-                size="xs"
+                size="sm"
                 tone="soft"
                 label={member.name}
               />
