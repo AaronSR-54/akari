@@ -26,6 +26,7 @@ import { AccountDialog } from '../account-dialog';
 import { UpcomingInstallments } from '../upcoming-installments';
 import { BalanceMovementsWidget } from '../balance-movements-widget';
 import { StatsPanel } from '../stats-panel';
+import { GroupsWidget } from '../groups-widget';
 import { CarouselDots } from '../carousel-dots';
 import { useCarousel } from '../../hooks/layout/use-carousel';
 import { useMinWidth } from '../../hooks/layout/use-min-width';
@@ -292,8 +293,15 @@ function OverviewBody({
       </section>
 
       <section
+        aria-labelledby="grupos-widget"
+        className="order-6 w-full lg:col-start-2 lg:row-start-6"
+      >
+        <GroupsWidget />
+      </section>
+
+      <section
         aria-labelledby="estadisticas"
-        className="order-6 w-full lg:col-start-1 lg:row-start-6"
+        className="order-7 w-full lg:col-start-1 lg:row-start-6"
       >
         <StatsPanel currency={currency} onSelectMovement={openMovementDetail} />
       </section>

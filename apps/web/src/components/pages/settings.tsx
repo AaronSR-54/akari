@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { autoRegisterPaymentsEnabled } from '@akari/domain';
 import { Banner, Button, Modal, Stack, useToast, useTheme } from '@akari/ui';
 import { useSettings } from '../../hooks';
@@ -8,6 +8,7 @@ import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
 import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
 import { useDemoMode } from '../../hooks/screens/use-demo-mode';
 import { SettingsAppearanceCard } from '../../components/settings-appearance-card';
+import { SettingsContactsCard } from '../../components/settings-contacts-card';
 import { SettingsDataSection } from '../../components/settings-data-section';
 import { SettingsIdentityCard } from '../../components/settings-identity-card';
 import { SettingsPaymentsCard } from '../../components/settings-payments-card';
@@ -23,6 +24,7 @@ import { useData } from '../../components/providers';
 import { PageLoader } from '../../components/page-loader';
 import { useCloud } from '../../components/cloud-provider';
 import { BackupPasscodeDialog } from '../../components/settings-passcode-dialog';
+import { ContactsDialog } from '../../components/contacts-dialog';
 
 export function SettingsScreen() {
   const settings = useSettings();
@@ -35,6 +37,7 @@ export function SettingsScreen() {
   const fileRef = useRef<HTMLInputElement>(null);
   const data = useSettingsDataActions({ connected, fileRef });
   const demo = useDemoMode();
+  const [contactsOpen, setContactsOpen] = useState(false);
 
   if (!settings) {
     return <PageLoader />;
@@ -151,6 +154,10 @@ export function SettingsScreen() {
             />
           </div>
 
+          <div className="lg:col-span-2 lg:row-start-5">
+            <SettingsContactsCard onOpen={() => setContactsOpen(true)} />
+          </div>
+
         </div>
       </Stack>
 
@@ -195,6 +202,8 @@ export function SettingsScreen() {
             : data.submitExport(passcode)
         }
       />
+
+      {contactsOpen ? <ContactsDialog open onClose={() => setContactsOpen(false)} /> : null}
 
       <SettingsProfileDialog
         open={profileEditor.open}

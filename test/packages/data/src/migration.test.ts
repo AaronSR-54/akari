@@ -176,7 +176,7 @@ describe('migrations', () => {
     expect(movements).toHaveLength(1);
     expect(movements[0]?.concept).toBe('Cena');
     expect(movements[0]?.memberId).toBeNull();
-    expect(migrated.verno).toBe(7);
+    expect(migrated.verno).toBe(8);
   });
 
   it('migra de v2 a v3 sin reescribir cuentas ni movimientos', async () => {
@@ -216,7 +216,7 @@ describe('migrations', () => {
     expect(movements).toHaveLength(1);
     expect(movements[0]?.concept).toBe('Café');
     expect(movements[0]?.memberId).toBeNull();
-    expect(migrated.verno).toBe(7);
+    expect(migrated.verno).toBe(8);
   });
 
   it('migra de v3 a v4 conservando los datos y crea el estado de sincronización', async () => {
@@ -240,7 +240,7 @@ describe('migrations', () => {
     expect(await migrated.accounts.count()).toBe(1);
     expect(await migrated.syncState.count()).toBe(0);
     expect(await migrated.syncMeta.count()).toBe(0);
-    expect(migrated.verno).toBe(7);
+    expect(migrated.verno).toBe(8);
   });
 
   it('migra de v4 a v5 creando los límites sin tocar los datos', async () => {
@@ -263,10 +263,10 @@ describe('migrations', () => {
     current = migrated;
     expect(await migrated.accounts.count()).toBe(1);
     expect(await migrated.categoryBudgets.count()).toBe(0);
-    expect(migrated.verno).toBe(7);
+    expect(migrated.verno).toBe(8);
   });
 
-  it('migra de v6 a v7 conservando las filas, añade la bóveda vacía y devuelve la navegación al lateral', async () => {
+  it('migra de v6 a v8 conservando las filas, añade la bóveda y los contactos vacíos y devuelve la navegación al lateral', async () => {
     const name = `migration-v7-${Math.random().toString(36).slice(2)}`;
     const legacy = new V6DB(name);
     current = legacy;
@@ -302,10 +302,11 @@ describe('migrations', () => {
 
     const migrated = new AkariDB(name);
     current = migrated;
-    expect(migrated.verno).toBe(7);
+    expect(migrated.verno).toBe(8);
     expect((await migrated.accounts.get('acc-1'))?.name).toBe('Cuenta v6');
     expect((await migrated.movements.get('mov-1'))?.concept).toBe('Cena v6');
     expect(await migrated.vault.count()).toBe(0);
+    expect(await migrated.contacts.count()).toBe(0);
     const settings = await migrated.settings.get('app');
     expect(settings?.shellMode).toBe('sidebar');
     expect(settings?.theme).toBe('dark');

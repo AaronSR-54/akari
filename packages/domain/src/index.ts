@@ -10,5 +10,6 @@ export * from './movements-view.js';
 export * from './category-inference.js';
 export * from './csv.js';
 export * from './csv-duplicates.js';
+export * from './contacts.js';
 export * from './ports.js';
 export * from './services.js';

@@ -1,49 +1,57 @@
 'use client';
 
 import { useState } from 'react';
-import { formatMinor, type MemberRole } from '@akari/domain';
+import { findMemberByName, memberSettlementPosition } from '@akari/domain';
 import {
   Amount,
-  Avatar,
   Badge,
-  Banner,
   Button,
-  Card,
   Icon,
   SectionHeader,
-  SelectPill,
+  SlidingTabs,
   Stack,
   StatePage,
+  type SegmentedOption,
 } from '@akari/ui';
-import { GroupExpenseForm } from '../../components/forms/group-expense-form';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
-import { AccountSelect } from '../../components/account-select';
-import { useAccounts, useGroupSummary, useOverview } from '../../hooks';
-import {
-  useGroupDetailActions,
-} from '../../hooks/screens/use-group-detail-actions';
-import { MemberIncomeField } from '../../components/member-income-field';
+import { GroupExpenseList } from '../../components/group-expense-list';
+import { GroupMembersCard } from '../../components/group-members-card';
+import { GroupMembersDialog } from '../../components/group-members-dialog';
+import { GroupSettlement } from '../../components/group-settlement';
+import { GroupSummaryStats } from '../../components/group-summary-stats';
+import { useAccounts, useGroupSummary, useOverview, useSettings } from '../../hooks';
+import { useGroupDetailActions } from '../../hooks/screens/use-group-detail-actions';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
-import { GroupStatusBadge } from '../../components/group-status-badge';
 import { PageLoader } from '../../components/page-loader';
-import { formatLongDate } from '../../lib/format';
-import { initialsFromName } from '../../lib/profile';
-import { memberRoleOptions } from '../../lib/options';
+import { currentUserName } from '../../lib/current-user';
 import { settledTransfersSorted } from '../../lib/group-detail';
+import { groupPositionDotClass, groupPositionView } from '../../lib/group-position';
+
+type GroupTab = 'resumen' | 'gastos' | 'miembros';
+
+const groupTabs: Array<SegmentedOption<GroupTab>> = [
+  { value: 'resumen', label: 'Resumen' },
+  { value: 'gastos', label: 'Gastos' },
+  { value: 'miembros', label: 'Miembros' },
+];
 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const summary = useGroupSummary(groupId);
   const accounts = useAccounts();
   const overview = useOverview();
+  const settings = useSettings();
   const actions = useGroupDetailActions({
     groupId,
     adminId: summary?.group.members.find((member) => member.role === 'admin')?.id,
   });
+  const [tab, setTab] = useState<GroupTab>('resumen');
   const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
+  const [creatingExpense, setCreatingExpense] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
 
-  if (summary === undefined || !accounts) {
+  if (summary === undefined || !accounts || !settings) {
     return <PageLoader />;
   }
 
@@ -63,6 +71,14 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
     summary;
   const settledTransfers = settledTransfersSorted(transfers);
   const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
+  const currentMember = findMemberByName(group, currentUserName(settings));
+  const position = currentMember
+    ? memberSettlementPosition(settlement, currentMember.id)
+    : null;
+  const view = groupPositionView({ position, pendingTotalMinor });
+  const expenseEmptyAction = (
+    <Button onClick={() => setCreatingExpense(true)}>Registrar gasto</Button>
+  );
 
   return (
     <div>
@@ -75,301 +91,105 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             data-hero="pending"
             className="flex flex-col items-center gap-1 pb-1 text-center lg:items-start lg:text-left"
           >
+            <p className="flex items-center justify-center gap-1.5 text-ui-13-strong text-text-primary lg:justify-start">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${groupPositionDotClass[view.kind]}`}
+              />
+              <span className="font-bold">{view.label}</span>
+            </p>
             <Amount
-              minor={pendingTotalMinor}
+              minor={view.amountMinor}
               currency={group.currency}
               className="text-ui-52-bold text-text-primary"
             />
-            <p className="text-ui-13-strong text-text-primary">
-              <span className="font-bold">Pendiente de liquidar</span>
-            </p>
-            <p className="text-ui-10 text-text-secondary">
-              Revisa quién paga a quién y marca las transferencias cuando se hayan hecho.
-            </p>
+            {view.detail ? (
+              <p className="text-ui-10 text-text-secondary">{view.detail}</p>
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-end">
-            <GroupStatusBadge status={summary.status} />
-            <ActionLink href="/grupos" variant="secondary">
-              Todos los grupos
-            </ActionLink>
+            <Button icon={<Icon name="add" size={18} />} onClick={() => setCreatingExpense(true)}>
+              Registrar gasto
+            </Button>
           </div>
         </div>
 
-        {summary.status === 'settled' ? (
-          <Banner tone="success" title="Grupo saldado">
-            No quedan transferencias pendientes. Los gastos originales siguen en el historial.
-          </Banner>
-        ) : null}
+        <SlidingTabs
+          options={groupTabs}
+          value={tab}
+          onChange={setTab}
+          ariaLabel="Secciones del grupo"
+          className="w-full border border-border-subtle md:max-w-md"
+        />
 
-        <section aria-labelledby="registrar-gasto">
-          <Card padding="lg">
-            <SectionHeader id="registrar-gasto" title="Registrar gasto" />
-            <div className="pt-4">
-              <GroupExpenseForm
-                group={group}
-                accounts={accounts}
-                balances={overview?.balancesByAccount ?? {}}
-                memberIncomes={summary.memberIncomes}
-                framed={false}
+        <div role="tabpanel" aria-label={groupTabs.find((option) => option.value === tab)?.label}>
+          {tab === 'resumen' ? (
+            <Stack gap={5}>
+              <GroupSummaryStats
+                expenses={expenses}
+                memberCount={group.members.length}
+                currency={group.currency}
               />
-            </div>
-          </Card>
-        </section>
-
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-          <section
-            aria-labelledby="liquidacion"
-            className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1"
-          >
-            <SectionHeader
-              id="liquidacion"
-              title="Liquidación"
-              className="px-4"
-              action={
-                settlement.length > 0 ? <Badge tone="warning">{settlement.length}</Badge> : null
-              }
-            />
-            {settlement.length === 0 ? (
-              <Card padding="lg">
-                <StatePage
-                  type="success"
-                  title="Todo saldado"
-                  description="No hay transferencias pendientes en este grupo."
-                  className="border-0 bg-transparent py-4"
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+                <GroupSettlement
+                  settlement={settlement}
+                  settledTransfers={settledTransfers}
+                  currentMemberId={currentMember?.id}
+                  memberNames={summary.memberNames}
+                  currency={group.currency}
+                  settlementAccountName={settlementAccountName}
+                  onMarkSettled={(transfer) => void actions.markSettled(transfer)}
                 />
-              </Card>
-            ) : (
-              <Card padding="none" className="overflow-hidden">
-                <div className="flex flex-col divide-y divide-border-subtle">
-                  {settlement.map((transfer) => (
-                    <div
-                      key={`${transfer.fromMemberId}-${transfer.toMemberId}`}
-                      className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <Avatar
-                          initials={initialsFromName(
-                            summary.memberNames[transfer.fromMemberId] ?? '',
-                          )}
-                          size="md"
-                          tone="soft"
-                          label={summary.memberNames[transfer.fromMemberId]}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-ui-14-strong text-text-primary">
-                            {summary.memberNames[transfer.fromMemberId]}{' '}
-                            <span className="font-normal text-text-secondary">paga a</span>{' '}
-                            {summary.memberNames[transfer.toMemberId]}
-                          </p>
-                          <p className="truncate text-ui-11 text-text-secondary">
-                            {settlementAccountName
-                              ? `Cobro en ${settlementAccountName}`
-                              : 'Sin cuenta de cobro'}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1">
-                        <span className="font-tabular text-ui-14-strong text-text-primary">
-                          {formatMinor(transfer.amountMinor, group.currency)}
-                        </span>
-                        <Button variant="secondary" size="sm" onClick={() => void actions.markSettled(transfer)}>
-                          Marcar saldada
+                <section aria-labelledby="ultimos-gastos" className="flex flex-col gap-4">
+                  <SectionHeader
+                    id="ultimos-gastos"
+                    title="Últimos gastos"
+                    className="px-4"
+                    action={
+                      expenses.length > 3 ? (
+                        <Button variant="tertiary" size="sm" onClick={() => setTab('gastos')}>
+                          Ver todos
                         </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            )}
-            {settledTransfers.length > 0 ? (
-              <section aria-label="Historial de transferencias" className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3 px-4">
-                  <h3 className="text-ui-12-strong text-text-primary">
-                    Historial de transferencias
-                  </h3>
-                  <span className="text-ui-10 text-text-secondary">
-                    {settledTransfers.length}{' '}
-                    {settledTransfers.length === 1 ? 'transferencia' : 'transferencias'}
-                  </span>
-                </div>
-                <Card padding="none" className="overflow-hidden">
-                  <div className="flex flex-col divide-y divide-border-subtle">
-                    {settledTransfers.map((transfer) => (
-                      <div key={transfer.id} className="flex items-center gap-3 px-4 py-3.5">
-                        <Avatar
-                          initials={initialsFromName(
-                            summary.memberNames[transfer.fromMemberId] ?? '',
-                          )}
-                          size="md"
-                          tone="sunken"
-                          label={summary.memberNames[transfer.fromMemberId]}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-ui-14-strong text-text-primary">
-                            {summary.memberNames[transfer.fromMemberId]} →{' '}
-                            {summary.memberNames[transfer.toMemberId]}
-                          </p>
-                          <p className="text-ui-11 text-text-secondary">
-                            {formatLongDate(
-                              (transfer.settledAt ?? transfer.createdAt).slice(0, 10),
-                            )}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-tabular text-ui-14-strong text-text-primary">
-                          {formatMinor(transfer.amountMinor, transfer.currency)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              </section>
-            ) : null}
-          </section>
-
-          <section
-            aria-labelledby="gastos-grupo"
-            className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1"
-          >
-            <SectionHeader
-              id="gastos-grupo"
-              title="Gastos del grupo"
-              className="px-4"
-              action={<Badge tone="neutral">{expenses.length}</Badge>}
-            />
-            {expenses.length === 0 ? (
-              <Card padding="lg">
-                <StatePage
-                  type="empty"
-                  title="Todavía no hay gastos"
-                  description="Registra el primero en el formulario de arriba para empezar a repartir."
-                  className="border-0 bg-transparent py-4"
-                />
-              </Card>
-            ) : (
-              <Card padding="none" className="overflow-hidden">
-                <div className="flex flex-col divide-y divide-border-subtle">
-                  {expenses.map((expense) => (
-                    <button
-                      key={expense.id}
-                      type="button"
-                      aria-label={`Ver detalle de ${expense.concept}`}
-                      onClick={() => setDetailExpenseId(expense.id)}
-                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-text-secondary"
-                      >
-                        <Icon name="users" size={18} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-ui-14-strong text-text-primary">
-                          {expense.concept}
-                        </p>
-                        <p className="truncate text-ui-11 text-text-secondary">
-                          Pagó {summary.memberNames[expense.payerMemberId]} ·{' '}
-                          {expense.shares.length}{' '}
-                          {expense.shares.length === 1 ? 'participante' : 'participantes'}
-                        </p>
-                        {expense.originalCurrency ? (
-                          <p className="text-ui-10 text-text-secondary">
-                            Original:{' '}
-                            {formatMinor(
-                              expense.originalAmountMinor ?? 0,
-                              expense.originalCurrency,
-                            )}{' '}
-                            · tipo {expense.exchangeRate}
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-0.5">
-                        <span className="font-tabular text-ui-14-strong text-text-primary">
-                          {formatMinor(expense.amountMinor, expense.currency)}
-                        </span>
-                        <span className="text-ui-10 text-text-secondary">
-                          {formatLongDate(expense.date)}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </Card>
-            )}
-          </section>
-
-          <section aria-labelledby="miembros" className="lg:col-span-2 lg:row-start-2">
-            <Card padding="lg" className="flex flex-col gap-3">
-              <SectionHeader
-                id="miembros"
-                title="Miembros y roles"
-                action={<Badge tone="neutral">{group.members.length}</Badge>}
-              />
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {group.members.map((member) => (
-                  <div
-                    key={member.id}
-                    className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-x-3 gap-y-2 rounded-lg border border-border-subtle p-3"
-                  >
-                    <div className="col-span-2 flex items-center gap-2.5">
-                      <Avatar
-                        initials={initialsFromName(member.name)}
-                        size="xs"
-                        tone="soft"
-                        label={member.name}
-                      />
-                      <p className="min-w-0 flex-1 truncate text-ui-12-strong text-text-primary">
-                        {member.name}
-                      </p>
-                    </div>
-                    <span className="text-ui-10 text-text-secondary">Rol</span>
-                    <SelectPill
-                      ariaLabel={`Rol de ${member.name}`}
-                      value={member.role}
-                      onChange={(value) => void actions.changeRole(member.id, value as MemberRole)}
-                      options={memberRoleOptions}
-                      className="w-full"
-                    />
-                    <span className="text-ui-10 text-text-secondary">Cuenta de la app</span>
-                    <AccountSelect
-                      ariaLabel={`Cuenta de ${member.name}`}
-                      value={member.accountId ?? ''}
-                      onChange={(value) => void actions.changeMemberAccount(member.id, value)}
-                      accounts={accounts}
-                      balances={overview?.balancesByAccount ?? {}}
-                      emptyLabel="Manual"
-                      emptyHint="Ingreso mensual declarado a mano"
-                      className="w-full"
-                    />
-                    {member.accountId ? (
-                      <>
-                        <span className="text-ui-10 text-text-secondary">Ingreso mensual</span>
-                        <span
-                          className="flex h-8 min-w-0 items-center justify-end font-tabular text-ui-10-strong text-text-primary"
-                          title={
-                            summary.memberIncomes[member.id]
-                              ? `${formatMinor(summary.memberIncomes[member.id]!, group.currency)}/mes`
-                              : 'Sin ingreso recurrente'
-                          }
-                        >
-                          <span className="truncate">
-                            {summary.memberIncomes[member.id]
-                              ? `${formatMinor(summary.memberIncomes[member.id]!, group.currency)}/mes`
-                              : 'Sin ingreso recurrente'}
-                          </span>
-                        </span>
-                      </>
-                    ) : (
-                      <MemberIncomeField group={group} member={member} />
-                    )}
-                  </div>
-                ))}
+                      ) : null
+                    }
+                  />
+                  <GroupExpenseList
+                    expenses={expenses}
+                    limit={3}
+                    memberNames={summary.memberNames}
+                    onOpen={setDetailExpenseId}
+                    emptyAction={expenseEmptyAction}
+                  />
+                </section>
               </div>
-              <p className="text-ui-10 text-text-secondary">
-                Solo la administración puede cambiar roles; siempre debe quedar al menos una persona
-                administradora.
-              </p>
-            </Card>
-          </section>
+            </Stack>
+          ) : null}
+
+          {tab === 'gastos' ? (
+            <section aria-labelledby="gastos-grupo" className="flex flex-col gap-4">
+              <SectionHeader
+                id="gastos-grupo"
+                title="Gastos del grupo"
+                className="px-4"
+                action={<Badge tone="neutral">{expenses.length}</Badge>}
+              />
+              <GroupExpenseList
+                expenses={expenses}
+                memberNames={summary.memberNames}
+                onOpen={setDetailExpenseId}
+                emptyAction={expenseEmptyAction}
+              />
+            </section>
+          ) : null}
+
+          {tab === 'miembros' ? (
+            <GroupMembersCard
+              group={group}
+              memberAccountNames={summary.memberAccountNames}
+              currentMemberId={currentMember?.id}
+              onManage={() => setMembersOpen(true)}
+            />
+          ) : null}
         </div>
       </Stack>
 
@@ -378,9 +198,27 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         accounts={accounts}
         balances={overview?.balancesByAccount ?? {}}
         memberIncomes={summary.memberIncomes}
+        expense={null}
+        open={creatingExpense}
+        onClose={() => setCreatingExpense(false)}
+      />
+      <GroupExpenseDialog
+        group={group}
+        accounts={accounts}
+        balances={overview?.balancesByAccount ?? {}}
+        memberIncomes={summary.memberIncomes}
         expense={detailExpense}
         open={Boolean(detailExpense)}
         onClose={() => setDetailExpenseId(null)}
+      />
+      <GroupMembersDialog
+        group={group}
+        accounts={accounts}
+        balances={overview?.balancesByAccount ?? {}}
+        memberIncomes={summary.memberIncomes}
+        actions={actions}
+        open={membersOpen}
+        onClose={() => setMembersOpen(false)}
       />
     </div>
   );

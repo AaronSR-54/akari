@@ -37,6 +37,7 @@ export type AkariBackup = {
     installments: unknown[];
     categoryBudgets: unknown[];
     categories: unknown[];
+    contacts: unknown[];
     groups: unknown[];
     groupExpenses: unknown[];
     transfers: unknown[];
@@ -122,6 +123,8 @@ export function validateBackup(input: unknown): AkariBackup {
   if (!Array.isArray(data.categoryBudgets)) data.categoryBudgets = [];
   // Las copias anteriores a la v6 no incluyen el catálogo; se reconstruye al leer.
   if (!Array.isArray(data.categories)) data.categories = [];
+  // Las copias anteriores a la v8 no incluyen contactos.
+  if (!Array.isArray(data.contacts)) data.contacts = [];
   for (const name of TABLE_NAMES) {
     if (!Array.isArray(data[name])) {
       throw new Error(`La sección "${name}" de la copia no es válida`);

@@ -115,7 +115,7 @@ De menor a mayor abstracción:
 | `SelectField`, `SelectPill`, `SelectInline`, `SelectLabel` | Selección única con panel propio | open, focus, disabled | Nunca el desplegable nativo. |
 | `SearchField` | Búsqueda | — | Filtros y búsqueda. |
 | `FieldShell` | Envoltura de campo (label, ayuda, error) | — | Reutilizar en campos nuevos. |
-| `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. |
+| `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. Las modales de contenido animan el cambio de alto. |
 | `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
 | `SlidingTabs` | Selección de vista y filtros segmentados | activo, tamaños sm/md/lg, teclado | Filtros y vistas dentro de una pantalla; único control segmentado. |
 | `Grid`, `Stack`, `Inline` | Layout | — | Espaciado por tokens; no `style` con px. |
@@ -128,7 +128,7 @@ De menor a mayor abstracción:
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy», altura compacta única (celda `h-9`, cabecera `h-6`) | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
@@ -157,6 +157,10 @@ De menor a mayor abstracción:
 | `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments`, `ProgressInstallments` (`apps/web`) | Próximas cuotas. |
+| `GroupSummaryStats`, `GroupSettlement`, `GroupExpenseList`, `GroupMembersCard` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen, Gastos y Miembros. |
+| `GroupsWidget` (`apps/web`) | Widget del dashboard con la posición personal en los grupos pendientes. |
+| `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
+| `ContactsDialog` (`apps/web`) | Libreta local de contactos con dos apartados: invitación propia (QR/código) y alta por código o cámara. |
 | `LoadingScreen` (`apps/web`) | Pantalla de carga de marca. |
 
 ### 4.4 Plantillas (`packages/ui` y `apps/web`)
@@ -178,7 +182,7 @@ De menor a mayor abstracción:
 | UI-002 | Tema claro/oscuro vía tokens semánticos | Adaptación sin reescribir estilos; contraste AA | `theme.tsx`, `theme-script.ts`, CSS generado | 2026-03 |
 | UI-003 | Inter con escala editorial + UI compacta; cifras tabulares en importes | Jerarquía tipográfica y estabilidad de importes | `tokens.ts` (`textStyles`), `@fontsource-variable/inter` | 2026-03 |
 | UI-004 | Espaciado de 4 px, radios por función, layout con ancho máximo | Ritmo visual y responsive | `space`, `radius`, `grids` | 2026-03 |
-| UI-005 | Animar solo opacidad y transformaciones; respetar movimiento reducido | Rendimiento y accesibilidad | `motion/*`, `prefers-reduced-motion` | 2026-03 |
+| UI-005 | Animar opacidad y transformaciones; el alto de las modales es la excepción medida para evitar saltos; respetar movimiento reducido | Rendimiento, continuidad visual y accesibilidad | `motion/*`, `Modal`, `prefers-reduced-motion` | 2026-03 |
 | UI-006 | Iconos de trazo coherente en tamaños tokenizados | Consistencia visual | `icons.tsx`, `size/icon-*` | 2026-03 |
 | UI-007 | Paleta de gráficos con color + segundo canal (patrón/marcador/etiqueta) | Accesibilidad en claro/oscuro | `chart/*`, `data/*` | 2026-03 |
 | UI-008 | Selectores con panel propio, sin desplegable nativo | Control total de UX y accesibilidad | `SelectField`, `SelectPill` | 2026-03 |
@@ -204,6 +208,11 @@ De menor a mayor abstracción:
 | UI-028 | El panel de pagos anima el cambio entre calendario y lista con una transición de altura; con `prefers-reduced-motion` la transición desaparece | Evitar saltos bruscos en el detalle y respetar la preferencia de movimiento | `useAnimatedHeight`, `payment-calendar.tsx` | 2026-12 |
 | UI-029 | El widget de balance muestra tres movimientos y alterna el saldo estimado entre total, cambio previsto, media diaria y variación con un control «Cambiar»; la vista de balance cierra con el resumen de ingresos, gastos y neto del mes para ocupar el alto de la tarjeta | Presentar el mismo dato del mes sin añadir otra tarjeta ni dejar hueco vacío | `balance-movements-widget.tsx` (`BALANCE_MOVEMENT_LIMIT`) | 2026-12 |
 | UI-030 | «Próximos pagos» muestra cuatro pagos por página en escritorio y pagina todos los activos, sin tope total | Que ningún pago quede fuera del resumen | `UpcomingInstallments` (`DASHBOARD_DESKTOP_PAGE_SIZE`) | 2026-12 |
+| UI-031 | Contactos en un modal con dos apartados —«Tu invitación» y «Añadir contacto»—, QR y código numérico de 8 dígitos | Un único flujo para Grupos y Ajustes, invitar y añadir sin mezclar acciones y código fácil de dictar | `contacts-dialog.tsx` (`SlidingTabs`) | 2026-12 |
+| UI-032 | El alta de movimiento elige entre individual y grupal; el gasto grupal se registra en modal | Un único punto de entrada y la página del grupo queda informativa | `movement-composer.tsx`, `group-expense-dialog.tsx`, `group-detail.tsx` | 2026-12 |
+| UI-033 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
+| UI-034 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
+| UI-035 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; `prefers-reduced-motion` desactiva la animación | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -211,11 +220,12 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 ## 6. Patrones de pantalla y plantillas
 
-- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, panel de estadísticas, próximas cuotas.
+- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximas cuotas, widget de grupos y panel de estadísticas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
 - **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
 - **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes.
-- **Grupos** (`groups.tsx`, `group-detail.tsx`): formulario reagrupado, liquidación, historial.
+- **Grupos** (`groups.tsx`, `group-detail.tsx`): posición personal («Te deben»/«Debes»/«Saldado») con punto de estado y «Contactos» como acción secundaria. El detalle mantiene la posición y «Registrar gasto» arriba y reparte el contenido en `SlidingTabs`: **Resumen** (datos, liquidación con las transferencias propias primero, historial y últimos gastos), **Gastos** (lista completa) y **Miembros** (lectura + `GroupMembersDialog`).
+- **Contactos** (`contacts-dialog.tsx`): QR y código propio, alta por código o cámara, lista de pendientes.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
 - **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración.
 - Shell (`app-shell.tsx`, `sidebar-nav.tsx`, `desktop-header.tsx`, `header-nav.tsx`): navegación principal de escritorio, header alternativo, responsive 1024/768, atajos ⌘K/Ctrl+K y Escape.
@@ -228,7 +238,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 - **Estados vacíos**: `StatePage` con `layout="panel"` en listas y detalle.
 - **Estados de error**: `Banner` inline o `StatePage` según alcance.
 - **Accesibilidad**: foco visible, `aria-*`, objetivo táctil ≥44 px, alternativas textuales para iconos, navegación por teclado en selectores y calendario, anuncio a lectores de pantalla.
-- **Movimiento**: solo opacidad/transform; duraciones tokenizadas; `prefers-reduced-motion` → duración cero con cambio perceptible.
+- **Movimiento**: opacidad y transformaciones; el alto de las modales es la excepción medida; duraciones tokenizadas; `prefers-reduced-motion` → duración cero con cambio perceptible.
 
 ---
 

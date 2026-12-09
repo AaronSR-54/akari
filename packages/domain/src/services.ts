@@ -19,6 +19,7 @@ import {
 } from './accounts.js';
 import { isBankId, normalizeBankId } from './banks.js';
 import { cleanBankConcept } from './category-inference.js';
+import { isContactCode, normalizeContactCode } from './contacts.js';
 import type { CsvImportSummary, CsvNormalizedRow } from './csv.js';
 import { movementDuplicateKey } from './csv.js';
 import { NotFoundError, ValidationError } from './errors.js';
@@ -57,6 +58,8 @@ import type {
   CategoryBudgetStatus,
   CategoryColor,
   CategoryTotals,
+  Contact,
+  ContactSource,
   CsvImportLink,
   CsvImportProfile,
   Frequency,
@@ -2355,6 +2358,41 @@ export async function deleteCategory(
   }
 
   await repositories.categories.delete(categoryId);
+}
+
+export async function createContact(
+  repositories: Repositories,
+  input: { name?: string; inviteCode: string; source: ContactSource },
+): Promise<Contact> {
+  const providedName = input.name?.trim() ?? '';
+  if (providedName.length > 40) {
+    throw new ValidationError('El nombre del contacto no es válido');
+  }
+  const inviteCode = normalizeContactCode(input.inviteCode);
+  if (!isContactCode(inviteCode)) {
+    throw new ValidationError('El código de invitación no es válido');
+  }
+  const existing = await repositories.contacts.list();
+  if (existing.some((contact) => contact.inviteCode === inviteCode)) {
+    throw new ValidationError('Ese contacto ya está en tu lista');
+  }
+  const now = nowIso();
+  const contact: Contact = {
+    id: createId('ctc'),
+    name: providedName || inviteCode,
+    nameResolved: Boolean(providedName),
+    inviteCode,
+    status: 'pending',
+    source: input.source,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await repositories.contacts.put(contact);
+  return contact;
+}
+
+export async function deleteContact(repositories: Repositories, id: string): Promise<void> {
+  await repositories.contacts.delete(id);
 }
 
 export function payableToLabel(

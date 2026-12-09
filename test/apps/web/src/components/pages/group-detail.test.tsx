@@ -93,6 +93,20 @@ const settled: GroupSummary = {
   status: 'settled',
 };
 
+function withMarta(settlement: GroupSummary['settlement']): GroupSummary {
+  return {
+    ...pending,
+    group: {
+      ...group,
+      members: [...group.members, { id: 'mem_3', name: 'Marta', role: 'editor' }],
+    },
+    memberNames: { ...pending.memberNames, mem_3: 'Marta' },
+    memberIncomes: { ...pending.memberIncomes, mem_3: 0 },
+    settlement,
+    pendingTotalMinor: settlement.reduce((sum, item) => sum + item.amountMinor, 0),
+  };
+}
+
 describe('GroupDetailScreen', () => {
   beforeEach(() => {
     state.summary = pending;
@@ -100,7 +114,8 @@ describe('GroupDetailScreen', () => {
     state.balances = {};
   });
 
-  it('destaca la deuda, muestra la liquidación y mantiene el formulario de gasto', () => {
+  it('destaca la deuda, muestra la liquidación y abre el gasto en modal', async () => {
+    const user = userEvent.setup();
     render(<GroupDetailScreen groupId="grp_1" />);
 
     expect(screen.getByText('Pendiente de liquidar')).toBeVisible();
@@ -114,15 +129,32 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByText('Pagó Ana · 2 participantes')).toBeVisible();
     expect(screen.getByText('20 de noviembre de 2026')).toBeVisible();
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
-    expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
-    expect(screen.getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Luis' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Resumen' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('heading', { name: 'Miembros' })).toBeNull();
     expect(screen.queryByText('Cuenta de destino')).toBeNull();
-    expect(screen.getByLabelText('Ingreso mensual de Ana')).toHaveValue('2.200,00');
 
-    expect(screen.getByText('Registrar gasto')).toBeVisible();
-    expect(screen.getByLabelText(/^Concepto/)).toBeVisible();
-    expect(screen.getByLabelText(/^Importe/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Guardar y repartir' })).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
+    expect(screen.getByRole('heading', { name: 'Miembros' })).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Gestionar' })).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Cuenta de Ana' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Gestionar' }));
+    const membersDialog = await screen.findByRole('dialog', { name: 'Miembros y roles' });
+    expect(within(membersDialog).getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();
+    expect(within(membersDialog).getByLabelText('Ingreso mensual de Ana')).toHaveValue('2.200,00');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Miembros y roles' })).toBeNull();
+
+    expect(screen.getByRole('button', { name: 'Registrar gasto' })).toBeVisible();
+    expect(screen.queryByLabelText(/^Concepto/)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Registrar gasto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo gasto grupal' });
+    expect(within(dialog).getByLabelText(/^Concepto/)).toBeVisible();
+    expect(within(dialog).getByLabelText(/^Importe/)).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Guardar y repartir' })).toBeVisible();
   });
 
   it('abre el selector de cuenta con el saldo de cada cuenta', async () => {
@@ -142,7 +174,10 @@ describe('GroupDetailScreen', () => {
     state.balances = { acc_1: { minor: 463801 } };
 
     render(<GroupDetailScreen groupId="grp_1" />);
-    await user.click(screen.getByRole('combobox', { name: 'Cuenta de Ana' }));
+    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
+    await user.click(screen.getByRole('button', { name: 'Gestionar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Miembros y roles' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Cuenta de Ana' }));
 
     expect(screen.getByRole('option', { name: /Cuenta diaria/ })).toBeVisible();
     expect(screen.getByText(/4\.638,01/)).toBeVisible();
@@ -163,9 +198,63 @@ describe('GroupDetailScreen', () => {
     state.summary = settled;
     render(<GroupDetailScreen groupId="grp_1" />);
 
-    expect(screen.getByText('Grupo saldado')).toBeVisible();
+    expect(screen.getByText('Saldado')).toBeVisible();
     expect(screen.getByText('Todo saldado')).toBeVisible();
     expect(screen.getByText('Historial de transferencias')).toBeVisible();
     expect(screen.getByText('Cena')).toBeVisible();
+  });
+
+  it('muestra lo que debes y antepone tus transferencias', () => {
+    state.summary = withMarta([
+      { fromMemberId: 'mem_2', toMemberId: 'mem_1', amountMinor: 3000 },
+      { fromMemberId: 'mem_3', toMemberId: 'mem_1', amountMinor: 5000 },
+    ]);
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByText('Debes')).toBeVisible();
+    expect(screen.getAllByText(/50,00/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && element.textContent === 'Tú pagas a Ana',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && element.textContent === 'Luis paga a Ana',
+      ),
+    ).toBeVisible();
+  });
+
+  it('cambia entre resumen, gastos y miembros', async () => {
+    const user = userEvent.setup();
+    state.summary = withMarta([{ fromMemberId: 'mem_1', toMemberId: 'mem_3', amountMinor: 2500 }]);
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByRole('heading', { name: 'Liquidación' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Últimos gastos' })).toBeVisible();
+
+    await user.click(screen.getByRole('tab', { name: 'Gastos' }));
+    expect(screen.getByRole('heading', { name: 'Gastos del grupo' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Liquidación' })).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
+    expect(screen.getByRole('heading', { name: 'Miembros' })).toBeVisible();
+    expect(screen.getByText('Tú', { exact: true })).toBeVisible();
+
+    await user.click(screen.getByRole('tab', { name: 'Resumen' }));
+    expect(screen.getByRole('heading', { name: 'Liquidación' })).toBeVisible();
+  });
+
+  it('muestra lo que te deben cuando la liquidación va a tu favor', () => {
+    state.summary = withMarta([{ fromMemberId: 'mem_1', toMemberId: 'mem_3', amountMinor: 2500 }]);
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByText('Te deben')).toBeVisible();
+    expect(screen.getAllByText(/25,00/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && element.textContent === 'Ana te paga',
+      ),
+    ).toBeVisible();
   });
 });

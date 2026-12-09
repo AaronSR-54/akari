@@ -217,6 +217,29 @@ export function IconUpload(props: IconProps) {
   );
 }
 
+export function IconQr(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <rect x="3.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="14.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="3.5" y="14.5" width="6" height="6" rx="1" />
+      <path d="M14.5 14.5h2v2h-2z" />
+      <path d="M18.5 14.5h2v2" />
+      <path d="M14.5 18.5v2h2" />
+      <path d="M18.5 18.5h2v2" />
+    </svg>
+  );
+}
+
+export function IconCamera(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+
 export function IconSliders(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -244,6 +267,8 @@ export const icons = {
   search: IconSearch,
   bell: IconBell,
   warning: IconWarning,
+  qr: IconQr,
+  camera: IconCamera,
   clock: IconClock,
   calendar: IconCalendar,
   sliders: IconSliders,

@@ -9,6 +9,32 @@ export type SplitMode = 'equal' | 'percentage' | 'income' | 'fixed';
 export type TransferStatus = 'pending' | 'settled';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ShellMode = 'sidebar' | 'header';
+export type ContactSource = 'qr' | 'code' | 'manual';
+export type ContactStatus = 'pending' | 'linked';
+
+/**
+ * Persona añadida a la libreta local por QR o código. El vínculo con otra
+ * cuenta llegará con la sincronización; por ahora solo se conserva la
+ * invitación y queda pendiente.
+ */
+export type Contact = {
+  id: string;
+  name: string;
+  /** false cuando solo se conoce el código y el nombre llegará al sincronizar. */
+  nameResolved?: boolean;
+  inviteCode: string;
+  status: ContactStatus;
+  source: ContactSource;
+  linkedUserId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Datos que viajan dentro del QR o del código de invitación. */
+export type ContactInvitation = {
+  name: string;
+  code: string;
+};
 
 export type Member = {
   id: string;
@@ -278,6 +304,8 @@ export type Settings = {
   csvImportLinks?: CsvImportLink[];
   /** Registra solos los pagos periódicos y las cuotas al llegar su fecha. */
   autoRegisterPayments?: boolean;
+  /** Código propio de invitación para compartir por QR o en texto. */
+  contactCode?: string;
 };
 
 export const DEMO_PROFILE_NAME = 'Marta';

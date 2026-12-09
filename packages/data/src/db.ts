@@ -4,6 +4,7 @@ import type {
   Account,
   Category,
   CategoryBudget,
+  Contact,
   Group,
   GroupExpense,
   InstallmentPlan,
@@ -15,7 +16,7 @@ import type {
 import type { SyncMetaRow, SyncStateRow } from './sync/types.js';
 import type { VaultRecord } from './crypto/vault.js';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export class AkariDB extends Dexie {
   accounts!: Table<Account, string>;
@@ -24,6 +25,7 @@ export class AkariDB extends Dexie {
   installments!: Table<InstallmentPlan, string>;
   categoryBudgets!: Table<CategoryBudget, string>;
   categories!: Table<Category, string>;
+  contacts!: Table<Contact, string>;
   groups!: Table<Group, string>;
   groupExpenses!: Table<GroupExpense, string>;
   transfers!: Table<Transfer, string>;
@@ -170,6 +172,24 @@ export class AkariDB extends Dexie {
         if (!settings || settings.shellMode === 'sidebar') return;
         await table.put({ ...settings, shellMode: 'sidebar' });
       });
+
+    // v8 añade la libreta de contactos local; no toca las tablas previas.
+    this.version(8).stores({
+      accounts: 'id',
+      movements: 'id, accountId, date, recurrenceId, [accountId+date]',
+      recurrences: 'id',
+      installments: 'id, accountId',
+      categoryBudgets: 'id',
+      categories: 'id',
+      contacts: 'id',
+      groups: 'id',
+      groupExpenses: 'id, groupId, date, [groupId+date]',
+      transfers: 'id, groupId',
+      settings: 'id',
+      syncState: 'key, table, dirty, updatedAt',
+      syncMeta: 'key',
+      vault: 'id',
+    });
   }
 }
 

@@ -1,6 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './base';
-import { chooseOption, openNewAccount, startEmpty } from './helpers';
+import {
+  chooseOption,
+  openIndividualMovement,
+  openNewAccount,
+  startEmpty,
+} from './helpers';
 
 async function chooseAccount(page: Page, dialog: Locator, name: string) {
   const trigger = dialog.getByRole('combobox', { name: /Cuenta destino/ });
@@ -237,12 +242,7 @@ test.describe('importación de CSV', () => {
     await page.getByRole('button', { name: 'Guardar cuenta' }).click();
     await expect(page).toHaveURL(/\/cuentas\/acc_/);
 
-    await page
-      .getByRole('button', { name: 'Añadir movimiento' })
-      .filter({ visible: true })
-      .first()
-      .click();
-    const movementDialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+    const movementDialog = await openIndividualMovement(page);
     await movementDialog.getByLabel('Importe').fill('12,50');
     await movementDialog.getByLabel('Concepto').fill('Compra supermercado');
     await chooseOption(page, 'Categoría', 'Alimentación');

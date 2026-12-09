@@ -109,15 +109,35 @@ describe('GroupsScreen', () => {
     state.groups = [group, second];
     render(<GroupsScreen />);
 
-    expect(screen.getByRole('heading', { name: 'Grupos' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Grupos' }).length).toBeGreaterThan(0);
     expect(screen.getByText('2 grupos')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Piso' })).toBeInTheDocument();
     expect(screen.getByText('2 miembros · EUR')).toBeInTheDocument();
     expect(screen.getByText('1 miembro · USD')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Piso/ })).toHaveAttribute('href', '/grupos/group-1');
-    expect(screen.getByText('Pendiente')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente de liquidar')).toBeInTheDocument();
     expect(screen.getByText('Saldado')).toBeInTheDocument();
     expect(screen.getByText(/123,45/)).toBeInTheDocument();
+  });
+
+  it('muestra lo que debes en cada grupo', () => {
+    state.groups = [group];
+    state.summaries = {
+      'group-1': summary({
+        group: {
+          ...group,
+          members: [...group.members, { id: 'm-3', name: 'Marta', role: 'editor' }],
+        },
+        memberNames: { 'm-3': 'Marta' },
+        settlement: [{ fromMemberId: 'm-3', toMemberId: 'm-1', amountMinor: 12345 }],
+        pendingTotalMinor: 12345,
+      }),
+    };
+    render(<GroupsScreen />);
+
+    expect(screen.getByText('Debes')).toBeInTheDocument();
+    expect(screen.getByText(/123,45/)).toBeInTheDocument();
+    expect(screen.queryByText('Pendiente de liquidar')).not.toBeInTheDocument();
   });
 
   it('abre el diálogo de alta y lo cierra', async () => {

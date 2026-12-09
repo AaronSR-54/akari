@@ -122,31 +122,39 @@ La aplicación SHALL listar los gastos de un grupo con importe, fecha, pagador, 
 
 ### Requirement: Detalle de grupo con la deuda como cifra protagonista
 
-El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato principal, alineado arriba a la izquierda como en Resumen y Cuenta, seguido del formulario de gasto, la liquidación, los gastos y los miembros, con la misma jerarquía de tarjetas y filas que el resto de la app.
+El detalle de grupo SHALL abrir con la posición pendiente de la persona como dato principal, alineado arriba a la izquierda como en Resumen y Cuenta, seguido de la acción «Registrar gasto» y de las pestañas **Resumen**, **Gastos** y **Miembros**, con la misma jerarquía de tarjetas y filas que el resto de la app.
 
 #### Scenario: Grupo con deuda pendiente
 
 - **WHEN** se abre un grupo con transferencias pendientes
-- **THEN** la cabecera muestra el nombre del grupo, su estado y el acceso a la lista, sin ruta ni línea de miembros, divisa y cuenta de cobro
-- **AND** debajo, el importe pendiente de liquidar abre el contenido como cifra destacada alineada a la izquierda, con las acciones a la derecha
-- **AND** no se muestra un aviso superior que repita la misma cifra
+- **THEN** la cabecera muestra el nombre del grupo y la acción «Registrar gasto», sin ruta, línea de miembros, divisa, cuenta de cobro ni un botón redundante a la lista de grupos
+- **AND** debajo, la posición de la persona abre el contenido como cifra destacada alineada a la izquierda, con la etiqueta «Te deben», «Debes» o «Pendiente entre otros» y un punto de estado, y la acción a la derecha
+- **AND** si el perfil no coincide con ningún miembro, se muestra «Pendiente de liquidar» con el total del grupo
 
 #### Scenario: Grupo saldado
 
 - **WHEN** todas las transferencias están saldadas
-- **THEN** la cifra pendiente es cero y la pantalla indica que el grupo está saldado sin ocultar el historial de gastos y de transferencias
+- **THEN** la cifra pendiente es cero, la etiqueta es «Saldado» y la pantalla conserva el historial de gastos y de transferencias
+
+#### Scenario: Pestañas del detalle
+
+- **WHEN** se abre el detalle del grupo
+- **THEN** la posición y la acción «Registrar gasto» quedan visibles por encima de las pestañas «Resumen», «Gastos» y «Miembros»
+- **AND** «Resumen» es la pestaña inicial y concentra los datos del grupo, la liquidación con su historial y los tres últimos gastos
+- **AND** «Gastos» muestra la lista completa y «Miembros» la lista de lectura con la acción «Gestionar»
 
 #### Scenario: Orden en móvil y escritorio
 
 - **WHEN** se abre el detalle en móvil
-- **THEN** el formulario de gasto aparece antes de la liquidación, la liquidación antes que la tarjeta de gastos y los miembros al final
-- **AND** en escritorio los gastos y la liquidación comparten la primera fila, cada uno con sus grupos, y los miembros ocupan una fila completa debajo
+- **THEN** la acción «Registrar gasto» está en la cabecera, las pestañas quedan debajo y, en «Resumen», la liquidación aparece antes que los últimos gastos
+- **AND** en escritorio el resumen coloca la liquidación en la columna ancha y los últimos gastos en la estrecha
 
 #### Scenario: Transferencias y miembros
 
 - **WHEN** se revisan las transferencias pendientes y los miembros
-- **THEN** cada transferencia muestra avatar del deudor, «deudor paga a acreedor», la cuenta de cobro, el importe y la acción «Marcar saldada»
-- **AND** cada miembro muestra avatar, nombre, su rol editable y su cuenta de la app o su ingreso manual, sin una etiqueta que lo identifique como la persona que está mirando la pantalla
+- **THEN** las transferencias que afectan a la persona aparecen primero y se leen como «Tú pagas a…» o «… te paga», y cada una muestra avatar del deudor, la cuenta de cobro, el importe y la acción «Marcar saldada»
+- **AND** la pestaña «Miembros» muestra a cada persona con avatar, nombre, rol y cuenta de la app en modo lectura, con una etiqueta «Tú» cuando coincide con el perfil
+- **AND** el botón «Gestionar» abre `GroupMembersDialog` para cambiar roles, cuentas e ingresos
 
 #### Scenario: Cuenta de cobro informativa
 
@@ -165,17 +173,28 @@ El detalle de grupo SHALL abrir con el importe pendiente de liquidar como dato p
 - **THEN** los gastos se listan en una sola tarjeta, sin separar por fecha, las transferencias pendientes van en su tarjeta sin cabecera y el historial conserva su recuento
 - **AND** cada fila muestra un icono o avatar en círculo, el concepto o «X paga a Y», el detalle de participantes o la cuenta, el importe a la derecha y la fecha, el estado o la acción debajo
 
-### Requirement: Registro de gasto grupal en la página
+### Requirement: Registro de gasto grupal en modal
 
-El detalle de grupo SHALL incluir un formulario «Registrar gasto» con datos, divisa, cuenta, reparto y resumen, y SHALL guardar los gastos desde él sin salir de la página.
+El detalle de grupo SHALL ofrecer la acción «Registrar gasto» que abra un modal con datos, divisa, cuenta, reparto y resumen, y SHALL guardar los gastos desde él sin salir de la página. El mismo modal SHALL poder abrirse desde el alta general de la app, con un selector de grupo cuando haya más de uno.
+
+#### Scenario: Abrir el alta desde el detalle del grupo
+
+- **WHEN** se pulsa «Registrar gasto» en la cabecera del grupo o en el estado vacío de gastos
+- **THEN** se abre un modal «Nuevo gasto grupal» con el formulario completo y el grupo ya fijado
+- **AND** la página del grupo no muestra el formulario incrustado
 
 #### Scenario: Registrar un gasto
 
-- **WHEN** se rellena el formulario «Registrar gasto» con importe, concepto, fecha y pagador
-- **THEN** el formulario muestra el reparto por participante y el resumen con el total y el destino, y permite repartir por partes iguales, porcentaje, ingresos o cantidad fija
-- **AND** el selector de reparto usa el mismo control deslizante que el acceso a la cuenta, con la opción activa sobre una píldora
-- **AND** al pulsar «Guardar y repartir» el gasto aparece en la lista, el formulario se vacía y sigue en la página
-- **AND** el formulario queda antes de la liquidación y de la lista de gastos
+- **WHEN** se rellena el modal con importe, concepto, fecha y pagador
+- **THEN** muestra el reparto por participante y el resumen con el total y el destino, y permite repartir por partes iguales, porcentaje, ingresos o cantidad fija
+- **AND** al pulsar «Guardar y repartir» el gasto aparece en la lista, el modal se cierra y la persona sigue en la página
+- **AND** cancelar, `Escape` o un toque fuera cierran el modal sin crear nada
+
+#### Scenario: Alta desde el modal general
+
+- **WHEN** se elige «Gasto grupal» al añadir un movimiento desde cualquier pantalla
+- **THEN** se abre el mismo modal con un selector de grupo
+- **AND** si solo hay un grupo queda preseleccionado, si hay varios se elige en el propio modal y si no hay ninguno se ofrece ir a crear uno
 
 #### Scenario: Abrir y editar un gasto existente
 

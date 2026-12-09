@@ -65,7 +65,13 @@ La aplicación SHALL mostrar el saldo total de las cuentas incluidas y SHALL sep
 
 ### Requirement: Registro de movimientos
 
-La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta en un modal desde cualquier acceso de la app —listado, resumen, barra móvil o detalle de cuenta— sin cambiar de URL. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
+La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cuenta, concepto y repetición opcional, SHALL actualizar el saldo de la cuenta afectada y SHALL abrir el alta en un modal desde cualquier acceso de la app —listado, resumen, barra móvil o detalle de cuenta— sin cambiar de URL. Al abrir el alta SHALL ofrecer elegir entre un movimiento individual y un gasto grupal: la primera opción abre el formulario de movimiento y la segunda el formulario de gasto compartido. En cuentas conjuntas SHALL registrar además el miembro autor del movimiento.
+
+#### Scenario: Elección del tipo de alta
+
+- **WHEN** se pulsa cualquier acceso de alta de movimiento
+- **THEN** se abre un modal con las opciones «Movimiento individual» y «Gasto grupal» sobre la pantalla actual, sin navegar ni cambiar la URL
+- **AND** «Movimiento individual» abre el formulario de movimiento y «Gasto grupal» abre el formulario de gasto compartido en su propio modal
 
 #### Scenario: Movimiento único
 
@@ -84,19 +90,26 @@ La aplicación SHALL permitir registrar gastos e ingresos con importe, fecha, cu
 
 #### Scenario: Alta en modal
 
-- **WHEN** se pulsa «Añadir movimiento» en el listado de movimientos
-- **THEN** se abre un modal con el formulario completo sobre el listado y, al guardar, el nuevo movimiento aparece en la lista sin cambiar de URL
+- **WHEN** se elige «Movimiento individual» desde el modal de elección
+- **THEN** se abre el formulario de movimiento en un modal sobre la pantalla actual y, al guardar, el nuevo movimiento aparece en la lista sin cambiar de URL
+- **AND** cancelar cierra el formulario sin crear nada
+
+#### Scenario: Cerrar la elección sin elegir
+
+- **WHEN** se abre el modal de elección y no se elige ninguna opción
+- **THEN** se cierra con la X, con Escape o con un toque fuera sin abrir ningún formulario
+- **AND** el modal no muestra un pie con «Cancelar»
 
 #### Scenario: Alta desde cualquier acceso
 
 - **WHEN** se pulsa un acceso de alta de movimiento en el resumen, la barra móvil o el detalle de una cuenta
-- **THEN** se abre el mismo modal sobre la pantalla actual, sin navegar ni cambiar la URL
-- **AND** al guardar, el movimiento aparece en las listas y saldos de la pantalla de origen
+- **THEN** se abre el mismo modal de elección sobre la pantalla actual, sin navegar ni cambiar la URL
+- **AND** al elegir la opción individual y guardar, el movimiento aparece en las listas y saldos de la pantalla de origen
 
 #### Scenario: Cuenta preseleccionada
 
 - **WHEN** el alta se abre desde el detalle de una cuenta o desde un aviso de pago recurrente
-- **THEN** el formulario abre con la cuenta correspondiente ya seleccionada
+- **THEN** la opción «Movimiento individual» abre el formulario con la cuenta correspondiente ya seleccionada
 - **AND** la persona puede cambiarla antes de guardar
 
 #### Scenario: Ruta de alta retirada

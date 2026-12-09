@@ -1,5 +1,15 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './base';
 import { chooseOption, seedDemo } from './helpers';
+
+async function openNewExpense(page: Page) {
+  await page
+    .getByRole('button', { name: 'Registrar gasto' })
+    .filter({ visible: true })
+    .first()
+    .click();
+  return page.getByRole('dialog', { name: 'Nuevo gasto grupal' });
+}
 
 test.describe('gastos grupales', () => {
   test('liquida un grupo y conserva el historial', async ({ page }) => {
@@ -7,22 +17,36 @@ test.describe('gastos grupales', () => {
     await page.goto('/grupos');
     await page.getByRole('link', { name: /Piso compartido/ }).click();
     await expect(page.getByRole('heading', { name: 'Piso compartido' })).toBeVisible();
-    await expect(page.getByText('Pendiente de liquidar')).toBeVisible();
+    await expect(page.getByText('Debes')).toBeVisible();
     await expect(page.getByText(/50,00/).first()).toBeVisible();
 
+    await page.getByRole('tab', { name: 'Miembros' }).click();
+    await page.getByRole('button', { name: 'Gestionar' }).click();
+    const members = page.getByRole('dialog', { name: 'Miembros y roles' });
+    await expect(members).toBeVisible();
     await chooseOption(page, 'Rol de Luis', 'Administración');
     await expect(page.getByText('Rol actualizado')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(members).toBeHidden();
+    await page.getByRole('tab', { name: 'Resumen' }).click();
+
     await page.getByRole('button', { name: 'Marcar saldada' }).first().click();
+    await expect(page.getByText('Transferencia saldada')).toBeVisible();
+    await expect(page.getByText('Debes')).toBeVisible();
     await expect(page.getByText(/20,00/).first()).toBeVisible();
     await expect(page.getByText(/Luis → Ana/)).toBeVisible();
 
-    await page.getByLabel('Concepto').fill('Taxi');
-    await page.getByLabel('Importe').fill('30');
-    const dateTrigger = page.getByRole('button', { name: 'Fecha' });
+    const dialog = await openNewExpense(page);
+    await dialog.getByLabel('Concepto').fill('Taxi');
+    await dialog.getByLabel('Importe').fill('30');
+    const dateTrigger = dialog.getByRole('button', { name: 'Fecha' });
     await dateTrigger.click();
-    await page.getByRole('dialog', { name: 'Fecha' }).getByRole('button', { name: /^12 / }).click();
+    await page
+      .getByRole('dialog', { name: 'Fecha' })
+      .getByRole('button', { name: /^12 / })
+      .click();
     const pickedDate = ((await dateTrigger.textContent()) ?? '').trim();
-    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Taxi')).toBeVisible();
     await expect(page.getByText(/30,00/).first()).toBeVisible();
     const taxiRow = page.getByRole('button', { name: 'Ver detalle de Taxi' });
@@ -34,7 +58,11 @@ test.describe('gastos grupales', () => {
   test('crea un grupo y valida que haya dos miembros', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/grupos');
-    await page.getByRole('button', { name: 'Crear grupo' }).first().click();
+    await page
+      .getByRole('button', { name: 'Crear grupo' })
+      .filter({ visible: true })
+      .first()
+      .click();
     const dialog = page.getByRole('dialog', { name: 'Nuevo grupo' });
     await expect(dialog).toBeVisible();
 
@@ -44,42 +72,46 @@ test.describe('gastos grupales', () => {
     await dialog.getByRole('button', { name: 'Crear grupo' }).click();
     await expect(page).toHaveURL(/\/grupos\/grp_/);
     await expect(page.getByRole('heading', { name: 'Viaje' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Miembros y roles' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Miembros' }).click();
+    await expect(page.getByRole('heading', { name: 'Miembros' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Gestionar' })).toBeVisible();
   });
 
   test('el reparto porcentual avisa si no suma 100', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');
-    await page
+    const dialog = await openNewExpense(page);
+    await dialog
       .getByRole('tablist', { name: 'Reparto' })
       .getByRole('tab', { name: 'Porcentaje' })
       .click();
-    const inputs = page.getByLabel(/Porcentaje de /);
+    const inputs = dialog.getByLabel(/Porcentaje de /);
     await inputs.nth(0).fill('80');
-    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('El concepto es obligatorio')).toBeVisible();
 
-    await page.getByLabel('Concepto').fill('Prueba');
-    await page.getByLabel('Importe').fill('30');
-    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await dialog.getByLabel('Concepto').fill('Prueba');
+    await dialog.getByLabel('Importe').fill('30');
+    await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText(/Los porcentajes deben sumar 100/)).toBeVisible();
   });
 
   test('reparte un gasto según el ingreso mensual', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');
-    await page.getByLabel('Concepto').fill('Compra');
-    await page.getByLabel('Importe').fill('54');
-    await page
+    const dialog = await openNewExpense(page);
+    await dialog.getByLabel('Concepto').fill('Compra');
+    await dialog.getByLabel('Importe').fill('54');
+    await dialog
       .getByRole('tablist', { name: 'Reparto' })
       .getByRole('tab', { name: 'Según ingresos' })
       .click();
 
-    await expect(page.getByText('19,80 €')).toBeVisible();
-    await expect(page.getByText('12,60 €')).toBeVisible();
-    await expect(page.getByText('21,60 €')).toBeVisible();
+    await expect(dialog.getByText('19,80 €')).toBeVisible();
+    await expect(dialog.getByText('12,60 €')).toBeVisible();
+    await expect(dialog.getByText('21,60 €')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Compra')).toBeVisible();
   });
 
@@ -108,11 +140,12 @@ test.describe('gastos grupales', () => {
   test('convierte una divisa y conserva el importe original', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/grupos/demo-grp-flat');
-    await page.getByLabel('Concepto').fill('Hotel');
-    await page.getByLabel('Importe').fill('100');
+    const dialog = await openNewExpense(page);
+    await dialog.getByLabel('Concepto').fill('Hotel');
+    await dialog.getByLabel('Importe').fill('100');
     await chooseOption(page, 'Divisa del gasto', 'Dólar (USD)');
-    await page.getByLabel(/Tipo de cambio/).fill('0,9');
-    await page.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await dialog.getByLabel(/Tipo de cambio/).fill('0,9');
+    await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Hotel').first()).toBeVisible();
     await expect(page.getByText(/Original: 100,00/)).toBeVisible();
     await expect(page.getByText(/tipo 0.9/)).toBeVisible();

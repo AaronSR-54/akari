@@ -1,5 +1,5 @@
 import { expect, test } from './base';
-import { seedDemo } from './helpers';
+import { openIndividualMovement, seedDemo } from './helpers';
 
 test.describe('overlays', () => {
   test('atenúa y difumina el fondo y bloquea el scroll de la página', async ({ page }) => {
@@ -110,10 +110,7 @@ test.describe('overlays', () => {
     await page.setViewportSize({ width: 390, height: 600 });
     await seedDemo(page);
     await page.goto('/movimientos');
-    await page.getByRole('button', { name: 'Añadir movimiento' }).first().click();
-
-    const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
-    await expect(dialog).toBeVisible();
+    const dialog = await openIndividualMovement(page);
 
     const metrics = await dialog.evaluate((element) => {
       const scroll = element.querySelector<HTMLElement>('[data-modal-scroll]');

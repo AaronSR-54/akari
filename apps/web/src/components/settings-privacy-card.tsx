@@ -21,6 +21,10 @@ export function SettingsPrivacyCard({ connected }: { connected: boolean }) {
           ? 'La contraseña de la cuenta la gestiona Supabase; Akari no la guarda.'
           : 'Sin cuenta conectada no hay contraseña local: la clave vive en este dispositivo y cualquiera con acceso al navegador puede abrir los datos.'}
       </p>
+      <p className="text-ui-10 text-text-secondary">
+        Los contactos son locales: compartir grupos y cuentas conjuntas llegará en un cambio
+        posterior.
+      </p>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-ui-11-strong text-accent-strong">
         <a
           href={ENCRYPTION_DOCS_URL}
