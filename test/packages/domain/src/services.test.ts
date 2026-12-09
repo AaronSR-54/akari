@@ -35,6 +35,7 @@ import {
   normalizeLimitAmount,
   NotFoundError,
   payRecurrence,
+  paymentMovementId,
   plannedMovementMoveId,
   parseContactInvite,
   periodRange,
@@ -369,6 +370,9 @@ describe('services', () => {
     const movement = await payRecurrence(repositories, 'rec-1', { date: '2026-11-29' });
     expect(movement.concept).toBe('Vídeo');
     expect(movement.recurrenceId).toBe('rec-1');
+    // El id conserva la ocurrencia prevista aunque el pago se registre hoy.
+    expect(movement.id).toBe(paymentMovementId('recurrence', 'rec-1', '2026-11-20'));
+    expect(movement.date).toBe('2026-11-29');
     const recurrence = await repositories.recurrences.get('rec-1');
     expect(recurrence?.nextDate).toBe('2026-12-20');
   });

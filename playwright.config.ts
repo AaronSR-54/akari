@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_NOW_ISO } from './e2e/clock';
 
 const parsedPort = Number(process.env.E2E_PORT ?? 3100);
 const port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 3100;
@@ -32,7 +33,7 @@ export default defineConfig({
     env: {
       // El reloj de la app es real por defecto; el E2E fija una fecha
       // determinista sin depender del día en que se ejecute.
-      NEXT_PUBLIC_AKARI_NOW: process.env.NEXT_PUBLIC_AKARI_NOW ?? '2026-11-29T12:00:00',
+      NEXT_PUBLIC_AKARI_NOW: E2E_NOW_ISO,
     },
   },
 });

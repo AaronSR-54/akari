@@ -1331,9 +1331,9 @@ export async function payRecurrence(
     }
 
     const movement: Movement = {
-      // Id determinista por fecha para que dos pagos concurrentes escriban el
-      // mismo registro.
-      id: paymentMovementId('recurrence', recurrence.id, input.date),
+      // El id codifica la ocurrencia prevista, no la fecha real del pago, para
+      // que la planificación conserve la ocurrencia en su mes si se paga antes.
+      id: paymentMovementId('recurrence', recurrence.id, recurrence.nextDate),
       accountId: account.id,
       type: recurrence.type,
       amountMinor: recurrence.amountMinor,

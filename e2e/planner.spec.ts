@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { E2E_NOW } from './clock';
 import { seedDemo } from './helpers';
 
 function monthLabel(offset = 0): string {
-  const date = new Date();
+  const date = new Date(E2E_NOW);
   date.setDate(1);
   date.setMonth(date.getMonth() + offset);
   const label = new Intl.DateTimeFormat('es-ES', {
@@ -13,7 +14,7 @@ function monthLabel(offset = 0): string {
 }
 
 function monthKey(offset = 0): string {
-  const date = new Date();
+  const date = new Date(E2E_NOW);
   date.setDate(1);
   date.setMonth(date.getMonth() + offset);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -59,7 +60,7 @@ test.describe('planificador', () => {
     await movementLink.click();
 
     await expect(page).toHaveURL(/\/movimientos\/[^?]+/);
-    await expect(page.getByText(concept).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: concept })).toBeVisible();
   });
 
   test('añade una partida, la marca, abre su movimiento y la desmarca', async ({ page }) => {
@@ -91,7 +92,7 @@ test.describe('planificador', () => {
     await expect(movementLink).toHaveAttribute('href', /\/movimientos\/[^?]+/);
     await movementLink.click();
     await expect(page).toHaveURL(/\/movimientos\/[^?]+/);
-    await expect(page.getByText('Regalo').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Regalo' })).toBeVisible();
 
     await page.goBack();
     await expect(page.locator('[data-planner-toolbar]')).toBeVisible();
