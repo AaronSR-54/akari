@@ -124,11 +124,12 @@ De menor a mayor abstracción:
 | `Link` | Navegación | — | Enlaces; no botones. |
 | `Logo` | Marca | formatos/tamaños | Cabeceras y onboarding. |
 | `CategoryDot` | Punto de color de categoría | — | Listas de categorías. |
+| `DateTile` | Ficha de fecha (día y mes) de una fila | — | Listas de pagos, agendas y resúmenes. |
 | `Amount` | Importe formateado | signo, alineación derecha | Siempre para dinero. |
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy», altura compacta única (celda `h-9`, cabecera `h-6`) | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconIncome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconRepeat`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
@@ -156,7 +157,7 @@ De menor a mayor abstracción:
 | `AccountPanel`, `StatsPanel` (`apps/web`) | Paneles de cuenta y estadísticas. |
 | `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
-| `UpcomingInstallments`, `ProgressInstallments` (`apps/web`) | Próximas cuotas. |
+| `UpcomingInstallments` (`apps/web`), `ProgressInstallments`, `ProgressInline` (`packages/ui`) | Próximas cuotas y progreso de plazos: apilado en detalles, compacto en resúmenes. |
 | `GroupSummaryStats`, `GroupSettlement`, `GroupExpenseList`, `GroupMembersCard` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen, Gastos y Miembros. |
 | `GroupsWidget` (`apps/web`) | Widget del dashboard con la posición personal en los grupos pendientes. |
 | `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
@@ -213,6 +214,9 @@ De menor a mayor abstracción:
 | UI-033 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
 | UI-034 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
 | UI-035 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; `prefers-reduced-motion` desactiva la animación | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
+| UI-037 | «Próximos pagos» usa una fila de agenda con ficha de fecha (día y mes) a la izquierda, concepto e importe de la próxima cuota y, debajo, el estado. Los planes muestran `ProgressInline` con «x de y»; las recurrencias, una cápsula de cadencia con `IconRepeat`. El enlace cubre la fila y el control de progreso vive fuera de él. El contador de activos se oculta en móvil | Igualar el ritmo de la lista con la fecha como ancla, sin perder la barra ni el control de detalle, y evitar que la cabecera se parta en pantallas estrechas | `upcoming-installments.tsx`, `ProgressInline`, `IconRepeat` | 2026-12 |
+| UI-038 | La lista de `/pagos` reutiliza `DateTile`, `ProgressInline` y la cápsula de cadencia de «Próximos pagos»: ficha de fecha, concepto con las etiquetas de estado, la barra de la cuota o la cápsula —de cadencia en gastos y «Ingreso» en tono positivo en ingresos—, la categoría de la recurrencia separada de la cuenta por una regla vertical, y el importe a la derecha; la ficha pasa a `surface-raised` al hacer hover | Una sola gramática de fila entre el resumen y la lista de pagos, sin perder de vista qué pago es recurrente, cuál a plazos y cuál un cobro | `payment-list.tsx`, `payments.ts`, `DateTile`, `ProgressInline` | 2026-12 |
+| UI-039 | Los días con marcador del calendario llevan un borde de 1 px en el tono fuerte de su estado sobre el fondo suave | En claro, el ámbar y el rosa suaves se confundían con la superficie hundida; el borde distingue las fechas sin cargar el mes | `calendar.tsx` (`badgeBorder`) | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -220,7 +224,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 ## 6. Patrones de pantalla y plantillas
 
-- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximas cuotas, widget de grupos y panel de estadísticas.
+- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximos pagos (planes y recurrencias en filas de agenda), widget de grupos y panel de estadísticas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
 - **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
 - **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes.

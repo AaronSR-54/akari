@@ -2,8 +2,18 @@
 
 import Link from 'next/link';
 import { memo } from 'react';
-import { formatMinor } from '@akari/domain';
-import { Amount, Badge, Card, CategoryDot, Icon, IconChevronLeft, cn } from '@akari/ui';
+import { formatMinor, frequencyLabel } from '@akari/domain';
+import {
+  Amount,
+  Badge,
+  Card,
+  CategoryDot,
+  DateTile,
+  IconChevronLeft,
+  IconIncome,
+  IconRepeat,
+  ProgressInline,
+} from '@akari/ui';
 import { formatLongDate } from '../lib/format';
 import type { PaymentEntry, PaymentMonthGroup } from '../lib/payments';
 import { useNearViewport } from '../hooks/layout/use-near-viewport';
@@ -24,6 +34,7 @@ export const PaymentRow = memo(function PaymentRow({
 }) {
   const href = entry.kind === 'recurrence' ? `/recurrentes/${entry.id}` : `/cuotas/${entry.id}`;
   const status = entry.status;
+  const isToday = entry.date === today;
   return (
     <Link
       href={href}
@@ -32,62 +43,77 @@ export const PaymentRow = memo(function PaymentRow({
       aria-label={`Ver detalle de ${entry.concept} · ${formatLongDate(entry.date)}`}
       className="group flex items-center gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
     >
-      <span
-        className={cn(
-          'grid h-10 w-10 shrink-0 place-items-center rounded-full',
-          status === 'overdue'
-            ? 'bg-status-danger-soft text-status-danger-text'
-            : status === 'paused' || status === 'completed' || status === 'finished'
-              ? 'bg-surface-sunken text-text-tertiary'
-              : 'bg-surface-sunken text-text-secondary',
-        )}
-        aria-hidden="true"
-      >
-        <Icon
-          name={entry.income ? 'arrows' : entry.kind === 'recurrence' ? 'clock' : 'calendar'}
-          size={18}
-        />
-      </span>
+      <DateTile date={entry.date} />
 
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="truncate text-ui-14-strong text-text-primary">{entry.concept}</span>
-          {entry.income ? <Badge tone="positive">Ingreso</Badge> : null}
+          {isToday && status !== 'completed' && status !== 'finished' ? (
+            <Badge tone="neutral">Hoy</Badge>
+          ) : null}
+          {status === 'overdue' ? <Badge tone="negative">Vencido</Badge> : null}
           {status === 'paused' ? <Badge tone="neutral">Pausada</Badge> : null}
           {status === 'completed' ? <Badge tone="positive">Completado</Badge> : null}
           {status === 'finished' ? <Badge tone="neutral">Finalizado</Badge> : null}
         </div>
-        <p className="flex min-w-0 items-center gap-1.5 truncate text-ui-11 text-text-secondary">
-          {categoryColor ? <CategoryDot color={categoryColor} /> : null}
-          <span className="truncate">{entry.meta}</span>
+        <p className="flex h-6 min-w-0 items-center gap-1.5 text-ui-11 text-text-secondary">
+          {entry.kind === 'installment' &&
+          entry.installmentNumber &&
+          entry.installmentTotal ? (
+            <ProgressInline
+              paid={entry.installmentNumber}
+              total={entry.installmentTotal}
+              percent={Math.round((entry.installmentNumber / entry.installmentTotal) * 100)}
+              status={
+                status === 'overdue'
+                  ? 'overdue'
+                  : status === 'completed'
+                    ? 'completed'
+                    : status === 'finished' || status === 'paused'
+                      ? 'finished'
+                      : 'on-track'
+              }
+              label={entry.concept}
+              value={
+                <span>
+                  {entry.installmentNumber} de {entry.installmentTotal}
+                </span>
+              }
+            />
+          ) : entry.income ? (
+            <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-status-positive-soft px-2 text-ui-10-strong text-status-positive-text">
+              <IconIncome size={16} />
+              Ingreso
+            </span>
+          ) : entry.frequency ? (
+            <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-surface-sunken px-2 text-ui-10-strong text-text-secondary transition-colors duration-fast group-hover:bg-surface-raised">
+              <IconRepeat size={16} />
+              {frequencyLabel(entry.frequency)}
+            </span>
+          ) : null}
+          {entry.category && entry.category !== 'A plazos' ? (
+            <>
+              <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+                {categoryColor ? <CategoryDot color={categoryColor} /> : null}
+                {entry.category}
+              </span>
+              <span
+                aria-hidden="true"
+                className="hidden h-3.5 w-px shrink-0 bg-border-strong sm:inline-block"
+              />
+            </>
+          ) : null}
+          <span className="min-w-0 truncate">{entry.accountName}</span>
         </p>
       </div>
 
-      <div className="flex shrink-0 flex-col items-end gap-0.5">
-        <Amount
-          minor={entry.amountMinor}
-          currency={entry.currency}
-          type={entry.income ? 'income' : undefined}
-          signed={entry.income}
-          className="text-ui-14-strong"
-        />
-        <span
-          className={cn(
-            'text-ui-10',
-            status === 'overdue' ? 'font-semibold text-status-danger-text' : 'text-text-secondary',
-          )}
-        >
-          {status === 'completed'
-            ? 'Sin cuotas'
-            : status === 'finished'
-              ? 'Fuera de seguimiento'
-              : status === 'paused'
-                ? 'En pausa'
-                : `${entry.date === today ? 'Hoy' : formatLongDate(entry.date)}${
-                    status === 'overdue' ? ' · Vencido' : ''
-                  }`}
-        </span>
-      </div>
+      <Amount
+        minor={entry.amountMinor}
+        currency={entry.currency}
+        type={entry.income ? 'income' : undefined}
+        signed={entry.income}
+        className="shrink-0 text-ui-16-bold"
+      />
 
       <IconChevronLeft
         size={16}
@@ -123,7 +149,7 @@ export const PaymentMonthSection = memo(function PaymentMonthSection({
 }: { group: PaymentMonthGroup; priority?: boolean } & ListProps) {
   // Los primeros meses se pintan siempre; el resto se monta al acercarse.
   const { ref, visible } = useNearViewport<HTMLElement>({ enabled: !priority });
-  const placeholderHeight = group.entries.length * 69 + 32;
+  const placeholderHeight = group.entries.length * 81 + 32;
 
   return (
     <section ref={ref} aria-label={group.label} className="flex flex-col gap-1.5">

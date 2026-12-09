@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import {
-  formatMinor,
   frequencyLabel,
   installmentProgress,
   installmentStatus,
@@ -11,10 +10,10 @@ import {
   type InstallmentPlan,
   type Recurrence,
 } from '@akari/domain';
-import { Badge, Card, ProgressInstallments, SectionHeader, cn } from '@akari/ui';
+import { Amount, Badge, Card, DateTile, IconRepeat, ProgressInline, SectionHeader, cn } from '@akari/ui';
 import { CarouselDots } from './carousel-dots';
 import { appTodayKey } from '../lib/clock';
-import { formatLongDate, parseDateOnly } from '../lib/format';
+import { parseDateOnly } from '../lib/format';
 import { useCarousel } from '../hooks/layout/use-carousel';
 import { useFitCount } from '../hooks/layout/use-fit-count';
 import { useMinWidth } from '../hooks/layout/use-min-width';
@@ -27,7 +26,8 @@ import {
   type UpcomingEntry,
 } from '../lib/upcoming';
 
-const FITTED_ROW_HEIGHT = 92;
+/** Alto de una fila (ficha de 44 px con dos pisos de 24 px) y su separación. */
+const FITTED_ROW_HEIGHT = 76;
 /** Pagos completos por página del carrusel móvil. */
 const MOBILE_PAGE_SIZE = 2;
 /** Pagos completos por página del panel del resumen en escritorio. */
@@ -45,40 +45,48 @@ function PlanRow({ plan }: { plan: InstallmentPlan }) {
   const overdue = next.dueDate < today;
 
   return (
-    <div className="relative -mx-3 rounded-lg transition-colors duration-fast hover:bg-surface-sunken">
+    <div className="group relative -mx-3 rounded-lg transition-colors duration-fast hover:bg-surface-sunken">
       <Link
         href={`/cuotas/${plan.id}`}
         data-installment-plan={plan.id}
         aria-label={`Ver detalle de ${plan.concept}`}
-        className="flex flex-col gap-2.5 px-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+        className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
       >
-        <ProgressInstallments
-          paid={progress.paid}
-          total={progress.total}
-          label={plan.concept}
-          status={status}
-          percent={progress.percent}
-          showStatus={false}
-          foot={null}
-          value={<span className="invisible">{label}</span>}
-        />
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-ui-10 text-text-secondary">
-            {next
-              ? `Próxima: ${formatMinor(next.amountMinor, plan.currency)} · ${formatLongDate(next.dueDate)}`
-              : 'Todas las cuotas registradas'}
-          </p>
-          {overdue ? <Badge tone="negative">Atrasado</Badge> : null}
-        </div>
+        <span className="sr-only">{plan.concept}</span>
       </Link>
-      <button
-        type="button"
-        onClick={() => setMode((current) => nextProgressMode(current))}
-        aria-label={`Progreso de ${plan.concept}: ${label}. Pulsa para cambiar el detalle.`}
-        className="absolute right-3 top-3 z-10 cursor-pointer rounded-sm text-ui-12-strong text-text-secondary transition-colors duration-fast hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-      >
-        {label}
-      </button>
+      <div className="flex items-center gap-3 px-3 py-2.5">
+        <DateTile date={next.dueDate} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex h-6 items-center gap-2">
+            <span className="truncate text-ui-12-strong text-text-primary">{plan.concept}</span>
+            {overdue ? <Badge tone="negative">Atrasado</Badge> : null}
+          </div>
+          <div className="flex h-6 items-center">
+            <ProgressInline
+              paid={progress.paid}
+              total={progress.total}
+              percent={progress.percent}
+              status={status}
+              label={plan.concept}
+              value={
+                <button
+                  type="button"
+                  onClick={() => setMode((current) => nextProgressMode(current))}
+                  aria-label={`Progreso de ${plan.concept}: ${label}. Pulsa para cambiar el detalle.`}
+                  className="relative z-10 inline-flex h-6 cursor-pointer items-center text-ui-10-strong text-text-secondary transition-colors duration-fast hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  {label}
+                </button>
+              }
+            />
+          </div>
+        </div>
+        <Amount
+          minor={next.amountMinor}
+          currency={plan.currency}
+          className="shrink-0 text-ui-16-bold text-text-primary"
+        />
+      </div>
     </div>
   );
 }
@@ -86,26 +94,38 @@ function PlanRow({ plan }: { plan: InstallmentPlan }) {
 function RecurrenceRow({ recurrence }: { recurrence: Recurrence }) {
   const overdue = recurrence.nextDate < appTodayKey();
   return (
-    <Link
-      href={`/recurrentes/${recurrence.id}`}
-      data-recurrence={recurrence.id}
-      aria-label={`Ver detalle de ${recurrence.concept}`}
-      className="-mx-3 flex flex-col gap-2 rounded-lg px-3 py-3 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <span className="truncate text-ui-12-strong text-text-primary">{recurrence.concept}</span>
-        <span className="shrink-0 text-ui-11 text-text-secondary">
-          {frequencyLabel(recurrence.frequency)}
-        </span>
+    <div className="group relative -mx-3 rounded-lg transition-colors duration-fast hover:bg-surface-sunken">
+      <Link
+        href={`/recurrentes/${recurrence.id}`}
+        data-recurrence={recurrence.id}
+        aria-label={`Ver detalle de ${recurrence.concept}`}
+        className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+      >
+        <span className="sr-only">{recurrence.concept}</span>
+      </Link>
+      <div className="flex items-center gap-3 px-3 py-2.5">
+        <DateTile date={recurrence.nextDate} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex h-6 items-center gap-2">
+            <span className="truncate text-ui-12-strong text-text-primary">
+              {recurrence.concept}
+            </span>
+            {overdue ? <Badge tone="negative">Atrasado</Badge> : null}
+          </div>
+          <div className="flex h-6 items-center">
+            <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-surface-sunken px-2 text-ui-10-strong text-text-secondary transition-colors duration-fast group-hover:bg-surface-raised">
+              <IconRepeat size={16} />
+              {frequencyLabel(recurrence.frequency)}
+            </span>
+          </div>
+        </div>
+        <Amount
+          minor={recurrence.amountMinor}
+          currency={recurrence.currency}
+          className="shrink-0 text-ui-16-bold text-text-primary"
+        />
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-ui-10 text-text-secondary">
-          Próxima: {formatMinor(recurrence.amountMinor, recurrence.currency)} ·{' '}
-          {formatLongDate(recurrence.nextDate)}
-        </p>
-        {overdue ? <Badge tone="negative">Atrasado</Badge> : null}
-      </div>
-    </Link>
+    </div>
   );
 }
 
@@ -191,7 +211,9 @@ export function UpcomingInstallments({
             title={title}
             action={
               <div className="flex flex-wrap items-center justify-end gap-3">
-                <span className="text-ui-11 text-text-secondary">{countLabel}</span>
+                <span className="hidden text-ui-11 text-text-secondary sm:inline">
+                  {countLabel}
+                </span>
                 {action}
               </div>
             }

@@ -114,14 +114,25 @@ test.describe('pagos periódicos', () => {
 
     const recurrence = page.getByRole('link', { name: /Ver detalle de Suscripción vídeo/ }).first();
     await expect(recurrence).toHaveAttribute('href', /\/recurrentes\//);
+    await expect(recurrence).toContainText('Mensual');
+    await expect(recurrence).toContainText('Suscripciones');
+    await expect(recurrence.getByRole('progressbar')).toHaveCount(0);
+    await expect(recurrence.locator('time')).toHaveAttribute(
+      'datetime',
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+
+    const income = page.locator('a[data-recurrence]').filter({ hasText: 'Nómina' }).first();
+    await expect(income).toContainText('Ingreso');
 
     await page.getByRole('tab', { name: 'A plazos' }).click();
 
     await expect(page.getByText('Portátil').first()).toBeVisible();
     await expect(page.getByText('Suscripción vídeo')).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { name: /Ver detalle de Portátil/ }).first(),
-    ).toHaveAttribute('href', /\/cuotas\//);
+    const plan = page.getByRole('link', { name: /Ver detalle de Portátil/ }).first();
+    await expect(plan).toHaveAttribute('href', /\/cuotas\//);
+    await expect(plan).toContainText('3 de 6');
+    await expect(plan.getByRole('progressbar')).toBeVisible();
   });
 
   test('crea una recurrencia, abre su detalle y la pausa', async ({ page }) => {
@@ -171,7 +182,7 @@ test.describe('pagos periódicos', () => {
 
     const row = page.getByRole('link', { name: /Ver detalle de Hipoteca/ }).first();
     await expect(row).toBeVisible();
-    await expect(row).toContainText('Cuota 2 de 2');
+    await expect(row).toContainText('2 de 2');
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
   });
@@ -197,7 +208,7 @@ test.describe('pagos periódicos', () => {
 
     const row = page.getByRole('link', { name: /Ver detalle de Coche/ }).first();
     await expect(row).toBeVisible();
-    await expect(row).toContainText('Cuota 26 de 60');
+    await expect(row).toContainText('26 de 60');
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
     await expect(page.getByText(/25 de 60/).first()).toBeVisible();
