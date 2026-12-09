@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   Badge,
   Button,
+  DetailColumns,
   Icon,
   SectionHeader,
   SlidingTabs,
@@ -18,7 +19,6 @@ import { GroupExpenseList } from '../../components/group-expense-list';
 import { GroupMembersCard } from '../../components/group-members-card';
 import { GroupMembersDialog } from '../../components/group-members-dialog';
 import { GroupSettlement, GroupSettlementHistory } from '../../components/group-settlement';
-import { GroupSummaryStats } from '../../components/group-summary-stats';
 import { groupSummaryRow } from '../../components/group-summary';
 import { useAccounts, useGroupSummary, useOverview, useSettings } from '../../hooks';
 import { useGroupDetailActions } from '../../hooks/screens/use-group-detail-actions';
@@ -72,6 +72,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
   const row = groupSummaryRow(summary, currentUserName(settings));
   const currentMemberId = row.memberId;
+  const expenseTotalMinor = expenses.reduce((sum, expense) => sum + expense.amountMinor, 0);
   const expenseEmptyAction = (
     <Button onClick={() => setCreatingExpense(true)}>Registrar gasto</Button>
   );
@@ -82,28 +83,28 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
       <Stack gap={5}>
         <PageHeaderResponsive title={group.name} />
 
-        <div className="grid gap-4 xl:grid-cols-4 xl:items-start">
-          <aside className="flex flex-col gap-3 xl:col-span-1">
-            <GroupDetailPositionCard
-              row={row}
-              action={
-                <Button
-                  icon={<Icon name="add" size={18} />}
-                  onClick={() => setCreatingExpense(true)}
-                  className="w-full"
-                >
-                  Registrar gasto
-                </Button>
-              }
-            />
-            <GroupSummaryStats
-              expenses={expenses}
-              memberCount={group.members.length}
-              currency={group.currency}
-            />
-          </aside>
-
-          <div className="flex flex-col gap-4 xl:col-span-3">
+        <DetailColumns
+          className="lg:items-start"
+          aside={
+            <div className="flex flex-col gap-4 self-start lg:sticky lg:top-0">
+              <GroupDetailPositionCard
+                row={row}
+                expenseTotalMinor={expenseTotalMinor}
+                expenseCount={expenses.length}
+                action={
+                  <Button
+                    icon={<Icon name="add" size={18} />}
+                    onClick={() => setCreatingExpense(true)}
+                    className="w-full"
+                  >
+                    Registrar gasto
+                  </Button>
+                }
+              />
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-4">
             <SlidingTabs
               options={groupTabs}
               value={tab}
@@ -185,7 +186,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
               ) : null}
             </div>
           </div>
-        </div>
+        </DetailColumns>
       </Stack>
 
       <GroupExpenseDialog

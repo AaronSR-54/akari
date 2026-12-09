@@ -46,6 +46,6 @@
 
 ## 6. Detalle con columna lateral clara
 
-- [x] 6.1 Mover la posición al rail lateral claro con importe neto, avatares, direcciones, acción y estadísticas debajo; separar el historial de `GroupSettlement` y componer historial y últimos gastos en dos columnas
+- [x] 6.1 Mover la posición al rail lateral claro 7/13 con importe neto, avatares, direcciones, acción y el gasto acumulado en línea; separar el historial de `GroupSettlement` y componer historial y últimos gastos en dos columnas
 - [x] 6.2 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md` y `docs/desarrollo/mapa-diseno-codigo.md`
 - [x] 6.3 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
