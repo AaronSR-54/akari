@@ -31,7 +31,7 @@ const FITTED_ROW_HEIGHT = 92;
 /** Pagos completos por página del carrusel móvil. */
 const MOBILE_PAGE_SIZE = 2;
 /** Pagos completos por página del panel del resumen en escritorio. */
-const DASHBOARD_DESKTOP_PAGE_SIZE = 3;
+const DASHBOARD_DESKTOP_PAGE_SIZE = 4;
 
 function PlanRow({ plan }: { plan: InstallmentPlan }) {
   const [mode, setMode] = useState<ProgressMode>('fraction');
@@ -153,8 +153,8 @@ export function UpcomingInstallments({
   const mobileCap = mobileLimit ? Math.min(mobileLimit, base) : base;
   const cap = isDesktop ? base : mobileCap;
   const listed = entries.slice(0, cap);
-  // El panel del resumen muestra tres pagos por página en escritorio y ajusta
-  // su alto a esas tres filas; el resto de usos se adaptan al alto disponible.
+  // El panel del resumen muestra cuatro pagos por página en escritorio y ajusta
+  // su alto a esas cuatro filas; el resto de usos se adaptan al alto disponible.
   const pageSize = isDesktop
     ? fitToHeight
       ? DASHBOARD_DESKTOP_PAGE_SIZE

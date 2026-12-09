@@ -44,43 +44,60 @@ afterEach(() => {
 });
 
 describe('useCarousel', () => {
-  it('pasa de página con la rueda vertical y respeta el enfriamiento', () => {
+  it('pasa de página con el gesto horizontal y espera al siguiente gesto', () => {
     render(<TestCarousel />);
     const carousel = screen.getByTestId('carousel');
 
-    expect(fireEvent.wheel(carousel, { deltaY: 120 })).toBe(false);
+    expect(fireEvent.wheel(carousel, { deltaX: 120 })).toBe(false);
     expect(screen.getByTestId('index')).toHaveTextContent('1');
 
     vi.setSystemTime(100);
-    expect(fireEvent.wheel(carousel, { deltaY: 120 })).toBe(false);
+    expect(fireEvent.wheel(carousel, { deltaX: 120 })).toBe(false);
     expect(screen.getByTestId('index')).toHaveTextContent('1');
 
     vi.setSystemTime(1000);
-    fireEvent.wheel(carousel, { deltaY: 120 });
+    fireEvent.wheel(carousel, { deltaX: 120 });
     expect(screen.getByTestId('index')).toHaveTextContent('2');
   });
 
-  it('libera la rueda en el último panel y no avanza más', () => {
+  it('avanza una sola página aunque el impulso del trackpad siga llegando', () => {
+    render(<TestCarousel />);
+    const carousel = screen.getByTestId('carousel');
+
+    // Un gesto real llega como una ráfaga continua de deltas: el impulso de
+    // macOS puede seguir varios cientos de milisegundos tras levantar los dedos.
+    for (const time of [0, 80, 160, 240, 320, 400]) {
+      vi.setSystemTime(time);
+      fireEvent.wheel(carousel, { deltaX: 120 });
+      expect(screen.getByTestId('index')).toHaveTextContent('1');
+    }
+
+    // Pasado el silencio, el siguiente gesto vuelve a mover una página.
+    vi.setSystemTime(700);
+    fireEvent.wheel(carousel, { deltaX: 120 });
+    expect(screen.getByTestId('index')).toHaveTextContent('2');
+  });
+
+  it('libera el gesto horizontal en el último panel y no avanza más', () => {
     render(<TestCarousel count={1} />);
     const carousel = screen.getByTestId('carousel');
 
     // Con una sola página no hay gesto que capturar.
-    expect(fireEvent.wheel(carousel, { deltaY: 120 })).toBe(true);
+    expect(fireEvent.wheel(carousel, { deltaX: 120 })).toBe(true);
     expect(screen.getByTestId('index')).toHaveTextContent('0');
   });
 
-  it('ignora la rueda con modificadores o sobre campos de formulario', () => {
-    render(
-      <div>
-        <TestCarousel />
-      </div>,
-    );
+  it('deja la rueda vertical a la página e ignora modificadores o gestos verticales', () => {
+    render(<TestCarousel />);
     const carousel = screen.getByTestId('carousel');
 
-    fireEvent.wheel(carousel, { deltaY: 120, ctrlKey: true });
+    expect(fireEvent.wheel(carousel, { deltaY: 240 })).toBe(true);
     expect(screen.getByTestId('index')).toHaveTextContent('0');
 
-    fireEvent.wheel(carousel, { deltaY: 120, deltaX: 200 });
+    fireEvent.wheel(carousel, { deltaX: 120, ctrlKey: true });
+    expect(screen.getByTestId('index')).toHaveTextContent('0');
+
+    fireEvent.wheel(carousel, { deltaX: 40, deltaY: 200 });
     expect(screen.getByTestId('index')).toHaveTextContent('0');
   });
 

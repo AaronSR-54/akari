@@ -154,12 +154,12 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
 
         <div
           ref={rowRef}
-          className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-x-4"
+          className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)] lg:items-start lg:gap-x-5"
         >
           <div
             ref={leftRef}
             data-account-column="left"
-            className="contents lg:sticky lg:flex lg:flex-1 lg:flex-col lg:gap-4 lg:self-start"
+            className="contents lg:sticky lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:self-start"
           >
             <div className="order-2 flex flex-col lg:order-none">
               <div
@@ -240,7 +240,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
           <div
             ref={rightRef}
             data-account-column="right"
-            className="contents lg:block lg:flex-1"
+            className="contents lg:block lg:min-w-0"
           >
             <div className="contents lg:flex lg:flex-col lg:gap-4">
               <section

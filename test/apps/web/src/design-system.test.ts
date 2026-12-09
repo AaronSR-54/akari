@@ -44,3 +44,39 @@ describe('sistema de espaciado', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+
+describe('columnas de detalle', () => {
+  it('comparte la proporción de Pagos entre las pantallas con panel lateral', () => {
+    const detail = readFileSync(path.join(UI_SRC, 'layout.tsx'), 'utf8');
+    expect(detail).toContain('lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]');
+
+    const payments = readFileSync(path.join(WEB_SRC, 'components/pages/payments.tsx'), 'utf8');
+    expect(payments).toContain('<DetailColumns');
+
+    const movements = readFileSync(path.join(WEB_SRC, 'components/pages/movements.tsx'), 'utf8');
+    expect(movements).toContain('<DetailColumns');
+    expect(movements).not.toContain('xl:grid-cols-[');
+
+    const account = readFileSync(
+      path.join(WEB_SRC, 'components/pages/account-detail.tsx'),
+      'utf8',
+    );
+    expect(account).toContain('lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)]');
+  });
+});
+
+describe('pantalla de carga', () => {
+  it('usa un único tamaño de logo en todas las variantes', () => {
+    const css = readFileSync(path.join(root, 'apps/web/app/globals.css'), 'utf8');
+    const declarations = [...css.matchAll(/--akari-loader-size:\s*([^;]+);/g)];
+    expect(declarations).toHaveLength(1);
+    expect(declarations[0]?.[1]).toContain('clamp(64px, 10vw, 104px)');
+
+    const fullscreen = css.slice(
+      css.indexOf('.akari-loading--fullscreen'),
+      css.indexOf('.akari-loading--leaving'),
+    );
+    expect(fullscreen).not.toContain('--akari-loader-size');
+  });
+});

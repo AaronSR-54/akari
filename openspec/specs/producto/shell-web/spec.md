@@ -117,26 +117,39 @@ Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» com
 
 ### Requirement: Header superior alternativo
 
-La aplicación web SHALL ofrecer una variante de shell con header superior transparente y navegación centrada, utilizable como alternativa a la sidebar sin duplicar pantallas.
+La aplicación web SHALL usar la barra lateral como navegación de escritorio por defecto y MUST NOT ofrecer un control para cambiar a la cabecera superior desde Ajustes. La cabecera superior SHALL seguir existiendo como variante interna del shell para resultados de pruebas y usos futuros, sin duplicar pantallas.
 
 #### Scenario: Cambio de shell
 
 - **WHEN** se activa el shell con header superior
 - **THEN** las mismas pantallas y rutas siguen funcionando y solo el destino activo aparece resaltado
 
+#### Scenario: Sin selector de navegación
+
+- **WHEN** se abre Ajustes
+- **THEN** Apariencia solo ofrece el tema y no muestra ningún control de navegación de escritorio
+- **AND** el escritorio usa la barra lateral
+
+#### Scenario: Variante interna
+
+- **WHEN** el shell arranca con una variante de escritorio distinta de la barra lateral, como en una prueba
+- **THEN** la cabecera superior sigue renderizando las mismas rutas y pantallas
+- **AND** el destino activo se marca igual que en la barra lateral
+
 ### Requirement: Comportamiento responsive
 
-La aplicación web SHALL reorganizar navegación y contenido según breakpoints de escritorio y móvil sin perder funcionalidad ni contenido.
+La aplicación web SHALL reorganizar navegación y contenido según breakpoints de escritorio y móvil sin perder funcionalidad ni contenido, con la barra lateral fija en escritorio y la navegación superior y barra inferior en móvil.
 
 #### Scenario: Escritorio
 
 - **WHEN** el ancho de la ventana es mayor o igual que el breakpoint de escritorio (768 px)
-- **THEN** la navegación lateral (o el header superior si el modo es `header`) se muestra y el contenido usa el layout de escritorio
+- **THEN** se muestra la navegación lateral y el contenido usa el layout de escritorio
 
 #### Scenario: Móvil web
 
 - **WHEN** el ancho es menor que el breakpoint móvil
 - **THEN** la navegación pasa a una barra inferior flotante, separada de los bordes del viewport, el contenido a una columna y los controles mantienen objetivos táctiles de 44 px
+- **AND** la cabecera superior móvil sigue mostrando título, búsqueda y avisos
 
 #### Scenario: Sin desbordamiento
 
@@ -281,23 +294,23 @@ La variante sidebar SHALL mostrar en la cabecera fija `DesktopHeader`, como úni
 
 ### Requirement: Separación entre la cabecera y el contenido
 
-La cabecera superior y el primer bloque del contenido SHALL mantener una separación vertical mínima de 24 px en móvil y en las páginas de escritorio que no son de contenido a sangre. En el resumen y el detalle de cuenta, el primer bloque SHALL empezar a ras de la cabecera fija. El resumen SHALL conservar 32 px de padding inferior y llegar al borde inferior del viewport; el detalle mantiene su cierre de columnas. El marco MUST NOT recortar el desbordamiento.
+La cabecera superior y el primer bloque del contenido SHALL mantener la misma separación vertical en todas las pantallas, tomando como referencia el Resumen. En la variante sidebar el contenido SHALL empezar bajo la cabecera fija con el mismo hueco que el Resumen; en la variante header SHALL empezar a ras de la barra superior. El Resumen SHALL conservar 32 px de padding inferior y llegar al borde inferior del viewport; el detalle mantiene su cierre de columnas. El marco MUST NOT recortar el desbordamiento.
 
 #### Scenario: Título con aire bajo la cabecera
 
 - **WHEN** se abre una página como Ajustes con la cabecera visible, en móvil
-- **THEN** el primer bloque del contenido empieza al menos 24 px por debajo del borde inferior de la cabecera
+- **THEN** el primer bloque del contenido empieza con la misma separación que en el Resumen
 
 #### Scenario: Contenido a sangre bajo la cabecera en desktop
 
-- **WHEN** se abre el resumen o el detalle de una cuenta en desktop con la navegación lateral
-- **THEN** el primer bloque empieza a ras del borde inferior de la cabecera fija, sin hueco añadido
+- **WHEN** se abre el resumen, el detalle de una cuenta, Pagos o cualquier otra pantalla en desktop con la navegación lateral
+- **THEN** el primer bloque empieza con el mismo hueco respecto a la cabecera fija que en el Resumen
 - **AND** el contenido no queda tapado por la cabecera
 
 #### Scenario: Contenido con aire en el resto de páginas de desktop
 
 - **WHEN** se abre una página como Ajustes en desktop con la navegación lateral
-- **THEN** el primer bloque empieza al menos 24 px por debajo del borde inferior de la cabecera
+- **THEN** el primer bloque empieza con el mismo hueco que el Resumen, sin un padding adicional por página
 
 #### Scenario: Al hacer scroll
 
@@ -551,7 +564,7 @@ En el breakpoint móvil el contenido SHALL desplazarse dentro de un contenedor d
 
 ### Requirement: Pantalla de carga de marca
 
-El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en el logo de akari, que anima la forma compacta `ı` con su punto hasta la forma expandida `akarı` con el punto final. La animación MUST respetar `prefers-reduced-motion` y MUST anunciarse como estado de carga.
+El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en el logo de akari, que anima la forma compacta `ı` con su punto hasta la forma expandida `akarı` con el punto final. El logo SHALL conservar el mismo tamaño en la variante a pantalla completa y en la integrada; solo cambian el alto del contenedor y el fondo. La animación MUST respetar `prefers-reduced-motion` y MUST anunciarse como estado de carga.
 
 #### Scenario: Secuencia del logo
 
@@ -564,6 +577,11 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 - **WHEN** la aplicación se abre por primera vez en una sesión o tras una recarga completa
 - **THEN** el shell se monta bajo una capa a pantalla completa con la pantalla de carga, que permanece al menos el tiempo de la secuencia (unos 1,3 s) y se funde cuando IndexedDB y los ajustes están listos
 - **AND** el shell no muestra la barra lateral con el modo o el nombre por defecto durante ese arranque
+
+#### Scenario: Mismo tamaño del logo
+
+- **WHEN** se comparan la pantalla de carga del arranque y la que aparece dentro del contenido
+- **THEN** el logo mide lo mismo en ambas y solo cambia el contenedor que lo rodea
 
 #### Scenario: Carga de contenido
 
@@ -589,3 +607,17 @@ El arranque y las cargas de contenido SHALL usar una pantalla de carga basada en
 
 - **WHEN** la pantalla de carga está visible
 - **THEN** el contenedor anuncia «Cargando contenido» como estado y el logo animado queda oculto a los lectores de pantalla
+
+### Requirement: Columnas de detalle uniformes
+
+Las pantallas con panel lateral SHALL usar la misma proporción de columnas que Pagos (`7fr`/`13fr`) y el detalle de una cuenta SHALL usar esa misma proporción aunque no incluya calendario. Las medidas fijas por pantalla MUST NOT sustituir esa proporción.
+
+#### Scenario: Detalle de una cuenta
+
+- **WHEN** se abre el detalle de una cuenta en escritorio
+- **THEN** la columna izquierda ocupa la misma anchura que el panel lateral de Pagos y la derecha recibe el resto
+
+#### Scenario: Pantallas con calendario
+
+- **WHEN** se comparan Pagos, Movimientos y el detalle de un movimiento
+- **THEN** el panel lateral mide lo mismo en las tres y el calendario mantiene el mismo tamaño

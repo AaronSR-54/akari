@@ -1,0 +1,44 @@
+{
+  "changeId": "auto-unlock-vault",
+  "branch": "auto-unlock-vault",
+  "cards": [
+    {
+      "publicId": "4nr7vaopxej6",
+      "title": "feat: desbloqueo automático del vault local sin pantallas de clave"
+    },
+    {
+      "publicId": "lc7ruca2d1fp",
+      "title": "fix: mantener el logo de carga siempre del mismo tamaño"
+    },
+    {
+      "publicId": "rh50agsh3nu2",
+      "title": "fix: eliminar ver todos los pagos en panel notificaciones"
+    },
+    {
+      "publicId": "ww1cbw8juy2p",
+      "title": "fix: iconos en panel de notificaciones"
+    },
+    {
+      "publicId": "p0uhg0n3jzu3",
+      "title": "fix: arreglar espaciados entre paginas, del componente main"
+    },
+    {
+      "publicId": "vokwmoy4409q",
+      "title": "fix: bajar subtitulo del hero en pagos"
+    },
+    {
+      "publicId": "fr4g20246xe8",
+      "title": "fix: arreglar scroll paginacion widgets dashboard trackpad"
+    },
+    {
+      "publicId": "exgondyv572q",
+      "title": "feat: reorganizar la ventana  de ajustes"
+    },
+    {
+      "publicId": "nmktboiyl9ur",
+      "title": "feat: subir num movimientos a 3, y rediseñar panel balance del mes"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/65",
+  "claimedAt": "2026-12-07T22:17:14.075Z"
+}

@@ -16,6 +16,7 @@ import {
   removeChangeMarker,
   extractChangeId,
   linkNodeModules,
+  linkWorktreeEnv,
   loadEnvText,
   matchCards,
   parseConfig,
@@ -973,6 +974,41 @@ describe('linkNodeModules', () => {
     expect(readdirSync(scope).sort()).toEqual(before);
     expect(before.map((name) => realpathSync(join(scope, name)))).toEqual(targets);
     expect(lstatSync(join(worktree, 'node_modules')).isSymbolicLink()).toBe(false);
+  });
+});
+
+describe('linkWorktreeEnv', () => {
+  const envTemps = [];
+  afterEach(() => {
+    for (const dir of envTemps.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  function fixture() {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'akari-env-link-')));
+    envTemps.push(base);
+    const mainRoot = join(base, 'main');
+    const worktree = join(base, 'worktree');
+    mkdirSync(join(mainRoot, 'apps', 'web'), { recursive: true });
+    mkdirSync(join(worktree, 'apps', 'web'), { recursive: true });
+    writeFileSync(join(mainRoot, 'apps', 'web', '.env.local'), 'NEXT_PUBLIC_SUPABASE_URL=x\n');
+    return { mainRoot, worktree };
+  }
+
+  it('enlaza el .env.local del checkout principal en el worktree', () => {
+    const { mainRoot, worktree } = fixture();
+    expect(linkWorktreeEnv({ mainRoot, worktree })).toBe(true);
+    const target = join(worktree, 'apps', 'web', '.env.local');
+    expect(lstatSync(target).isSymbolicLink()).toBe(true);
+    expect(realpathSync(target)).toBe(join(mainRoot, 'apps', 'web', '.env.local'));
+    expect(linkWorktreeEnv({ mainRoot, worktree })).toBe(false);
+  });
+
+  it('respeta un .env.local propio del worktree', () => {
+    const { mainRoot, worktree } = fixture();
+    const target = join(worktree, 'apps', 'web', '.env.local');
+    writeFileSync(target, 'NEXT_PUBLIC_SUPABASE_URL=propio\n');
+    expect(linkWorktreeEnv({ mainRoot, worktree })).toBe(false);
+    expect(lstatSync(target).isSymbolicLink()).toBe(false);
   });
 });
 

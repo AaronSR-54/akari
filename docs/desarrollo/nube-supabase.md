@@ -16,7 +16,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-public-key>
 
 Sin estas variables la app arranca en modo local y el panel de cuenta explica que la nube no está disponible. Nunca uses la `service_role` key en el cliente.
 
-En un worktree, crea `apps/web/.env.local` dentro de ese worktree. Si prefieres tener un único archivo en la raíz, puedes hacer que `apps/web/.env.local` sea un enlace simbólico a `../../.env.local`.
+Los worktrees enlazan automáticamente `apps/web/.env.local` desde el checkout principal al reclamar o al arrancar el frontal. Si un worktree necesita credenciales distintas, puede sustituir el enlace por su propio `.env.local`.
 
 ## Arquitectura
 
@@ -70,7 +70,7 @@ No hay cifrado de extremo a extremo: Supabase cifra en tránsito y en reposo seg
 
 ## Acceso y sesión
 
-- Las rutas del grupo `(app)` requieren un usuario de nube o una sesión temporal local y, si existe contraseña local, el espacio desbloqueado. Sin sesión, `AppShell` redirige a `/entrar`; la compuerta espera a que Supabase responda para no rebotar una sesión activa y no se aplica a `/entrar`, `/onboarding` ni al modo demo de desarrollo.
+- Las rutas del grupo `(app)` requieren un usuario de nube o una sesión temporal local; el espacio local se descifra solo con su clave de dispositivo. Sin sesión, `AppShell` redirige a `/entrar`; la compuerta espera a que Supabase responda para no rebotar una sesión activa y no se aplica a `/entrar`, `/onboarding` ni al modo demo de desarrollo.
 - «Continuar sin registrarte» crea una sesión temporal en `localStorage` (`akari:temporary-session`) con un identificador y la fecha de inicio. No crea cuenta, no se sincroniza, sobrevive a recargas y se descarta al conectar una cuenta.
 - Al cerrar sesión o perder la sesión de Supabase se vuelve a `/entrar`; los datos locales siguen en el dispositivo y se recuperan al continuar sin cuenta o al volver a iniciar sesión.
 - Un dispositivo que ya tenía datos antes de esta compuerta verá `/entrar` una vez; al continuar sin cuenta recupera su espacio local intacto. No hay migración de IndexedDB ni SQL.

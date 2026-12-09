@@ -68,7 +68,7 @@ export function OnboardingScreen() {
               </Button>
             ) : null}
             <p className="mt-4 text-ui-10 text-text-tertiary">
-              Tus datos se guardan cifrados en este dispositivo con tu contraseña local. La nube
+              Tus datos se guardan cifrados en este dispositivo con una clave automática. La nube
               es opcional; si la conectas, Supabase recibe las filas en claro porque aún no hay
               cifrado de extremo a extremo.
             </p>

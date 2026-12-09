@@ -709,6 +709,29 @@ La librería SHALL mantener su catálogo (componente, nivel, props públicas, es
 - **WHEN** se exporta un componente de `packages/ui` sin entrada en el catálogo
 - **THEN** la suite de pruebas falla y el cambio no se puede dar por terminado
 
+### Requirement: Tamaño único del calendario
+
+Los calendarios embebidos en páginas SHALL usar el panel hundido común y la misma densidad compacta, con celdas de día de 40 px de alto y cabecera de 24 px, en Pagos, el detalle de un movimiento, una recurrencia y un plan de cuotas, y en el rango de Movimientos. La rejilla MUST NOT estirarse para rellenar el alto disponible.
+
+#### Scenario: Calendarios de panel
+
+- **WHEN** se comparan el calendario de Pagos con el del detalle de un movimiento, una recurrencia o un plan de cuotas, y con el rango de Movimientos
+- **THEN** las celdas y la cabecera miden lo mismo y la rejilla conserva su altura compacta aunque el contenedor sea más alto
+
+#### Scenario: Calendarios de panel sobre fondo hundido
+
+- **WHEN** se abre Pagos, el detalle de un movimiento, una recurrencia o un plan de cuotas
+- **THEN** el calendario se dibuja sobre la superficie hundida común, sin borde ni cabecera propia
+
+### Requirement: Cambio de vista con altura animada
+
+El panel de pagos SHALL animar el cambio entre las vistas de calendario y lista ajustando la altura del contenedor con una transición breve y MUST desactivarla cuando la persona prefiere movimiento reducido.
+
+#### Scenario: Cambio entre calendario y lista
+
+- **WHEN** la persona alterna entre «Calendario» y «Lista» en el detalle de una recurrencia o de un plan de cuotas
+- **THEN** la altura del panel y de la columna de detalle cambia de forma continua en lugar de saltar
+
 ### Requirement: Cierre único con la ✕ en los modales
 
 Todo modal SHALL ofrecer un único botón de cierre en la cabecera, con etiqueta accesible «Cerrar» y un objetivo táctil de al menos 44 px. El pie MUST NOT repetir «Cancelar» o «Cerrar» como acción de cierre del modal; los botones que cancelan una confirmación o una edición inline dentro del modal MAY permanecer.

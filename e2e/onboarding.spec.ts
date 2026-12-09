@@ -76,7 +76,7 @@ test.describe('onboarding', () => {
     await expect(page).toHaveURL(/\/$/);
     await expectGreetingForViewport(page);
     await expect(page.locator('[data-panel="balance-movements"]')).toContainText(
-      'Saldo total estimado a fin de mes',
+      'Balance del mes',
     );
   });
 
@@ -112,7 +112,8 @@ test.describe('onboarding', () => {
   test('el aviso de cifrado local y nube en claro es visible', async ({ page }) => {
     await startEmpty(page);
     await page.getByRole('link', { name: 'Ajustes', exact: true }).first().click();
-    await expect(page.getByText('Cifrado local, nube en claro', { exact: true })).toBeVisible();
+    await expect(page.getByText('Privacidad', { exact: true })).toBeVisible();
+    await expect(page.getByText('Nube en claro', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: /Cómo funciona el cifrado/ })).toHaveAttribute(
       'href',
       /cifrado-local\.md/,

@@ -8,7 +8,7 @@ Definir qué sesión permite usar Akari y cómo se protegen las rutas de la apli
 
 ### Requirement: Compuerta de acceso a la app
 
-Las rutas de la aplicación SHALL requerir un usuario de nube o una sesión temporal local y SHALL exigir desbloquear el espacio local cuando exista una contraseña local. Sin sesión, la aplicación SHALL redirigir a `/entrar`. Sin desbloqueo, SHALL mostrar la pantalla de desbloqueo y MUST NOT mostrar el contenido de la ruta. La compuerta SHALL aplicarse tanto si Supabase está configurado como si no.
+Las rutas de la aplicación SHALL requerir un usuario de nube o una sesión temporal local. Sin sesión, la aplicación SHALL redirigir a `/entrar`. El espacio local SHALL abrirse automáticamente con su clave de dispositivo y MUST NOT pedir una contraseña adicional. La compuerta SHALL aplicarse tanto si Supabase está configurado como si no.
 
 #### Scenario: Dispositivo sin usuario
 
@@ -18,9 +18,9 @@ Las rutas de la aplicación SHALL requerir un usuario de nube o una sesión temp
 
 #### Scenario: Espacio local bloqueado
 
-- **WHEN** la persona abre una ruta con datos locales y el espacio cifrado está bloqueado
-- **THEN** la aplicación muestra la pantalla de desbloqueo
-- **AND** no muestra cuentas, movimientos, grupos ni ajustes hasta desbloquear
+- **WHEN** la persona abre una ruta con datos locales cifrados
+- **THEN** la aplicación descifra el espacio automáticamente y muestra cuentas, movimientos, grupos o ajustes
+- **AND** no aparece ninguna pantalla de contraseña local
 
 #### Scenario: Sesión de nube perdida
 
@@ -32,7 +32,7 @@ Las rutas de la aplicación SHALL requerir un usuario de nube o una sesión temp
 
 - **WHEN** la persona pulsa «Cerrar sesión» desde Ajustes
 - **THEN** la aplicación redirige a `/entrar` sin dejar una sesión temporal activa
-- **AND** los datos locales siguen disponibles cuando vuelva a entrar y desbloquee
+- **AND** los datos locales siguen disponibles cuando vuelva a entrar, sin pedir contraseña local
 
 #### Scenario: Instalación sin Supabase
 

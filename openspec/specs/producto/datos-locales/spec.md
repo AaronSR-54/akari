@@ -81,7 +81,7 @@ El almacenamiento SHALL declarar una versión de esquema y SHALL aplicar migraci
 
 ### Requirement: Datos de ejemplo y reinicio
 
-La aplicación SHALL permitir cargar datos de ejemplo y reiniciar el espacio local con confirmación explícita. Mientras haya una cuenta conectada, estas operaciones MUST estar deshabilitadas para no sustituir los datos remotos. El reinicio SHALL eliminar también la contraseña local y la clave de recuperación.
+La aplicación SHALL permitir cargar datos de ejemplo y reiniciar el espacio local con confirmación explícita. Mientras haya una cuenta conectada, estas operaciones MUST estar deshabilitadas para no sustituir los datos remotos. El reinicio SHALL eliminar también el vault y su clave de dispositivo; la siguiente apertura crea un vault nuevo automáticamente.
 
 #### Scenario: Carga de ejemplo
 
@@ -95,9 +95,9 @@ La aplicación SHALL permitir cargar datos de ejemplo y reiniciar el espacio loc
 
 #### Scenario: Reinicio con espacio cifrado
 
-- **WHEN** se reinicia un espacio que tenía contraseña local
-- **THEN** se eliminan los datos, la contraseña envuelta y la clave de recuperación
-- **AND** la siguiente apertura pide crear una contraseña nueva antes de guardar datos
+- **WHEN** se reinicia un espacio cifrado
+- **THEN** se eliminan los datos, el vault y su clave de dispositivo
+- **AND** la siguiente apertura crea un vault nuevo y guarda los datos sin pedir ninguna contraseña
 
 #### Scenario: Cuenta conectada
 
@@ -106,17 +106,17 @@ La aplicación SHALL permitir cargar datos de ejemplo y reiniciar el espacio loc
 
 ### Requirement: Copia local exportable
 
-La aplicación SHALL permitir exportar e importar una copia de los datos locales. La copia exportada SHALL estar cifrada con la contraseña local e incluir la versión del esquema; la importación SHALL aceptar el formato cifrado y, tras un aviso explícito, el JSON legado sin cifrar. Mientras haya una cuenta conectada, la importación MUST estar deshabilitada.
+La aplicación SHALL permitir exportar e importar una copia de los datos locales. La copia exportada SHALL estar cifrada con una contraseña propia de la copia e incluir la versión del esquema; esa contraseña es independiente del vault del dispositivo. La importación SHALL aceptar el formato cifrado y, tras un aviso explícito, el JSON legado sin cifrar. Mientras haya una cuenta conectada, la importación MUST estar deshabilitada.
 
 #### Scenario: Exportación
 
-- **WHEN** se exporta una copia con el espacio desbloqueado
+- **WHEN** se exporta una copia y se elige la contraseña de la copia
 - **THEN** se descarga un archivo cifrado con cuentas, movimientos y grupos, identificado con la versión del esquema
-- **AND** el archivo no contiene importes, conceptos ni nombres legibles sin la contraseña
+- **AND** el archivo no contiene importes, conceptos ni nombres legibles sin esa contraseña
 
 #### Scenario: Importación cifrada
 
-- **WHEN** se importa una copia cifrada sin cuenta conectada y se introduce la contraseña con la que se exportó
+- **WHEN** se importa una copia cifrada sin cuenta conectada y se introduce la contraseña de la copia con la que se exportó
 - **THEN** la importación valida el contenido y sustituye los datos locales
 - **AND** si la contraseña no es válida se rechaza sin alterar los datos actuales
 

@@ -5,7 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Button, StatePage, cn } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
 import { useCloud } from '../cloud-provider';
-import { useMarkNotificationsSeen, useNotifications, useSettings } from '../../hooks';
+import {
+  useClearNotifications,
+  useMarkNotificationsSeen,
+  useNotifications,
+  useSettings,
+} from '../../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
 import { routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
@@ -59,6 +64,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const settings = useSettings();
   const notifications = useNotifications();
   const markSeen = useMarkNotificationsSeen();
+  const clearNotifications = useClearNotifications();
   useAutoRegisterPayments();
   const router = useRouter();
   const pathname = usePathname();
@@ -121,6 +127,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
     <NotificationsPanel
       notifications={notifications}
       onClose={() => setNotificationsOpen(false)}
+      onClear={() => {
+        if (!notifications) return;
+        void clearNotifications(notifications.map((notification) => notification.id)).catch(
+          () => undefined,
+        );
+      }}
     />
   ) : null;
 
@@ -200,13 +212,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
               className={cn(
                 'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 lg:px-8',
                 contentAtEnd && 'content-fade-mask-end',
-                sidebarMode
-                  ? flushContent
-                    ? 'md:pt-14'
-                    : 'md:pt-20'
-                  : flushContent
-                    ? 'md:pt-0'
-                    : 'md:pt-6',
+                sidebarMode ? 'md:pt-14' : 'md:pt-0',
                 pathname === '/' ? 'lg:pb-8' : flushContent ? 'lg:pb-0' : null,
               )}
             >

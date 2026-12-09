@@ -62,7 +62,10 @@ function NotificationRow({
   );
   const content = (
     <>
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full bg-surface-default text-text-secondary">
+      <span
+        data-notification-icon
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full bg-surface-sunken text-text-secondary"
+      >
         <Icon name={icon} size={18} />
       </span>
       <span className="min-w-0 flex-1">
@@ -112,9 +115,11 @@ function NotificationRow({
 export function NotificationsPanel({
   notifications,
   onClose,
+  onClear,
 }: {
   notifications: AppNotification[] | undefined;
   onClose: () => void;
+  onClear?: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -211,9 +216,21 @@ export function NotificationsPanel({
       >
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <h2 className="text-ui-13-strong text-text-primary">Avisos</h2>
-        <Button variant="tertiary" size="sm" onClick={onClose} aria-label="Cerrar">
-          ✕
-        </Button>
+        <div className="flex items-center gap-1">
+          {onClear && notifications && notifications.length > 0 ? (
+            <Button
+              variant="tertiary"
+              size="sm"
+              onClick={onClear}
+              aria-label="Limpiar notificaciones"
+            >
+              Limpiar
+            </Button>
+          ) : null}
+          <Button variant="tertiary" size="sm" onClick={onClose} aria-label="Cerrar">
+            ✕
+          </Button>
+        </div>
       </div>
       <div className="flex min-h-0 flex-col">
         <div
@@ -247,14 +264,6 @@ export function NotificationsPanel({
             </ul>
           )}
         </div>
-        <Link
-          href="/pagos"
-          onClick={onClose}
-          className="mt-2 flex items-center justify-between gap-2 rounded-lg border-t border-border-subtle px-2 pt-2.5 text-ui-11-strong text-accent-strong hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-        >
-          <span>Ver todos los pagos</span>
-          <IconChevronLeft size={16} className="rotate-180" aria-hidden="true" />
-        </Link>
       </div>
     </div>
     </>

@@ -37,12 +37,20 @@ export function buildDashboardMonthView({
     })),
     ariaLabel: `${formatWeekdayFullDate(day.date)}: saldo ${formatMinor(day.balanceMinor, currency)} con ${plural(day.count, 'movimiento', 'movimientos')}`,
   }));
-  const estimatedTotal = projected
-    ? formatMinor(projected.minor, projected.currency)
-    : undefined;
+  const estimatedTotalMinor = projected?.minor;
+  const currentTotalMinor = overview.totalBalances.find(
+    (entry) => entry.currency === currency,
+  )?.minor;
   const openingTotal = formatMinor(month.openingBalanceMinor, currency);
   const openingLabel = formatWeekdayDate(month.openingDate);
   const openingAriaLabel = `${formatWeekdayFullDate(month.openingDate)}: saldo de cierre ${openingTotal}`;
 
-  return { monthDays, estimatedTotal, openingTotal, openingLabel, openingAriaLabel };
+  return {
+    monthDays,
+    estimatedTotalMinor,
+    currentTotalMinor,
+    openingTotal,
+    openingLabel,
+    openingAriaLabel,
+  };
 }

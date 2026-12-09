@@ -3,7 +3,7 @@ import { AkariDB } from '@data/db.js';
 import { backupToJson, exportBackup, importBackup, validateBackup } from '@data/backup.js';
 import { createCodec } from '@data/crypto/codec.js';
 import { importDek } from '@data/crypto/keys.js';
-import { createVault } from '@data/crypto/vault.js';
+import { createDeviceVault } from '@data/crypto/vault.js';
 import { createRepositories } from '@data/repositories.js';
 import { seedDemoData } from '@data/seed.js';
 
@@ -47,7 +47,7 @@ describe('backup', () => {
   });
 
   it('exporta datos descifrados e importa filas cifradas con un códec desbloqueado', async () => {
-    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const created = await createDeviceVault();
     const codec = createCodec();
     codec.unlock(await importDek(created.dek));
     const repositories = createRepositories(db, codec);

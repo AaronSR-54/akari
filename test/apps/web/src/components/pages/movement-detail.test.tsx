@@ -179,6 +179,9 @@ describe('MovementDetailScreen', () => {
 
     const otherDay = document.querySelector('[data-day="2026-11-09"]');
     expect(otherDay?.getAttribute('aria-label')).toBe('09 nov 2026');
+    const hollow = otherDay?.closest('[data-calendar-filter]');
+    expect(hollow?.className).toContain('bg-surface-sunken');
+    expect(hollow?.className).toContain('p-4');
   });
 
   it('un movimiento de un plan marca el calendario con los movimientos de la cuenta', () => {
