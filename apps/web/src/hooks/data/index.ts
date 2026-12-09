@@ -2,6 +2,7 @@
 
 export * from './accounts';
 export * from './movements';
+export * from './planned-movements';
 export * from './groups';
 export * from './recurrences';
 export * from './installments';

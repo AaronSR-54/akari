@@ -14,13 +14,20 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@web/components/providers', () => ({
-  useData: () => ({ repositories: {} }),
+  useData: () => ({
+    repositories: { settings: { update: vi.fn().mockResolvedValue(undefined) } },
+  }),
+}));
+
+vi.mock('@web/components/cloud-provider', () => ({
+  useCloud: () => ({ user: null }),
 }));
 
 vi.mock('@web/hooks', () => ({
   useGroupSummary: () => state.summary,
   useAccounts: () => state.accounts,
   useOverview: () => ({ balancesByAccount: state.balances }),
+  useContacts: () => [],
   useSettings: () => ({ shellMode: 'header' }),
 }));
 
@@ -131,16 +138,11 @@ describe('GroupDetailScreen', () => {
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
     expect(screen.getByRole('img', { name: 'Luis' })).toBeVisible();
     expect(screen.getByRole('tab', { name: 'Resumen' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('heading', { name: 'Miembros' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Miembros' })).toBeNull();
     expect(screen.queryByText('Cuenta de destino')).toBeNull();
-
-    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
-    expect(screen.getByRole('heading', { name: 'Miembros' })).toBeVisible();
-    expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Gestionar' })).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Cuenta de Ana' })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Gestionar' }));
+    await user.click(screen.getByRole('button', { name: 'Gestionar miembros' }));
     const membersDialog = await screen.findByRole('dialog', { name: 'Miembros y roles' });
     expect(within(membersDialog).getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();
     expect(within(membersDialog).getByLabelText('Ingreso mensual de Ana')).toHaveValue('2.200,00');
@@ -155,6 +157,20 @@ describe('GroupDetailScreen', () => {
     expect(within(dialog).getByLabelText(/^Concepto/)).toBeVisible();
     expect(within(dialog).getByLabelText(/^Importe/)).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Guardar y repartir' })).toBeVisible();
+  });
+
+  it('muestra la actividad y abre el alta de miembros desde el rail', async () => {
+    const user = userEvent.setup();
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByText('Total gastado')).toBeVisible();
+    expect(screen.getByText('Media por gasto')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Gestionar miembros' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Añadir miembro' }));
+    const addDialog = await screen.findByRole('dialog', { name: 'Añadir miembro' });
+    expect(within(addDialog).getByText('Tu invitación')).toBeVisible();
+    expect(within(addDialog).getByText(/No hay contactos nuevos/)).toBeVisible();
   });
 
   it('abre el selector de cuenta con el saldo de cada cuenta', async () => {
@@ -174,8 +190,7 @@ describe('GroupDetailScreen', () => {
     state.balances = { acc_1: { minor: 463801 } };
 
     render(<GroupDetailScreen groupId="grp_1" />);
-    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
-    await user.click(screen.getByRole('button', { name: 'Gestionar' }));
+    await user.click(screen.getByRole('button', { name: 'Gestionar miembros' }));
     const dialog = await screen.findByRole('dialog', { name: 'Miembros y roles' });
     await user.click(within(dialog).getByRole('combobox', { name: 'Cuenta de Ana' }));
 
@@ -211,7 +226,7 @@ describe('GroupDetailScreen', () => {
     ]);
     render(<GroupDetailScreen groupId="grp_1" />);
 
-    expect(screen.getByText('Debes')).toBeVisible();
+    expect(screen.getAllByText('Debes').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/50,00/).length).toBeGreaterThan(0);
     expect(
       screen.getByText(
@@ -225,7 +240,7 @@ describe('GroupDetailScreen', () => {
     ).toBeVisible();
   });
 
-  it('cambia entre resumen, gastos y miembros', async () => {
+  it('cambia entre resumen y gastos', async () => {
     const user = userEvent.setup();
     state.summary = withMarta([{ fromMemberId: 'mem_1', toMemberId: 'mem_3', amountMinor: 2500 }]);
     render(<GroupDetailScreen groupId="grp_1" />);
@@ -237,19 +252,40 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByRole('heading', { name: 'Gastos del grupo' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Liquidación' })).toBeNull();
 
-    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
-    expect(screen.getByRole('heading', { name: 'Miembros' })).toBeVisible();
-    expect(screen.getByText('Tú', { exact: true })).toBeVisible();
-
     await user.click(screen.getByRole('tab', { name: 'Resumen' }));
     expect(screen.getByRole('heading', { name: 'Liquidación' })).toBeVisible();
+  });
+
+  it('reconoce el perfil por la marca aunque el nombre no coincida', () => {
+    state.summary = {
+      ...pending,
+      group: {
+        ...group,
+        members: [
+          ...group.members,
+          { id: 'mem_3', name: 'Adriana', role: 'editor', isSelf: true },
+        ],
+      },
+      memberNames: { ...pending.memberNames, mem_3: 'Adriana' },
+      memberIncomes: { ...pending.memberIncomes, mem_3: 0 },
+      settlement: [{ fromMemberId: 'mem_3', toMemberId: 'mem_1', amountMinor: 5000 }],
+      pendingTotalMinor: 5000,
+    };
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getAllByText('Debes').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && element.textContent === 'Tú pagas a Ana',
+      ),
+    ).toBeVisible();
   });
 
   it('muestra lo que te deben cuando la liquidación va a tu favor', () => {
     state.summary = withMarta([{ fromMemberId: 'mem_1', toMemberId: 'mem_3', amountMinor: 2500 }]);
     render(<GroupDetailScreen groupId="grp_1" />);
 
-    expect(screen.getByText('Te deben')).toBeVisible();
+    expect(screen.getAllByText('Te deben').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/25,00/).length).toBeGreaterThan(0);
     expect(
       screen.getByText(

@@ -7,10 +7,12 @@ type PageTitleContextValue = {
   meta: string;
   titleAction: ReactNode;
   titleNode: ReactNode;
+  titleCenter: ReactNode;
   setTitle: (title: string) => void;
   setMeta: (meta: string) => void;
   setTitleAction: (action: ReactNode) => void;
   setTitleNode: (node: ReactNode) => void;
+  setTitleCenter: (center: ReactNode) => void;
 };
 
 const PageTitleContext = createContext<PageTitleContextValue>({
@@ -18,10 +20,12 @@ const PageTitleContext = createContext<PageTitleContextValue>({
   meta: '',
   titleAction: null,
   titleNode: null,
+  titleCenter: null,
   setTitle: () => {},
   setMeta: () => {},
   setTitleAction: () => {},
   setTitleNode: () => {},
+  setTitleCenter: () => {},
 });
 
 export function PageTitleProvider({ children }: { children: ReactNode }) {
@@ -29,6 +33,7 @@ export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [meta, setMeta] = useState('');
   const [titleAction, setTitleAction] = useState<ReactNode>(null);
   const [titleNode, setTitleNode] = useState<ReactNode>(null);
+  const [titleCenter, setTitleCenter] = useState<ReactNode>(null);
   return (
     <PageTitleContext.Provider
       value={{
@@ -36,10 +41,12 @@ export function PageTitleProvider({ children }: { children: ReactNode }) {
         meta,
         titleAction,
         titleNode,
+        titleCenter,
         setTitle,
         setMeta,
         setTitleAction,
         setTitleNode,
+        setTitleCenter,
       }}
     >
       {children}

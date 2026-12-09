@@ -169,12 +169,20 @@ function OverviewBody({
           hideEmptyOnMobile
           emptyMessage="No tienes pagos activos. Añade una suscripción o un pago a plazos desde Pagos."
           action={
-            <Link
-              href="/pagos"
-              className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-            >
-              Ver todos los pagos
-            </Link>
+            <span className="flex items-center gap-3">
+              <Link
+                href="/pagos/planificacion"
+                className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+              >
+                Planificar
+              </Link>
+              <Link
+                href="/pagos"
+                className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+              >
+                Ver todos los pagos
+              </Link>
+            </span>
           }
         />
       </div>

@@ -5,7 +5,7 @@ import { categoryColorVar } from './categories.js';
 import { cn } from './cn.js';
 
 /** Altura fija de cada fila, compartida con el cálculo de filas que caben. */
-export const TOP_EXPENSE_ROW_HEIGHT = 54;
+export const TOP_EXPENSE_ROW_HEIGHT = 58;
 
 export type TopExpenseListItem = {
   id: string;

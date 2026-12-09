@@ -56,6 +56,27 @@ export function IconArrows(props: IconProps) {
   );
 }
 
+export function IconRepeat(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M17 2.5 20.5 6 17 9.5" />
+      <path d="M3.5 11.5V10a4 4 0 0 1 4-4h13" />
+      <path d="M7 21.5 3.5 18 7 14.5" />
+      <path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13" />
+    </svg>
+  );
+}
+
+export function IconIncome(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M12 3.5v10" />
+      <path d="m8 9.5 4 4 4-4" />
+      <path d="M5 19.5h14" />
+    </svg>
+  );
+}
+
 export function IconUsers(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -63,6 +84,14 @@ export function IconUsers(props: IconProps) {
       <path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S14 16 14.5 19" />
       <path d="M15.5 6.2a3 3 0 0 1 0 5.6" />
       <path d="M17 14.8c2 .5 3.3 1.9 3.7 4.2" />
+    </svg>
+  );
+}
+
+export function IconCheck(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
     </svg>
   );
 }
@@ -269,6 +298,7 @@ export const icons = {
   arrows: IconArrows,
   users: IconUsers,
   add: IconAdd,
+  check: IconCheck,
   pencil: IconPencil,
   pause: IconPause,
   play: IconPlay,
@@ -278,6 +308,7 @@ export const icons = {
   bell: IconBell,
   warning: IconWarning,
   info: IconInfo,
+  income: IconIncome,
   qr: IconQr,
   camera: IconCamera,
   clock: IconClock,

@@ -17,23 +17,22 @@ test.describe('gastos grupales', () => {
     await page.goto('/grupos');
     await page.getByRole('link', { name: /Piso compartido/ }).click();
     await expect(page.getByRole('heading', { name: 'Piso compartido' })).toBeVisible();
-    await expect(page.getByText('Debes')).toBeVisible();
-    await expect(page.getByText(/50,00/).first()).toBeVisible();
+    const position = page.locator('[data-panel="group-position"]');
+    await expect(position).toContainText('Debes');
+    await expect(position.getByText(/50,00/).first()).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Miembros' }).click();
-    await page.getByRole('button', { name: 'Gestionar' }).click();
+    await page.getByRole('button', { name: 'Gestionar miembros' }).click();
     const members = page.getByRole('dialog', { name: 'Miembros y roles' });
     await expect(members).toBeVisible();
     await chooseOption(page, 'Rol de Luis', 'Administración');
     await expect(page.getByText('Rol actualizado')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(members).toBeHidden();
-    await page.getByRole('tab', { name: 'Resumen' }).click();
 
     await page.getByRole('button', { name: 'Marcar saldada' }).first().click();
     await expect(page.getByText('Transferencia saldada')).toBeVisible();
-    await expect(page.getByText('Debes')).toBeVisible();
-    await expect(page.getByText(/20,00/).first()).toBeVisible();
+    await expect(position).toContainText('Debes');
+    await expect(position.getByText(/20,00/).first()).toBeVisible();
     await expect(page.getByText(/Luis → Ana/)).toBeVisible();
 
     const dialog = await openNewExpense(page);
@@ -67,14 +66,31 @@ test.describe('gastos grupales', () => {
     await expect(dialog).toBeVisible();
 
     await dialog.getByLabel('Nombre del grupo').fill('Viaje');
-    await dialog.getByRole('textbox', { name: 'Miembro 1' }).fill('Ana');
+    await expect(dialog.getByRole('textbox', { name: 'Tú' })).toHaveValue('Marta');
+    await expect(dialog.getByRole('textbox', { name: 'Tú' })).toHaveAttribute('readonly');
     await dialog.getByRole('textbox', { name: 'Miembro 2' }).fill('Luis');
     await dialog.getByRole('button', { name: 'Crear grupo' }).click();
     await expect(page).toHaveURL(/\/grupos\/grp_/);
     await expect(page.getByRole('heading', { name: 'Viaje' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Miembros' }).click();
-    await expect(page.getByRole('heading', { name: 'Miembros' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Gestionar' })).toBeVisible();
+    await page.getByRole('button', { name: 'Gestionar miembros' }).click();
+    const membersDialog = page.getByRole('dialog', { name: 'Miembros y roles' });
+    await expect(membersDialog.getByText('Tú', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(membersDialog).toBeHidden();
+
+    await page.getByRole('button', { name: 'Añadir miembro' }).click();
+    const addMember = page.getByRole('dialog', { name: 'Añadir miembro' });
+    await expect(addMember).toBeVisible();
+    await expect(addMember.getByText('Tu invitación')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(addMember).toBeHidden();
+
+    const expense = await openNewExpense(page);
+    await expense.getByLabel('Concepto').fill('Taxi');
+    await expense.getByLabel('Importe').fill('30');
+    await expense.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await expect(page.locator('[data-panel="group-position"]')).toContainText('Te deben');
+    await expect(page.getByText(/15,00/).first()).toBeVisible();
   });
 
   test('el reparto porcentual avisa si no suma 100', async ({ page }) => {

@@ -130,6 +130,14 @@
     animation: week-strip-prev var(--motion-base) cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  .pagos-view-next {
+    animation: pagos-view-next var(--motion-base) cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pagos-view-prev {
+    animation: pagos-view-prev var(--motion-base) cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   @media (max-width: 1023px) {
     .hero-recent-union {
       border-top-width: 0;
@@ -183,6 +191,28 @@
   from {
     opacity: 0;
     transform: translateX(calc(var(--space-1) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pagos-view-next {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-2));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pagos-view-prev {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--space-2) * -1));
   }
   to {
     opacity: 1;
@@ -633,6 +663,13 @@
 
   .week-strip-next,
   .week-strip-prev {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .pagos-view-next,
+  .pagos-view-prev {
     animation: none;
     opacity: 1;
     transform: none;

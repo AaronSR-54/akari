@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Button, IconButton } from './buttons.js';
 import { cn } from './cn.js';
 import {
@@ -72,6 +72,12 @@ const badgeSurface: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
   accent: 'bg-accent-soft',
 };
 
+const badgeBorder: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
+  positive: 'border border-status-positive',
+  danger: 'border border-status-danger',
+  accent: 'border border-accent-default',
+};
+
 const badgeText: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
   positive: 'text-status-positive-text',
   danger: 'text-status-danger-text',
@@ -86,6 +92,10 @@ export type CalendarProps = {
   range?: BusinessDateRange;
   onRangeChange?: (range: BusinessDateRange) => void;
   showToday?: boolean;
+  /** Mes visible en formato `YYYY-MM`; si se pasa, el padre controla la navegación. */
+  month?: string;
+  /** Se llama al cambiar de mes desde las flechas o el selector de meses. */
+  onMonthChange?: (month: string) => void;
   /** Marcadores compactos por día, por ejemplo el importe de un pago. */
   dayBadges?: Record<string, CalendarDayBadge>;
 };
@@ -118,6 +128,8 @@ export function Calendar({
   range,
   onRangeChange,
   showToday = true,
+  month: controlledMonth,
+  onMonthChange,
   dayBadges,
 }: CalendarProps) {
   const monthLabelId = useId();
@@ -142,10 +154,27 @@ export function Calendar({
   const continuousWeeks = rangeWeekSpan > 2;
   const [view, setView] = useState<CalendarView>('days');
   const [activeKey, setActiveKey] = useState(focusKey);
-  const [month, setMonth] = useState(() => {
+  const [innerMonth, setInnerMonth] = useState(() => {
     const base = parseBusinessDate(focusKey);
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
+  const month = useMemo(
+    () =>
+      controlledMonth
+        ? (() => {
+            const base = parseBusinessDate(`${controlledMonth}-01`);
+            return new Date(base.getFullYear(), base.getMonth(), 1);
+          })()
+        : innerMonth,
+    [controlledMonth, innerMonth],
+  );
+  const setMonth = (next: Date) => {
+    if (controlledMonth) {
+      onMonthChange?.(toBusinessKey(next).slice(0, 7));
+      return;
+    }
+    setInnerMonth(next);
+  };
   const [yearStart, setYearStart] = useState(() => decadeStart(parseBusinessDate(focusKey).getFullYear()));
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
   const monthRefs = useRef(new Map<number, HTMLButtonElement>());
@@ -437,6 +466,7 @@ export function Calendar({
                         !selected && !dayInRange && !badge && 'hover:bg-surface-sunken',
                         !badge && !outside && !selected && !dayInRange && 'text-text-primary',
                         badge && cn(badgeSurface[badgeTone], badgeText[badgeTone]),
+                        badge && badgeBorder[badgeTone],
                         !selected && !dayInRange && (badge ? 'hover:brightness-95' : ''),
                         selected && !badge && 'bg-accent-default text-accent-ink hover:brightness-95',
                         selected && badge && 'ring-2 ring-accent-default',

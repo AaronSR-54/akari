@@ -34,5 +34,6 @@ export const routeTitles: Record<string, string> = {
   '/movimientos': 'Movimientos',
   '/grupos': 'Grupos',
   '/pagos': 'Pagos',
+  '/pagos/planificacion': 'Pagos',
   '/ajustes': 'Ajustes',
 };

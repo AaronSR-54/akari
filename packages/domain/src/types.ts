@@ -40,6 +40,8 @@ export type Member = {
   id: string;
   name: string;
   role: MemberRole;
+  /** Marca al miembro que corresponde al perfil local dentro del grupo. */
+  isSelf?: boolean;
   /** Cuenta de la app vinculada; su ingreso mensual se calcula automáticamente. */
   accountId?: string | null;
   /** Ingreso mensual neto declarado, en la divisa del grupo. Solo para miembros externos. */
@@ -78,6 +80,22 @@ export type Movement = {
   recurrenceId?: string;
   installmentPlanId?: string;
   groupExpenseId?: string;
+  createdAt: string;
+};
+
+/** Gasto o ingreso esperado que todavía no afecta al saldo hasta marcarlo. */
+export type PlannedMovement = {
+  id: string;
+  accountId: string;
+  type: MovementType;
+  /** Siempre positivo; el tipo determina el signo. */
+  amountMinor: number;
+  currency: string;
+  /** Fecha prevista de cobro o pago, en `YYYY-MM-DD`. */
+  date: string;
+  concept: string;
+  category: string;
+  note?: string;
   createdAt: string;
 };
 

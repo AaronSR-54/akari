@@ -9,8 +9,10 @@ import {
   BalanceSummary,
   ChartArea,
   ChartBars,
+  DateTile,
   MovementList,
   MovementRow,
+  ProgressInline,
   ProgressInstallments,
 } from '@ui/data-display.js';
 
@@ -164,6 +166,30 @@ describe('data display', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
     expect(screen.getByText('Atrasado')).toBeInTheDocument();
     expect(screen.getAllByText(/3 de 12/).length).toBeGreaterThan(0);
+  });
+
+  it('progress inline expone x de y y tiñe la barra según el estado', () => {
+    render(
+      <>
+        <ProgressInline paid={3} total={12} percent={25} status="on-track" label="Portátil" />
+        <ProgressInline paid={2} total={6} percent={33} status="overdue" label="Nevera" />
+      </>,
+    );
+    const bars = screen.getAllByRole('progressbar');
+    expect(bars[0]).toHaveAttribute('aria-valuenow', '3');
+    expect(bars[0]).toHaveAttribute('aria-label', 'Portátil: 3 de 12');
+    const [track, overdueTrack] = bars;
+    expect(track?.firstElementChild).toHaveClass('bg-accent-default');
+    expect(overdueTrack?.firstElementChild).toHaveClass('bg-status-danger');
+    expect(screen.getByText('3 de 12')).toBeInTheDocument();
+  });
+
+  it('date tile muestra día y mes y anuncia la fecha completa', () => {
+    render(<DateTile date="2026-12-15" />);
+    const tile = document.querySelector('time[datetime="2026-12-15"]');
+    expect(tile).toHaveAttribute('aria-label', '15 de diciembre de 2026');
+    expect(tile).toHaveTextContent('15');
+    expect(tile).toHaveTextContent('dic');
   });
 
   it('chart area describe la serie y marca el último valor', () => {

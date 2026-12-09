@@ -10,6 +10,7 @@ export function DesktopHeader({
   meta,
   titleAction,
   titleNode,
+  titleCenter,
   pinned = false,
   onOpenSearch,
   onToggleNotifications,
@@ -22,6 +23,8 @@ export function DesktopHeader({
   titleAction?: ReactNode;
   /** Sustituye el título por un nodo propio, como el selector de cuenta como título. */
   titleNode?: ReactNode;
+  /** Nodo centrado en la cabecera, como el selector de vistas de Pagos. */
+  titleCenter?: ReactNode;
   pinned?: boolean;
   onOpenSearch: () => void;
   onToggleNotifications: () => void;
@@ -39,6 +42,11 @@ export function DesktopHeader({
     >
       <span aria-hidden="true" className="absolute inset-0 -z-10 backdrop-blur-xl" />
       <HeaderBlur open={notificationsOpen} />
+      {titleCenter ? (
+        <div className="pointer-events-none absolute inset-0 hidden items-center justify-center xl:flex">
+          <div className="pointer-events-auto">{titleCenter}</div>
+        </div>
+      ) : null}
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
           {titleNode ? (

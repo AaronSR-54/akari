@@ -3,6 +3,7 @@ import {
   toStorageError,
   type Account,
   type Contact,
+  type PlannedMovement,
   type Settings,
 } from '@akari/domain';
 import Dexie from 'dexie';
@@ -110,6 +111,23 @@ export function createRepositories(db: AkariDB, codec: DataCodec = createCodec()
     },
     delete: async (id: string) => {
       await db.movements.delete(id);
+    },
+  };
+
+  const plannedMovements = {
+    list: async (): Promise<PlannedMovement[]> =>
+      openAll('plannedMovements', await db.plannedMovements.orderBy('date').toArray()),
+    listByAccount: async (accountId: string) =>
+      openAll(
+        'plannedMovements',
+        await db.plannedMovements.where('accountId').equals(accountId).toArray(),
+      ),
+    get: async (id: string) => openOne('plannedMovements', await db.plannedMovements.get(id)),
+    put: async (planned: PlannedMovement) => {
+      await db.plannedMovements.put(await sealRow('plannedMovements', planned));
+    },
+    delete: async (id: string) => {
+      await db.plannedMovements.delete(id);
     },
   };
 
@@ -243,6 +261,7 @@ export function createRepositories(db: AkariDB, codec: DataCodec = createCodec()
   return {
     accounts: wrapRepository(accounts),
     movements: wrapRepository(movements),
+    plannedMovements: wrapRepository(plannedMovements),
     recurrences: wrapRepository(recurrences),
     installments: wrapRepository(installments),
     groups: wrapRepository(groups),

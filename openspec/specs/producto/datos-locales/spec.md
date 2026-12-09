@@ -41,6 +41,12 @@ La aplicación SHALL guardar los datos en el almacenamiento local del navegador 
 - **WHEN** se recarga la aplicación después de guardar un movimiento
 - **THEN** el movimiento y el saldo actualizado siguen presentes
 
+#### Scenario: Partida prevista guardada
+
+- **WHEN** se recarga la aplicación después de guardar una partida prevista
+- **THEN** la partida sigue en su mes con su estado pendiente o pagado
+- **AND** el planificador y los totales la incluyen
+
 #### Scenario: Uso sin conexión
 
 - **WHEN** el dispositivo no tiene conexión a internet
@@ -106,12 +112,12 @@ La aplicación SHALL permitir cargar datos de ejemplo y reiniciar el espacio loc
 
 ### Requirement: Copia local exportable
 
-La aplicación SHALL permitir exportar e importar una copia de los datos locales. La copia exportada SHALL estar cifrada con una contraseña propia de la copia e incluir la versión del esquema; esa contraseña es independiente del vault del dispositivo. La importación SHALL aceptar el formato cifrado y, tras un aviso explícito, el JSON legado sin cifrar. Mientras haya una cuenta conectada, la importación MUST estar deshabilitada.
+La aplicación SHALL permitir exportar e importar una copia de los datos locales. La copia exportada SHALL estar cifrada con una contraseña propia de la copia e incluir la versión del esquema y las partidas previstas; esa contraseña es independiente del vault del dispositivo. La importación SHALL aceptar el formato cifrado y, tras un aviso explícito, el JSON legado sin cifrar. Mientras haya una cuenta conectada, la importación MUST estar deshabilitada.
 
 #### Scenario: Exportación
 
 - **WHEN** se exporta una copia y se elige la contraseña de la copia
-- **THEN** se descarga un archivo cifrado con cuentas, movimientos y grupos, identificado con la versión del esquema
+- **THEN** se descarga un archivo cifrado con cuentas, movimientos, partidas previstas y grupos, identificado con la versión del esquema
 - **AND** el archivo no contiene importes, conceptos ni nombres legibles sin esa contraseña
 
 #### Scenario: Importación cifrada
@@ -130,6 +136,11 @@ La aplicación SHALL permitir exportar e importar una copia de los datos locales
 
 - **WHEN** se importa una copia con un esquema incompatible o un contenido inválido sin cuenta conectada
 - **THEN** la importación se rechaza sin alterar los datos actuales y se explica el motivo
+
+#### Scenario: Importación sin partidas previstas
+
+- **WHEN** se importa una copia anterior que no incluye partidas previstas
+- **THEN** la copia se acepta y la planificación empieza sin partidas manuales
 
 #### Scenario: Importación con cuenta conectada
 
@@ -185,7 +196,7 @@ La aplicación SHALL registrar qué entidades locales han cambiado desde la últ
 
 #### Scenario: Escritura local
 
-- **WHEN** se crea o edita una cuenta, movimiento, recurrencia, plan, grupo, gasto o transferencia
+- **WHEN** se crea o edita una cuenta, movimiento, partida prevista, recurrencia, plan, grupo, gasto o transferencia
 - **THEN** la entidad queda marcada como pendiente de sincronizar sin alterar su comportamiento local
 
 #### Scenario: Borrado local

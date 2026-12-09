@@ -4,13 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Group, GroupSummary } from '@akari/domain';
 
 const state = vi.hoisted(() => ({
-  groups: undefined as Group[] | undefined,
-  summaries: {} as Record<string, GroupSummary | null>,
+  summaries: undefined as GroupSummary[] | undefined,
 }));
 
 vi.mock('@web/hooks', () => ({
-  useGroups: () => state.groups,
-  useGroupSummary: (id: string) => state.summaries[id],
+  useGroupsOverview: () => state.summaries,
   useSettings: () => ({ shellMode: 'sidebar' }),
 }));
 
@@ -80,16 +78,12 @@ function summary(overrides: Partial<GroupSummary>): GroupSummary {
 }
 
 beforeEach(() => {
-  state.groups = [];
-  state.summaries = {
-    'group-1': summary({ status: 'pending', pendingTotalMinor: 12345 }),
-    'group-2': summary({ status: 'settled' }),
-  };
+  state.summaries = [];
 });
 
 describe('GroupsScreen', () => {
   it('muestra la pantalla de carga mientras llegan los grupos', () => {
-    state.groups = undefined;
+    state.summaries = undefined;
     render(<GroupsScreen />);
 
     expect(screen.getByRole('status', { name: 'Cargando contenido' })).toBeInTheDocument();
@@ -105,8 +99,34 @@ describe('GroupsScreen', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Nuevo grupo');
   });
 
+  it('usa la marca del perfil aunque el nombre no coincida', () => {
+    const marked: Group = {
+      ...group,
+      members: [...group.members, { id: 'm-3', name: 'Adriana', role: 'editor', isSelf: true }],
+    };
+    state.summaries = [
+      summary({
+        group: marked,
+        status: 'pending',
+        pendingTotalMinor: 2500,
+        settlement: [{ fromMemberId: 'm-3', toMemberId: 'm-1', amountMinor: 2500 }],
+        memberNames: { 'm-1': 'Ana' },
+      }),
+    ];
+    render(<GroupsScreen />);
+
+    const link = screen.getByRole('link', { name: /Piso/ });
+    expect(within(link).getByText('Debes')).toBeInTheDocument();
+    expect(within(link).getByText(/25,00/)).toBeInTheDocument();
+    expect(within(link).getByText('Pagas a Ana')).toBeInTheDocument();
+    expect(screen.getByText('Debes en total')).toBeInTheDocument();
+  });
+
   it('lista los grupos con su resumen y enlace', () => {
-    state.groups = [group, second];
+    state.summaries = [
+      summary({ status: 'pending', pendingTotalMinor: 12345 }),
+      summary({ group: second }),
+    ];
     render(<GroupsScreen />);
 
     expect(screen.getAllByRole('heading', { name: 'Grupos' }).length).toBeGreaterThan(0);
@@ -115,33 +135,65 @@ describe('GroupsScreen', () => {
     expect(screen.getByText('2 miembros · EUR')).toBeInTheDocument();
     expect(screen.getByText('1 miembro · USD')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Piso/ })).toHaveAttribute('href', '/grupos/group-1');
-    expect(screen.getByText('Pendiente de liquidar')).toBeInTheDocument();
+    expect(screen.getByText(/Pendiente de liquidar/)).toBeInTheDocument();
     expect(screen.getByText('Saldado')).toBeInTheDocument();
     expect(screen.getByText(/123,45/)).toBeInTheDocument();
   });
 
-  it('muestra lo que debes en cada grupo', () => {
-    state.groups = [group];
-    state.summaries = {
-      'group-1': summary({
-        group: {
-          ...group,
-          members: [...group.members, { id: 'm-3', name: 'Marta', role: 'editor' }],
-        },
-        memberNames: { 'm-3': 'Marta' },
-        settlement: [{ fromMemberId: 'm-3', toMemberId: 'm-1', amountMinor: 12345 }],
+  it('muestra lo que debes en cada grupo y el balance global', () => {
+    const withMarta: Group = {
+      ...group,
+      members: [...group.members, { id: 'm-4', name: 'Marta', role: 'editor' }],
+    };
+    state.summaries = [
+      summary({
+        group: withMarta,
+        memberNames: { 'm-1': 'Ana' },
+        settlement: [{ fromMemberId: 'm-4', toMemberId: 'm-1', amountMinor: 12345 }],
         pendingTotalMinor: 12345,
       }),
-    };
+    ];
     render(<GroupsScreen />);
 
-    expect(screen.getByText('Debes')).toBeInTheDocument();
-    expect(screen.getByText(/123,45/)).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Piso/ });
+    expect(within(link).getByText('Debes')).toBeInTheDocument();
+    expect(within(link).getByText(/123,45/)).toBeInTheDocument();
+    expect(within(link).getByText('Pagas a Ana')).toBeInTheDocument();
+    expect(screen.getByText('Debes en total')).toBeInTheDocument();
+    expect(screen.getByText('Te deben en total')).toBeInTheDocument();
     expect(screen.queryByText('Pendiente de liquidar')).not.toBeInTheDocument();
   });
 
+  it('ordena primero lo que debes y deja los saldados al final', () => {
+    state.summaries = [
+      summary({ group: second }),
+      summary({
+        status: 'pending',
+        pendingTotalMinor: 5000,
+        settlement: [{ fromMemberId: 'm-3', toMemberId: 'm-1', amountMinor: 5000 }],
+        memberNames: { 'm-1': 'Ana' },
+      }),
+    ];
+    render(<GroupsScreen />);
+
+    const links = screen.getAllByRole('link');
+    const piso = links.findIndex((link) => link.textContent?.includes('Piso'));
+    const viaje = links.findIndex((link) => link.textContent?.includes('Viaje'));
+    expect(piso).toBeGreaterThanOrEqual(0);
+    expect(viaje).toBeGreaterThan(piso);
+  });
+
+  it('resume que todo está saldado cuando no hay liquidaciones pendientes', () => {
+    state.summaries = [summary({ group: second })];
+    render(<GroupsScreen />);
+
+    expect(screen.getByText('Al día')).toBeInTheDocument();
+    expect(screen.getByText(/Todo saldado/)).toBeInTheDocument();
+    expect(screen.getByText('Saldado')).toBeInTheDocument();
+  });
+
   it('abre el diálogo de alta y lo cierra', async () => {
-    state.groups = [group];
+    state.summaries = [summary({ group: second })];
     const user = userEvent.setup();
     render(<GroupsScreen />);
 

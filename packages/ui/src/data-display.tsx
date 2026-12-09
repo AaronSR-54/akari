@@ -12,6 +12,7 @@ import {
 import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { CategoryDot } from './category-dot.js';
 import { cn } from './cn.js';
+import { dateTileParts, formatBusinessDateLong } from './dates.js';
 import { IconArrows } from './icons.js';
 import { Card, Stack } from './layout.js';
 
@@ -548,6 +549,15 @@ export function BalanceSummary({
   );
 }
 
+export type ProgressStatus = 'on-track' | 'overdue' | 'completed' | 'finished';
+
+const progressTone: Record<ProgressStatus, string> = {
+  'on-track': 'bg-accent-default',
+  overdue: 'bg-status-danger',
+  completed: 'bg-status-positive',
+  finished: 'bg-border-strong',
+};
+
 export function ProgressInstallments({
   paid,
   total,
@@ -562,7 +572,7 @@ export function ProgressInstallments({
   paid: number;
   total: number;
   label?: string;
-  status: 'on-track' | 'overdue' | 'completed' | 'finished';
+  status: ProgressStatus;
   percent: number;
   remainingLabel?: string;
   /** Sustituye el texto «paid de total»; permite un control propio. */
@@ -571,14 +581,7 @@ export function ProgressInstallments({
   foot?: ReactNode | null;
   showStatus?: boolean;
 }) {
-  const tone =
-    status === 'overdue'
-      ? 'bg-status-danger'
-      : status === 'completed'
-        ? 'bg-status-positive'
-        : status === 'finished'
-          ? 'bg-border-strong'
-          : 'bg-accent-default';
+  const tone = progressTone[status];
   const statusLabel =
     status === 'overdue'
       ? 'Atrasado'
@@ -636,6 +639,73 @@ export function ProgressInstallments({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Progreso compacto de una sola fila: barra corta y etiqueta. Pensado para
+ * resúmenes donde el detalle apilado de `ProgressInstallments` no cabe.
+ */
+export function ProgressInline({
+  paid,
+  total,
+  percent,
+  status,
+  label = 'Plazos',
+  value,
+  className,
+}: {
+  paid: number;
+  total: number;
+  percent: number;
+  status: ProgressStatus;
+  label?: string;
+  /** Contenido de la etiqueta; por defecto «paid de total». */
+  value?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={cn('inline-flex h-6 shrink-0 items-center gap-2', className)}>
+      <span
+        className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-border-subtle"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={paid}
+        aria-label={`${label}: ${paid} de ${total}`}
+      >
+        <span
+          className={cn('block h-full rounded-full', progressTone[status])}
+          style={{ width: `${Math.min(100, percent)}%` }}
+        />
+      </span>
+      <span className="whitespace-nowrap text-ui-10-strong text-text-secondary">
+        {value ?? `${paid} de ${total}`}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Ficha de fecha de una fila de agenda: día y mes corto, centrados, sobre una
+ * superficie hundida que pasa a elevada cuando la fila está en hover.
+ */
+export function DateTile({ date, className }: { date: string; className?: string }) {
+  const { day, month } = dateTileParts(date);
+  return (
+    <time
+      dateTime={date}
+      aria-label={formatBusinessDateLong(date)}
+      className={cn(
+        'flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-surface-sunken transition-colors duration-fast group-hover:bg-surface-raised',
+        className,
+      )}
+    >
+      <span className="text-ui-17-strong leading-none text-text-primary">{day}</span>
+      <span className="text-ui-8-strong uppercase leading-none tracking-overline text-text-tertiary">
+        {month}
+      </span>
+    </time>
   );
 }
 
