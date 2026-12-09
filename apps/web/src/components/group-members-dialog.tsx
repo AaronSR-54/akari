@@ -1,7 +1,7 @@
 'use client';
 
 import { formatMinor, type Account, type Group, type MemberRole } from '@akari/domain';
-import { Avatar, Button, Modal, SelectPill } from '@akari/ui';
+import { Avatar, Modal, SelectPill } from '@akari/ui';
 import { AccountPicker } from './account-picker';
 import { MemberIncomeField } from './member-income-field';
 import { memberRoleOptions } from '../lib/options';
@@ -31,16 +31,7 @@ export function GroupMembersDialog({
   onClose: () => void;
 }) {
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Miembros y roles"
-      footer={
-        <Button variant="secondary" onClick={onClose}>
-          Cerrar
-        </Button>
-      }
-    >
+    <Modal open={open} onClose={onClose} title="Miembros y roles">
       <div className="flex flex-col gap-4">
         <p className="text-ui-11 text-text-secondary">
           Solo la administración puede cambiar roles; siempre debe quedar al menos una persona

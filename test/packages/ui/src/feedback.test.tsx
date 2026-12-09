@@ -145,8 +145,7 @@ describe('feedback', () => {
     expect(dialog).toHaveClass('rounded-t-xl');
     expect(dialog).toHaveClass('md:rounded-xl');
     expect(dialog).toHaveClass('max-h-[90dvh]');
-    expect(dialog).toHaveClass('h-[90dvh]');
-    expect(dialog).toHaveClass('md:h-auto');
+    expect(dialog).not.toHaveClass('h-[90dvh]');
     expect(dialog.parentElement).toHaveClass('items-end');
     expect(dialog.parentElement).toHaveClass('md:items-center');
     expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus();

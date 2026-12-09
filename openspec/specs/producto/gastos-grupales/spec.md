@@ -18,7 +18,8 @@ La aplicación SHALL permitir crear grupos con nombre, divisa y miembros, y SHAL
 #### Scenario: Alta de grupo en modal
 
 - **WHEN** se pulsa «Crear grupo» desde la lista de grupos o desde su estado vacío
-- **THEN** se abre el modal «Nuevo grupo» con nombre, divisa y miembros en el cuerpo y las acciones «Cancelar» y «Crear grupo» en el pie del modal
+- **THEN** se abre el modal «Nuevo grupo» con nombre, divisa y miembros en el cuerpo y la acción «Crear grupo» en el pie del modal
+- **AND** el modal se cierra con la ✕ de la cabecera, sin un botón «Cancelar» en el pie
 - **AND** el cuerpo no muestra una tarjeta anidada ni repite las acciones al final del formulario
 - **AND** los campos de nombre y divisa comparten una fila en escritorio y los miembros se editan en filas alineadas con su rol y, opcionalmente, con una cuenta de la app o un ingreso manual
 - **AND** «Añadir miembro» añade una fila nueva y «Quitar» solo está disponible cuando quedan más de dos filas

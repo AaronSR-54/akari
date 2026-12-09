@@ -1,9 +1,7 @@
 'use client';
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useId,
   useRef,
@@ -13,6 +11,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react';
+import { useAnchoredSelect } from './anchored-select.js';
 import { Button } from './buttons.js';
 import { cn } from './cn.js';
 import { Calendar } from './calendar.js';
@@ -24,21 +23,6 @@ import { MOBILE_MEDIA_QUERY, useMediaQuery } from './media.js';
 
 const controlClass =
   'w-full rounded-lg border border-border-subtle bg-surface-default px-3.5 text-ui-14 text-text-primary placeholder:text-text-placeholder transition-colors duration-fast focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:bg-surface-sunken disabled:text-text-disabled';
-
-const AnchoredSelectContext = createContext(false);
-
-/**
- * Habilita el menú flotante anclado para los selectores de su interior en
- * móvil, en lugar de la hoja inferior. Se usa en flujos que ya viven dentro de
- * un modal y no deben apilar otra capa.
- */
-export function AnchoredSelectProvider({ children }: { children: ReactNode }) {
-  return <AnchoredSelectContext.Provider value>{children}</AnchoredSelectContext.Provider>;
-}
-
-export function useAnchoredSelect(): boolean {
-  return useContext(AnchoredSelectContext);
-}
 
 /**
  * Atenúa el fondo mientras un desplegable flotante está abierto. Captura el
@@ -217,7 +201,8 @@ export function DateField({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
-  const showPanel = open && !isMobile;
+  const anchored = useAnchoredSelect();
+  const showPanel = open && (!isMobile || anchored);
 
   const close = useCallback((focusTrigger = true) => {
     setOpen(false);
@@ -234,6 +219,18 @@ export function DateField({
     preferredHeight: 460,
     onDismiss: () => close(false),
   });
+
+  useEffect(() => {
+    if (!showPanel) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [showPanel, close]);
 
   const selectDate = (next: string) => {
     onValueChange(next);
@@ -298,7 +295,7 @@ export function DateField({
           />
         </div>
       ) : null}
-      {open && isMobile ? (
+      {open && isMobile && !anchored ? (
         <Modal open onClose={() => close()} title={label}>
           <Calendar
             value={value || undefined}
@@ -357,7 +354,8 @@ export function DateRangeField({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
-  const showPanel = open && !isMobile;
+  const anchored = useAnchoredSelect();
+  const showPanel = open && (!isMobile || anchored);
 
   const close = useCallback((focusTrigger = true) => {
     setOpen(false);
@@ -374,6 +372,18 @@ export function DateRangeField({
     preferredHeight: 520,
     onDismiss: () => close(false),
   });
+
+  useEffect(() => {
+    if (!showPanel) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [showPanel, close]);
 
   const openPanel = () => {
     if (disabled) return;
@@ -503,7 +513,7 @@ export function DateRangeField({
           <div className="mt-3 flex justify-end gap-2">{footer}</div>
         </div>
       ) : null}
-      {open && isMobile ? (
+      {open && isMobile && !anchored ? (
         <Modal open onClose={() => close()} title={label} footer={footer}>
           <div className="flex flex-col gap-3 text-text-primary">{panelContent}</div>
         </Modal>

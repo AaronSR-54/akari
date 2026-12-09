@@ -13,8 +13,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn.js';
-import { Button } from './buttons.js';
-import { useMediaQuery } from './media.js';
+import { IconButton } from './buttons.js';
+import { AnchoredSelectProvider } from './anchored-select.js';
+import { IconClose } from './icons.js';
 import { useAnimatedModalHeight } from './modal-height.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
 
@@ -28,8 +29,9 @@ export type ModalProps = {
   footer?: ReactNode;
   width?: 'default' | 'wide';
   /**
-   * `full` (por defecto) fija la hoja al 90 % del viewport en móvil.
-   * `content` deja que el panel mida lo que mida su contenido, hasta ese máximo.
+   * Se conserva por compatibilidad: todas las hojas ajustan su alto al
+   * contenido, con un máximo del 90 % del viewport en móvil y del 90 % del
+   * alto de la ventana en escritorio.
    */
   height?: 'full' | 'content';
   className?: string;
@@ -73,9 +75,9 @@ export function Modal({
   const titleId = useId();
   const overlayId = useId();
   const compactSpacing = spacing === 'compact';
-  const isDesktop = useMediaQuery('(min-width: 768px)');
-  const canAnimateHeight =
-    height === 'content' || placement === 'center' || (placement !== 'bottom' && isDesktop);
+  // Desde modal-polish todas las hojas crecen hasta el 90 % y ajustan su alto
+  // al contenido, así que cualquier cambio de tamaño se puede animar.
+  const canAnimateHeight = true;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -137,10 +139,7 @@ export function Modal({
   if (!open) return null;
 
   const bottom = placement === 'bottom';
-  const sheetHeight =
-    height === 'content'
-      ? 'max-h-[90dvh] md:h-auto md:max-h-[90vh]'
-      : 'h-[90dvh] max-h-[90dvh] md:h-auto md:max-h-[90vh]';
+  const sheetHeight = 'max-h-[90dvh] md:max-h-[90vh]';
   const panelShape =
     placement === 'responsive'
       ? cn(
@@ -166,11 +165,13 @@ export function Modal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
+      <AnchoredSelectProvider>
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        data-modal-height={height}
         tabIndex={-1}
         className={cn(
           'flex w-full flex-col overflow-hidden bg-surface-raised elevation-3',
@@ -188,14 +189,18 @@ export function Modal({
         ) : null}
         <div
           ref={headerRef}
-          className="flex items-start justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6"
+          className="flex items-center justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6"
         >
           <h2 id={titleId} className="text-ui-20-bold text-text-primary">
             {title}
           </h2>
-          <Button variant="tertiary" size="sm" onClick={onClose} aria-label="Cerrar">
-            ✕
-          </Button>
+          <IconButton
+            size="md"
+            onClick={onClose}
+            aria-label="Cerrar"
+            icon={<IconClose size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />}
+            className="-mr-2 shrink-0"
+          />
         </div>
         <div
           data-modal-scroll
@@ -210,7 +215,7 @@ export function Modal({
                 : undefined
             }
             className={cn(
-              'px-6 text-ui-13 text-text-secondary',
+              'px-5 text-ui-13 text-text-secondary md:px-6',
               footer ? 'pb-0' : 'pb-6',
               bodyClassName,
             )}
@@ -227,7 +232,7 @@ export function Modal({
                   : undefined
               }
               className={cn(
-                'sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col justify-end gap-2 bg-surface-raised/80 px-6 backdrop-blur-md md:flex-row md:flex-wrap md:items-center md:px-6',
+                'sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col justify-end gap-2 bg-surface-raised/80 px-5 backdrop-blur-md md:flex-row md:flex-wrap md:items-center md:px-6',
                 compactSpacing ? 'pb-2 pt-2 md:py-2' : 'pb-6 pt-6 md:py-6',
               )}
             >
@@ -236,6 +241,7 @@ export function Modal({
           ) : null}
         </div>
       </div>
+      </AnchoredSelectProvider>
     </div>
   );
 

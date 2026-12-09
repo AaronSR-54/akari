@@ -60,18 +60,13 @@ export function GroupExpenseDialog({
       title={title}
       width="wide"
       footer={
-        <>
-          <Button variant="secondary" onClick={close} disabled={saving}>
-            {noGroups ? 'Cerrar' : 'Cancelar'}
+        noGroups ? (
+          <Button onClick={goToGroups}>Ir a grupos</Button>
+        ) : (
+          <Button type="submit" form={FORM_ID} loading={saving} disabled={!hasForm}>
+            {expense ? 'Guardar cambios' : 'Guardar y repartir'}
           </Button>
-          {noGroups ? (
-            <Button onClick={goToGroups}>Ir a grupos</Button>
-          ) : (
-            <Button type="submit" form={FORM_ID} loading={saving} disabled={!hasForm}>
-              {expense ? 'Guardar cambios' : 'Guardar y repartir'}
-            </Button>
-          )}
-        </>
+        )
       }
     >
       {open ? (

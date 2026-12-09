@@ -52,7 +52,7 @@ describe('diálogo de perfil', () => {
       target: { value: '5' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
 
     expect(onNameChange).toHaveBeenCalledWith('Ana');
     expect(onIncomeDayChange).toHaveBeenCalledWith('5');

@@ -128,7 +128,7 @@ De menor a mayor abstracción:
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy» | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
@@ -194,11 +194,12 @@ De menor a mayor abstracción:
 | UI-016 | Favicon = icono compacto (trazo «ı» + círculo), no monograma «a» | Identidad de marca | `apps/web` (favicon) | 2026-03 |
 | UI-017 | Cuatro niveles de componentes con reglas de composición | Evitar duplicación y clarificar uso | Sección 3 de este documento | 2026-12 |
 | UI-018 | Referencia única AI-readable en `docs/desarrollo/ui-design-system.md` | Fuente consultable por agentes | Este archivo | 2026-12 |
-| UI-019 | Contactos en un modal con dos apartados —«Tu invitación» y «Añadir contacto»—, QR y código numérico de 8 dígitos; el modal de contenido corto no se estira al 90 % del viewport | Un único flujo para Grupos y Ajustes, invitar y añadir sin mezclar acciones, código fácil de dictar y una altura proporcionada | `contacts-dialog.tsx` (`SlidingTabs`), `feedback.tsx` (`height="content"`) | 2026-12 |
-| UI-020 | El alta de movimiento elige entre individual y grupal; el gasto grupal se registra en modal | Un único punto de entrada y la página del grupo queda informativa | `movement-composer.tsx`, `group-expense-dialog.tsx`, `group-detail.tsx` | 2026-12 |
-| UI-021 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
-| UI-022 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
-| UI-023 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; las hojas inferiores de alto fijo no se animan y `prefers-reduced-motion` lo desactiva | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
+| UI-019 | Modales: cierre único con ✕ de 44 px, alto adaptable hasta 90dvh y selectores anclados dentro de modales | Evitar capas apiladas y botones de cierre duplicados | `Modal`, `AnchoredSelectProvider`, `DateField`, `SelectField` | 2026-12 |
+| UI-020 | Contactos en un modal con dos apartados —«Tu invitación» y «Añadir contacto»—, QR y código numérico de 8 dígitos | Un único flujo para Grupos y Ajustes, invitar y añadir sin mezclar acciones y código fácil de dictar | `contacts-dialog.tsx` (`SlidingTabs`) | 2026-12 |
+| UI-021 | El alta de movimiento elige entre individual y grupal; el gasto grupal se registra en modal | Un único punto de entrada y la página del grupo queda informativa | `movement-composer.tsx`, `group-expense-dialog.tsx`, `group-detail.tsx` | 2026-12 |
+| UI-022 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
+| UI-023 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
+| UI-024 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; `prefers-reduced-motion` desactiva la animación | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -223,7 +224,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 - **Estados vacíos**: `StatePage` con `layout="panel"` en listas y detalle.
 - **Estados de error**: `Banner` inline o `StatePage` según alcance.
 - **Accesibilidad**: foco visible, `aria-*`, objetivo táctil ≥44 px, alternativas textuales para iconos, navegación por teclado en selectores y calendario, anuncio a lectores de pantalla.
-- **Movimiento**: solo opacidad/transform; duraciones tokenizadas; `prefers-reduced-motion` → duración cero con cambio perceptible.
+- **Movimiento**: opacidad y transformaciones; el alto de las modales es la excepción medida; duraciones tokenizadas; `prefers-reduced-motion` → duración cero con cambio perceptible.
 
 ---
 

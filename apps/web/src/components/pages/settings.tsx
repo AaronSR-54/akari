@@ -175,9 +175,6 @@ export function SettingsScreen() {
         }
         footer={
           <>
-            <Button variant="tertiary" onClick={() => data.setConfirm(null)}>
-              Cancelar
-            </Button>
             <Button onClick={() => void confirmAction()} loading={data.busy}>
               {data.confirm === 'demo'
                 ? 'Cargar ejemplos'

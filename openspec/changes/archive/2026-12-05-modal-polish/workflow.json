@@ -1,0 +1,24 @@
+{
+  "changeId": "modal-polish",
+  "branch": "modal-polish",
+  "cards": [
+    {
+      "publicId": "riuqqlxdtq2x",
+      "title": "fix: duplicidad botones cerrar en modales"
+    },
+    {
+      "publicId": "5yex2r8wm1yq",
+      "title": "fix: mejorar boton cerrar en modales"
+    },
+    {
+      "publicId": "qqgb82gmpz5g",
+      "title": "fix: quitar submodales mobile"
+    },
+    {
+      "publicId": "lhgjywbd0463",
+      "title": "feat: modificar alto modales mobile"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/63",
+  "claimedAt": "2026-12-05T09:20:07.072Z"
+}
