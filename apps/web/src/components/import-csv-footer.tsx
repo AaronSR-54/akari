@@ -8,18 +8,15 @@ export function ImportCsvFooter({
   step,
   busy,
   canConfirm,
-  onCancel,
   onPickFile,
   onShowPreview,
   onEditMapping,
   onConfirm,
-  onClose,
   onViewMovements,
 }: {
   step: CsvImportStep;
   busy: boolean;
   canConfirm: boolean;
-  onCancel: () => void;
   onPickFile: () => void;
   onShowPreview: () => void;
   onEditMapping: () => void;
@@ -28,11 +25,7 @@ export function ImportCsvFooter({
   onViewMovements: () => void;
 }) {
   if (step === 'file') {
-    return (
-      <Button variant="secondary" onClick={onCancel}>
-        Cancelar
-      </Button>
-    );
+    return null;
   }
 
   if (step === 'format') {
@@ -44,9 +37,6 @@ export function ImportCsvFooter({
           </Button>
         </div>
         <div className="flex gap-2 md:contents">
-          <Button variant="secondary" className="flex-1 md:flex-none" onClick={onCancel}>
-            Cancelar
-          </Button>
           <Button className="flex-1 md:flex-none" onClick={onShowPreview}>
             Ver vista previa
           </Button>
@@ -64,9 +54,6 @@ export function ImportCsvFooter({
           </Button>
         </div>
         <div className="flex gap-2 md:contents">
-          <Button variant="secondary" className="flex-1 md:flex-none" onClick={onCancel}>
-            Cancelar
-          </Button>
           <Button
             className="flex-1 md:flex-none"
             onClick={onConfirm}
@@ -82,9 +69,6 @@ export function ImportCsvFooter({
 
   return (
     <div className="flex gap-2 md:contents">
-      <Button variant="secondary" className="flex-1 md:flex-none" onClick={onClose}>
-        Cerrar
-      </Button>
       <Button className="flex-1 md:flex-none" onClick={onViewMovements}>
         Ver movimientos
       </Button>

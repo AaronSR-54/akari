@@ -217,13 +217,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
           title={recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
           footer={
             <>
-              <Button
-                variant="tertiary"
-                onClick={() => actions.setConfirmRegister(false)}
-                disabled={actions.paying}
-              >
-                Cancelar
-              </Button>
               <Button onClick={() => void actions.register()} loading={actions.paying}>
                 {recurrence.type === 'income' ? 'Registrar cobro' : 'Registrar pago'}
               </Button>
@@ -266,9 +259,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
         title="Cambiar fecha base"
         footer={
           <>
-            <Button variant="tertiary" onClick={() => actions.setDateOpen(false)} disabled={actions.busy}>
-              Cancelar
-            </Button>
             <Button onClick={() => void actions.saveDate()} loading={actions.busy}>
               Guardar fecha
             </Button>
@@ -296,13 +286,6 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
         title="Finalizar recurrencia"
         footer={
           <>
-            <Button
-              variant="tertiary"
-              onClick={() => actions.setConfirmDelete(false)}
-              disabled={actions.busy}
-            >
-              Cancelar
-            </Button>
             <Button onClick={() => void actions.remove()} loading={actions.busy}>
               Finalizar
             </Button>

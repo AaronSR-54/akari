@@ -11,17 +11,14 @@ export function AccountForm({
   account,
   defaultCurrency,
   submitLabel,
-  showCancel = true,
   showActions = true,
   framed = true,
   formId = 'account-form',
-  onCancel,
   onSaved,
 }: {
   account?: Account;
   defaultCurrency?: string;
   submitLabel?: string;
-  showCancel?: boolean;
   showActions?: boolean;
   framed?: boolean;
   formId?: string;
@@ -115,11 +112,6 @@ export function AccountForm({
         />
         {showActions ? (
           <FormActions>
-            {showCancel ? (
-              <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
-                Cancelar
-              </Button>
-            ) : null}
             <Button type="submit" loading={saving}>
               {submitLabel ?? (account ? 'Guardar cambios' : 'Guardar cuenta')}
             </Button>

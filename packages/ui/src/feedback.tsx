@@ -13,7 +13,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn.js';
-import { Button } from './buttons.js';
+import { IconButton } from './buttons.js';
+import { AnchoredSelectProvider } from './anchored-select.js';
+import { IconClose } from './icons.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
 
 export type ModalPlacement = 'responsive' | 'center' | 'bottom';
@@ -114,7 +116,7 @@ export function Modal({
   if (!open) return null;
 
   const bottom = placement === 'bottom';
-  const sheetHeight = 'h-[90dvh] max-h-[90dvh] md:h-auto md:max-h-[90vh]';
+  const sheetHeight = 'max-h-[90dvh] md:max-h-[90vh]';
   const panelShape =
     placement === 'responsive'
       ? cn(
@@ -140,6 +142,7 @@ export function Modal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
+      <AnchoredSelectProvider>
       <div
         ref={panelRef}
         role="dialog"
@@ -158,13 +161,17 @@ export function Modal({
             className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden"
           />
         ) : null}
-        <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6">
+        <div className="flex items-center justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6">
           <h2 id={titleId} className="text-ui-20-bold text-text-primary">
             {title}
           </h2>
-          <Button variant="tertiary" size="sm" onClick={onClose} aria-label="Cerrar">
-            ✕
-          </Button>
+          <IconButton
+            size="md"
+            onClick={onClose}
+            aria-label="Cerrar"
+            icon={<IconClose size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />}
+            className="-mr-2 shrink-0"
+          />
         </div>
         <div
           data-modal-scroll
@@ -178,7 +185,7 @@ export function Modal({
                 : undefined
             }
             className={cn(
-              'px-6 text-ui-13 text-text-secondary',
+              'px-5 text-ui-13 text-text-secondary md:px-6',
               footer ? 'pb-0' : 'pb-6',
               bodyClassName,
             )}
@@ -194,7 +201,7 @@ export function Modal({
                   : undefined
               }
               className={cn(
-                'sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col justify-end gap-2 bg-surface-raised/80 px-6 backdrop-blur-md md:flex-row md:flex-wrap md:items-center md:px-6',
+                'sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col justify-end gap-2 bg-surface-raised/80 px-5 backdrop-blur-md md:flex-row md:flex-wrap md:items-center md:px-6',
                 compactSpacing ? 'pb-2 pt-2 md:py-2' : 'pb-6 pt-6 md:py-6',
               )}
             >
@@ -203,6 +210,7 @@ export function Modal({
           ) : null}
         </div>
       </div>
+      </AnchoredSelectProvider>
     </div>
   );
 

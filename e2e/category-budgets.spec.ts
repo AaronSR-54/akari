@@ -107,7 +107,7 @@ test.describe('límites de gasto por categoría', () => {
     await budget.getByRole('combobox', { name: 'Categoría' }).click();
     await expect(page.getByRole('option', { name: 'Mascotas' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await budget.getByRole('button', { name: 'Cancelar' }).click();
+    await budget.getByRole('button', { name: 'Cerrar' }).click();
 
     await page.reload();
     await page.locator('[data-panel="category-breakdown"]').getByRole('button', { name: 'Configurar' }).click();

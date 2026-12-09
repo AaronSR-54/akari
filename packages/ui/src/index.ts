@@ -7,6 +7,7 @@ export * from './logo.js';
 export * from './avatar.js';
 export * from './buttons.js';
 export * from './segmented.js';
+export * from './anchored-select.js';
 export * from './fields.js';
 export * from './media.js';
 export * from './layout.js';
