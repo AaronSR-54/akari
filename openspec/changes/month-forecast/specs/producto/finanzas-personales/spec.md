@@ -135,19 +135,17 @@ Para el mes seleccionado, el planificador SHALL mostrar por divisa el total de g
 
 ### Requirement: Dinero disponible y faltante
 
-Para el mes actual y los meses futuros, el planificador SHALL mostrar por divisa el saldo disponible de las cuentas incluidas, los cobros pendientes, los pagos pendientes y el resultado de sumar el saldo y los cobros y restar los pagos. Cuando el resultado sea negativo SHALL mostrarlo como «Te falta» con el importe en positivo; cuando sea positivo, como «Te quedan». SHALL indicar además los ingresos ya registrados en el mes, que forman parte del saldo y MUST NOT sumarse dos veces. MUST NOT convertir divisas.
+Para el mes actual y los meses futuros, el planificador SHALL calcular por divisa el saldo disponible de las cuentas incluidas, los cobros pendientes y los pagos pendientes, y SHALL mostrar el resultado de sumar el saldo y los cobros y restar los pagos. Cuando el resultado sea negativo SHALL mostrarlo como «Te falta» con el importe en positivo; cuando sea positivo, como «Te quedan». SHALL indicar además los ingresos ya registrados en el mes, que forman parte del saldo y MUST NOT sumarse dos veces. MUST NOT convertir divisas.
 
 #### Scenario: Dinero suficiente
 
 - **WHEN** el saldo disponible más los cobros pendientes cubre los pagos pendientes del mes
 - **THEN** la cabecera muestra «Te quedan» con el importe restante
-- **AND** desglosa el saldo, los cobros y los pagos que lo componen
 
 #### Scenario: Dinero insuficiente
 
 - **WHEN** los pagos pendientes superan el saldo disponible más los cobros pendientes
 - **THEN** la cabecera muestra «Te falta» con el importe que falta
-- **AND** el desglose identifica el saldo, los cobros y los pagos pendientes
 
 #### Scenario: Pagos ya realizados
 
@@ -159,11 +157,12 @@ Para el mes actual y los meses futuros, el planificador SHALL mostrar por divisa
 
 - **WHEN** la persona selecciona un mes anterior
 - **THEN** la cabecera muestra el resultado real del mes —ingresos menos gastos— en lugar de «Te falta» o «Te quedan»
+- **AND** no se ofrece añadir partidas a ese mes
 
 #### Scenario: Varias divisas en la caja
 
 - **WHEN** hay cuentas o partidas en varias divisas
-- **THEN** cada divisa muestra su propio saldo, cobros, pagos y resultado
+- **THEN** cada divisa muestra su propio resultado
 - **AND** no se ofrece un total convertido
 
 ### Requirement: Calendario de caja y punto más bajo
@@ -192,28 +191,6 @@ Para el mes actual y los meses futuros, la planificación SHALL mostrar un calen
 
 - **WHEN** la persona selecciona un día con apuntes
 - **THEN** el panel muestra sus conceptos, importes y el saldo al cerrar el día
-
-### Requirement: Desglose de caja plegable
-
-La planificación SHALL mostrar el cierre previsto y, si existe, el punto más bajo siempre visibles, y SHALL ofrecer el desglose de saldo, cobros y pagos pendientes en una caja hundida plegable. En meses pasados SHALL mostrar el resultado real y el desglose de ingresos y gastos. MUST NOT convertir divisas.
-
-#### Scenario: Desglose cerrado
-
-- **WHEN** la persona abre la planificación
-- **THEN** ve el cierre y el aviso del punto más bajo
-- **AND** el desglose está plegado en una fila «Desglose de la caja»
-
-#### Scenario: Desglose abierto
-
-- **WHEN** la persona pulsa «Desglose de la caja»
-- **THEN** aparecen el saldo de hoy, los cobros y los pagos pendientes
-- **AND** puede volver a plegarlo
-
-#### Scenario: Mes pasado
-
-- **WHEN** la persona selecciona un mes anterior
-- **THEN** el cierre se sustituye por el resultado real y el desglose muestra ingresos y gastos
-- **AND** no se ofrece añadir partidas a ese mes
 
 ### Requirement: Historial de meses anteriores
 

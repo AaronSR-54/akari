@@ -107,7 +107,6 @@ export function PlannerScreen() {
   const [editingPlanned, setEditingPlanned] = useState<PlannedMovement | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [calendarCurrency, setCalendarCurrency] = useState<string | null>(null);
-  const [breakdownOpen, setBreakdownOpen] = useState(false);
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const today = appTodayKey();
   const currentMonth = today.slice(0, 7);
@@ -438,100 +437,6 @@ export function PlannerScreen() {
                   );
                 })
               )}
-            </div>
-
-            <div className="rounded-xl bg-surface-sunken">
-              <button
-                type="button"
-                aria-expanded={breakdownOpen}
-                aria-controls="planner-breakdown"
-                onClick={() => setBreakdownOpen((open) => !open)}
-                className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-ui-10-strong text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <span>{breakdownOpen ? 'Ocultar desglose' : 'Desglose de la caja'}</span>
-                <IconChevronLeft
-                  size={16}
-                  className={cn(
-                    'shrink-0 transition-transform duration-150',
-                    breakdownOpen ? 'rotate-90' : '-rotate-90',
-                  )}
-                />
-              </button>
-              {breakdownOpen ? (
-                <div
-                  id="planner-breakdown"
-                  className="border-t border-border-subtle px-3 pb-2.5 pt-2"
-                >
-                  {past ? (
-                    planner.totals.length === 0 ? (
-                      <p className="text-ui-10 text-text-secondary">Sin movimientos.</p>
-                    ) : (
-                      planner.totals.map((total) => (
-                        <div key={total.currency} className="flex flex-col gap-0.5 py-1">
-                          {planner.totals.length > 1 ? (
-                            <span className="text-ui-8-strong uppercase tracking-overline text-text-tertiary">
-                              {total.currency}
-                            </span>
-                          ) : null}
-                          <div className="flex items-baseline justify-between gap-3 text-ui-10">
-                            <span className="text-text-secondary">Ingresos</span>
-                            <span className="font-tabular font-semibold text-status-positive-text">
-                              {formatMinor(total.incomesMinor, total.currency, { signed: true })}
-                            </span>
-                          </div>
-                          <div className="flex items-baseline justify-between gap-3 text-ui-10">
-                            <span className="text-text-secondary">Gastos</span>
-                            <span className="font-tabular font-semibold">
-                              {formatMinor(-total.expensesMinor, total.currency)}
-                            </span>
-                          </div>
-                        </div>
-                      ))
-                    )
-                  ) : (
-                    planner.cash.map((cash) => (
-                      <div key={cash.currency} className="flex flex-col gap-0.5 py-1">
-                        {planner.cash.length > 1 ? (
-                          <span className="text-ui-8-strong uppercase tracking-overline text-text-tertiary">
-                            {cash.currency}
-                          </span>
-                        ) : null}
-                        <div className="flex items-baseline justify-between gap-3 text-ui-10">
-                          <span className="text-text-secondary">Saldo hoy</span>
-                          <span className="font-tabular font-semibold">
-                            {formatMinor(cash.previousBalanceMinor, cash.currency)}
-                          </span>
-                        </div>
-                        <div className="flex items-baseline justify-between gap-3 text-ui-10">
-                          <span className="text-text-secondary">Cobros pendientes</span>
-                          <span className="font-tabular font-semibold text-status-positive-text">
-                            {formatMinor(cash.pendingIncomesMinor, cash.currency, {
-                              signed: true,
-                            })}
-                          </span>
-                        </div>
-                        <div className="flex items-baseline justify-between gap-3 text-ui-10">
-                          <span className="text-text-secondary">Pagos pendientes</span>
-                          <span className="font-tabular font-semibold">
-                            {formatMinor(-cash.pendingExpensesMinor, cash.currency)}
-                          </span>
-                        </div>
-                        {cash.incomeReceivedMinor > 0 ? (
-                          <div className="flex items-baseline justify-between gap-3 text-ui-10">
-                            <span className="text-text-secondary">Ya cobrado</span>
-                            <span className="font-tabular font-semibold text-status-positive-text">
-                              {formatMinor(cash.incomeReceivedMinor, cash.currency)}
-                            </span>
-                          </div>
-                        ) : null}
-                      </div>
-                    ))
-                  )}
-                  <p className="mt-1 text-ui-8 text-text-tertiary">
-                    Cuentas incluidas · sin convertir divisas
-                  </p>
-                </div>
-              ) : null}
             </div>
 
             <Card padding="sm" className="flex flex-col gap-2.5">

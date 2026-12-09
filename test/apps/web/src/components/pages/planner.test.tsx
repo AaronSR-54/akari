@@ -219,17 +219,6 @@ describe('PlannerScreen', () => {
     expect(nextMonth.textContent).toContain('1.957,01');
   });
 
-  it('abre el desglose de la caja con saldo, cobros y pagos', async () => {
-    const user = userEvent.setup();
-    render(<PlannerScreen />);
-
-    await user.click(screen.getByRole('button', { name: 'Desglose de la caja' }));
-    expect(screen.getByText('Saldo hoy')).not.toBeNull();
-    expect(screen.getByText('Cobros pendientes')).not.toBeNull();
-    expect(screen.getByText('Pagos pendientes')).not.toBeNull();
-    expect(screen.getAllByText('+2.000,00 €').length).toBeGreaterThan(0);
-  });
-
   it('lista las ocurrencias, marca vencidas y solo ofrece acción a la más antigua', () => {
     render(<PlannerScreen />);
 
@@ -500,31 +489,5 @@ describe('PlannerScreen', () => {
     expect(within(dialog).getByRole('button', { name: /Fecha prevista/ })).toHaveTextContent(
       '1 de diciembre de 2026',
     );
-  });
-
-  it('muestra los ingresos ya cobrados del mes, como la nómina', async () => {
-    const user = userEvent.setup();
-    load({
-      movements: [
-        paidVideo,
-        paidCineOctober,
-        {
-          id: 'mov-salary',
-          accountId: 'acc-1',
-          type: 'income',
-          amountMinor: 240000,
-          currency: 'EUR',
-          date: '2026-11-01',
-          concept: 'Nómina',
-          category: 'Ingresos',
-          createdAt: '2026-11-01T08:00:00.000Z',
-        },
-      ],
-    });
-    render(<PlannerScreen />);
-
-    await user.click(screen.getByRole('button', { name: 'Desglose de la caja' }));
-    expect(screen.getByText('Ya cobrado')).not.toBeNull();
-    expect(screen.getAllByText('2.400,00 €').length).toBeGreaterThan(0);
   });
 });

@@ -156,7 +156,7 @@ De menor a mayor abstracción:
 | `CategoryBreakdown` | Desglose por categoría. |
 | `AccountPanel`, `StatsPanel` (`apps/web`) | Paneles de cuenta y estadísticas. |
 | `PagosTabs`, `PagosPageShell`, `PagosLayout` (`apps/web`) | Selector «Programados / Planificación» centrado en la cabecera de escritorio (bajo el título en móvil) y marco persistente de Pagos; la planificación vive en una subruta, la píldora se desliza y el contenido entra desde el lado de la vista destino. El destino Pagos sigue activo. |
-| `PlannerScreen` (`apps/web`) | Planificación de caja: cierre, punto más bajo, desglose plegable, calendario de caja y lista agrupada por días con recuento y neto, como los meses de Pagos. |
+| `PlannerScreen` (`apps/web`) | Planificación de caja: cierre, punto más bajo, calendario de caja y lista agrupada por días con recuento y neto, como los meses de Pagos. |
 | `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments` (`apps/web`), `ProgressInstallments`, `ProgressInline` (`packages/ui`) | Próximas cuotas y progreso de plazos: apilado en detalles, compacto en resúmenes. |

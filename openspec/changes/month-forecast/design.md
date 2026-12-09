@@ -10,7 +10,7 @@ El planificador actual (`/planificador`) proyecta recurrencias y cuotas a partir
 
 - Anotar partidas previstas manuales sin crear movimientos hasta marcarlas.
 - Combinarlas con lo ya programado y calcular el dinero disponible/faltante del mes.
-- Integrar la planificación como pestaña de Pagos, con calendario de caja y desglose plegable.
+- Integrar la planificación como pestaña de Pagos, con calendario de caja y lista agrupada por días.
 - Marcar y desmarcar partidas con un movimiento real vinculado.
 - Persistir, exportar, importar y sincronizar la nueva entidad.
 - Mantener el calendario de meses y el deep link al movimiento.
@@ -83,9 +83,9 @@ El plan de cada mes se agrupa en secciones por día, con la misma gramática que
 
 El panel incluye un calendario por divisa con el saldo al cerrar cada día. La serie parte del saldo actual y aplica los pendientes por fecha; en el mes actual empieza hoy y mueve los vencidos a hoy para no reescribir el pasado. Los días negativos se tiñen y el mínimo se avisa en el cierre y se marca en el calendario. Con varias divisas se muestra una cada vez con un selector; nunca se convierten importes. Se reutiliza `Calendar` con `dayBadges` y se le añade el mes controlado.
 
-### Desglose plegable en caja hundida
+### Cierre y mínimo sin desglose
 
-El cierre y el punto más bajo quedan siempre visibles; saldo, cobros y pagos viven en una caja hundida plegable. Cerrada ocupa una fila y el panel no se alarga. En meses pasados el cierre se sustituye por el resultado real y el desglose muestra ingresos y gastos, sin alta de partidas.
+El cierre y el punto más bajo quedan siempre visibles; el desglose de saldo, cobros y pagos se retiró para no duplicar la lectura de la caja. El calendario y la lista por días explican el mes. En meses pasados el cierre se sustituye por el resultado real.
 
 ## Risks / Trade-offs
 
