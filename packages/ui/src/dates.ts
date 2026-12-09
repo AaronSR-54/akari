@@ -57,6 +57,18 @@ export function formatBusinessDateLong(value: string): string {
   return LONG_DATE_FORMATTER.format(parseBusinessDate(value)).toLowerCase();
 }
 
+const TILE_DAY_FORMATTER = new Intl.DateTimeFormat('es-ES', { day: 'numeric' });
+const TILE_MONTH_FORMATTER = new Intl.DateTimeFormat('es-ES', { month: 'short' });
+
+/** Partes de la ficha de fecha: día y mes corto en español, sin punto final. */
+export function dateTileParts(value: string): { day: string; month: string } {
+  const date = parseBusinessDate(value);
+  return {
+    day: TILE_DAY_FORMATTER.format(date),
+    month: TILE_MONTH_FORMATTER.format(date).replace(/\.$/, ''),
+  };
+}
+
 export type BusinessDateRange = { start?: string; end?: string };
 
 /** Etiqueta legible de un rango de fechas de negocio, con extremos incluidos. */

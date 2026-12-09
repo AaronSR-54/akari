@@ -564,7 +564,11 @@ test.describe('dashboard hero', () => {
 
     const panel = page.locator('[data-panel="installments"]');
     await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
-    await expect(panel.getByText('20 pagos activos')).toBeVisible();
+    if (widthOf(page) >= 640) {
+      await expect(panel.getByText('20 pagos activos')).toBeVisible();
+    } else {
+      await expect(panel.getByText('20 pagos activos')).toBeHidden();
+    }
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
       '/pagos',
@@ -579,13 +583,15 @@ test.describe('dashboard hero', () => {
     await expect(entries.nth(1)).toContainText('Suscripción vídeo');
     await expect(entries.nth(2)).toContainText('Viaje');
     await expect(entries.nth(3)).toContainText('Clases de piano');
-    await expect(entries.nth(0).getByRole('progressbar')).toHaveCount(0);
-    await expect(entries.nth(1).getByRole('progressbar')).toHaveCount(0);
+    await expect(entries.nth(0).locator('..').getByRole('progressbar')).toHaveCount(0);
+    await expect(entries.nth(1).locator('..').getByRole('progressbar')).toHaveCount(0);
 
     const trip = panel.locator('[data-installment-plan="demo-plan-trip"]');
-    await expect(trip).toContainText('0 de 3');
-    await expect(trip).toContainText('Próxima: 500,00 € · 11 de diciembre de 2026');
-    await expect(trip.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    const tripRow = trip.locator('..');
+    await expect(tripRow).toContainText('0 de 3');
+    await expect(tripRow).toContainText('500,00 €');
+    await expect(tripRow.locator('time')).toHaveAttribute('aria-label', '11 de diciembre de 2026');
+    await expect(tripRow.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     await expect(trip).toHaveAttribute('href', '/cuotas/demo-plan-trip');
     await expect(trip).toHaveAttribute('aria-label', 'Ver detalle de Viaje');
 

@@ -26,7 +26,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M20` | Contactos | Modal `ContactsDialog` desde Grupos y Ajustes, con apartados «Tu invitación» y «Añadir contacto» | Implementada (local, sin sync real) |
 | `M18` | Movimientos vacío | `StatePage` con `layout="panel"` en las pantallas de lista y detalle; referencia en `/movimientos` | Implementada (panel global) |
 | `M19` | Sin conexión | Local-first; estado disponible en `StatePage` | Parcial: sin cola de sincronización |
-| `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, widget único de balance/movimientos, próximas cuotas en el hero, panel de cuentas en carrusel, widget de grupos y panel de estadísticas; sin gráfico semanal) |
+| `W01` | Resumen multi-cuenta | `/` | Implementada (saldo y evolución del saldo del mes sin caja, widget único de balance/movimientos, próximos pagos en filas de agenda en el hero, panel de cuentas en carrusel, widget de grupos y panel de estadísticas; sin gráfico semanal) |
 | `W02` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector, balance del mes y altas de plazos y recurrentes) |
 | `W03` | Movimientos (tabla) | `/movimientos` | Implementada (filtros en tarjeta, tabla y mismas columnas que pagos) |
 | `W04` | Gasto grupal (web) | `/grupos/[id]` | Implementada (formulario reagrupado + liquidación) |
@@ -82,7 +82,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Registro de movimientos | `MovementForm`, `recordMovement` | E2E `accounts-movements`, `services.test.ts` |
 | Listado, búsqueda y filtros | `MovementsScreen` | E2E `accounts-movements` |
 | Suscripciones e ingresos periódicos | `recurrence.ts`, detalle de cuenta | `recurrence.test.ts` |
-| Próximas cuotas | `UpcomingInstallments`, `ProgressInstallments` | `recurrence.test.ts`, detalle de cuenta |
+| Próximos pagos (planes y recurrencias) | `UpcomingInstallments`, `ProgressInline` | `upcoming-installments.test.tsx`, `data-display.test.tsx`, E2E `dashboard`, detalle de cuenta |
 | Detalle de cuenta | `AccountDetailScreen`, `AccountSelect`, `AccountCard` | E2E `accounts-movements`, `account-detail-panel` |
 | Alta de cuenta | `AccountForm`, `AccountDialog` | E2E `accounts-movements`, `account-detail-panel` |
 | Dashboard y estadísticas | `DashboardScreen`, `StatsPanel`, `topExpenses`, `periodRange` | E2E `dashboard`, `services.test.ts` |

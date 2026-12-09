@@ -6,6 +6,7 @@ import { UI_SRC } from '@test/helpers/paths';
 import {
   addDays,
   addMonths,
+  dateTileParts,
   formatBusinessDate,
   formatBusinessRangeLabel,
   monthLabel,
@@ -18,6 +19,11 @@ import {
 const datesPath = join(UI_SRC, 'dates.ts');
 
 describe('dates', () => {
+  it('separa el día y el mes corto de una ficha de fecha', () => {
+    expect(dateTileParts('2026-12-15')).toEqual({ day: '15', month: 'dic' });
+    expect(dateTileParts('2027-01-04')).toEqual({ day: '4', month: 'ene' });
+  });
+
   it('parsea y serializa fechas de negocio sin cambiar el día', () => {
     const date = parseBusinessDate('2026-11-25');
     expect(date.getFullYear()).toBe(2026);

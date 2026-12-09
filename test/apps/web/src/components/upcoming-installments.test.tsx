@@ -123,7 +123,9 @@ describe('UpcomingInstallments', () => {
     const user = userEvent.setup();
     render(<UpcomingInstallments plans={[plan]} />);
 
-    expect(screen.getByText('Próxima: 150,00 € · 15 de enero de 2027')).toBeInTheDocument();
+    const tile = document.querySelector('time[datetime="2027-01-15"]');
+    expect(tile).toHaveAttribute('aria-label', '15 de enero de 2027');
+    expect(screen.getByText('150,00 €')).toBeInTheDocument();
     expect(screen.queryByText(/Quedan 4 cuotas ·/)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /Progreso de Portátil: 2 de 6/ }));
@@ -153,7 +155,9 @@ describe('UpcomingInstallments', () => {
     const link = screen.getByRole('link', { name: 'Ver detalle de Suscripción vídeo' });
     expect(link).toHaveAttribute('href', '/recurrentes/rec-1');
     expect(screen.getByText('Mensual')).toBeInTheDocument();
-    expect(screen.getByText('Próxima: 12,99 € · 4 de diciembre de 2026')).toBeInTheDocument();
+    const tile = document.querySelector('time[datetime="2026-12-04"]');
+    expect(tile).toHaveAttribute('aria-label', '4 de diciembre de 2026');
+    expect(screen.getByText('12,99 €')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByText('1 pago activo')).toBeInTheDocument();
   });
@@ -162,7 +166,7 @@ describe('UpcomingInstallments', () => {
     render(<UpcomingInstallments plans={[plan]} recurrences={[recurrence]} limit={1} />);
 
     expect(screen.getByText('1 de 2 pagos activos')).toBeInTheDocument();
-    expect(screen.getByText('Suscripción vídeo')).toBeInTheDocument();
+    expect(screen.getAllByText('Suscripción vídeo').length).toBeGreaterThan(0);
     expect(screen.queryByText('Portátil')).toBeNull();
   });
 

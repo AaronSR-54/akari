@@ -137,6 +137,7 @@ describe('PaymentsScreen', () => {
     expect(screen.getAllByText('Vídeo').length).toBeGreaterThan(1);
     expect(screen.getByText('Gimnasio')).not.toBeNull();
     expect(screen.getAllByText('Portátil').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Suscripciones').length).toBeGreaterThan(0);
     expect(screen.getByText('Pausada')).not.toBeNull();
     expect(screen.getByText('Diciembre de 2026')).not.toBeNull();
     expect(screen.getByText('Febrero de 2027')).not.toBeNull();
@@ -165,11 +166,11 @@ describe('PaymentsScreen', () => {
     expect(monthTotal('2026-12')).toBe('12,99 €');
 
     const february = screen.getByRole('region', { name: 'Febrero de 2027' });
-    expect(within(february).getByText('Cuota 4 de 12 · Cuenta diaria')).not.toBeNull();
+    expect(within(february).getByText('4 de 12')).not.toBeNull();
     expect(monthTotal('2027-02')).toBe('112,99 €');
 
     const march = screen.getByRole('region', { name: 'Marzo de 2027' });
-    expect(within(march).getByText('Cuota 5 de 12 · Cuenta diaria')).not.toBeNull();
+    expect(within(march).getByText('5 de 12')).not.toBeNull();
     expect(monthTotal('2027-03')).toBe('112,99 €');
 
     expect(
@@ -195,7 +196,7 @@ describe('PaymentsScreen', () => {
       ),
     );
 
-    expect(within(february).getByText('Cuota 4 de 12 · Cuenta diaria')).not.toBeNull();
+    expect(within(february).getByText('4 de 12')).not.toBeNull();
   });
 
   it('filtra por recurrentes y por pagos a plazos', async () => {
