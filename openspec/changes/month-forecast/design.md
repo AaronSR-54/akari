@@ -61,7 +61,7 @@ Una partida pendiente se puede eliminar. Una partida pagada exige desmarcarla an
 
 ### Migración, copia y sincronización
 
-La tabla entra en Dexie v7, en la copia exportable, en `SYNC_TABLES` y en una migración SQL aditiva con su política RLS. Los backups antiguos se importan sin partidas. La demo crea partidas de ejemplo y se refresca con una nueva versión de seed.
+La tabla entra en Dexie v9, en la copia exportable, en `SYNC_TABLES` y en una migración SQL aditiva con su política RLS. Los backups antiguos se importan sin partidas. La demo crea partidas de ejemplo y se refresca con una nueva versión de seed.
 
 ### Caja solo en mes actual y futuro
 
@@ -70,6 +70,14 @@ En meses pasados la cabecera muestra el resultado real (ingresos menos gastos) y
 ### Planificación como pestaña de Pagos
 
 La planificación deja de ser una ruta independiente y pasa a ser una pestaña de `/pagos` en `/pagos/planificacion`. Comparte la cabecera y el `SlidingTabs` con «Programados», mantiene el destino «Pagos» activo y no añade un quinto destino de navegación. El listado de pagos y el plan se separan por vista, no por shell.
+
+### Marco persistente y cambio de vista como arrastre
+
+La cabecera y el selector de Pagos viven en `app/(app)/pagos/layout.tsx`, fuera de las dos páginas. Al cambiar de pestaña no se remontan: la píldora de `SlidingTabs` se desliza y el contenido entra desde el lado de la vista destino, sin recarga ni loader. El selector se centra en la cabecera de escritorio a partir de `xl` y pasa bajo el título en móvil y en pantallas menores, para leerse como un cambio de vista y no como una acción global. Ambas rutas se precargan. Con movimiento reducido la transición desaparece y el estado seleccionado se conserva.
+
+### Lista del plan agrupada por día
+
+El plan de cada mes se agrupa en secciones por día, con la misma gramática que las secciones de mes de Pagos: cabecera con «Hoy · 9 dic» o «10 dic», recuento de apuntes y neto por divisa, y tarjeta de filas debajo. La fila deja de repetir la fecha porque ya la da la sección. Los apuntes vencidos conservan su fecha original y su estado; el cálculo de caja sigue moviéndolos a hoy.
 
 ### Calendario de caja con punto más bajo
 
@@ -91,7 +99,7 @@ El cierre y el punto más bajo quedan siempre visibles; saldo, cobros y pagos vi
 
 ## Migration Plan
 
-- Dexie v7 crea `plannedMovements` sin tocar los datos anteriores.
+- Dexie v9 crea `plannedMovements` sin tocar los datos anteriores.
 - Supabase: aplicar `20261130130000_planned_movements.sql` antes de desplegar la app que sincroniza la tabla.
 - Rollback: la tabla local y la remota son aditivas; se puede dejar de leer la entidad sin borrar datos. Los movimientos creados al marcar siguen siendo movimientos normales.
 

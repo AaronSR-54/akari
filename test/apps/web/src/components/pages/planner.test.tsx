@@ -236,6 +236,10 @@ describe('PlannerScreen', () => {
     const list = document.querySelector('[data-planner-list]');
     expect(list).not.toBeNull();
     expect(within(list as HTMLElement).getAllByText('Cine')).toHaveLength(5);
+    expect(
+      within(list as HTMLElement).getByRole('heading', { name: 'Hoy · 30 nov' }),
+    ).not.toBeNull();
+    expect(within(list as HTMLElement).getAllByRole('heading').length).toBeGreaterThan(1);
     expect(screen.getAllByText('Vencido').length).toBeGreaterThan(0);
 
     const actions = screen.getAllByRole('checkbox', { name: /^Marcar/ });

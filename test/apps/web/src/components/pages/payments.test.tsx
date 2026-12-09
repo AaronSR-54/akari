@@ -71,12 +71,13 @@ vi.mock('next/link', () => ({
     </a>
   ),
 }));
-const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: navigation.push }),
+  useRouter: () => ({ push: navigation.push, prefetch: navigation.prefetch }),
 }));
 
 import { PaymentsScreen } from '@web/components/pages/payments';
+import { PagosTabs } from '@web/components/pagos-tabs';
 
 const base = {
   currency: 'EUR',
@@ -296,12 +297,12 @@ describe('PaymentsScreen', () => {
     expect(screen.getByRole('button', { name: 'Añadir un pago' })).not.toBeNull();
   });
 
-  it('ofrece la pestaña de planificación desde la cabecera', async () => {
+  it('ofrece la pestaña de planificación desde el selector', async () => {
     load();
     const user = userEvent.setup();
-    render(<PaymentsScreen />);
+    render(<PagosTabs active="programados" />);
 
-    const tab = screen.getAllByRole('tab', { name: 'Planificación' })[0]!;
+    const tab = screen.getByRole('tab', { name: 'Planificación' });
     await user.click(tab);
     expect(navigation.push).toHaveBeenCalledWith('/pagos/planificacion');
   });

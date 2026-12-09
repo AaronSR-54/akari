@@ -33,13 +33,20 @@
 
 ## 6. Rediseño de la pantalla de planificación (diciembre 2026)
 
-- [x] 6.1 Integrar la planificación como pestaña de Pagos en `/pagos/planificacion`, con la pestaña en la cabecera, la navegación de Pagos activa y el enlace desde `/pagos`.
+- [x] 6.1 Integrar la planificación como pestaña de Pagos en `/pagos/planificacion`, con el selector de vistas compartido, la navegación de Pagos activa y el enlace desde `/pagos`.
 - [x] 6.2 Añadir al dominio la serie diaria de caja por divisa y el punto más bajo del mes, con pruebas de mínimo negativo, mínimo positivo y varias divisas.
 - [x] 6.3 Sustituir el resumen de caja por el hero con desglose plegable en caja hundida, manteniendo el aviso del punto más bajo.
 - [x] 6.4 Añadir el calendario de caja al panel con `Calendar`/`dayBadges`, navegación de mes controlada, detalle del día y mínimo.
 - [x] 6.5 Pasar el alta de partida a botón secundario y ajustar el panel hundido, la previsión y los estados de mes pasado.
 - [x] 6.6 Actualizar specs, documentación de arquitectura y pruebas de pantalla.
 - [x] 6.7 Verificar con typecheck, lint, test y build; dejar el E2E actualizado sin ejecutarlo hasta que se pida.
+
+## 7. Cambio de vista y lista por días (diciembre 2026)
+
+- [x] 7.1 Mover la cabecera y el selector de Pagos a un layout persistente, centrar el selector en la cabecera de escritorio a partir de `xl` (bajo el título en móvil y pantallas menores) y precargar ambas vistas.
+- [x] 7.2 Animar el cambio de vista: la píldora se desliza y el contenido entra desde el lado de la vista destino, con `prefers-reduced-motion` desactivado.
+- [x] 7.3 Agrupar el plan por días con cabecera de recuento y neto por divisa, como las secciones de mes de Pagos, y quitar la fecha repetida de la fila.
+- [x] 7.4 Actualizar specs, documentación, design system y pruebas de componente.
 
 ## Workflow follow-up
 

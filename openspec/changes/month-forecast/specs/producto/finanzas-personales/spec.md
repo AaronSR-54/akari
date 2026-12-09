@@ -40,6 +40,12 @@ La aplicación SHALL ofrecer la planificación como una pestaña dentro de Pagos
 - **WHEN** no hay partidas previstas, recurrencias ni planes activos
 - **THEN** el planificador muestra un estado vacío explicativo con una acción para añadir una partida y otra para crear un pago en `/pagos`
 
+#### Scenario: Plan agrupado por día
+
+- **WHEN** el mes tiene apuntes en varios días
+- **THEN** el plan se organiza en secciones por día, como los meses de Pagos, con el recuento de apuntes y el neto por divisa en la cabecera
+- **AND** la sección del día actual se identifica como «Hoy» y las filas no repiten la fecha
+
 ### Requirement: Partidas previstas manuales
 
 La aplicación SHALL permitir crear, editar y eliminar partidas previstas de gasto o ingreso con concepto, importe, fecha, cuenta, categoría y nota opcional. La divisa SHALL ser la de la cuenta y el importe MUST ser positivo. Una partida pagada MUST desmarcarse antes de poder eliminarse.

@@ -22,7 +22,6 @@ import {
 } from '../../hooks/layout/use-payments-scroll';
 import { TickerNumber } from '../ticker-number';
 import { balanceOrZero } from '../../lib/balances';
-import { PagosPageShell } from '../pagos-page-shell';
 import { PageLoader } from '../page-loader';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { RecurrenceDialog } from '../recurrence-dialog';
@@ -98,7 +97,7 @@ export function PaymentsScreen() {
   };
 
   return (
-    <PagosPageShell active="programados">
+    <>
       <DetailColumns
           className="lg:items-start"
           asideClassName="lg:self-stretch"
@@ -296,6 +295,6 @@ export function PaymentsScreen() {
         open={creatingRecurrence}
         onClose={() => setCreatingRecurrence(false)}
       />
-    </PagosPageShell>
+    </>
   );
 }

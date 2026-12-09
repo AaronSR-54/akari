@@ -70,7 +70,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const flushContent =
     pathname === '/' || /^\/cuentas\/[^/]+$/.test(pathname ?? '') || pathname === '/pagos';
-  const { title, meta, titleAction, titleNode } = usePageTitle();
+  const { title, meta, titleAction, titleNode, titleCenter } = usePageTitle();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(false);
@@ -190,6 +190,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 meta={meta}
                 titleAction={titleAction}
                 titleNode={titleNode}
+                titleCenter={titleCenter}
                 pinned={sidebarPinned}
                 onOpenSearch={openSearch}
                 onToggleNotifications={toggleNotifications}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   buildPlannerMonth,
   clampPlannerMonth,
@@ -11,6 +11,7 @@ import {
   payRecurrence,
   plannedMovementMoveId,
   plannerMonthRange,
+  plannerTotals,
   registerInstallment,
   settlePlannedMovement,
   shiftPlannerMonth,
@@ -49,7 +50,6 @@ import {
 } from '../../hooks';
 import { useData } from '../providers';
 import { ActionLink } from '../action-link';
-import { PagosPageShell } from '../pagos-page-shell';
 import { PageLoader } from '../page-loader';
 import { PaymentsWeekStrip } from '../payments-week-strip';
 import { TickerNumber } from '../ticker-number';
@@ -84,15 +84,10 @@ function shortMonth(month: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-function TodayDivider({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-2 px-4 py-2">
-      <span className="whitespace-nowrap text-ui-8-strong uppercase tracking-overline text-text-tertiary">
-        {label}
-      </span>
-      <span className="h-px flex-1 bg-border-subtle" />
-    </div>
-  );
+/** Cabecera de un día del plan: «Hoy · 9 dic» o «10 dic». */
+function daySectionLabel(date: string, today: string): string {
+  const label = formatShortDate(date);
+  return date === today ? `Hoy · ${label}` : label;
 }
 
 export function PlannerScreen() {
@@ -152,6 +147,21 @@ export function PlannerScreen() {
     () => buildPlannerMonth({ ...source, month }),
     [source, month],
   );
+
+  // Secciones por día, como los meses de Pagos: cabecera con recuento y neto.
+  const dayGroups = useMemo(() => {
+    const groups = new Map<string, PlannerEntry[]>();
+    for (const entry of planner.entries) {
+      const entries = groups.get(entry.date);
+      if (entries) entries.push(entry);
+      else groups.set(entry.date, [entry]);
+    }
+    return [...groups.entries()].map(([date, entries]) => ({
+      date,
+      entries,
+      totals: plannerTotals(entries),
+    }));
+  }, [planner.entries]);
 
   const nextPlanner = useMemo(
     () => buildPlannerMonth({ ...source, month: nextMonth }),
@@ -341,15 +351,8 @@ export function PlannerScreen() {
     }
   };
 
-  const showTodayBefore = (index: number) => {
-    if (month !== currentMonth || index === 0) return false;
-    const previous = planner.entries[index - 1];
-    const current = planner.entries[index];
-    return Boolean(previous && current && previous.date < today && current.date >= today);
-  };
-
   return (
-    <PagosPageShell active="planificacion">
+    <>
       <DetailColumns
         className="lg:items-start"
         asideClassName="lg:self-stretch"
@@ -757,31 +760,60 @@ export function PlannerScreen() {
               }
             />
           ) : (
-            <Card padding="none" className="overflow-hidden" data-planner-list>
-              <div className="flex flex-col divide-y divide-border-subtle">
-                {planner.entries.map((entry, index) => (
-                  <Fragment key={entry.key}>
-                    {showTodayBefore(index) ? (
-                      <TodayDivider label={`Hoy · ${formatShortDate(today)}`} />
-                    ) : null}
-                    <PlannerRow
-                      entry={entry}
-                      today={today}
-                      categoryColor={categoryColors[entry.category]}
-                      busy={busyKey === entry.key}
-                      disabled={Boolean(busyKey)}
-                      onMark={() => markPaid(entry)}
-                      onUnmark={() => unmarkPlanned(entry)}
-                      onEdit={() =>
-                        setEditingPlanned(
-                          entry.kind === 'planned' ? findPlanned(entry.entityId) : null,
-                        )
-                      }
-                    />
-                  </Fragment>
-                ))}
-              </div>
-            </Card>
+            <div className="flex flex-col gap-4" data-planner-list>
+              {dayGroups.map((group) => (
+                <section
+                  key={group.date}
+                  aria-label={daySectionLabel(group.date, today)}
+                  className="flex flex-col gap-1.5"
+                >
+                  <div className="flex items-baseline justify-between gap-3 px-4">
+                    <h2 className="text-ui-12-strong text-text-primary">
+                      {daySectionLabel(group.date, today)}
+                    </h2>
+                    <span className="flex items-baseline gap-2 text-ui-10 text-text-secondary">
+                      <span>
+                        {group.entries.length === 1
+                          ? '1 apunte'
+                          : `${group.entries.length} apuntes`}
+                      </span>
+                      {group.totals.length > 0 ? <span aria-hidden="true">·</span> : null}
+                      {group.totals.length > 0 ? (
+                        <span className="font-tabular text-ui-11-strong text-text-primary">
+                          {group.totals.map((total, index) => (
+                            <span key={total.currency}>
+                              {index > 0 ? ' · ' : null}
+                              {formatMinor(total.netMinor, total.currency, { signed: true })}
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+                  <Card padding="none" className="overflow-hidden">
+                    <div className="flex flex-col divide-y divide-border-subtle">
+                      {group.entries.map((entry) => (
+                        <PlannerRow
+                          key={entry.key}
+                          entry={entry}
+                          today={today}
+                          categoryColor={categoryColors[entry.category]}
+                          busy={busyKey === entry.key}
+                          disabled={Boolean(busyKey)}
+                          onMark={() => markPaid(entry)}
+                          onUnmark={() => unmarkPlanned(entry)}
+                          onEdit={() =>
+                            setEditingPlanned(
+                              entry.kind === 'planned' ? findPlanned(entry.entityId) : null,
+                            )
+                          }
+                        />
+                      ))}
+                    </div>
+                  </Card>
+                </section>
+              ))}
+            </div>
           )}
         </div>
       </DetailColumns>
@@ -799,7 +831,7 @@ export function PlannerScreen() {
         open={Boolean(editingPlanned)}
         onClose={() => setEditingPlanned(null)}
       />
-    </PagosPageShell>
+    </>
   );
 }
 
@@ -935,15 +967,9 @@ function PlannerRow({
           signed={entry.type === 'income'}
           className="text-ui-14-strong"
         />
-        <span
-          className={cn(
-            'text-ui-10',
-            overdue ? 'font-semibold text-status-danger-text' : 'text-text-secondary',
-          )}
-        >
-          {dateLabel}
-          {overdue ? ` · ${statusText}` : null}
-        </span>
+        {overdue ? (
+          <span className="text-ui-10 font-semibold text-status-danger-text">{statusText}</span>
+        ) : null}
       </div>
 
       {planned && !paid ? (

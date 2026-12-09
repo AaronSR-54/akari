@@ -18,6 +18,13 @@ Cada pantalla principal SHALL tener una ruta estable y un título de página ún
 - **AND** la pestaña «Planificación» aparece seleccionada y el destino «Pagos» sigue activo en la navegación principal
 - **AND** la navegación principal conserva sus cuatro destinos
 
+#### Scenario: Cambio entre las vistas de Pagos
+
+- **WHEN** la persona cambia entre «Programados» y «Planificación»
+- **THEN** la cabecera y el selector de vistas se mantienen en su sitio y la píldora se desliza hasta la vista elegida
+- **AND** el contenido entra desde el lado de la vista destino, sin que la página se recargue ni el selector desaparezca
+- **AND** con movimiento reducido el cambio es inmediato y conserva el estado seleccionado
+
 #### Scenario: Enlace directo a un movimiento
 
 - **WHEN** se abre `/movimientos/<id>`
