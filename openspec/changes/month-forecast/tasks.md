@@ -31,6 +31,16 @@
 - [x] 5.1 Ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`, y corregir cualquier fallo introducido por el cambio hasta que los cuatro comandos terminen correctamente.
 - [x] 5.2 Revisar el frontal con `npm run preview:worktree` en escritorio y móvil: añadir, editar, marcar y desmarcar una partida, comprobar «Te falta / Te quedan», meses pasados y el enlace al movimiento; verificar que no hay desbordes ni cambios en la navegación principal.
 
+## 6. Rediseño de la pantalla de planificación (diciembre 2026)
+
+- [x] 6.1 Integrar la planificación como pestaña de Pagos en `/pagos/planificacion`, con la pestaña en la cabecera, la navegación de Pagos activa y el enlace desde `/pagos`.
+- [x] 6.2 Añadir al dominio la serie diaria de caja por divisa y el punto más bajo del mes, con pruebas de mínimo negativo, mínimo positivo y varias divisas.
+- [x] 6.3 Sustituir el resumen de caja por el hero con desglose plegable en caja hundida, manteniendo el aviso del punto más bajo.
+- [x] 6.4 Añadir el calendario de caja al panel con `Calendar`/`dayBadges`, navegación de mes controlada, detalle del día y mínimo.
+- [x] 6.5 Pasar el alta de partida a botón secundario y ajustar el panel hundido, la previsión y los estados de mes pasado.
+- [x] 6.6 Actualizar specs, documentación de arquitectura y pruebas de pantalla.
+- [x] 6.7 Verificar con typecheck, lint, test y build; dejar el E2E actualizado sin ejecutarlo hasta que se pida.
+
 ## Workflow follow-up
 
 - Aplicar la migración SQL `20261130130000_planned_movements.sql` en Supabase antes de sincronizar.

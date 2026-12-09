@@ -4,11 +4,11 @@
 
 ### Requirement: Planificador mensual de dinero
 
-La aplicación SHALL ofrecer una ruta `/planificador` independiente de `/pagos` que muestre el plan de un mes seleccionable mediante `?mes=YYYY-MM`, con navegación al mes anterior, al siguiente y al actual. El mes por defecto SHALL ser el actual y el rango navegable SHALL ir desde el primer mes con datos —partidas, movimientos vinculados o creación de una recurrencia— hasta doce meses después del mes actual.
+La aplicación SHALL ofrecer la planificación como una pestaña dentro de Pagos, en la ruta `/pagos/planificacion`, que muestre el plan de un mes seleccionable mediante `?mes=YYYY-MM`, con navegación al mes anterior, al siguiente y al actual. El mes por defecto SHALL ser el actual y el rango navegable SHALL ir desde el primer mes con datos —partidas, movimientos vinculados o creación de una recurrencia— hasta doce meses después del mes actual. La navegación principal MUST mantener cuatro destinos y SHALL marcar «Pagos» como activo en esta vista.
 
 #### Scenario: Mes actual por defecto
 
-- **WHEN** la persona abre `/planificador` sin parámetro de mes
+- **WHEN** la persona abre `/pagos/planificacion` sin parámetro de mes
 - **THEN** ve el mes actual seleccionado y su fecha en el título de la pantalla
 - **AND** la URL no necesita cambios para mostrar ese contenido
 
@@ -20,8 +20,8 @@ La aplicación SHALL ofrecer una ruta `/planificador` independiente de `/pagos` 
 
 #### Scenario: Enlace directo a un mes
 
-- **WHEN** se abre `/planificador?mes=2026-12`
-- **THEN** la aplicación carga directamente ese mes con su plan, su resumen y el título de página del planificador
+- **WHEN** se abre `/pagos/planificacion?mes=2026-12`
+- **THEN** la aplicación carga directamente ese mes con su plan, su resumen y la pestaña «Planificación» seleccionada
 
 #### Scenario: Mes fuera del rango
 
@@ -32,7 +32,7 @@ La aplicación SHALL ofrecer una ruta `/planificador` independiente de `/pagos` 
 #### Scenario: Acceso desde Pagos y el resumen
 
 - **WHEN** la persona consulta `/pagos` o el resumen
-- **THEN** encuentra un enlace al planificador con el mes actual
+- **THEN** encuentra la pestaña o el enlace a la planificación con el mes actual
 - **AND** al abrirlo puede volver a la pantalla de origen sin perder el contexto de la cuenta o del pago
 
 #### Scenario: Sin datos
@@ -159,6 +159,55 @@ Para el mes actual y los meses futuros, el planificador SHALL mostrar por divisa
 - **WHEN** hay cuentas o partidas en varias divisas
 - **THEN** cada divisa muestra su propio saldo, cobros, pagos y resultado
 - **AND** no se ofrece un total convertido
+
+### Requirement: Calendario de caja y punto más bajo
+
+Para el mes actual y los meses futuros, la planificación SHALL mostrar un calendario de caja por divisa con el saldo al cerrar cada día, teñir los días con saldo negativo y señalar el punto más bajo del mes. La serie SHALL partir del saldo actual, aplicar los apuntes pendientes por fecha y mover los vencidos a hoy; MUST NOT reescribir el pasado. Con varias divisas SHALL mostrar una a la vez mediante un selector y MUST NOT convertir importes.
+
+#### Scenario: Mes con un hueco antes de un cobro
+
+- **WHEN** los pagos pendientes dejan el saldo negativo antes de un cobro posterior
+- **THEN** los días afectados aparecen teñidos como saldo negativo
+- **AND** la cabecera avisa del punto más bajo con su fecha e importe
+- **AND** el calendario marca el día del mínimo
+
+#### Scenario: Mes sin saldo negativo
+
+- **WHEN** ningún día de la serie queda por debajo de cero
+- **THEN** no aparece el aviso de punto más bajo
+- **AND** el calendario no tiñe días como negativos
+
+#### Scenario: Vencido del mes
+
+- **WHEN** una partida o pago pendiente tiene fecha anterior a hoy
+- **THEN** cuenta en la serie desde hoy, sin modificar los días ya pasados
+
+#### Scenario: Detalle de un día
+
+- **WHEN** la persona selecciona un día con apuntes
+- **THEN** el panel muestra sus conceptos, importes y el saldo al cerrar el día
+
+### Requirement: Desglose de caja plegable
+
+La planificación SHALL mostrar el cierre previsto y, si existe, el punto más bajo siempre visibles, y SHALL ofrecer el desglose de saldo, cobros y pagos pendientes en una caja hundida plegable. En meses pasados SHALL mostrar el resultado real y el desglose de ingresos y gastos. MUST NOT convertir divisas.
+
+#### Scenario: Desglose cerrado
+
+- **WHEN** la persona abre la planificación
+- **THEN** ve el cierre y el aviso del punto más bajo
+- **AND** el desglose está plegado en una fila «Desglose de la caja»
+
+#### Scenario: Desglose abierto
+
+- **WHEN** la persona pulsa «Desglose de la caja»
+- **THEN** aparecen el saldo de hoy, los cobros y los pagos pendientes
+- **AND** puede volver a plegarlo
+
+#### Scenario: Mes pasado
+
+- **WHEN** la persona selecciona un mes anterior
+- **THEN** el cierre se sustituye por el resultado real y el desglose muestra ingresos y gastos
+- **AND** no se ofrece añadir partidas a ese mes
 
 ### Requirement: Historial de meses anteriores
 

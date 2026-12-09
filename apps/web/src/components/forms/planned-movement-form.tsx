@@ -17,7 +17,7 @@ import {
   Button,
   Card,
   DateField,
-  SegmentedControl,
+  SlidingTabs,
   SelectField,
   Stack,
   TextField,
@@ -147,7 +147,7 @@ export function PlannedMovementForm({
   const form = (
     <form id={formId} onSubmit={submit} noValidate>
       <Stack gap={4}>
-        <SegmentedControl
+        <SlidingTabs
           ariaLabel="Tipo de partida"
           options={[
             { value: 'expense', label: 'Gasto' },
@@ -156,7 +156,7 @@ export function PlannedMovementForm({
           value={type}
           onChange={setType}
           size="lg"
-          fill
+          className="w-full"
         />
         <SelectField
           label="Cuenta"

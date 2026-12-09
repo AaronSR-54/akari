@@ -22,8 +22,7 @@ import {
 } from '../../hooks/layout/use-payments-scroll';
 import { TickerNumber } from '../ticker-number';
 import { balanceOrZero } from '../../lib/balances';
-import { PageTitle } from '../page-title';
-import { PageHeaderResponsive } from '../page-header-responsive';
+import { PagosPageShell } from '../pagos-page-shell';
 import { PageLoader } from '../page-loader';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { RecurrenceDialog } from '../recurrence-dialog';
@@ -99,17 +98,8 @@ export function PaymentsScreen() {
   };
 
   return (
-    <div>
-      <PageTitle title="Pagos" />
-      <div className="flex flex-col">
-        <div className="hidden md:block">
-          <PageHeaderResponsive title="Pagos" />
-        </div>
-        <div className="mt-2 mb-1 flex items-center justify-between gap-3 md:hidden">
-          <h1 className="text-ui-28-bold text-text-primary">Pagos</h1>
-        </div>
-
-        <DetailColumns
+    <PagosPageShell active="programados">
+      <DetailColumns
           className="lg:items-start"
           asideClassName="lg:self-stretch"
           mainClassName="lg:flex lg:flex-col lg:self-stretch"
@@ -253,7 +243,6 @@ export function PaymentsScreen() {
             </Stack>
           )}
         </DetailColumns>
-      </div>
 
       {compactCalendar ? (
         <div
@@ -307,6 +296,6 @@ export function PaymentsScreen() {
         open={creatingRecurrence}
         onClose={() => setCreatingRecurrence(false)}
       />
-    </div>
+    </PagosPageShell>
   );
 }

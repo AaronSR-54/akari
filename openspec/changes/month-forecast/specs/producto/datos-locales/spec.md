@@ -24,12 +24,25 @@ La aplicación SHALL guardar los datos en el almacenamiento local del navegador 
 
 ### Requirement: Copia local exportable
 
-La aplicación SHALL permitir exportar e importar una copia de los datos locales en un formato legible, y SHALL advertir de que la copia no está cifrada en esta fase. Mientras haya una cuenta conectada, la importación MUST estar deshabilitada.
+La aplicación SHALL permitir exportar e importar una copia de los datos locales. La copia exportada SHALL estar cifrada con una contraseña propia de la copia e incluir la versión del esquema y las partidas previstas; esa contraseña es independiente del vault del dispositivo. La importación SHALL aceptar el formato cifrado y, tras un aviso explícito, el JSON legado sin cifrar. Mientras haya una cuenta conectada, la importación MUST estar deshabilitada.
 
 #### Scenario: Exportación
 
-- **WHEN** se exporta una copia
-- **THEN** se descarga un archivo con cuentas, movimientos, partidas previstas y grupos, identificado con la versión del esquema y una advertencia de que no está cifrado
+- **WHEN** se exporta una copia y se elige la contraseña de la copia
+- **THEN** se descarga un archivo cifrado con cuentas, movimientos, partidas previstas y grupos, identificado con la versión del esquema
+- **AND** el archivo no contiene importes, conceptos ni nombres legibles sin esa contraseña
+
+#### Scenario: Importación cifrada
+
+- **WHEN** se importa una copia cifrada sin cuenta conectada y se introduce la contraseña de la copia con la que se exportó
+- **THEN** la importación valida el contenido y sustituye los datos locales
+- **AND** si la contraseña no es válida se rechaza sin alterar los datos actuales
+
+#### Scenario: Importación del formato legado
+
+- **WHEN** se importa un JSON legado sin cifrar sin cuenta conectada
+- **THEN** se advierte de que el archivo no está cifrado y se pide confirmación explícita
+- **AND** solo tras confirmar se importa, y el resultado queda cifrado en el dispositivo
 
 #### Scenario: Importación validada
 
@@ -39,7 +52,7 @@ La aplicación SHALL permitir exportar e importar una copia de los datos locales
 #### Scenario: Importación sin partidas previstas
 
 - **WHEN** se importa una copia anterior que no incluye partidas previstas
-- **THEN** la copia se acepta y el planificador empieza sin partidas manuales
+- **THEN** la copia se acepta y la planificación empieza sin partidas manuales
 
 #### Scenario: Importación con cuenta conectada
 

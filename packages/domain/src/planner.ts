@@ -1,4 +1,4 @@
-import { addMonths, endOfMonth, format, parseISO } from 'date-fns';
+import { addDays, addMonths, endOfMonth, format, parseISO } from 'date-fns';
 import { aggregateBalances } from './accounts.js';
 import { addFrequency, installmentAmounts, installmentDueDate } from './recurrence.js';
 import { frequencyLabel, paymentMovementId, plannedMovementMoveId } from './services.js';
@@ -58,6 +58,25 @@ export type PlannerCash = {
   shortfallMinor: number;
 };
 
+/** Saldo de caja al cerrar un día concreto del mes planificado. */
+export type PlannerCashDay = {
+  date: string;
+  inflowsMinor: number;
+  outflowsMinor: number;
+  /** Saldo al cerrar el día; la serie empieza hoy en el mes actual. */
+  balanceMinor: number;
+  negative: boolean;
+};
+
+/** Serie diaria de caja de una divisa, con su punto más bajo. */
+export type PlannerCashSeries = {
+  currency: string;
+  /** Saldo efectivo al empezar la serie, incluidos los vencidos arrastrados. */
+  openingBalanceMinor: number;
+  days: PlannerCashDay[];
+  minimum: { date: string; balanceMinor: number } | null;
+};
+
 export type PlannerMonth = {
   /** Mes en formato `YYYY-MM`. */
   month: string;
@@ -65,6 +84,8 @@ export type PlannerMonth = {
   totals: PlannerCurrencyTotals[];
   /** Resumen de caja del mes actual y los futuros; vacío en meses pasados. */
   cash: PlannerCash[];
+  /** Serie diaria de caja para el calendario; vacía en meses pasados. */
+  cashSeries: PlannerCashSeries[];
   past: boolean;
 };
 
@@ -416,11 +437,13 @@ export function buildPlannerMonth(
   source: PlannerSource & { month: string },
 ): PlannerMonth {
   const entries = buildMonthEntries(source);
+  const { cash, series } = plannerCash(source, source.month);
   return {
     month: source.month,
     entries,
     totals: plannerTotals(entries),
-    cash: plannerCash(source, source.month),
+    cash,
+    cashSeries: series,
     past: source.month < monthOf(source.today),
   };
 }
@@ -430,9 +453,12 @@ export function buildPlannerMonth(
  * desde el actual hasta el elegido. Los pagos ya marcados no se restan porque
  * ya están en el saldo.
  */
-function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
+function plannerCash(
+  source: PlannerSource,
+  month: string,
+): { cash: PlannerCash[]; series: PlannerCashSeries[] } {
   const current = monthOf(source.today);
-  if (month < current) return [];
+  if (month < current) return { cash: [], series: [] };
 
   const balances = new Map<string, number>();
   for (const value of aggregateBalances(source.accounts, source.movements, source.today)) {
@@ -500,6 +526,7 @@ function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
   const incomes = new Map<string, number>();
   let cursor = current;
   let guard = 0;
+  let monthEntries: PlannerEntry[] = [];
   while (cursor <= month && guard < 24) {
     if (cursor === month) previous = new Map(balances);
     if (cursor === current) {
@@ -513,6 +540,7 @@ function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
       }
     }
     const entries = buildMonthEntries({ ...source, month: cursor });
+    if (cursor === month) monthEntries = entries;
     for (const entry of entries) {
       if (entry.status === 'paid') continue;
       if (cursor === month) {
@@ -533,7 +561,7 @@ function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
     ...incomes.keys(),
     ...received.keys(),
   ]);
-  return [...currencies]
+  const cash = [...currencies]
     .sort()
     .map((currency) => {
       const previousBalanceMinor = previous.get(currency) ?? 0;
@@ -550,6 +578,94 @@ function plannerCash(source: PlannerSource, month: string): PlannerCash[] {
         shortfallMinor: Math.max(0, -balanceAfterMinor),
       };
     });
+
+  const series = plannerCashSeries({
+    source,
+    month,
+    current,
+    previous,
+    carryExpenses,
+    carryIncomes,
+    monthEntries,
+    currencies: [...currencies].sort(),
+  });
+  return { cash, series };
+}
+
+/**
+ * Serie diaria del mes elegido a partir del saldo efectivo de cada divisa.
+ * En el mes actual empieza hoy y mueve los vencidos a hoy; en meses futuros
+ * empieza el día 1 con el saldo que arrastra lo pendiente de los anteriores.
+ */
+function plannerCashSeries({
+  source,
+  month,
+  current,
+  previous,
+  carryExpenses,
+  carryIncomes,
+  monthEntries,
+  currencies,
+}: {
+  source: PlannerSource;
+  month: string;
+  current: string;
+  previous: Map<string, number>;
+  carryExpenses: Map<string, number>;
+  carryIncomes: Map<string, number>;
+  monthEntries: PlannerEntry[];
+  currencies: string[];
+}): PlannerCashSeries[] {
+  const end = monthEnd(month);
+  const seriesStart = month === current ? source.today : monthStart(month);
+
+  const deltas = new Map<string, Map<string, { inflows: number; outflows: number }>>();
+  const addDelta = (entry: PlannerEntry, date: string) => {
+    const byDate = deltas.get(entry.currency) ?? new Map();
+    deltas.set(entry.currency, byDate);
+    const day = byDate.get(date) ?? { inflows: 0, outflows: 0 };
+    byDate.set(date, day);
+    if (entry.type === 'income') day.inflows += entry.amountMinor;
+    else day.outflows += entry.amountMinor;
+  };
+  for (const entry of monthEntries) {
+    if (entry.status === 'paid') continue;
+    // Un vencido no reescribe el pasado: se aplica hoy, cuando se puede actuar.
+    const date = month === current && entry.date < source.today ? source.today : entry.date;
+    addDelta(entry, date);
+  }
+
+  return currencies.map((currency) => {
+    const opening =
+      (previous.get(currency) ?? 0) +
+      (month === current
+        ? (carryIncomes.get(currency) ?? 0) - (carryExpenses.get(currency) ?? 0)
+        : 0);
+    const days: PlannerCashDay[] = [];
+    let balance = opening;
+    let minimum: PlannerCashSeries['minimum'] = null;
+    for (
+      let date = seriesStart;
+      date <= end;
+      date = format(addDays(parseISO(date), 1), 'yyyy-MM-dd')
+    ) {
+      const delta = deltas.get(currency)?.get(date);
+      const inflowsMinor = delta?.inflows ?? 0;
+      const outflowsMinor = delta?.outflows ?? 0;
+      balance += inflowsMinor - outflowsMinor;
+      days.push({
+        date,
+        inflowsMinor,
+        outflowsMinor,
+        balanceMinor: balance,
+        negative: balance < 0,
+      });
+      if (!minimum || balance < minimum.balanceMinor) {
+        minimum = { date, balanceMinor: balance };
+      }
+    }
+    return { currency, openingBalanceMinor: opening, days, minimum };
+  });
 }
 
 /** Totales de gastos, ingresos y neto por divisa, sin convertir entre divisas. */

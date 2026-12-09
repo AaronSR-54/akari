@@ -4,24 +4,31 @@
 
 ### Requirement: Rutas, deep links y contexto
 
-Cada pantalla principal SHALL tener una ruta estable y un título de página único, incluido el planificador, y SHALL conservar el contexto de navegación al abrir enlaces directos. El listado de movimientos SHALL aceptar un identificador de movimiento para abrir su detalle.
+Cada pantalla principal SHALL tener una ruta estable y un título de página único, incluida la vista de planificación dentro de Pagos, y SHALL conservar el contexto de navegación al abrir enlaces directos. El detalle de un movimiento SHALL abrirse con su identificador en `/movimientos/<id>`.
 
 #### Scenario: Enlace directo a una cuenta
 
 - **WHEN** se abre la URL de una cuenta o un gasto grupal
 - **THEN** la aplicación carga ese recurso, marca la sección correspondiente y permite volver a su listado
 
-#### Scenario: Enlace directo al planificador
+#### Scenario: Enlace directo a la planificación
 
-- **WHEN** se abre `/planificador?mes=2026-12`
-- **THEN** la aplicación carga ese mes y el título de página es «Planificador»
-- **AND** la navegación principal conserva sus destinos y su estado activo
+- **WHEN** se abre `/pagos/planificacion?mes=2026-12`
+- **THEN** la aplicación carga ese mes y el título de página es «Pagos»
+- **AND** la pestaña «Planificación» aparece seleccionada y el destino «Pagos» sigue activo en la navegación principal
+- **AND** la navegación principal conserva sus cuatro destinos
 
 #### Scenario: Enlace directo a un movimiento
 
-- **WHEN** se abre `/movimientos?movimiento=<id>`
-- **THEN** el listado de movimientos abre el detalle de ese movimiento
+- **WHEN** se abre `/movimientos/<id>`
+- **THEN** la aplicación abre el detalle de ese movimiento
 - **AND** el título de página sigue siendo «Movimientos»
+
+#### Scenario: Título estable tras una carga profunda
+
+- **WHEN** se abre un enlace profundo a una cuenta y la pantalla ya muestra su nombre
+- **THEN** el título del documento muestra ese nombre seguido de «· akari»
+- **AND** no vuelve al título por defecto de la aplicación tras la hidratación o un refresco de datos
 
 #### Scenario: Ruta inexistente
 

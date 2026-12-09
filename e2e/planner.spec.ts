@@ -23,20 +23,16 @@ test.describe('planificador', () => {
   test('revisa la previsión, navega de mes y marca un pago vinculado', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/pagos');
-    await page.getByRole('link', { name: 'Planificador' }).first().click();
+    await page.getByRole('tab', { name: 'Planificación' }).first().click();
 
-    await expect(page).toHaveURL(/\/planificador/);
-    await expect(
-      page.getByRole('heading', { name: 'Planificador', exact: true }).first(),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/pagos\/planificacion/);
+    await expect(page.getByRole('heading', { name: 'Pagos', exact: true }).first()).toBeVisible();
 
     const toolbar = page.locator('[data-planner-toolbar]');
     await expect(toolbar.getByRole('heading', { name: monthLabel(0) })).toBeVisible();
-    await expect(page.locator('[data-planner-next-month]')).toContainText(
-      'Previsión del mes siguiente',
-    );
+    await expect(page.getByRole('link', { name: /Ver mes/ })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Mes siguiente' }).click();
+    await page.getByRole('button', { name: 'Mes siguiente' }).first().click();
     await expect(page).toHaveURL(new RegExp(`mes=${monthKey(1)}`));
     await expect(toolbar.getByRole('heading', { name: monthLabel(1) })).toBeVisible();
 
@@ -52,23 +48,23 @@ test.describe('planificador', () => {
     const paidRow = page
       .locator('[data-planner-entry]')
       .filter({ hasText: concept })
-      .filter({ has: page.locator('a[href*="/movimientos?movimiento="]') })
+      .filter({ has: page.locator('a[href^="/movimientos/"]') })
       .first();
     await expect(paidRow).toBeVisible();
 
     const movementLink = paidRow.getByRole('link', {
       name: new RegExp(`Ver movimiento de ${concept}`),
     });
-    await expect(movementLink).toHaveAttribute('href', /\/movimientos\?movimiento=/);
+    await expect(movementLink).toHaveAttribute('href', /\/movimientos\/[^?]+/);
     await movementLink.click();
 
-    await expect(page).toHaveURL(/\/movimientos\?movimiento=/);
-    await expect(page.getByRole('dialog', { name: concept })).toBeVisible();
+    await expect(page).toHaveURL(/\/movimientos\/[^?]+/);
+    await expect(page.getByText(concept).first()).toBeVisible();
   });
 
   test('añade una partida, la marca, abre su movimiento y la desmarca', async ({ page }) => {
     await seedDemo(page);
-    await page.goto('/planificador');
+    await page.goto('/pagos/planificacion');
     await expect(page.locator('[data-planner-cash]').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Añadir partida' }).first().click();
@@ -92,10 +88,10 @@ test.describe('planificador', () => {
     await expect(row).toContainText('Regalo');
 
     const movementLink = row.getByRole('link', { name: /Ver movimiento de Regalo/ });
-    await expect(movementLink).toHaveAttribute('href', /\/movimientos\?movimiento=/);
+    await expect(movementLink).toHaveAttribute('href', /\/movimientos\/[^?]+/);
     await movementLink.click();
-    await expect(page).toHaveURL(/\/movimientos\?movimiento=/);
-    await expect(page.getByRole('dialog', { name: 'Regalo' })).toBeVisible();
+    await expect(page).toHaveURL(/\/movimientos\/[^?]+/);
+    await expect(page.getByText('Regalo').first()).toBeVisible();
 
     await page.goBack();
     await expect(page.locator('[data-planner-toolbar]')).toBeVisible();

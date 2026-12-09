@@ -71,6 +71,10 @@ vi.mock('next/link', () => ({
     </a>
   ),
 }));
+const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: navigation.push }),
+}));
 
 import { PaymentsScreen } from '@web/components/pages/payments';
 
@@ -292,12 +296,13 @@ describe('PaymentsScreen', () => {
     expect(screen.getByRole('button', { name: 'Añadir un pago' })).not.toBeNull();
   });
 
-  it('enlaza con el planificador desde la cabecera', () => {
+  it('ofrece la pestaña de planificación desde la cabecera', async () => {
     load();
+    const user = userEvent.setup();
     render(<PaymentsScreen />);
 
-    const links = screen.getAllByRole('link', { name: 'Planificador' });
-    expect(links.length).toBeGreaterThan(0);
-    expect(links.every((link) => link.getAttribute('href') === '/planificador')).toBe(true);
+    const tab = screen.getAllByRole('tab', { name: 'Planificación' })[0]!;
+    await user.click(tab);
+    expect(navigation.push).toHaveBeenCalledWith('/pagos/planificacion');
   });
 });

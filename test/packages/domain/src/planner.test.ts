@@ -8,15 +8,15 @@ import {
   plannerTotals,
   shiftPlannerMonth,
   type PlannerEntry,
-} from './planner.js';
-import { paymentMovementId, plannedMovementMoveId } from './services.js';
+} from '@domain/planner.js';
+import { paymentMovementId, plannedMovementMoveId } from '@domain/services.js';
 import type {
   Account,
   InstallmentPlan,
   Movement,
   PlannedMovement,
   Recurrence,
-} from './types.js';
+} from '@domain/types.js';
 
 const account: Account = {
   id: 'acc-1',
@@ -612,10 +612,15 @@ describe('buildPlannerMonth', () => {
       ],
     });
     expect(month.cash.map((cash) => cash.currency)).toEqual(['EUR', 'USD']);
+    expect(month.cashSeries.map((series) => series.currency)).toEqual(['EUR', 'USD']);
     expect(month.cash[1]).toMatchObject({
       previousBalanceMinor: 5000,
       pendingExpensesMinor: 1000,
       balanceAfterMinor: 4000,
+    });
+    expect(month.cashSeries[1]?.minimum).toEqual({
+      date: '2026-11-30',
+      balanceMinor: 4000,
     });
   });
 
@@ -625,6 +630,53 @@ describe('buildPlannerMonth', () => {
       plannedMovements: [planned({ date: '2026-10-10' })],
     });
     expect(month.cash).toEqual([]);
+    expect(month.cashSeries).toEqual([]);
+  });
+
+  it('construye la serie diaria y señala el punto más bajo del mes', () => {
+    const month = build({
+      today: '2026-12-09',
+      month: '2026-12',
+      accounts: [{ ...account, initialBalanceMinor: 32000 }],
+      plannedMovements: [
+        planned({ id: 'pln-insurance', amountMinor: 120000, date: '2026-12-12' }),
+        planned({
+          id: 'pln-salary',
+          type: 'income',
+          amountMinor: 190000,
+          concept: 'Nómina',
+          category: 'Ingresos',
+          date: '2026-12-15',
+        }),
+        planned({ id: 'pln-gifts', amountMinor: 58000, concept: 'Regalos', date: '2026-12-22' }),
+        planned({ id: 'pln-light', amountMinor: 9000, concept: 'Luz', date: '2026-12-28' }),
+      ],
+    });
+    const series = month.cashSeries[0];
+    expect(series?.openingBalanceMinor).toBe(32000);
+    expect(series?.days[0]?.date).toBe('2026-12-09');
+    expect(series?.days.find((day) => day.date === '2026-12-12')?.balanceMinor).toBe(-88000);
+    expect(series?.days.find((day) => day.date === '2026-12-15')?.balanceMinor).toBe(102000);
+    expect(series?.days.at(-1)?.balanceMinor).toBe(35000);
+    expect(series?.minimum).toEqual({ date: '2026-12-12', balanceMinor: -88000 });
+    expect(month.cash[0]?.balanceAfterMinor).toBe(35000);
+  });
+
+  it('mueve un vencido del mes a hoy en la serie sin reescribir el pasado', () => {
+    const month = build({
+      today: '2026-12-09',
+      month: '2026-12',
+      accounts: [{ ...account, initialBalanceMinor: 10000 }],
+      plannedMovements: [planned({ id: 'pln-late', amountMinor: 5000, date: '2026-12-05' })],
+    });
+    const first = month.cashSeries[0]?.days[0];
+    expect(first?.date).toBe('2026-12-09');
+    expect(first?.outflowsMinor).toBe(5000);
+    expect(first?.balanceMinor).toBe(5000);
+    expect(month.cashSeries[0]?.minimum).toEqual({
+      date: '2026-12-09',
+      balanceMinor: 5000,
+    });
   });
 
   it('incluye en la caja las ocurrencias vencidas de meses anteriores', () => {

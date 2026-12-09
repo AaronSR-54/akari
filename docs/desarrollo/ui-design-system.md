@@ -127,9 +127,9 @@ De menor a mayor abstracción:
 | `DateTile` | Ficha de fecha (día y mes) de una fila | — | Listas de pagos, agendas y resúmenes. |
 | `Amount` | Importe formateado | signo, alineación derecha | Siempre para dinero. |
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
-| `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy», altura compacta única (celda `h-9`, cabecera `h-6`) | Selección de fecha; nunca nativo. |
+| `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy», mes controlado opcional (`month`/`onMonthChange`), altura compacta única (celda `h-9`, cabecera `h-6`) | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconIncome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconRepeat`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconCamera`, `IconCheck`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconIncome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconQr`, `IconRepeat`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
@@ -155,6 +155,8 @@ De menor a mayor abstracción:
 | `SectionHeader`, `PageHeader`, `SettingRow` | Cabeceras y filas de ajustes. |
 | `CategoryBreakdown` | Desglose por categoría. |
 | `AccountPanel`, `StatsPanel` (`apps/web`) | Paneles de cuenta y estadísticas. |
+| `PagosTabs`, `PagosPageShell` (`apps/web`) | Pestaña «Programados / Planificación» y cabecera compartida de Pagos; la planificación vive en una subruta y el destino Pagos sigue activo. |
+| `PlannerScreen` (`apps/web`) | Planificación de caja: cierre, punto más bajo, desglose plegable, calendario de caja y lista mensual. |
 | `AccountSelect` (`apps/web`) | Selector de cuenta único: panel de tarjetas en escritorio y hoja inferior en móvil, con disparadores de encabezado, pastilla, subtítulo o campo. |
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments` (`apps/web`), `ProgressInstallments`, `ProgressInline` (`packages/ui`) | Próximas cuotas y progreso de plazos: apilado en detalles, compacto en resúmenes. |

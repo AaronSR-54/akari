@@ -115,12 +115,16 @@ export function createRepositories(db: AkariDB, codec: DataCodec = createCodec()
   };
 
   const plannedMovements = {
-    list: async (): Promise<PlannedMovement[]> => db.plannedMovements.orderBy('date').toArray(),
+    list: async (): Promise<PlannedMovement[]> =>
+      openAll('plannedMovements', await db.plannedMovements.orderBy('date').toArray()),
     listByAccount: async (accountId: string) =>
-      db.plannedMovements.where('accountId').equals(accountId).toArray(),
-    get: async (id: string) => db.plannedMovements.get(id),
+      openAll(
+        'plannedMovements',
+        await db.plannedMovements.where('accountId').equals(accountId).toArray(),
+      ),
+    get: async (id: string) => openOne('plannedMovements', await db.plannedMovements.get(id)),
     put: async (planned: PlannedMovement) => {
-      await db.plannedMovements.put(planned);
+      await db.plannedMovements.put(await sealRow('plannedMovements', planned));
     },
     delete: async (id: string) => {
       await db.plannedMovements.delete(id);

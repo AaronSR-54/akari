@@ -10,9 +10,10 @@ El planificador actual (`/planificador`) proyecta recurrencias y cuotas a partir
 
 - Anotar partidas previstas manuales sin crear movimientos hasta marcarlas.
 - Combinarlas con lo ya programado y calcular el dinero disponible/faltante del mes.
+- Integrar la planificación como pestaña de Pagos, con calendario de caja y desglose plegable.
 - Marcar y desmarcar partidas con un movimiento real vinculado.
 - Persistir, exportar, importar y sincronizar la nueva entidad.
-- Mantener la ruta, el calendario de meses y el deep link al movimiento.
+- Mantener el calendario de meses y el deep link al movimiento.
 
 **Non-Goals:**
 
@@ -65,6 +66,18 @@ La tabla entra en Dexie v7, en la copia exportable, en `SYNC_TABLES` y en una mi
 ### Caja solo en mes actual y futuro
 
 En meses pasados la cabecera muestra el resultado real (ingresos menos gastos) y no «Te falta/Te quedan». El resumen de caja se reserva para planificar, no para reescribir el historial.
+
+### Planificación como pestaña de Pagos
+
+La planificación deja de ser una ruta independiente y pasa a ser una pestaña de `/pagos` en `/pagos/planificacion`. Comparte la cabecera y el `SlidingTabs` con «Programados», mantiene el destino «Pagos» activo y no añade un quinto destino de navegación. El listado de pagos y el plan se separan por vista, no por shell.
+
+### Calendario de caja con punto más bajo
+
+El panel incluye un calendario por divisa con el saldo al cerrar cada día. La serie parte del saldo actual y aplica los pendientes por fecha; en el mes actual empieza hoy y mueve los vencidos a hoy para no reescribir el pasado. Los días negativos se tiñen y el mínimo se avisa en el cierre y se marca en el calendario. Con varias divisas se muestra una cada vez con un selector; nunca se convierten importes. Se reutiliza `Calendar` con `dayBadges` y se le añade el mes controlado.
+
+### Desglose plegable en caja hundida
+
+El cierre y el punto más bajo quedan siempre visibles; saldo, cobros y pagos viven en una caja hundida plegable. Cerrada ocupa una fila y el panel no se alarga. En meses pasados el cierre se sustituye por el resultado real y el desglose muestra ingresos y gastos, sin alta de partidas.
 
 ## Risks / Trade-offs
 

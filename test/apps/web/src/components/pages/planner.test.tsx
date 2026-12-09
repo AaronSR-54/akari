@@ -36,7 +36,7 @@ const state = {
   movements: [] as Movement[] | undefined,
 };
 
-vi.mock('../hooks', () => ({
+vi.mock('@web/hooks', () => ({
   useAccounts: () => state.accounts,
   useRecurrences: () => state.recurrences,
   useInstallments: () => state.plans,
@@ -45,10 +45,10 @@ vi.mock('../hooks', () => ({
   useCategoryColors: () => ({ Ocio: '#22c55e', Suscripciones: '#f97316' }),
   useSettings: () => ({ shellMode: 'sidebar' }),
 }));
-vi.mock('../providers', () => ({
+vi.mock('@web/components/providers', () => ({
   useData: () => ({ repositories: {} }),
 }));
-vi.mock('../../lib/clock', () => ({
+vi.mock('@web/lib/clock', () => ({
   appTodayKey: () => '2026-11-30',
   appNow: () => new Date('2026-11-30T12:00:00'),
 }));
@@ -72,7 +72,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import { PlannerScreen } from './planner';
+import { PlannerScreen } from '@web/components/pages/planner';
 
 const base = {
   currency: 'EUR',
@@ -206,28 +206,36 @@ const heroText = () =>
   document.querySelector('[data-hero="planner"]')?.textContent?.replace(/\u00a0/g, ' ') ?? '';
 
 describe('PlannerScreen', () => {
-  it('muestra la previsión del mes actual y la tarjeta del mes siguiente', () => {
+  it('muestra la previsión del mes actual y el enlace al mes siguiente', () => {
     render(<PlannerScreen />);
 
     expect(screen.getByRole('heading', { name: 'Noviembre de 2026' })).not.toBeNull();
     expect(heroText()).toContain('Te quedan');
     expect(heroText()).toContain('1.957,01 €');
-    expect(heroText()).toContain('Cobros pendientes');
-    expect(heroText()).toContain('2.000,00 €');
 
-    const nextMonth = document.querySelector('[data-planner-next-month]');
-    expect(nextMonth?.textContent?.replace(/\u00a0/g, ' ')).toContain('Diciembre de 2026');
-    expect(nextMonth?.textContent).toContain('42,99');
-    expect(nextMonth?.textContent).toContain('1.957,01');
-    expect(
-      screen.getByRole('link', { name: 'Ver mes' }).getAttribute('href'),
-    ).toBe('/planificador?mes=2026-12');
+    const nextMonth = screen.getByRole('link', { name: /Ver mes/ });
+    expect(nextMonth.getAttribute('href')).toBe('/pagos/planificacion?mes=2026-12');
+    expect(nextMonth.textContent).toContain('Diciembre');
+    expect(nextMonth.textContent).toContain('1.957,01');
+  });
+
+  it('abre el desglose de la caja con saldo, cobros y pagos', async () => {
+    const user = userEvent.setup();
+    render(<PlannerScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Desglose de la caja' }));
+    expect(screen.getByText('Saldo hoy')).not.toBeNull();
+    expect(screen.getByText('Cobros pendientes')).not.toBeNull();
+    expect(screen.getByText('Pagos pendientes')).not.toBeNull();
+    expect(screen.getAllByText('+2.000,00 €').length).toBeGreaterThan(0);
   });
 
   it('lista las ocurrencias, marca vencidas y solo ofrece acción a la más antigua', () => {
     render(<PlannerScreen />);
 
-    expect(screen.getAllByText('Cine')).toHaveLength(5);
+    const list = document.querySelector('[data-planner-list]');
+    expect(list).not.toBeNull();
+    expect(within(list as HTMLElement).getAllByText('Cine')).toHaveLength(5);
     expect(screen.getAllByText('Vencido').length).toBeGreaterThan(0);
 
     const actions = screen.getAllByRole('checkbox', { name: /^Marcar/ });
@@ -249,7 +257,7 @@ describe('PlannerScreen', () => {
       screen
         .getByRole('link', { name: /Ver movimiento de Vídeo/ })
         .getAttribute('href'),
-    ).toBe('/movimientos?movimiento=mov-video-early');
+    ).toBe('/movimientos/mov-video-early');
     expect(
       screen
         .getByRole('link', { name: /Ver detalle de Portátil/ })
@@ -261,15 +269,15 @@ describe('PlannerScreen', () => {
     const user = userEvent.setup();
     const first = render(<PlannerScreen />);
 
-    await user.click(screen.getByRole('button', { name: 'Mes siguiente' }));
-    expect(navigation.replace).toHaveBeenCalledWith('/planificador?mes=2026-12');
+    await user.click(screen.getAllByRole('button', { name: 'Mes siguiente' })[0]!);
+    expect(navigation.replace).toHaveBeenCalledWith('/pagos/planificacion?mes=2026-12');
     first.unmount();
 
     navigation.search = 'mes=2026-12';
     render(<PlannerScreen />);
     expect(screen.getByRole('heading', { name: 'Diciembre de 2026' })).not.toBeNull();
     await user.click(screen.getByRole('button', { name: 'Hoy' }));
-    expect(navigation.replace).toHaveBeenCalledWith('/planificador');
+    expect(navigation.replace).toHaveBeenCalledWith('/pagos/planificacion');
   });
 
   it('carga un deep link a un mes pasado y muestra lo registrado', () => {
@@ -277,13 +285,13 @@ describe('PlannerScreen', () => {
     render(<PlannerScreen />);
 
     expect(screen.getByRole('heading', { name: 'Octubre de 2026' })).not.toBeNull();
-    expect(heroText()).toContain('Resultado de');
+    expect(heroText()).toContain('Resultado ·');
     expect(screen.getByRole('checkbox', { name: 'Pagado: Cine' })).toBeChecked();
     expect(
       screen
         .getByRole('link', { name: /Ver movimiento de Cine/ })
         .getAttribute('href'),
-    ).toBe('/movimientos?movimiento=mov-cine-oct');
+    ).toBe('/movimientos/mov-cine-oct');
     expect(screen.queryByRole('checkbox', { name: /^Marcar/ })).toBeNull();
   });
 
@@ -486,11 +494,12 @@ describe('PlannerScreen', () => {
     await user.click(screen.getAllByRole('button', { name: 'Añadir partida' })[0]!);
     const dialog = screen.getByRole('dialog', { name: 'Nueva partida' });
     expect(within(dialog).getByRole('button', { name: /Fecha prevista/ })).toHaveTextContent(
-      '1 dic 2026',
+      '1 de diciembre de 2026',
     );
   });
 
-  it('muestra los ingresos ya cobrados del mes, como la nómina', () => {
+  it('muestra los ingresos ya cobrados del mes, como la nómina', async () => {
+    const user = userEvent.setup();
     load({
       movements: [
         paidVideo,
@@ -510,7 +519,8 @@ describe('PlannerScreen', () => {
     });
     render(<PlannerScreen />);
 
-    expect(heroText()).toContain('Ya cobrado');
-    expect(heroText()).toContain('2.400,00 €');
+    await user.click(screen.getByRole('button', { name: 'Desglose de la caja' }));
+    expect(screen.getByText('Ya cobrado')).not.toBeNull();
+    expect(screen.getAllByText('2.400,00 €').length).toBeGreaterThan(0);
   });
 });
