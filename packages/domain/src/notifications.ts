@@ -1,6 +1,6 @@
 import { format, startOfDay } from 'date-fns';
 import { calculateAccountBalance, upcomingPayments } from './accounts.js';
-import { computeSettlement, memberName } from './group.js';
+import { computeSettlement, memberName, resolveCurrentMember } from './group.js';
 import { formatMinor } from './money.js';
 import type {
   Account,
@@ -160,7 +160,7 @@ export function buildNotifications(input: BuildNotificationsInput): AppNotificat
   }
 
   for (const group of groups) {
-    const current = group.members.find((member) => member.name === currentMemberName);
+    const current = resolveCurrentMember(group, currentMemberName);
     if (!current) continue;
     const expenseList = groupExpenses.filter((expense) => expense.groupId === group.id);
     const transferList = transfers.filter((transfer) => transfer.groupId === group.id);

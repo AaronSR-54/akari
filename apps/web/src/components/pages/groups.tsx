@@ -1,84 +1,77 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
-import { findMemberByName, formatMinor, memberSettlementPosition } from '@akari/domain';
-import { Button, Card, Grid, Icon, Stack, StatePage } from '@akari/ui';
-import { useGroupSummary, useGroups, useSettings } from '../../hooks';
+import { Badge, Button, Card, Grid, Icon, Stack, StatePage } from '@akari/ui';
+import { useGroupsOverview, useSettings } from '../../hooks';
 import { currentUserName } from '../../lib/current-user';
-import { groupPositionDotClass, groupPositionView } from '../../lib/group-position';
 import { ContactsDialog } from '../../components/contacts-dialog';
 import { GroupDialog } from '../../components/group-dialog';
+import {
+  GroupTile,
+  GroupTotals,
+  groupSummaryRows,
+  sortGroupRows,
+  sumGroupTotals,
+  type GroupSummaryRow,
+} from '../../components/group-summary';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
 import { PageLoader } from '../../components/page-loader';
 
-function GroupCard({
-  groupId,
-  name,
-  currency,
-  memberCount,
-  currentMemberName,
+function GroupBalance({
+  rows,
+  pendingCount,
 }: {
-  groupId: string;
-  name: string;
-  currency: string;
-  memberCount: number;
-  currentMemberName: string;
+  rows: GroupSummaryRow[];
+  pendingCount: number;
 }) {
-  const summary = useGroupSummary(groupId);
-  const member = summary ? findMemberByName(summary.group, currentMemberName) : undefined;
-  const position =
-    summary && member ? memberSettlementPosition(summary.settlement, member.id) : null;
-  const view = summary
-    ? groupPositionView({ position, pendingTotalMinor: summary.pendingTotalMinor })
-    : null;
+  const totals = sumGroupTotals(rows);
 
   return (
-    <Link
-      href={`/grupos/${groupId}`}
-      className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-    >
-      <Card
-        padding="md"
-        className="flex h-full flex-col justify-between gap-4 transition-colors duration-fast hover:bg-surface-sunken"
-      >
-        <div className="min-w-0">
-          <h2 className="truncate text-ui-16-bold text-text-primary">{name}</h2>
-          <p className="text-ui-11 text-text-secondary">
-            {memberCount} {memberCount === 1 ? 'miembro' : 'miembros'} · {currency}
-          </p>
+    <Card className="flex flex-col gap-4" data-panel="groups-balance">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-ui-13-strong text-text-primary">Balance de grupos</h2>
+          {pendingCount > 0 ? (
+            <Badge tone="warning">
+              {pendingCount} {pendingCount === 1 ? 'pendiente' : 'pendientes'}
+            </Badge>
+          ) : (
+            <Badge tone="positive">Al día</Badge>
+          )}
         </div>
-        <div>
-          <p className="flex items-center gap-1.5 text-ui-10 text-text-secondary">
-            {view ? (
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${groupPositionDotClass[view.kind]}`}
-              />
-            ) : null}
-            {view?.label ?? 'Cargando…'}
-          </p>
-          <p className="font-tabular text-ui-24-bold text-text-primary">
-            {view ? formatMinor(view.amountMinor, currency) : '—'}
-          </p>
-        </div>
-      </Card>
-    </Link>
+      </div>
+      {totals.length > 0 ? (
+        <GroupTotals rows={rows} size="page" />
+      ) : pendingCount > 0 ? (
+        <p className="flex items-center gap-2 text-ui-11 text-text-secondary">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-status-info" />
+          Las liquidaciones pendientes son entre otros miembros.
+        </p>
+      ) : (
+        <p className="flex items-center gap-2 rounded-lg bg-status-positive-soft px-4 py-3 text-ui-11 text-status-positive-text">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-status-positive" />
+          Todo saldado. No hay liquidaciones pendientes.
+        </p>
+      )}
+    </Card>
   );
 }
 
 export function GroupsScreen() {
-  const groups = useGroups();
+  const summaries = useGroupsOverview();
   const settings = useSettings();
   const [creating, setCreating] = useState(false);
   const [contactsOpen, setContactsOpen] = useState(false);
   const memberName = currentUserName(settings);
 
-  if (!groups) {
+  if (!summaries || !settings) {
     return <PageLoader />;
   }
+
+  const rows = sortGroupRows(groupSummaryRows(summaries, memberName));
+  const pendingCount = rows.filter((row) => row.view.kind !== 'settled').length;
 
   return (
     <div>
@@ -90,7 +83,7 @@ export function GroupsScreen() {
         <h1 className="text-ui-28-bold text-text-primary md:hidden">Grupos</h1>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <HeadingMeta
-            label={`${groups.length} ${groups.length === 1 ? 'grupo' : 'grupos'}`}
+            label={`${summaries.length} ${summaries.length === 1 ? 'grupo' : 'grupos'}`}
             detail="Gastos y liquidaciones"
           />
           <div className="flex items-center gap-2">
@@ -113,7 +106,7 @@ export function GroupsScreen() {
             </Button>
           </div>
         </div>
-        {groups.length === 0 ? (
+        {rows.length === 0 ? (
           <StatePage
             layout="panel"
             type="empty"
@@ -122,18 +115,16 @@ export function GroupsScreen() {
             primaryAction={<Button onClick={() => setCreating(true)}>Crear grupo</Button>}
           />
         ) : (
-          <Grid columns={3}>
-            {groups.map((group) => (
-              <GroupCard
-                key={group.id}
-                groupId={group.id}
-                name={group.name}
-                currency={group.currency}
-                memberCount={group.members.length}
-                currentMemberName={memberName}
-              />
-            ))}
-          </Grid>
+          <>
+            <GroupBalance rows={rows} pendingCount={pendingCount} />
+            <Grid columns={3} className="gap-3" data-panel="groups-list">
+              {rows.map((row) => (
+                <div key={row.summary.group.id} className="rounded-xl bg-surface-sunken p-2.5">
+                  <GroupTile row={row} size="page" titleAs="h2" />
+                </div>
+              ))}
+            </Grid>
+          </>
         )}
       </Stack>
       <GroupDialog open={creating} onClose={() => setCreating(false)} />

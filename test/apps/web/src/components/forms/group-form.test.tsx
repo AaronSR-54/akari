@@ -39,6 +39,18 @@ vi.mock('@web/hooks', () => ({
       createdAt: '2026-01-01T00:00:00.000Z',
     },
   ],
+  useContacts: () => [
+    {
+      id: 'ct_1',
+      name: 'Eva',
+      inviteCode: '12345678',
+      source: 'manual',
+      status: 'pending',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ],
+  useSettings: () => ({ displayName: 'Marta' }),
 }));
 
 vi.mock('@akari/ui', async () => {
@@ -62,7 +74,7 @@ const created: Group = {
   name: 'Viaje',
   currency: 'EUR',
   members: [
-    { id: 'mem_1', name: 'Ana', role: 'admin' },
+    { id: 'mem_1', name: 'Marta', role: 'admin', isSelf: true },
     { id: 'mem_2', name: 'Luis', role: 'editor' },
   ],
   settlementAccountId: null,
@@ -76,15 +88,15 @@ describe('GroupForm', () => {
     push.mockReset();
   });
 
-  it('guarda el ingreso mensual de cada miembro', async () => {
+  it('precarga tu perfil y guarda el ingreso del resto de miembros', async () => {
     const user = userEvent.setup();
     render(<GroupForm />);
 
+    expect(screen.getByRole('textbox', { name: 'Tú' })).toHaveValue('Marta');
+    expect(screen.getByRole('textbox', { name: 'Tú' })).toHaveAttribute('readonly');
     await user.type(screen.getByRole('textbox', { name: /Nombre del grupo/ }), 'Piso');
-    await user.type(screen.getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
     await user.type(screen.getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
     const incomes = screen.getAllByLabelText(/Ingreso mensual/);
-    await user.type(incomes[0]!, '2200');
     await user.type(incomes[1]!, '1400');
 
     await user.click(screen.getByRole('button', { name: 'Crear grupo' }));
@@ -96,7 +108,7 @@ describe('GroupForm', () => {
           name: 'Piso',
           currency: 'EUR',
           members: [
-            { name: 'Ana', role: 'admin', monthlyIncomeMinor: 220000 },
+            { name: 'Marta', role: 'admin', isSelf: true },
             { name: 'Luis', role: 'editor', monthlyIncomeMinor: 140000 },
           ],
         },
@@ -109,7 +121,6 @@ describe('GroupForm', () => {
     render(<GroupForm />);
 
     await user.type(screen.getByRole('textbox', { name: /Nombre del grupo/ }), 'Piso');
-    await user.type(screen.getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
     await user.type(screen.getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
 
     const accountSelects = screen.getAllByRole('combobox', { name: 'Cuenta de la app' });
@@ -128,7 +139,7 @@ describe('GroupForm', () => {
           name: 'Piso',
           currency: 'EUR',
           members: [
-            { name: 'Ana', role: 'admin', accountId: 'acc_1' },
+            { name: 'Marta', role: 'admin', isSelf: true, accountId: 'acc_1' },
             { name: 'Luis', role: 'editor' },
           ],
         },
@@ -136,7 +147,7 @@ describe('GroupForm', () => {
     );
   });
 
-  it('valida dos miembros, añade y quita filas y crea el grupo', async () => {
+  it('valida dos miembros, añade desde contactos y no deja quitarte', async () => {
     const user = userEvent.setup();
     render(<GroupForm />);
 
@@ -146,13 +157,14 @@ describe('GroupForm', () => {
     expect(create).not.toHaveBeenCalled();
 
     await user.type(screen.getByRole('textbox', { name: /Nombre del grupo/ }), 'Viaje');
-    await user.type(screen.getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
     await user.type(screen.getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
     expect(screen.getByRole('button', { name: 'Quitar miembro 1' })).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: 'Añadir miembro' }));
-    await user.type(screen.getByRole('textbox', { name: 'Miembro 3' }), 'Eva');
-    expect(screen.getByRole('button', { name: 'Quitar miembro 1' })).toBeEnabled();
+    await user.click(screen.getByRole('combobox', { name: 'Añadir desde contactos' }));
+    await user.click(screen.getByRole('option', { name: 'Eva' }));
+    expect(screen.getByRole('textbox', { name: 'Miembro 3' })).toHaveValue('Eva');
+    expect(screen.getByRole('textbox', { name: 'Miembro 3' })).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Quitar miembro 3' })).toBeEnabled();
 
     await user.click(screen.getByRole('button', { name: 'Quitar miembro 3' }));
     expect(screen.queryByRole('textbox', { name: 'Miembro 3' })).toBeNull();
@@ -166,7 +178,7 @@ describe('GroupForm', () => {
           name: 'Viaje',
           currency: 'EUR',
           members: [
-            { name: 'Ana', role: 'admin' },
+            { name: 'Marta', role: 'admin', isSelf: true },
             { name: 'Luis', role: 'editor' },
           ],
         },
@@ -193,7 +205,6 @@ describe('GroupDialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Cerrar' })).toBeVisible();
 
     await user.type(within(dialog).getByRole('textbox', { name: /Nombre del grupo/ }), 'Viaje');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Miembro 1' }), 'Ana');
     await user.type(within(dialog).getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
     await user.click(within(dialog).getByRole('button', { name: 'Crear grupo' }));
 

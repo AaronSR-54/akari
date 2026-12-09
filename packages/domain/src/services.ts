@@ -1338,6 +1338,7 @@ export async function createGroup(
       Pick<Member, 'name'> & {
         id?: string;
         role?: MemberRole;
+        isSelf?: boolean;
         accountId?: string | null;
         monthlyIncomeMinor?: number | null;
       }
@@ -1372,6 +1373,7 @@ export async function createGroup(
       id: member.id ?? createId('mem'),
       name: member.name.trim(),
       role: member.role ?? 'editor',
+      ...(member.isSelf ? { isSelf: true } : {}),
       ...(member.accountId ? { accountId: member.accountId } : {}),
       ...(!member.accountId && income && income > 0
         ? { monthlyIncomeMinor: Math.round(income) }
@@ -1380,6 +1382,15 @@ export async function createGroup(
   });
   if (members.length < 2) {
     throw new ValidationError('Un grupo necesita al menos dos miembros', 'members');
+  }
+  if (members.filter((member) => member.isSelf).length > 1) {
+    throw new ValidationError(
+      'Solo una persona del grupo puede ser la del perfil',
+      'members',
+    );
+  }
+  if (!members.some((member) => member.isSelf)) {
+    members[0]!.isSelf = true;
   }
   if (!members.some((member) => member.role === 'admin')) {
     members[0]!.role = 'admin';
@@ -1496,6 +1507,53 @@ export async function updateGroupMemberAccount(
       delete rest.monthlyIncomeMinor;
       return accountId ? { ...rest, accountId } : rest;
     }),
+    updatedAt: nowIso(),
+  };
+  await repositories.groups.put(updated);
+  return updated;
+}
+
+export async function addGroupMember(
+  repositories: Repositories,
+  groupId: string,
+  input: {
+    name: string;
+    role?: MemberRole;
+    accountId?: string | null;
+    monthlyIncomeMinor?: number | null;
+  },
+): Promise<Group> {
+  const group = await repositories.groups.get(groupId);
+  if (!group) throw new NotFoundError('El grupo no existe');
+  const name = input.name.trim();
+  if (!name) throw new ValidationError('El nombre del miembro es obligatorio', 'name');
+  const normalized = name.toLocaleLowerCase('es');
+  if (group.members.some((member) => member.name.trim().toLocaleLowerCase('es') === normalized)) {
+    throw new ValidationError('Esa persona ya está en el grupo', 'name');
+  }
+  if (input.accountId) {
+    const account = await repositories.accounts.get(input.accountId);
+    if (!account) throw new ValidationError('La cuenta vinculada no existe', 'accountId');
+    if (group.members.some((member) => member.accountId === input.accountId)) {
+      throw new ValidationError('Esa cuenta ya está vinculada a otro miembro', 'accountId');
+    }
+  }
+  const income = input.monthlyIncomeMinor ?? null;
+  if (income !== null && (!Number.isFinite(income) || income < 0)) {
+    throw new ValidationError('El ingreso mensual no puede ser negativo', 'monthlyIncomeMinor');
+  }
+  const member: Member = {
+    id: createId('mem'),
+    name,
+    role: input.role ?? 'editor',
+    ...(input.accountId ? { accountId: input.accountId } : {}),
+    ...(!input.accountId && income && income > 0
+      ? { monthlyIncomeMinor: Math.round(income) }
+      : {}),
+  };
+  const updated: Group = {
+    ...group,
+    members: [...group.members, member],
     updatedAt: nowIso(),
   };
   await repositories.groups.put(updated);

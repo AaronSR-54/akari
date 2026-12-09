@@ -17,7 +17,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas y barra móvil) | Implementada (elección individual/grupal en modal) |
 | `M10` | Plazos | Sección «Próximas cuotas» en `/cuentas/[id]` | Implementada (consulta y enlace al detalle del plan) |
 | `M11` | Gasto grupal | Modal `GroupExpenseDialog` desde «Registrar gasto» en `/grupos/[id]` y desde el alta general | Implementada (modal con selector de grupo) |
-| `M12` | Liquidación | Sección «Liquidación» en `/grupos/[id]` | Implementada (deuda protagonista y transferencias con avatar) |
+| `M12` | Liquidación | Sección «Liquidación» en `/grupos/[id]` | Implementada (tarjeta de posición con «Debes»/«Te deben», importe tintado y transferencias con avatar) |
 | `M13` | Mayores gastos | Ranking del panel de estadísticas en `/` | Implementada |
 | `M14` | Cuenta conjunta / miembros | Miembros y roles locales en `/grupos/[id]` | Parcial: sin invitaciones remotas |
 | `M15` | Avisos | Banner de próximo pago en `/` | Parcial: sin notificaciones del sistema |
@@ -95,7 +95,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Saldo diario del mes y base a día 1 | `currentMonthMovements`, `getOverview.month`, apertura en `getOverview` | `accounts.test.ts`, `services.test.ts`, E2E `dashboard.spec.ts` |
 | Gráfica de saldo con detalle diario | `MonthBalance` | `month-balance.test.tsx`, `accessibility.test.tsx`, axe, E2E `dashboard.spec.ts` |
 | Balance del mes con saldo total estimado | `BalanceMovementsWidget`, `overview.projections` | `balance-movements-widget.test.tsx`, E2E `dashboard.spec.ts` |
-| Widget de grupos | `GroupsWidget`, `useGroupsOverview`, `groupPositionView`; hasta tres grupos pendientes con posición personal y enlace a `/grupos` | `groups-widget.test.tsx`, `dashboard.test.tsx` |
+| Widget de grupos | `GroupsWidget`, `GroupTile`, `GroupTotals`, `useGroupsOverview`, `groupPositionView`; hasta tres grupos pendientes como mini-tarjetas con «Debes» y «Te deben» separados, contraparte, avatares y enlace a `/grupos` | `groups-widget.test.tsx`, `dashboard.test.tsx` |
 | Entrada animada | `@keyframes hero-chart-emerge`, `globals.css` | E2E `dashboard.spec.ts` (movimiento reducido) |
 | Retirada del gráfico semanal | eliminación de `ChartArea` del dashboard | E2E `dashboard.spec.ts` |
 
@@ -103,9 +103,12 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 
 | Requisito | Implementación | Verificación |
 | --- | --- | --- |
-| Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen`; pestaña Miembros con `GroupMembersCard` de lectura y `GroupMembersDialog` para roles, cuentas e ingresos | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
-| Pestañas del detalle | `SlidingTabs` con Resumen, Gastos y Miembros; la posición y «Registrar gasto» quedan fuera del panel | `group-detail.test.tsx`, E2E `groups` |
-| Posición en grupos | `groupPositionView` en `lib/group-position.ts`; «Te deben», «Debes», «Pendiente entre otros» o «Saldado» en lista y detalle | `groups.test.tsx`, `group-detail.test.tsx`, `group.test.ts` |
+| Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen`; la primera fila es el perfil con `isSelf` y la etiqueta «Tú»; `GroupMembersDialog` gestiona roles, cuentas e ingresos desde el rail y `GroupAddMemberDialog` abre el QR propio y la libreta de contactos | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Identidad del perfil | `Member.isSelf` en el grupo y `resolveCurrentMember` en `group.ts`; el detalle, la lista, el widget y los avisos resuelven por la marca y caen al nombre | `group.test.ts`, `notifications.test.ts`, `groups-widget.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Miembros desde contactos | selector de contactos en `GroupForm` y `GroupMembersDialog`, `addGroupMember` en `services.ts` | `group-form.test.tsx`, `services.test.ts`, `use-group-detail-actions.test.ts` |
+| Pestañas del detalle | `SlidingTabs` con Resumen y Gastos; la posición, «Registrar gasto» y la actividad con los accesos de miembros quedan fuera del panel | `group-detail.test.tsx`, E2E `groups` |
+| Posición en grupos | `groupPositionView` en `lib/group-position.ts` y `group-summary.tsx`; «Te deben», «Debes», «Pendiente entre otros» o «Saldado» en lista y detalle, con dos cajas tintadas y fila positiva para los saldados | `groups.test.tsx`, `group-detail.test.tsx`, `group.test.ts` |
+| Lista y detalle de grupos | `groups.tsx` con panel de balance por divisa y rejilla de tarjetas sobre bloques hundidos; `GroupDetailPositionCard` en una columna lateral 7/13 y `GroupActivityCard` con total gastado, gastos, media y accesos de miembros; pestañas y cajas blancas con filas planas en liquidación, gastos e historial; el alta de miembro abre el QR y la libreta de contactos | `groups.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
 | Reparto editable | `GroupExpenseForm`, `group.ts` | `group-expense-form.test.tsx`, `group.test.ts`, E2E porcentaje |
 | Reparto según ingresos | `Member.accountId`/`monthlyIncomeMinor`, `monthlyIncomeFromRecurrences`, `splitByIncome`, selector «Según ingresos» y vinculación en el detalle | `group.test.ts`, `services.test.ts`, `group-form.test.tsx`, `group-expense-form.test.tsx`, E2E ingresos |
 | Gasto sin cuenta asociada | opción «Sin cuenta» en formulario | `group.test.ts`, E2E grupo |

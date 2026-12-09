@@ -40,6 +40,8 @@ export type Member = {
   id: string;
   name: string;
   role: MemberRole;
+  /** Marca al miembro que corresponde al perfil local dentro del grupo. */
+  isSelf?: boolean;
   /** Cuenta de la app vinculada; su ingreso mensual se calcula automáticamente. */
   accountId?: string | null;
   /** Ingreso mensual neto declarado, en la divisa del grupo. Solo para miembros externos. */

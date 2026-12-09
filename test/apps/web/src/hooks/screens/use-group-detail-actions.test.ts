@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Group, Member } from '@akari/domain';
 
+const addGroupMember = vi.hoisted(() => vi.fn());
 const updateGroupRole = vi.hoisted(() => vi.fn());
 const updateGroupMemberAccount = vi.hoisted(() => vi.fn());
 const updateGroupMemberIncome = vi.hoisted(() => vi.fn());
@@ -20,6 +21,7 @@ vi.mock('@akari/domain', async () => {
   const actual = await vi.importActual<typeof import('@akari/domain')>('@akari/domain');
   return {
     ...actual,
+    addGroupMember,
     updateGroupRole,
     updateGroupMemberAccount,
     updateGroupMemberIncome,
@@ -51,6 +53,8 @@ const group: Group = {
 };
 
 beforeEach(() => {
+  addGroupMember.mockReset();
+  addGroupMember.mockResolvedValue(undefined);
   updateGroupRole.mockReset();
   updateGroupRole.mockResolvedValue(undefined);
   updateGroupMemberAccount.mockReset();
@@ -108,6 +112,15 @@ describe('acciones del grupo', () => {
       toMemberId: 'b',
       amountMinor: 1200,
     });
+  });
+
+  it('añade un miembro y avisa', async () => {
+    const { result } = renderHook(() =>
+      useGroupDetailActions({ groupId: group.id, adminId: 'admin-1' }),
+    );
+    await act(() => result.current.addMember('Eva'));
+    expect(addGroupMember).toHaveBeenCalledWith(expect.anything(), group.id, { name: 'Eva' });
+    expect(toast).toHaveBeenCalledWith({ title: 'Miembro añadido', tone: 'success' });
   });
 });
 

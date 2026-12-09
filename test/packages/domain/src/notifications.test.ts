@@ -275,6 +275,21 @@ describe('buildNotifications', () => {
     expect(settlements.every((item) => item.href?.startsWith('/grupos/'))).toBe(true);
   });
 
+  it('reconoce el perfil por la marca aunque el nombre no coincida', () => {
+    const marked = group('marked', [
+      { id: 'mem-ana', name: 'Ana', role: 'admin' },
+      { id: 'mem-marta', name: 'Adriana', role: 'editor', isSelf: true },
+    ]);
+    const settlements = build({
+      groups: [marked],
+      groupExpenses: [expense('exp-marked', marked.id, 'mem-ana', 2000)],
+      transfers: [],
+    })
+      .filter((item) => item.kind === 'settlement')
+      .map((item) => item.title);
+    expect(settlements.some((title) => /^Debes .* a Ana$/.test(title))).toBe(true);
+  });
+
   it('ordena todos los avisos por fecha ascendente', () => {
     const dates = build().map((item) => item.date);
     expect(dates).toEqual([...dates].sort((a, b) => a.localeCompare(b)));

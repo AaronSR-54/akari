@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { buildNotifications, type AppNotification } from '@akari/domain';
 import { appTodayKey } from '../../lib/clock';
-import { CURRENT_USER } from '../../lib/current-user';
+import { currentUserName } from '../../lib/current-user';
 import { parseDateOnly } from '../../lib/format';
 import { useData } from '../../components/providers';
 import { useLiveQuery } from './live-query';
@@ -45,7 +45,7 @@ export function useNotifications(): AppNotification[] | undefined {
       groupExpenses,
       transfers,
       today: parseDateOnly(key),
-      currentMemberName: CURRENT_USER.name,
+      currentMemberName: currentUserName(settings),
       seenIds: settings.seenNotificationIds,
       dismissedIds: settings.dismissedNotificationIds,
     });
