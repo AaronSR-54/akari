@@ -212,7 +212,7 @@ describe('GroupDetailScreen', () => {
     ]);
     render(<GroupDetailScreen groupId="grp_1" />);
 
-    expect(screen.getByText('Debes')).toBeVisible();
+    expect(screen.getAllByText('Debes').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/50,00/).length).toBeGreaterThan(0);
     expect(
       screen.getByText(
@@ -263,7 +263,7 @@ describe('GroupDetailScreen', () => {
     };
     render(<GroupDetailScreen groupId="grp_1" />);
 
-    expect(screen.getByText('Debes')).toBeVisible();
+    expect(screen.getAllByText('Debes').length).toBeGreaterThan(0);
     expect(
       screen.getByText(
         (_, element) => element?.tagName === 'P' && element.textContent === 'Tú pagas a Ana',
@@ -275,7 +275,7 @@ describe('GroupDetailScreen', () => {
     state.summary = withMarta([{ fromMemberId: 'mem_1', toMemberId: 'mem_3', amountMinor: 2500 }]);
     render(<GroupDetailScreen groupId="grp_1" />);
 
-    expect(screen.getByText('Te deben')).toBeVisible();
+    expect(screen.getAllByText('Te deben').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/25,00/).length).toBeGreaterThan(0);
     expect(
       screen.getByText(

@@ -1,12 +1,13 @@
 'use client';
 
 import { formatMinor, type GroupExpense } from '@akari/domain';
+import { Card } from '@akari/ui';
 
-function Stat({ label, value }: { label: string; value: string }) {
+function StatRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface-default px-3 py-2.5">
-      <span className="truncate text-ui-10 text-text-secondary">{label}</span>
-      <span className="truncate font-tabular text-ui-16-bold text-text-primary">{value}</span>
+    <div className="flex items-center justify-between gap-3 py-3">
+      <span className="text-ui-11 text-text-secondary">{label}</span>
+      <span className="font-tabular text-ui-14-bold text-text-primary">{value}</span>
     </div>
   );
 }
@@ -23,10 +24,12 @@ export function GroupSummaryStats({
   const totalMinor = expenses.reduce((sum, expense) => sum + expense.amountMinor, 0);
 
   return (
-    <div className="grid grid-cols-3 gap-2.5 rounded-xl bg-surface-sunken p-2.5">
-      <Stat label="Total gastado" value={formatMinor(totalMinor, currency)} />
-      <Stat label="Gastos" value={String(expenses.length)} />
-      <Stat label="Personas" value={String(memberCount)} />
-    </div>
+    <Card padding="none" className="px-5">
+      <div className="flex flex-col divide-y divide-border-subtle">
+        <StatRow label="Total gastado" value={formatMinor(totalMinor, currency)} />
+        <StatRow label="Gastos" value={String(expenses.length)} />
+        <StatRow label="Personas" value={String(memberCount)} />
+      </div>
+    </Card>
   );
 }

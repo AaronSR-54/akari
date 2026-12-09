@@ -8,7 +8,6 @@ import { settlementForDisplay } from '../lib/group-detail';
 
 export function GroupSettlement({
   settlement,
-  settledTransfers,
   currentMemberId,
   memberNames,
   currency,
@@ -16,7 +15,6 @@ export function GroupSettlement({
   onMarkSettled,
 }: {
   settlement: SettlementTransfer[];
-  settledTransfers: Transfer[];
   currentMemberId?: string | null;
   memberNames: Record<string, string>;
   currency: string;
@@ -127,43 +125,54 @@ export function GroupSettlement({
           })}
         </div>
       )}
-      {settledTransfers.length > 0 ? (
-        <section aria-label="Historial de transferencias" className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-3 px-4">
-            <h3 className="text-ui-12-strong text-text-primary">Historial de transferencias</h3>
-            <span className="text-ui-10 text-text-secondary">
-              {settledTransfers.length}{' '}
-              {settledTransfers.length === 1 ? 'transferencia' : 'transferencias'}
+    </section>
+  );
+}
+
+export function GroupSettlementHistory({
+  settledTransfers,
+  memberNames,
+}: {
+  settledTransfers: Transfer[];
+  memberNames: Record<string, string>;
+}) {
+  if (settledTransfers.length === 0) return null;
+
+  return (
+    <section aria-label="Historial de transferencias" className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-3 px-4">
+        <h3 className="text-ui-12-strong text-text-primary">Historial de transferencias</h3>
+        <span className="text-ui-10 text-text-secondary">
+          {settledTransfers.length}{' '}
+          {settledTransfers.length === 1 ? 'transferencia' : 'transferencias'}
+        </span>
+      </div>
+      <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
+        {settledTransfers.map((transfer) => (
+          <div
+            key={transfer.id}
+            className="flex items-center gap-3 rounded-lg bg-surface-default px-4 py-3.5"
+          >
+            <Avatar
+              initials={initialsFromName(memberNames[transfer.fromMemberId] ?? '')}
+              size="md"
+              tone="sunken"
+              label={memberNames[transfer.fromMemberId]}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-ui-14-strong text-text-primary">
+                {memberNames[transfer.fromMemberId]} → {memberNames[transfer.toMemberId]}
+              </p>
+              <p className="text-ui-11 text-text-secondary">
+                {formatLongDate((transfer.settledAt ?? transfer.createdAt).slice(0, 10))}
+              </p>
+            </div>
+            <span className="shrink-0 font-tabular text-ui-14-strong text-text-primary">
+              {formatMinor(transfer.amountMinor, transfer.currency)}
             </span>
           </div>
-          <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
-            {settledTransfers.map((transfer) => (
-              <div
-                key={transfer.id}
-                className="flex items-center gap-3 rounded-lg bg-surface-default px-4 py-3.5"
-              >
-                <Avatar
-                  initials={initialsFromName(memberNames[transfer.fromMemberId] ?? '')}
-                  size="md"
-                  tone="sunken"
-                  label={memberNames[transfer.fromMemberId]}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-ui-14-strong text-text-primary">
-                    {memberNames[transfer.fromMemberId]} → {memberNames[transfer.toMemberId]}
-                  </p>
-                  <p className="text-ui-11 text-text-secondary">
-                    {formatLongDate((transfer.settledAt ?? transfer.createdAt).slice(0, 10))}
-                  </p>
-                </div>
-                <span className="shrink-0 font-tabular text-ui-14-strong text-text-primary">
-                  {formatMinor(transfer.amountMinor, transfer.currency)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+        ))}
+      </div>
     </section>
   );
 }

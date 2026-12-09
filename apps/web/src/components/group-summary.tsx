@@ -144,7 +144,7 @@ function joinNames(names: string[]): string {
   return `${unique.slice(0, -1).join(', ')} y ${unique.at(-1)}`;
 }
 
-function counterpartSummary({ summary, view, position, memberId }: GroupSummaryRow): string {
+export function counterpartSummary({ summary, view, position, memberId }: GroupSummaryRow): string {
   if (!memberId || !position) {
     return view.kind === 'unresolved'
       ? `Pendiente de liquidar · ${formatMinor(view.amountMinor, summary.group.currency)}`
@@ -277,8 +277,8 @@ function SettledRow({ size }: { size: TileSize }) {
   );
 }
 
-/** Direcciones y contraparte de la posición personal, sin el nombre del grupo. */
-export function GroupPositionBlock({
+/** Cajas de dirección —«Debes» y «Te deben»— o fila de saldado. */
+export function GroupDirections({
   row,
   size = 'compact',
   className,
@@ -297,23 +297,44 @@ export function GroupPositionBlock({
   }
 
   return (
+    <div className={cn('grid grid-cols-2', gridGap[size], className)}>
+      <DirectionAmount
+        label="Debes"
+        kind="outgoing"
+        amountMinor={outgoing}
+        currency={currency}
+        size={size}
+      />
+      <DirectionAmount
+        label="Te deben"
+        kind="incoming"
+        amountMinor={incoming}
+        currency={currency}
+        size={size}
+      />
+    </div>
+  );
+}
+
+/** Direcciones y contraparte de la posición personal, sin el nombre del grupo. */
+export function GroupPositionBlock({
+  row,
+  size = 'compact',
+  className,
+}: {
+  row: GroupSummaryRow;
+  size?: TileSize;
+  className?: string;
+}) {
+  const { view } = row;
+
+  if (view.kind === 'settled') {
+    return <SettledRow size={size} />;
+  }
+
+  return (
     <div className={cn('flex flex-col', blockGap[size], className)}>
-      <div className={cn('grid grid-cols-2', gridGap[size])}>
-        <DirectionAmount
-          label="Debes"
-          kind="outgoing"
-          amountMinor={outgoing}
-          currency={currency}
-          size={size}
-        />
-        <DirectionAmount
-          label="Te deben"
-          kind="incoming"
-          amountMinor={incoming}
-          currency={currency}
-          size={size}
-        />
-      </div>
+      <GroupDirections row={row} size={size} />
       <p className={cn('truncate text-text-secondary', metaText[size])}>
         {counterpartSummary(row)}
       </p>

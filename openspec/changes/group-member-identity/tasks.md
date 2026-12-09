@@ -43,3 +43,9 @@
 - [x] 5.3 Llevar la tarjeta de posición a `GroupDetailHero` y convertir estadísticas, liquidación, gastos, historial y miembros a filas blancas sobre bloques hundidos; probar en `group-detail.test.tsx`
 - [x] 5.4 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md` y `docs/desarrollo/mapa-diseno-codigo.md`
 - [x] 5.5 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
+
+## 6. Detalle con columna lateral clara
+
+- [x] 6.1 Mover la posición al rail lateral claro con importe neto, avatares, direcciones, acción y estadísticas debajo; separar el historial de `GroupSettlement` y componer historial y últimos gastos en dos columnas
+- [x] 6.2 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md` y `docs/desarrollo/mapa-diseno-codigo.md`
+- [x] 6.3 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`

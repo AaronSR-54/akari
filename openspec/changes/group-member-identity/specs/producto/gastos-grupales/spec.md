@@ -100,7 +100,7 @@ La aplicación SHALL presentar la lista de grupos como un balance global por div
 #### Scenario: Detalle con la misma posición
 
 - **WHEN** se abre el detalle de un grupo
-- **THEN** la cabecera muestra una tarjeta con avatares, número de miembros, divisa y las dos cajas de «Debes» y «Te deben», con la contraparte debajo
-- **AND** «Registrar gasto» vive dentro de esa tarjeta
-- **AND** el resumen presenta estadísticas, liquidación, historial y últimos gastos como filas y tarjetas blancas separadas por aire dentro de bloques hundidos, sin líneas divisorias
+- **THEN** la columna lateral muestra una tarjeta clara con el importe neto, avatares, número de miembros, divisa, la contraparte y las dos cajas de «Debes» y «Te deben»
+- **AND** «Registrar gasto» vive dentro de esa tarjeta y las estadísticas van en una tarjeta aparte debajo
+- **AND** el contenido a la derecha abre con las pestañas y el resumen presenta la liquidación, y el historial y los últimos gastos en dos columnas, como filas y tarjetas blancas separadas por aire dentro de bloques hundidos, sin líneas divisorias
 - **AND** las pestañas Gastos y Miembros usan el mismo patrón de filas blancas sobre bloque hundido
