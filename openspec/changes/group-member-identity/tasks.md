@@ -56,3 +56,11 @@
 - [x] 7.2 Abrir «Miembros y roles» con el alta desde contactos enfocada desde «Añadir miembro», con aviso cuando no quedan contactos nuevos; probar en `group-detail.test.tsx` y `group-members-dialog.test.tsx`
 - [x] 7.3 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md` y `docs/desarrollo/mapa-diseno-codigo.md`
 - [x] 7.4 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
+
+## 8. Ajustes del detalle: sin pestaña Miembros, cajas y alta con QR
+
+- [x] 8.1 Quitar la pestaña Miembros y `GroupMembersCard`; la gestión de roles, cuentas e ingresos queda en `GroupMembersDialog` desde «Gestionar miembros»
+- [x] 8.2 Envolver liquidación, historial, últimos gastos y la lista de Gastos en cajas blancas con la cabecera dentro
+- [x] 8.3 Añadir `GroupAddMemberDialog` con el QR y el código propios y la libreta de contactos, reutilizando `ContactInvitePanel`; «Añadir miembro» lo abre desde el rail
+- [x] 8.4 Actualizar `producto/gastos-grupales`, `docs/desarrollo/arquitectura.md`, `docs/desarrollo/ui-design-system.md`, `docs/desarrollo/mapa-diseno-codigo.md` y el E2E de grupos
+- [ ] 8.5 Repetir `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`

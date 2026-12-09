@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { formatMinor, type Account, type Group, type MemberRole } from '@akari/domain';
 import { Avatar, Badge, Modal, SelectField, SelectPill } from '@akari/ui';
 import { AccountSelect } from './account-select';
@@ -20,7 +19,6 @@ export function GroupMembersDialog({
   actions,
   open,
   onClose,
-  focusAdd = false,
 }: {
   group: Group;
   accounts: Account[];
@@ -33,11 +31,8 @@ export function GroupMembersDialog({
   };
   open: boolean;
   onClose: () => void;
-  /** Abre el diálogo con la sección de alta desde contactos enfocada. */
-  focusAdd?: boolean;
 }) {
   const contacts = useContacts() ?? [];
-  const addSectionRef = useRef<HTMLDivElement>(null);
   const memberNames = new Set(
     group.members.map((member) => member.name.trim().toLocaleLowerCase('es')),
   );
@@ -50,15 +45,6 @@ export function GroupMembersDialog({
     if (contact) void actions.addMember(contact.name);
   };
 
-  useEffect(() => {
-    if (!open || !focusAdd) return;
-    const node = addSectionRef.current;
-    if (!node) return;
-    node.scrollIntoView?.({ block: 'center' });
-    const target = node.querySelector<HTMLElement>('button, [role="combobox"], input, select');
-    target?.focus();
-  }, [open, focusAdd]);
-
   return (
     <Modal open={open} onClose={onClose} title="Miembros y roles">
       <div className="flex flex-col gap-4">
@@ -67,19 +53,12 @@ export function GroupMembersDialog({
           administradora. Los cambios se guardan al instante.
         </p>
         {contactOptions.length > 0 ? (
-          <div ref={addSectionRef}>
-            <SelectField
-              label="Añadir desde contactos"
-              value=""
-              onValueChange={addFromContact}
-              options={[{ value: '', label: 'Elegir contacto' }, ...contactOptions]}
-            />
-          </div>
-        ) : focusAdd ? (
-          <p className="text-ui-11 text-text-secondary">
-            No hay contactos nuevos para añadir. Guarda uno desde «Contactos» y vuelve a
-            intentarlo.
-          </p>
+          <SelectField
+            label="Añadir desde contactos"
+            value=""
+            onValueChange={addFromContact}
+            options={[{ value: '', label: 'Elegir contacto' }, ...contactOptions]}
+          />
         ) : null}
         <div className="flex flex-col gap-3">
           {group.members.map((member) => {

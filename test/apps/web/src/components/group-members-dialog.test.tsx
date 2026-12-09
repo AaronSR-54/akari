@@ -68,26 +68,3 @@ describe('GroupMembersDialog', () => {
     expect(actions.addMember).toHaveBeenCalledWith('Eva');
   });
 });
-
-describe('GroupMembersDialog · foco en el alta', () => {
-  it('enfoca el alta desde contactos al abrir con focusAdd', () => {
-    render(
-      <GroupMembersDialog
-        group={group}
-        accounts={[]}
-        balances={{}}
-        memberIncomes={{}}
-        actions={{
-          changeRole: vi.fn(),
-          changeMemberAccount: vi.fn(),
-          addMember: vi.fn().mockResolvedValue(undefined),
-        }}
-        open
-        onClose={vi.fn()}
-        focusAdd
-      />,
-    );
-
-    expect(screen.getByRole('combobox', { name: 'Añadir desde contactos' })).toHaveFocus();
-  });
-});

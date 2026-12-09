@@ -14,7 +14,13 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@web/components/providers', () => ({
-  useData: () => ({ repositories: {} }),
+  useData: () => ({
+    repositories: { settings: { update: vi.fn().mockResolvedValue(undefined) } },
+  }),
+}));
+
+vi.mock('@web/components/cloud-provider', () => ({
+  useCloud: () => ({ user: null }),
 }));
 
 vi.mock('@web/hooks', () => ({
@@ -132,16 +138,11 @@ describe('GroupDetailScreen', () => {
     expect(screen.queryByText(/\(tú\)/)).toBeNull();
     expect(screen.getByRole('img', { name: 'Luis' })).toBeVisible();
     expect(screen.getByRole('tab', { name: 'Resumen' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('heading', { name: 'Miembros' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Miembros' })).toBeNull();
     expect(screen.queryByText('Cuenta de destino')).toBeNull();
-
-    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
-    expect(screen.getByRole('heading', { name: 'Miembros' })).toBeVisible();
-    expect(screen.getByRole('img', { name: 'Ana' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Gestionar' })).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Cuenta de Ana' })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Gestionar' }));
+    await user.click(screen.getByRole('button', { name: 'Gestionar miembros' }));
     const membersDialog = await screen.findByRole('dialog', { name: 'Miembros y roles' });
     expect(within(membersDialog).getByRole('combobox', { name: 'Cuenta de Ana' })).toBeVisible();
     expect(within(membersDialog).getByLabelText('Ingreso mensual de Ana')).toHaveValue('2.200,00');
@@ -167,7 +168,9 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByRole('button', { name: 'Gestionar miembros' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Añadir miembro' }));
-    expect(await screen.findByRole('dialog', { name: 'Miembros y roles' })).toBeVisible();
+    const addDialog = await screen.findByRole('dialog', { name: 'Añadir miembro' });
+    expect(within(addDialog).getByText('Tu invitación')).toBeVisible();
+    expect(within(addDialog).getByText(/No hay contactos nuevos/)).toBeVisible();
   });
 
   it('abre el selector de cuenta con el saldo de cada cuenta', async () => {
@@ -187,8 +190,7 @@ describe('GroupDetailScreen', () => {
     state.balances = { acc_1: { minor: 463801 } };
 
     render(<GroupDetailScreen groupId="grp_1" />);
-    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
-    await user.click(screen.getByRole('button', { name: 'Gestionar' }));
+    await user.click(screen.getByRole('button', { name: 'Gestionar miembros' }));
     const dialog = await screen.findByRole('dialog', { name: 'Miembros y roles' });
     await user.click(within(dialog).getByRole('combobox', { name: 'Cuenta de Ana' }));
 
@@ -238,7 +240,7 @@ describe('GroupDetailScreen', () => {
     ).toBeVisible();
   });
 
-  it('cambia entre resumen, gastos y miembros', async () => {
+  it('cambia entre resumen y gastos', async () => {
     const user = userEvent.setup();
     state.summary = withMarta([{ fromMemberId: 'mem_1', toMemberId: 'mem_3', amountMinor: 2500 }]);
     render(<GroupDetailScreen groupId="grp_1" />);
@@ -249,10 +251,6 @@ describe('GroupDetailScreen', () => {
     await user.click(screen.getByRole('tab', { name: 'Gastos' }));
     expect(screen.getByRole('heading', { name: 'Gastos del grupo' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Liquidación' })).toBeNull();
-
-    await user.click(screen.getByRole('tab', { name: 'Miembros' }));
-    expect(screen.getByRole('heading', { name: 'Miembros' })).toBeVisible();
-    expect(screen.getByText('Tú', { exact: true })).toBeVisible();
 
     await user.click(screen.getByRole('tab', { name: 'Resumen' }));
     expect(screen.getByRole('heading', { name: 'Liquidación' })).toBeVisible();

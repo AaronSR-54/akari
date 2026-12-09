@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   Badge,
   Button,
+  Card,
   DetailColumns,
   Icon,
   SectionHeader,
@@ -14,10 +15,10 @@ import {
   type SegmentedOption,
 } from '@akari/ui';
 import { GroupActivityCard } from '../../components/group-activity-card';
+import { GroupAddMemberDialog } from '../../components/group-add-member-dialog';
 import { GroupDetailPositionCard } from '../../components/group-detail-position-card';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { GroupExpenseList } from '../../components/group-expense-list';
-import { GroupMembersCard } from '../../components/group-members-card';
 import { GroupMembersDialog } from '../../components/group-members-dialog';
 import { GroupSettlement, GroupSettlementHistory } from '../../components/group-settlement';
 import { groupSummaryRow } from '../../components/group-summary';
@@ -30,12 +31,11 @@ import { PageLoader } from '../../components/page-loader';
 import { currentUserName } from '../../lib/current-user';
 import { settledTransfersSorted } from '../../lib/group-detail';
 
-type GroupTab = 'resumen' | 'gastos' | 'miembros';
+type GroupTab = 'resumen' | 'gastos';
 
 const groupTabs: Array<SegmentedOption<GroupTab>> = [
   { value: 'resumen', label: 'Resumen' },
   { value: 'gastos', label: 'Gastos' },
-  { value: 'miembros', label: 'Miembros' },
 ];
 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
@@ -51,7 +51,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
   const [creatingExpense, setCreatingExpense] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
-  const [membersAddFocus, setMembersAddFocus] = useState(false);
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
 
   if (summary === undefined || !accounts || !settings) {
     return <PageLoader />;
@@ -77,14 +77,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const expenseEmptyAction = (
     <Button onClick={() => setCreatingExpense(true)}>Registrar gasto</Button>
   );
-  const openMembers = (focusAdd = false) => {
-    setMembersAddFocus(focusAdd);
-    setMembersOpen(true);
-  };
-  const closeMembers = () => {
-    setMembersOpen(false);
-    setMembersAddFocus(false);
-  };
+  const openMembers = () => setMembersOpen(true);
+  const closeMembers = () => setMembersOpen(false);
 
   return (
     <div>
@@ -111,8 +105,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
               <GroupActivityCard
                 group={group}
                 expenses={expenses}
-                onManageMembers={() => openMembers(false)}
-                onAddMember={() => openMembers(true)}
+                onManageMembers={openMembers}
+                onAddMember={() => setAddMemberOpen(true)}
               />
             </div>
           }
@@ -139,64 +133,65 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                   />
                   <div
                     className={cn(
-                      'grid gap-6 lg:items-start',
-                      settledTransfers.length > 0 && 'lg:grid-cols-2',
+                      'grid gap-5 lg:items-start',
+                      settledTransfers.length > 0 && 'lg:grid-cols-5',
                     )}
                   >
-                    <GroupSettlementHistory
-                      settledTransfers={settledTransfers}
-                      memberNames={summary.memberNames}
-                    />
-                    <section aria-labelledby="ultimos-gastos" className="flex flex-col gap-4">
-                      <SectionHeader
-                        id="ultimos-gastos"
-                        title="Últimos gastos"
-                        className="px-4"
-                        action={
-                          expenses.length > 3 ? (
-                            <Button variant="tertiary" size="sm" onClick={() => setTab('gastos')}>
-                              Ver todos
-                            </Button>
-                          ) : null
-                        }
-                      />
-                      <GroupExpenseList
-                        expenses={expenses}
-                        limit={3}
-                        memberNames={summary.memberNames}
-                        onOpen={setDetailExpenseId}
-                        emptyAction={expenseEmptyAction}
-                      />
+                    {settledTransfers.length > 0 ? (
+                      <div className="lg:col-span-2">
+                        <GroupSettlementHistory
+                          settledTransfers={settledTransfers}
+                          memberNames={summary.memberNames}
+                        />
+                      </div>
+                    ) : null}
+                    <section
+                      aria-labelledby="ultimos-gastos"
+                      className={settledTransfers.length > 0 ? 'lg:col-span-3' : undefined}
+                    >
+                      <Card padding="md" className="flex flex-col gap-3">
+                        <SectionHeader
+                          id="ultimos-gastos"
+                          title="Últimos gastos"
+                          action={
+                            expenses.length > 3 ? (
+                              <Button variant="tertiary" size="sm" onClick={() => setTab('gastos')}>
+                                Ver todos
+                              </Button>
+                            ) : null
+                          }
+                        />
+                        <GroupExpenseList
+                          expenses={expenses}
+                          limit={3}
+                          memberNames={summary.memberNames}
+                          onOpen={setDetailExpenseId}
+                          emptyAction={expenseEmptyAction}
+                        />
+                      </Card>
                     </section>
                   </div>
                 </div>
               ) : null}
 
               {tab === 'gastos' ? (
-                <section aria-labelledby="gastos-grupo" className="flex flex-col gap-4">
-                  <SectionHeader
-                    id="gastos-grupo"
-                    title="Gastos del grupo"
-                    className="px-4"
-                    action={<Badge tone="neutral">{expenses.length}</Badge>}
-                  />
-                  <GroupExpenseList
-                    expenses={expenses}
-                    memberNames={summary.memberNames}
-                    onOpen={setDetailExpenseId}
-                    emptyAction={expenseEmptyAction}
-                  />
+                <section aria-labelledby="gastos-grupo">
+                  <Card padding="md" className="flex flex-col gap-3">
+                    <SectionHeader
+                      id="gastos-grupo"
+                      title="Gastos del grupo"
+                      action={<Badge tone="neutral">{expenses.length}</Badge>}
+                    />
+                    <GroupExpenseList
+                      expenses={expenses}
+                      memberNames={summary.memberNames}
+                      onOpen={setDetailExpenseId}
+                      emptyAction={expenseEmptyAction}
+                    />
+                  </Card>
                 </section>
               ) : null}
 
-              {tab === 'miembros' ? (
-                <GroupMembersCard
-                  group={group}
-                  memberAccountNames={summary.memberAccountNames}
-                  currentMemberId={currentMemberId}
-                  onManage={() => openMembers(false)}
-                />
-              ) : null}
             </div>
           </div>
         </DetailColumns>
@@ -228,8 +223,15 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         actions={actions}
         open={membersOpen}
         onClose={closeMembers}
-        focusAdd={membersAddFocus}
       />
+      {addMemberOpen ? (
+        <GroupAddMemberDialog
+          group={group}
+          open
+          onClose={() => setAddMemberOpen(false)}
+          onAddMember={actions.addMember}
+        />
+      ) : null}
     </div>
   );
 }

@@ -24,24 +24,22 @@ export function GroupSettlement({
   const visibleSettlement = settlementForDisplay(settlement, currentMemberId);
 
   return (
-    <section aria-labelledby="liquidacion" className="flex flex-col gap-4">
-      <SectionHeader
-        id="liquidacion"
-        title="Liquidación"
-        className="px-4"
-        action={settlement.length > 0 ? <Badge tone="warning">{settlement.length}</Badge> : null}
-      />
-      {settlement.length === 0 ? (
-        <Card padding="lg">
+    <section aria-labelledby="liquidacion">
+      <Card padding="md" className="flex flex-col gap-3">
+        <SectionHeader
+          id="liquidacion"
+          title="Liquidación"
+          action={settlement.length > 0 ? <Badge tone="warning">{settlement.length}</Badge> : null}
+        />
+        {settlement.length === 0 ? (
           <StatePage
             type="success"
             title="Todo saldado"
             description="No hay transferencias pendientes en este grupo."
             className="border-0 bg-transparent py-4"
           />
-        </Card>
-      ) : (
-        <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
+        ) : (
+          <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
           {visibleSettlement.map((transfer) => {
             const outgoing = currentMemberId === transfer.fromMemberId;
             const incoming = currentMemberId === transfer.toMemberId;
@@ -122,9 +120,10 @@ export function GroupSettlement({
                 </div>
               </div>
             );
-          })}
-        </div>
-      )}
+            })}
+          </div>
+        )}
+      </Card>
     </section>
   );
 }
@@ -139,15 +138,18 @@ export function GroupSettlementHistory({
   if (settledTransfers.length === 0) return null;
 
   return (
-    <section aria-label="Historial de transferencias" className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3 px-4">
-        <h3 className="text-ui-12-strong text-text-primary">Historial de transferencias</h3>
-        <span className="text-ui-10 text-text-secondary">
-          {settledTransfers.length}{' '}
-          {settledTransfers.length === 1 ? 'transferencia' : 'transferencias'}
-        </span>
-      </div>
-      <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
+    <section aria-label="Historial de transferencias">
+      <Card padding="md" className="flex flex-col gap-3">
+        <SectionHeader
+          title="Historial de transferencias"
+          action={
+            <span className="text-ui-10 text-text-secondary">
+              {settledTransfers.length}{' '}
+              {settledTransfers.length === 1 ? 'transferencia' : 'transferencias'}
+            </span>
+          }
+        />
+        <div className="flex flex-col gap-2.5 rounded-xl bg-surface-sunken p-2.5">
         {settledTransfers.map((transfer) => (
           <div
             key={transfer.id}
@@ -169,10 +171,11 @@ export function GroupSettlementHistory({
             </div>
             <span className="shrink-0 font-tabular text-ui-14-strong text-text-primary">
               {formatMinor(transfer.amountMinor, transfer.currency)}
-            </span>
-          </div>
-        ))}
-      </div>
+              </span>
+            </div>
+          ))}
+        </div>
+      </Card>
     </section>
   );
 }

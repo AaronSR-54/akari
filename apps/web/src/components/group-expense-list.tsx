@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { formatMinor, type GroupExpense } from '@akari/domain';
-import { Card, Icon, StatePage } from '@akari/ui';
+import { Icon, StatePage } from '@akari/ui';
 import { formatLongDate } from '../lib/format';
 
 export function GroupExpenseList({
@@ -20,15 +20,13 @@ export function GroupExpenseList({
 }) {
   if (expenses.length === 0) {
     return (
-      <Card padding="lg">
-        <StatePage
-          type="empty"
-          title="Todavía no hay gastos"
-          description="Registra el primero con «Registrar gasto» para empezar a repartir."
-          className="border-0 bg-transparent py-4"
-          primaryAction={emptyAction}
-        />
-      </Card>
+      <StatePage
+        type="empty"
+        title="Todavía no hay gastos"
+        description="Registra el primero con «Registrar gasto» para empezar a repartir."
+        className="border-0 bg-transparent py-4"
+        primaryAction={emptyAction}
+      />
     );
   }
 
