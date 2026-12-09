@@ -77,13 +77,19 @@ describe('calendar', () => {
   });
 
   it('marca la fecha elegida y el día de hoy', () => {
-    renderCalendar();
-    const selected = screen.getByRole('button', { name: '25 nov 2026' }).parentElement;
-    expect(selected).toHaveAttribute('role', 'gridcell');
-    expect(selected).toHaveAttribute('aria-selected', 'true');
-    expect(
-      screen.getByRole('button', { name: formatBusinessDate(todayBusinessKey()) }),
-    ).toHaveAttribute('aria-current', 'date');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 25, 12));
+    try {
+      renderCalendar();
+      const selected = screen.getByRole('button', { name: '25 nov 2026' }).parentElement;
+      expect(selected).toHaveAttribute('role', 'gridcell');
+      expect(selected).toHaveAttribute('aria-selected', 'true');
+      expect(
+        screen.getByRole('button', { name: formatBusinessDate(todayBusinessKey()) }),
+      ).toHaveAttribute('aria-current', 'date');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('navega entre meses sin cambiar la fecha elegida', async () => {
