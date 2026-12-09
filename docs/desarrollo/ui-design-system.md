@@ -128,7 +128,7 @@ De menor a mayor abstracción:
 | `ChartArea`, `ChartBars`, `ChartSparkline`, `CategoryDonut` | Visualización de datos | series por color + segundo canal | Gráficos accesibles. |
 | `Calendar`, `MonthDayPicker` | Calendario mensual propio | navegación por mes/año, «Hoy» | Selección de fecha; nunca nativo. |
 
-**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
+**Iconos exportados:** `Icon` (base) y `IconAdd`, `IconArrows`, `IconBell`, `IconCalendar`, `IconChevronDown`, `IconChevronLeft`, `IconClock`, `IconClose`, `IconDownload`, `IconHome`, `IconInsights`, `IconPause`, `IconPencil`, `IconPlay`, `IconSearch`, `IconSliders`, `IconTrash`, `IconUpload`, `IconUsers`, `IconWallet`, `IconWarning`. Todos usan el mismo trazo y tamaños tokenizados.
 
 ### 4.2 Compuestos (`packages/ui`)
 
@@ -198,6 +198,7 @@ De menor a mayor abstracción:
 | UI-022 | Movimientos y pagos comparten `DetailColumns` (7/13) y el panel `data-filters-panel` en tarjeta; en pagos el calendario vive dentro de esa tarjeta | Un solo patrón de dos columnas y de filtros para ambas pantallas, con el calendario integrado | `movements.tsx`, `payments.tsx` | 2026-12 |
 | UI-023 | Los calendarios embebidos usan `CalendarPanel` (superficie hundida y padding común), sin borde, sin cabecera propia y con la misma densidad | Evitar que movimientos y pagos muestren el mismo calendario con padding, altura de celda y encabezados distintos | `packages/ui/src/calendar.tsx`, `movements.tsx`, `payments.tsx`, `movement-detail.tsx` | 2026-12 |
 | UI-024 | Las superficies hundidas no llevan borde: el contraste de `surface/sunken` las delimita | Evitar dobles contornos y unificar el aspecto del hundido | `Card` variante `sunken`, `CalendarPanel` | 2026-12 |
+| UI-025 | Modales: cierre único con ✕ de 44 px, alto adaptable hasta 90dvh y selectores anclados dentro de modales | Evitar capas apiladas y botones de cierre duplicados | `Modal`, `AnchoredSelectProvider`, `DateField`, `SelectField` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 

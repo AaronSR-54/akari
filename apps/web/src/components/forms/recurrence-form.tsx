@@ -25,7 +25,6 @@ export function RecurrenceForm({
   showActions = true,
   framed = true,
   onSaved,
-  onCancel,
   onSavingChange,
 }: {
   accounts: Account[];
@@ -149,9 +148,6 @@ export function RecurrenceForm({
         </div>
         {showActions ? (
           <FormActions>
-            <Button variant="tertiary" onClick={onCancel}>
-              Cancelar
-            </Button>
             <Button type="submit" loading={saving}>
               {editing ? 'Guardar cambios' : 'Crear recurrencia'}
             </Button>

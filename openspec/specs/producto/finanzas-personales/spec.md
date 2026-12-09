@@ -525,7 +525,7 @@ La aplicación SHALL abrir el detalle de un movimiento en una página propia en 
 
 #### Scenario: Cerrar la edición sin guardar
 
-- **WHEN** se cierra la modal de edición con «Cancelar», con `Escape` o con un toque fuera
+- **WHEN** se cierra la modal de edición con la ✕ de la cabecera, con `Escape` o con un toque fuera
 - **THEN** el movimiento conserva sus datos anteriores y la página sigue en la vista de detalle
 
 #### Scenario: Eliminación desde el detalle

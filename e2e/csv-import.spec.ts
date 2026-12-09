@@ -54,7 +54,8 @@ async function importSantanderExcel(page: Page, fixture: string, accountName: st
   const viewport = page.viewportSize();
   if ((viewport?.width ?? 0) < 768) {
     const box = await dialog.boundingBox();
-    expect(Math.abs((box?.height ?? 0) - viewport!.height * 0.9)).toBeLessThanOrEqual(2);
+    expect(box?.height ?? 0).toBeLessThanOrEqual(viewport!.height * 0.9 + 2);
+    expect(box?.height ?? 0).toBeGreaterThan(200);
   }
   await chooseAccount(page, dialog, accountName);
 
@@ -178,12 +179,11 @@ test.describe('importación de CSV', () => {
     }
 
     const adjustButton = dialog.getByRole('button', { name: 'Ajustar mapeo' });
-    const cancelButton = dialog.getByRole('button', { name: 'Cancelar' });
     const primaryButton = dialog.getByRole('button', { name: 'Confirmar' });
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toHaveCount(0);
     const previewScroll = dialog.locator('[data-preview-scroll]');
-    const [adjustBox, cancelBox, primaryBox, scrollBox, dialogBox] = await Promise.all([
+    const [adjustBox, primaryBox, scrollBox, dialogBox] = await Promise.all([
       adjustButton.boundingBox(),
-      cancelButton.boundingBox(),
       primaryButton.boundingBox(),
       previewScroll.boundingBox(),
       dialog.boundingBox(),
@@ -200,14 +200,13 @@ test.describe('importación de CSV', () => {
         ),
       ).toBeLessThanOrEqual(1);
     } else {
-      expect(Math.abs((adjustBox?.y ?? 0) - (cancelBox?.y ?? 0))).toBeLessThanOrEqual(1);
-      expect(adjustBox?.x ?? 0).toBeLessThan(cancelBox?.x ?? 0);
+      expect(Math.abs((adjustBox?.y ?? 0) - (primaryBox?.y ?? 0))).toBeLessThanOrEqual(1);
+      expect(adjustBox?.x ?? 0).toBeLessThan(primaryBox?.x ?? 0);
     }
-    expect(Math.abs((cancelBox?.y ?? 0) - (primaryBox?.y ?? 0))).toBeLessThanOrEqual(1);
     expect(
-      (cancelBox?.y ?? 0) - ((adjustBox?.y ?? 0) + (adjustBox?.height ?? 0)),
+      (primaryBox?.y ?? 0) - ((adjustBox?.y ?? 0) + (adjustBox?.height ?? 0)),
     ).toBeLessThanOrEqual(32);
-    const footer = cancelButton.locator('..').locator('..');
+    const footer = primaryButton.locator('..').locator('..');
     expect(await footer.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe(
       '0px',
     );

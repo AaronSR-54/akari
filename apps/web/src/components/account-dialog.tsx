@@ -31,9 +31,6 @@ export function AccountDialog({
       width="wide"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancelar
-          </Button>
           <Button type="submit" form={FORM_ID}>
             Guardar cuenta
           </Button>

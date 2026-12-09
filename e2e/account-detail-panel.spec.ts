@@ -114,6 +114,7 @@ test.describe('panel de cuenta', () => {
     expect(sheet).not.toBeNull();
     expect(Math.round(sheet!.y + sheet!.height)).toBe(844);
     expect(sheet!.y).toBeLessThan(200);
+    expect(sheet!.height).toBeLessThanOrEqual(844 * 0.9 + 2);
     await dialog.getByRole('option', { name: /Cuenta conjunta/ }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Cuenta conjunta', exact: true }).first()).toBeVisible();

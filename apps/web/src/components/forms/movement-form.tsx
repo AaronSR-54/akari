@@ -31,7 +31,6 @@ export function MovementForm({
   framed = true,
   readOnly = false,
   onSaved,
-  onCancel,
   onSavingChange,
 }: {
   accounts: Account[];
@@ -204,9 +203,6 @@ export function MovementForm({
         )}
         {showActions ? (
           <FormActions>
-            <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
-              Cancelar
-            </Button>
             <Button type="submit" loading={saving}>
               {movement ? 'Guardar cambios' : 'Guardar movimiento'}
             </Button>

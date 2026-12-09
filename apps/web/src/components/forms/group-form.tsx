@@ -21,7 +21,6 @@ type DraftMember = { name: string; role: MemberRole; income: string; accountId: 
 
 export function GroupForm({
   onCreated,
-  onCancel,
   onSavingChange,
   formId = 'group-form',
   showActions = true,
@@ -228,9 +227,6 @@ export function GroupForm({
 
         {showActions ? (
           <FormActions padded={false}>
-            <Button variant="tertiary" onClick={onCancel ?? (() => router.back())}>
-              Cancelar
-            </Button>
             <Button type="submit" loading={saving}>
               Crear grupo
             </Button>

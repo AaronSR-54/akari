@@ -25,7 +25,6 @@ export function InstallmentPlanForm({
   showActions = true,
   framed = true,
   onSaved,
-  onCancel,
   onSavingChange,
 }: {
   accounts: Account[];
@@ -240,9 +239,6 @@ export function InstallmentPlanForm({
         ) : null}
         {showActions ? (
           <FormActions>
-            <Button variant="tertiary" onClick={onCancel}>
-              Cancelar
-            </Button>
             <Button type="submit" loading={saving}>
               {plan ? 'Guardar cambios' : 'Crear plan'}
             </Button>

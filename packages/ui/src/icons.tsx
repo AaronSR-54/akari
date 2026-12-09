@@ -152,6 +152,15 @@ export function IconWarning(props: IconProps) {
   );
 }
 
+export function IconClose(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="m6 6 12 12" />
+      <path d="M18 6 6 18" />
+    </svg>
+  );
+}
+
 export function IconClock(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -239,6 +248,7 @@ export const icons = {
   calendar: IconCalendar,
   sliders: IconSliders,
   upload: IconUpload,
+  close: IconClose,
 };
 
 export type IconName = keyof typeof icons;

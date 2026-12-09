@@ -13,12 +13,19 @@ function mobileOnly() {
   );
 }
 
-async function pickDay(page: import('@playwright/test').Page, day: number) {
+async function pickDay(
+  page: import('@playwright/test').Page,
+  day: number,
+  { inModal = false }: { inModal?: boolean } = {},
+) {
   const trigger = page.getByRole('button', { name: 'Fecha' });
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Fecha' });
   await expect(sheet).toBeVisible();
-  await expect(sheet).toHaveAttribute('aria-modal', 'true');
+  await expect(sheet).toHaveAttribute('aria-modal', inModal ? 'false' : 'true');
+  if (inModal) {
+    await expect(page.getByRole('dialog', { name: 'Fecha' }).getByRole('button', { name: 'Cerrar' })).toHaveCount(0);
+  }
   await sheet
     .getByRole('button', { name: new RegExp(`^${String(day).padStart(2, '0')} `) })
     .click();
@@ -27,7 +34,7 @@ async function pickDay(page: import('@playwright/test').Page, day: number) {
 }
 
 test.describe('calendario de fecha en móvil', () => {
-  test('elige la fecha con la hoja inferior en el alta de movimiento', async ({ page }) => {
+  test('elige la fecha con el panel anclado en el alta de movimiento', async ({ page }) => {
     mobileOnly();
     await seedDemo(page);
     await page.goto('/movimientos');
@@ -37,7 +44,7 @@ test.describe('calendario de fecha en móvil', () => {
     await dialog.getByLabel('Importe').fill('25');
     await dialog.getByLabel('Concepto').fill('Cena móvil');
 
-    const { pickedDate } = await pickDay(page, 10);
+    const { pickedDate } = await pickDay(page, 10, { inModal: true });
     await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/movimientos$/);
@@ -48,7 +55,7 @@ test.describe('calendario de fecha en móvil', () => {
     await expect(page.getByText(pickedDate).first()).toBeVisible();
   });
 
-  test('la hoja dentro del diálogo de edición cierra solo la hoja con Escape', async ({ page }) => {
+  test('el panel de fecha dentro del diálogo de edición se cierra solo con Escape', async ({ page }) => {
     mobileOnly();
     await seedDemo(page);
     await page.goto('/movimientos');
@@ -58,7 +65,7 @@ test.describe('calendario de fecha en móvil', () => {
     const dialog = page.getByRole('dialog', { name: 'Editar movimiento' });
     await expect(dialog).toBeVisible();
 
-    const { pickedDate } = await pickDay(page, 21);
+    const { pickedDate } = await pickDay(page, 21, { inModal: true });
     await dialog.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText(pickedDate).first()).toBeVisible();
 

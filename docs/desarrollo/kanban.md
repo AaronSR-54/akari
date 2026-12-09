@@ -57,7 +57,9 @@ node scripts/kan-sync.mjs queue
 node scripts/kan-sync.mjs queue --json
 ```
 
-El JSON agrupa `todo` y `claimed`. Cada tarjeta incluye `publicId`, `title`, `list`, `members`, `changeId`, `branch` y `claimable`. `claimable` se calcula contra la identidad actual, así que un agente puede elegir una tarjeta sin comparar correos.
+El JSON agrupa `todo` y `claimed`. Cada tarjeta incluye `publicId`, `title`, `list`, `members`, `changeId`, `branch` y `claimable`. `claimable` se calcula contra la identidad actual, así que un agente puede saber si una tarjeta es reclamable sin comparar correos; la elección de la tarjeta la hace siempre el usuario.
+
+Tras el claim, el agente crea solo el propose del change y se detiene. Aplicar es una petición aparte que hace el usuario después de revisar la propuesta; el claim o el propose no autorizan la implementación.
 
 No escribe en el tablero. Los disparadores de agente («revisa la cola», «qué tareas hay», `/kan-queue`…) están en `AGENTS.md`.
 

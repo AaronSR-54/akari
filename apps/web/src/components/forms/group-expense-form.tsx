@@ -27,7 +27,6 @@ export function GroupExpenseForm({
   memberIncomes = {},
   expense,
   onSaved,
-  onCancel,
   onSavingChange,
   formId = 'group-expense-form',
   showActions = true,
@@ -267,11 +266,6 @@ export function GroupExpenseForm({
 
             {showActions ? (
               <div className="flex flex-wrap justify-end gap-2">
-                {onCancel ? (
-                  <Button variant="tertiary" onClick={onCancel}>
-                    Cancelar
-                  </Button>
-                ) : null}
                 <Button type="submit" loading={saving}>
                   Guardar y repartir
                 </Button>

@@ -152,9 +152,6 @@ export function CategoryBudgetDialog({
                 Eliminar
               </Button>
             ) : null}
-            <Button variant="secondary" onClick={close} disabled={saving || deleting}>
-              Cancelar
-            </Button>
             <Button type="submit" form="category-budget-form" loading={saving} disabled={deleting}>
               {budget ? 'Guardar' : 'Crear límite'}
             </Button>
