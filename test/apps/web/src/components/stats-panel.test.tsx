@@ -50,12 +50,12 @@ describe('panel de estadísticas', () => {
 
   it('aplica el filtro semana/mes/año a las tres vistas', () => {
     render(<StatsPanel currency="EUR" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Semana' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Semana' }));
     expect(screen.getByTestId('categories')).toHaveAttribute('data-period', 'week');
     expect(screen.getByTestId('budgets')).toHaveAttribute('data-period', 'week');
     expect(screen.getByTestId('top-expenses')).toHaveAttribute('data-period', 'week');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Año' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Año' }));
     expect(screen.getByTestId('categories')).toHaveAttribute('data-period', 'year');
     expect(screen.getByTestId('budgets')).toHaveAttribute('data-period', 'year');
     expect(screen.getByTestId('top-expenses')).toHaveAttribute('data-period', 'year');

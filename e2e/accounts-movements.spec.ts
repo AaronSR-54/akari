@@ -241,11 +241,14 @@ test.describe('cuentas y movimientos', () => {
     await seedDemo(page);
     await page.goto('/movimientos');
 
-    const filterCard = page.locator('[data-filters-panel]');
+    const balanceCard = page.locator('[data-balance]');
     const firstDayCard = page.locator('[data-day-card]').first();
-    const filterCardBox = await filterCard.boundingBox();
+    const mainColumn = page.locator('[data-movements-main]');
+    const balanceBox = await balanceCard.boundingBox();
+    const mainBox = await mainColumn.boundingBox();
     const dayCardBox = await firstDayCard.boundingBox();
-    expect(Math.abs((filterCardBox?.y ?? 0) - (dayCardBox?.y ?? 0))).toBeLessThan(4);
+    expect(Math.abs((balanceBox?.y ?? 0) - (mainBox?.y ?? 0))).toBeLessThan(4);
+    expect(dayCardBox?.y ?? 0).toBeGreaterThan(mainBox?.y ?? 0);
 
     const panel = page.locator('[data-side-panel]');
     const list = page.locator('[data-movements-list]:visible');
@@ -281,8 +284,8 @@ test.describe('cuentas y movimientos', () => {
     const card = page.getByRole('heading', { name: 'Ningún movimiento coincide' }).locator('xpath=../..');
     const cardBox = await card.boundingBox();
     expect(filterBox && asideBox && cardBox).toBeTruthy();
-    expect(Math.abs((cardBox?.y ?? 0) - (filterBox?.y ?? 0))).toBeLessThan(4);
     expect(cardBox?.x ?? 0).toBeGreaterThan((filterBox?.x ?? 0) + (filterBox?.width ?? 0));
+    expect(cardBox?.y ?? 0).toBeGreaterThanOrEqual(asideBox?.y ?? 0);
     expect((cardBox?.height ?? 0)).toBeGreaterThan(400);
     expect(
       Math.abs(
@@ -473,14 +476,17 @@ test.describe('cuentas y movimientos', () => {
         const style = getComputedStyle(element);
         return {
           backgroundColor: style.backgroundColor,
-          borderColor: style.borderTopColor,
           borderWidth: style.borderTopWidth,
         };
       });
     const calendarBox = page.locator('[data-calendar-filter]:visible').first();
     await expect(calendarBox).toBeVisible();
     const typePill = page.getByRole('combobox', { name: 'Tipo' });
-    expect(await readFilterStyle(calendarBox)).toEqual(await readFilterStyle(typePill));
+    const calendarStyle = await readFilterStyle(calendarBox);
+    const typeStyle = await readFilterStyle(typePill);
+    expect(calendarStyle.backgroundColor).toBe(typeStyle.backgroundColor);
+    expect(calendarStyle.borderWidth).toBe('0px');
+    expect(typeStyle.borderWidth).toBe('1px');
 
     await calendar.getByRole('button', { name: '01 nov 2026' }).click();
     await calendar.getByRole('button', { name: '02 nov 2026' }).click();
@@ -612,6 +618,13 @@ test.describe('cuentas y movimientos', () => {
     );
     expect(sheetBox?.height ?? 0).toBeLessThanOrEqual((viewport?.height ?? 844) * 0.9 + 2);
     await expect(page.getByRole('dialog', { name: 'Filtros' }).getByLabel('Cuenta')).toHaveCount(0);
+
+    const typeBox = await filtersSheet.getByRole('combobox', { name: 'Tipo' }).boundingBox();
+    const categoryBox = await filtersSheet.getByRole('combobox', { name: 'Categoría' }).boundingBox();
+    const calendarBox = await filtersSheet.locator('[data-calendar-filter]').boundingBox();
+    expect(typeBox?.width ?? 0).toBeCloseTo(categoryBox?.width ?? 0, 0);
+    expect(typeBox?.width ?? 0).toBeCloseTo(calendarBox?.width ?? 0, 0);
+    expect(categoryBox?.y ?? 0).toBeGreaterThan(typeBox?.y ?? 0);
 
     await page.getByRole('combobox', { name: 'Categoría' }).click();
     const sheet = page.getByRole('listbox', { name: 'Categoría' });

@@ -2,7 +2,7 @@
 
 import { formatMinor, type Account, type Group, type MemberRole } from '@akari/domain';
 import { Avatar, Modal, SelectPill } from '@akari/ui';
-import { AccountPicker } from './account-picker';
+import { AccountSelect } from './account-select';
 import { MemberIncomeField } from './member-income-field';
 import { memberRoleOptions } from '../lib/options';
 import { initialsFromName } from '../lib/profile';
@@ -65,7 +65,7 @@ export function GroupMembersDialog({
                   className="w-full"
                 />
                 <span className="text-ui-10 text-text-secondary">Cuenta de la app</span>
-                <AccountPicker
+                <AccountSelect
                   ariaLabel={`Cuenta de ${member.name}`}
                   value={member.accountId ?? ''}
                   onChange={(value) => void actions.changeMemberAccount(member.id, value)}

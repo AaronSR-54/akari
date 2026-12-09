@@ -22,6 +22,7 @@ export function AccountCard({
   reduced = false,
   asOption = false,
   surface = 'sunken',
+  showBalance = true,
   className,
 }: {
   account: Account;
@@ -34,6 +35,8 @@ export function AccountCard({
   asOption?: boolean;
   /** Superficie del bloque: hundida dentro de un panel o tarjeta normal. */
   surface?: 'sunken' | 'card' | 'responsive';
+  /** Oculta el importe cuando el contexto no tiene saldos calculados. */
+  showBalance?: boolean;
   className?: string;
 }) {
   const content = (
@@ -53,10 +56,14 @@ export function AccountCard({
           </Badge>
         )}
       </div>
-      <Amount minor={balanceMinor} currency={account.currency} className="text-ui-28-bold" />
+      {showBalance ? (
+        <Amount minor={balanceMinor} currency={account.currency} className="text-ui-28-bold" />
+      ) : (
+        <p className="text-ui-13-strong text-text-secondary">{account.currency}</p>
+      )}
       {reduced ? null : (
         <>
-          <p className="text-ui-11 text-text-secondary">Saldo disponible</p>
+          {showBalance ? <p className="text-ui-11 text-text-secondary">Saldo disponible</p> : null}
           <div className="mt-auto flex items-center justify-between gap-2 text-ui-10 text-text-secondary">
             <span className="truncate">{formatUpdated(account.updatedAt)}</span>
             <span className="shrink-0">{accountTypeLabel[account.type]}</span>
@@ -87,6 +94,7 @@ export function AccountCard({
         type="button"
         role={asOption ? 'option' : undefined}
         aria-selected={asOption ? current : undefined}
+        aria-label={asOption ? account.name : undefined}
         onClick={() => onSelect(account.id)}
         className={classes}
         data-account={account.id}

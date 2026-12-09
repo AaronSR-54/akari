@@ -2,8 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Calendar, MonthDayPicker } from '@ui/calendar.js';
-import { formatBusinessDate, parseBusinessDate, todayBusinessKey, type BusinessDateRange } from '@ui/dates.js';
+import { Calendar, CalendarPanel, MonthDayPicker } from '@ui/calendar.js';
+import {
+  formatBusinessDate,
+  parseBusinessDate,
+  todayBusinessKey,
+  type BusinessDateRange,
+} from '@ui/dates.js';
 
 const NOVEMBER_25 = '2026-11-25';
 
@@ -77,8 +82,9 @@ describe('calendar', () => {
   });
 
   it('marca la fecha elegida y el día de hoy', () => {
+    // Fija «hoy» dentro del mes que pinta el calendario para que la prueba no dependa del día real.
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 10, 25, 12));
+    vi.setSystemTime(new Date(2026, 10, 20, 12, 0, 0));
     try {
       renderCalendar();
       const selected = screen.getByRole('button', { name: '25 nov 2026' }).parentElement;
@@ -395,5 +401,17 @@ describe('month day picker', () => {
     expect(
       cells.slice(0, firstDayIndex).every((cell) => cell.getAttribute('aria-hidden') === 'true'),
     ).toBe(true);
+  });
+
+  it('CalendarPanel aplica la superficie hundida, el borde y el padding comunes', () => {
+    render(
+      <CalendarPanel data-testid="panel" className="extra">
+        <span>Calendario</span>
+      </CalendarPanel>,
+    );
+
+    const panel = screen.getByTestId('panel');
+    expect(panel).toHaveClass('rounded-xl', 'bg-surface-sunken', 'p-4', 'extra');
+    expect(panel).not.toHaveClass('border');
   });
 });
