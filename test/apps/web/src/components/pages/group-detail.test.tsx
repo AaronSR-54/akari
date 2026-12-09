@@ -21,6 +21,7 @@ vi.mock('@web/hooks', () => ({
   useGroupSummary: () => state.summary,
   useAccounts: () => state.accounts,
   useOverview: () => ({ balancesByAccount: state.balances }),
+  useContacts: () => [],
   useSettings: () => ({ shellMode: 'header' }),
 }));
 
@@ -243,6 +244,31 @@ describe('GroupDetailScreen', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Resumen' }));
     expect(screen.getByRole('heading', { name: 'Liquidación' })).toBeVisible();
+  });
+
+  it('reconoce el perfil por la marca aunque el nombre no coincida', () => {
+    state.summary = {
+      ...pending,
+      group: {
+        ...group,
+        members: [
+          ...group.members,
+          { id: 'mem_3', name: 'Adriana', role: 'editor', isSelf: true },
+        ],
+      },
+      memberNames: { ...pending.memberNames, mem_3: 'Adriana' },
+      memberIncomes: { ...pending.memberIncomes, mem_3: 0 },
+      settlement: [{ fromMemberId: 'mem_3', toMemberId: 'mem_1', amountMinor: 5000 }],
+      pendingTotalMinor: 5000,
+    };
+    render(<GroupDetailScreen groupId="grp_1" />);
+
+    expect(screen.getByText('Debes')).toBeVisible();
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && element.textContent === 'Tú pagas a Ana',
+      ),
+    ).toBeVisible();
   });
 
   it('muestra lo que te deben cuando la liquidación va a tu favor', () => {

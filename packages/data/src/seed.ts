@@ -627,7 +627,13 @@ export function demoGroups(today = new Date()): Group[] {
       members: [
         { id: 'demo-mem-ana', name: 'Ana', role: 'admin', monthlyIncomeMinor: 220000 },
         { id: 'demo-mem-luis', name: 'Luis', role: 'editor', monthlyIncomeMinor: 140000 },
-        { id: 'demo-mem-marta', name: 'Marta', role: 'editor', accountId: 'demo-acc-day' },
+        {
+          id: 'demo-mem-marta',
+          name: 'Marta',
+          role: 'editor',
+          isSelf: true,
+          accountId: 'demo-acc-day',
+        },
       ],
       settlementAccountId: 'demo-acc-joint',
       createdAt,

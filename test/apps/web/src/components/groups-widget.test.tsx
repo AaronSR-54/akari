@@ -91,26 +91,64 @@ beforeEach(() => {
 });
 
 describe('GroupsWidget', () => {
-  it('prioriza lo que debes, muestra tu posición y oculta los grupos saldados', () => {
+  it('prioriza lo que debes, muestra ambas direcciones y oculta los grupos saldados', () => {
     render(<GroupsWidget />);
 
     const pisoLink = screen.getByRole('link', { name: /Piso compartido/ });
     const viajeLink = screen.getByRole('link', { name: /Viaje/ });
     const cenaLink = screen.getByRole('link', { name: /Cena de equipo/ });
 
+    expect(screen.getByText('Debes en total')).toBeVisible();
+    expect(screen.getByText('Te deben en total')).toBeVisible();
     expect(within(pisoLink).getByText('Debes')).toBeVisible();
-    expect(within(pisoLink).getByText('Tú pagas a Ana')).toBeVisible();
     expect(within(pisoLink).getByText('50,00 €')).toBeVisible();
+    expect(within(pisoLink).getByText('Pagas a Ana')).toBeVisible();
+    expect(within(pisoLink).getByText('Te deben')).toBeVisible();
+    expect(within(pisoLink).getByText('—')).toBeVisible();
+
     expect(within(viajeLink).getByText('Te deben')).toBeVisible();
-    expect(within(viajeLink).getByText('Luis te paga')).toBeVisible();
     expect(within(viajeLink).getByText('20,00 €')).toBeVisible();
-    expect(within(cenaLink).getByText('Entre otros')).toBeVisible();
-    expect(within(cenaLink).getByText('Sin tu parte')).toBeVisible();
+    expect(within(viajeLink).getByText('Luis te debe')).toBeVisible();
+
+    expect(within(cenaLink).getByText('Entre otros · sin transferencias tuyas')).toBeVisible();
+    expect(within(cenaLink).getAllByText('—')).toHaveLength(2);
+
     expect(
       pisoLink.compareDocumentPosition(viajeLink) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.queryByText('Saldado')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ver todos' })).toHaveAttribute('href', '/grupos');
+  });
+
+  it('muestra las dos direcciones cuando un grupo tiene deudas en ambos sentidos', () => {
+    const mixto = group('grp-mixto', 'Mixto', ['Marta', 'Ana', 'Luis']);
+    state.summaries = [
+      summary(
+        mixto,
+        [
+          { fromMemberId: 'grp-mixto-marta', toMemberId: 'grp-mixto-ana', amountMinor: 3000 },
+          { fromMemberId: 'grp-mixto-luis', toMemberId: 'grp-mixto-marta', amountMinor: 2000 },
+        ],
+        5000,
+      ),
+    ];
+    render(<GroupsWidget />);
+
+    const link = screen.getByRole('link', { name: /Mixto/ });
+    expect(within(link).getByText('30,00 €')).toBeVisible();
+    expect(within(link).getByText('20,00 €')).toBeVisible();
+    expect(within(link).getByText('Pagas a Ana · Luis te debe')).toBeVisible();
+  });
+
+  it('pagina los grupos de uno en uno con puntos', () => {
+    render(<GroupsWidget />);
+
+    const dots = screen.getByRole('group', { name: 'Páginas de grupos' });
+    expect(within(dots).getAllByRole('button')).toHaveLength(3);
+    expect(within(dots).getByRole('button', { name: 'Ir a 1 de 3' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
   });
 
   it('limita los grupos visibles sin perder el enlace a la lista', () => {
@@ -128,6 +166,23 @@ describe('GroupsWidget', () => {
 
     expect(screen.getByText(/Crea un grupo para repartir gastos/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Ir a grupos' })).toHaveAttribute('href', '/grupos');
+  });
+
+  it('usa la marca del perfil aunque el nombre no coincida', () => {
+    const casa = group('grp-casa', 'Casa', ['Ana', 'Adriana']);
+    casa.members[1] = { ...casa.members[1]!, isSelf: true };
+    state.summaries = [
+      summary(
+        casa,
+        [{ fromMemberId: 'grp-casa-adriana', toMemberId: 'grp-casa-ana', amountMinor: 1500 }],
+        1500,
+      ),
+    ];
+    render(<GroupsWidget />);
+
+    const link = screen.getByRole('link', { name: /Casa/ });
+    expect(within(link).getByText('Debes')).toBeVisible();
+    expect(within(link).getByText('Pagas a Ana')).toBeVisible();
   });
 
   it('resume que todo está saldado cuando no hay liquidaciones pendientes', () => {

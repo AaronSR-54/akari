@@ -9,6 +9,7 @@ import {
   createInstallmentPlan,
   createRecurrence,
   addGroupExpense,
+  addGroupMember,
   budgetPeriodStart,
   budgetSummary,
   buildGroupExpenseFromForm,
@@ -847,6 +848,48 @@ describe('services', () => {
     const after = await getGroupSummary(repositories, group.id);
     expect(after?.pendingTotalMinor).toBe(3000);
     expect(after?.transfers).toHaveLength(1);
+  });
+
+  it('marca al creador como la persona del perfil', async () => {
+    const repositories = memoryRepositories();
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [{ name: 'Adrián', isSelf: true }, { name: 'Ana' }],
+    });
+    expect(group.members.find((member) => member.isSelf)?.name).toBe('Adrián');
+
+    const fallback = await createGroup(repositories, {
+      name: 'Viaje',
+      currency: 'EUR',
+      members: [{ name: 'Ana' }, { name: 'Luis' }],
+    });
+    expect(fallback.members[0]?.isSelf).toBe(true);
+
+    await expect(
+      createGroup(repositories, {
+        name: 'Duplicado',
+        currency: 'EUR',
+        members: [{ name: 'Ana', isSelf: true }, { name: 'Luis', isSelf: true }],
+      }),
+    ).rejects.toThrow(/perfil/);
+  });
+
+  it('añade miembros y rechaza duplicados', async () => {
+    const repositories = memoryRepositories();
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [{ name: 'Ana' }, { name: 'Luis' }],
+    });
+    const updated = await addGroupMember(repositories, group.id, { name: '  Marta ' });
+    expect(updated.members.find((member) => member.name === 'Marta')?.role).toBe('editor');
+    await expect(
+      addGroupMember(repositories, group.id, { name: 'marta' }),
+    ).rejects.toThrow(/ya está en el grupo/);
+    await expect(
+      addGroupMember(repositories, group.id, { name: '   ' }),
+    ).rejects.toThrow(/obligatorio/);
   });
 
   it('actualiza un gasto grupal y recalcula la liquidación', async () => {

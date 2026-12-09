@@ -7,6 +7,7 @@ import {
   memberSettlementPosition,
   minimizeTransfers,
   monthlyIncomeFromRecurrences,
+  resolveCurrentMember,
   splitByFixed,
   splitByIncome,
   splitByPercentage,
@@ -246,6 +247,19 @@ describe('settlement', () => {
     expect(findMemberByName(group, 'Ana')?.id).toBe('ana');
     expect(findMemberByName(group, '')).toBeUndefined();
     expect(findMemberByName(group, 'Pedro')).toBeUndefined();
+  });
+
+  it('prioriza la persona marcada como perfil y cae al nombre', () => {
+    const marked: Group = {
+      ...group,
+      members: group.members.map((member) =>
+        member.id === 'luis' ? { ...member, isSelf: true } : member,
+      ),
+    };
+    expect(resolveCurrentMember(marked, 'Marta')?.id).toBe('luis');
+    expect(resolveCurrentMember(group, 'Marta')?.id).toBe('marta');
+    expect(resolveCurrentMember(group, 'Pedro')).toBeUndefined();
+    expect(resolveCurrentMember(group, '')).toBeUndefined();
   });
 
   it('convierte divisas con redondeo entero', () => {

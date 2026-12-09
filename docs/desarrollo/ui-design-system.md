@@ -33,7 +33,7 @@ Regla: la UI consume **semánticos**, no primitivos, salvo componentes base del 
 
 - `space/*`: escala de 4 px (`space/1`=4 … `space/24`=96). Admite medios pasos (`0.75`=3, `4.5`=18, `5.5`=22).
 - `radius/*`: `none` 0, `sm` 6, `md` 10, `lg` 14, `xl` 20, `full` 999.
-- `size/*`: `icon-sm` 16, `icon-md` 20, `icon-lg` 24, `touch-min` 44, `control-sm` 36, `control-md` 44, `control-lg` 52, `control-xs` 34, `control-tight` 38, `avatar-xs` 30, `hairline` 5, `row-relaxed` 54, `top-expense-min` 162, `sidebar-collapsed` 76, `sidebar-expanded` 240, `header` 72, `content-offset` 108, `content-offset-expanded` 272.
+- `size/*`: `icon-sm` 16, `icon-md` 20, `icon-lg` 24, `touch-min` 44, `control-sm` 36, `control-md` 44, `control-lg` 52, `control-xs` 34, `control-tight` 38, `avatar-xs` 30, `hairline` 5, `row-relaxed` 58, `top-expense-min` 174, `sidebar-collapsed` 76, `sidebar-expanded` 240, `header` 72, `content-offset` 108, `content-offset-expanded` 272.
 - Utilidades semánticas: `h-header`, `w-sidebar-collapsed`, `w-sidebar-expanded`, `h-avatar-xs`, `h-control-xs`, `h-control-tight`, `h-hairline`, `h-row-relaxed`, `min-h-top-expense-min`, `left-content-offset`, `left-content-offset-expanded`.
 - `border/width-*`: 1, 2.
 
@@ -158,7 +158,7 @@ De menor a mayor abstracción:
 | `BalanceMovementsWidget`, `TopExpensesView` (`apps/web`) | Widgets del dashboard. |
 | `UpcomingInstallments`, `ProgressInstallments` (`apps/web`) | Próximas cuotas. |
 | `GroupSummaryStats`, `GroupSettlement`, `GroupExpenseList`, `GroupMembersCard` (`apps/web`) | Bloques del detalle de grupo repartidos entre Resumen, Gastos y Miembros. |
-| `GroupsWidget` (`apps/web`) | Widget del dashboard con la posición personal en los grupos pendientes. |
+| `GroupsWidget` (`apps/web`) | Widget del dashboard con mini-tarjetas por grupo pendiente y los importes «Debes» y «Te deben» por separado. |
 | `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
 | `ContactsDialog` (`apps/web`) | Libreta local de contactos con dos apartados: invitación propia (QR/código) y alta por código o cámara. |
 | `LoadingScreen` (`apps/web`) | Pantalla de carga de marca. |
@@ -213,6 +213,9 @@ De menor a mayor abstracción:
 | UI-033 | La lista y el detalle de grupos muestran la posición personal con un punto de estado; el detalle se divide en Resumen/Gastos/Miembros con un selector de pestañas de fondo propio y borde, y la gestión de miembros vive en un modal | Saber de un vistazo si te deben o debes, reducir la densidad del detalle y separar la información de la administración | `groups.tsx`, `group-detail.tsx`, `group-settlement.tsx`, `group-members-card.tsx`, `group-members-dialog.tsx`, `group-position.ts`, `SlidingTabs` | 2026-12 |
 | UI-034 | El dashboard incorpora un widget de grupos junto a estadísticas: resumen de lo que debes y te deben por divisa, avatares de los miembros y hasta tres grupos pendientes ordenados por urgencia, con posición personal, contraparte, importe y «Ver todos» | Llevar las liquidaciones al resumen sin abrir la pestaña de Grupos ni agregar importes de divisas distintas | `groups-widget.tsx`, `useGroupsOverview`, `group-position.ts` | 2026-12 |
 | UI-035 | Las modales animan los cambios de alto con una altura explícita mientras están abiertas; `prefers-reduced-motion` desactiva la animación | Evitar saltos al cambiar de pestaña o mostrar errores sin romper el comportamiento de las hojas | `Modal`, `modal-height.ts`, `duration-base` | 2026-12 |
+| UI-037 | La identidad en grupos es explícita: el creador se marca como «Tú» con `Member.isSelf`, la primera fila del alta no se puede quitar y los contactos guardados se añaden como miembros desde el alta y desde «Miembros y roles». Los nombres del perfil y de los contactos son de solo lectura; solo se editan los manuales. Todas las vistas resuelven primero por la marca y caen al nombre para los grupos anteriores | Que un grupo nuevo reconozca a su creador sin depender de escribir el nombre exacto, reutilizar la libreta sin compartir grupos y evitar renombrar identidades que no se gestionan en el grupo | `group-form.tsx`, `group-members-dialog.tsx`, `resolveCurrentMember`, `Member.isSelf` | 2026-12 |
+| UI-038 | El widget de grupos del resumen pasa a tarjetas blancas por grupo dentro de un bloque hundido, separadas por aire y sin divisorias: nombre, miembros, avatares y dos cajas tintadas de importe —«Debes» en tono de aviso y «Te deben» en positivo—, con «—» en el sentido sin deuda y la contraparte debajo. El total global vive en dos cajas con fondo de color —«Debes en total» y «Te deben en total»—, sin línea divisoria bajo la cabecera, para distinguirlo de las cajas de cada grupo. Muestra una tarjeta por página con los puntos en la cabecera, junto a «Ver todos» —sin puntos si solo hay un grupo—, mantiene el orden por urgencia, el límite de tres y oculta los saldados | Responder de un vistazo cuánto debes y cuánto te deben en cada grupo, separando el total del detalle sin añadir otra tarjeta ni líneas y encajando el alto con Estadísticas sin que cambie al paginar | `groups-widget.tsx` | 2026-12 |
+| UI-039 | Las filas de «Mayores gastos» suben de 54 a 58 px y el widget de Grupos recorta su padding vertical para que los dos paneles de la última fila del resumen terminen a una altura similar | Alinear los paneles de la fila inferior sin cambiar su contenido ni añadir contenedores | `size/row-relaxed`, `TOP_EXPENSE_ROW_HEIGHT`, `groups-widget.tsx` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -220,11 +223,11 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 ## 6. Patrones de pantalla y plantillas
 
-- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximas cuotas, widget de grupos y panel de estadísticas.
+- **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximas cuotas, widget de grupos en mini-tarjetas con «Debes» y «Te deben» por grupo y panel de estadísticas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
 - **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
 - **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes.
-- **Grupos** (`groups.tsx`, `group-detail.tsx`): posición personal («Te deben»/«Debes»/«Saldado») con punto de estado y «Contactos» como acción secundaria. El detalle mantiene la posición y «Registrar gasto» arriba y reparte el contenido en `SlidingTabs`: **Resumen** (datos, liquidación con las transferencias propias primero, historial y últimos gastos), **Gastos** (lista completa) y **Miembros** (lectura + `GroupMembersDialog`).
+- **Grupos** (`groups.tsx`, `group-detail.tsx`): posición personal («Te deben»/«Debes»/«Saldado») con punto de estado y «Contactos» como acción secundaria. El creador se marca como «Tú» (`Member.isSelf`) y la identidad se resuelve por esa marca antes que por nombre. El detalle mantiene la posición y «Registrar gasto» arriba y reparte el contenido en `SlidingTabs`: **Resumen** (datos, liquidación con las transferencias propias primero, historial y últimos gastos), **Gastos** (lista completa) y **Miembros** (lectura + `GroupMembersDialog`, que permite añadir contactos guardados como miembros).
 - **Contactos** (`contacts-dialog.tsx`): QR y código propio, alta por código o cámara, lista de pendientes.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
 - **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración.

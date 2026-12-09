@@ -2,17 +2,19 @@
 
 import Link from 'next/link';
 import {
-  findMemberByName,
   formatMinor,
   memberSettlementPosition,
+  resolveCurrentMember,
   type Group,
   type GroupSummary,
   type MemberSettlementPosition,
 } from '@akari/domain';
 import { Avatar, Badge, Card, Icon, Skeleton, cn } from '@akari/ui';
 import { useGroupsOverview, useSettings } from '../hooks';
+import { useCarousel } from '../hooks/layout/use-carousel';
 import { currentUserName } from '../lib/current-user';
 import { initialsFromName } from '../lib/profile';
+import { CarouselDots } from './carousel-dots';
 import {
   groupPositionView,
   type GroupPositionKind,
@@ -36,22 +38,6 @@ const positionPriority: Record<GroupPositionKind, number> = {
   settled: 4,
 };
 
-const positionBadgeTone = {
-  owes: 'warning',
-  owed: 'positive',
-  others: 'neutral',
-  unresolved: 'warning',
-  settled: 'positive',
-} as const;
-
-const positionBadgeLabel: Record<GroupPositionKind, string> = {
-  owes: 'Debes',
-  owed: 'Te deben',
-  others: 'Entre otros',
-  unresolved: 'Pendiente',
-  settled: 'Saldado',
-};
-
 function joinNames(names: string[]): string {
   const unique = [...new Set(names.filter(Boolean))];
   if (unique.length === 0) return 'los demás miembros';
@@ -59,9 +45,10 @@ function joinNames(names: string[]): string {
   return `${unique.slice(0, -1).join(', ')} y ${unique.at(-1)}`;
 }
 
-function counterpartLabel(row: GroupRow): string {
-  const { summary, view, memberId } = row;
-  if (!memberId) return 'Sin tu parte';
+function counterpartSummary({ summary, view, position, memberId }: GroupRow): string {
+  if (!memberId || !position) return 'Sin tu parte';
+  if (view.kind === 'others') return 'Entre otros · sin transferencias tuyas';
+
   const outgoing = summary.settlement
     .filter((transfer) => transfer.fromMemberId === memberId)
     .map((transfer) => summary.memberNames[transfer.toMemberId] ?? '');
@@ -69,15 +56,16 @@ function counterpartLabel(row: GroupRow): string {
     .filter((transfer) => transfer.toMemberId === memberId)
     .map((transfer) => summary.memberNames[transfer.fromMemberId] ?? '');
 
-  if (view.kind === 'owes' && outgoing.length > 0) {
-    return `Tú pagas a ${joinNames(outgoing)}`;
+  const parts: string[] = [];
+  if (outgoing.length > 0) parts.push(`Pagas a ${joinNames(outgoing)}`);
+  if (incoming.length > 0) {
+    parts.push(
+      incoming.length === 1
+        ? `${joinNames(incoming)} te debe`
+        : `${joinNames(incoming)} te deben`,
+    );
   }
-  if (view.kind === 'owed' && incoming.length > 0) {
-    return incoming.length === 1
-      ? `${joinNames(incoming)} te paga`
-      : `${joinNames(incoming)} te deben`;
-  }
-  return 'Sin tu parte';
+  return parts.join(' · ') || 'Sin transferencias pendientes';
 }
 
 function MemberStack({ group, currentMemberId }: { group: Group; currentMemberId: string | null }) {
@@ -104,17 +92,20 @@ function MemberStack({ group, currentMemberId }: { group: Group; currentMemberId
   );
 }
 
-function Total({
+function GlobalTotal({
   label,
-  amount,
+  amountMinor,
+  currency,
   kind,
 }: {
   label: string;
-  amount: string;
+  amountMinor: number;
+  currency: string;
   kind: 'incoming' | 'outgoing';
 }) {
+  const hasAmount = amountMinor > 0;
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface-sunken px-3 py-2">
       <p className="flex items-center gap-1.5 text-ui-10 text-text-secondary">
         <span
           aria-hidden="true"
@@ -125,7 +116,14 @@ function Total({
         />
         {label}
       </p>
-      <p className="truncate font-tabular text-ui-20-bold text-text-primary">{amount}</p>
+      <p
+        className={cn(
+          'truncate font-tabular text-ui-20-bold',
+          hasAmount ? 'text-text-primary' : 'text-text-disabled',
+        )}
+      >
+        {hasAmount ? formatMinor(amountMinor, currency) : '—'}
+      </p>
     </div>
   );
 }
@@ -144,89 +142,112 @@ function GroupTotals({ rows }: { rows: GroupRow[] }) {
     ([, value]) => value.incomingMinor > 0 || value.outgoingMinor > 0,
   );
   if (entries.length === 0) return null;
-
-  if (entries.length === 1) {
-    const [currency, value] = entries[0]!;
-    const both = value.incomingMinor > 0 && value.outgoingMinor > 0;
-    return (
-      <div
-        className={cn(
-          'mt-3 grid gap-4 border-y border-border-subtle bg-surface-sunken px-6 py-3.5 max-sm:px-4',
-          both ? 'grid-cols-2' : 'grid-cols-1',
-        )}
-      >
-        {value.outgoingMinor > 0 ? (
-          <Total
-            label="Debes"
-            amount={formatMinor(value.outgoingMinor, currency)}
-            kind="outgoing"
-          />
-        ) : null}
-        {value.incomingMinor > 0 ? (
-          <Total
-            label="Te deben"
-            amount={formatMinor(value.incomingMinor, currency)}
-            kind="incoming"
-          />
-        ) : null}
-      </div>
-    );
-  }
+  const singleCurrency = entries.length === 1;
 
   return (
-    <div className="mt-3 flex flex-col gap-1.5 border-y border-border-subtle bg-surface-sunken px-6 py-3.5 max-sm:px-4">
+    <div className="flex flex-col gap-2 px-6 py-3 max-sm:px-4">
       {entries.map(([currency, value]) => (
-        <p
-          key={currency}
-          className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-ui-10 text-text-secondary"
-        >
-          <span className="font-bold text-text-primary">{currency}</span>
-          {value.outgoingMinor > 0 ? (
-            <span>
-              Debes{' '}
-              <span className="font-tabular text-ui-11-strong text-text-primary">
-                {formatMinor(value.outgoingMinor, currency)}
-              </span>
-            </span>
-          ) : null}
-          {value.incomingMinor > 0 ? (
-            <span>
-              Te deben{' '}
-              <span className="font-tabular text-ui-11-strong text-text-primary">
-                {formatMinor(value.incomingMinor, currency)}
-              </span>
-            </span>
-          ) : null}
-        </p>
+        <div key={currency} className="flex flex-col gap-1.5">
+          {singleCurrency ? null : (
+            <p className="text-ui-9-strong uppercase tracking-overline text-text-secondary">
+              {currency}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2.5">
+            <GlobalTotal
+              label={singleCurrency ? 'Debes en total' : 'Debes'}
+              amountMinor={value.outgoingMinor}
+              currency={currency}
+              kind="outgoing"
+            />
+            <GlobalTotal
+              label={singleCurrency ? 'Te deben en total' : 'Te deben'}
+              amountMinor={value.incomingMinor}
+              currency={currency}
+              kind="incoming"
+            />
+          </div>
+        </div>
       ))}
     </div>
   );
 }
 
-function GroupRowLink({ summary, view, position, memberId }: GroupRow) {
+function DirectionAmount({
+  label,
+  kind,
+  amountMinor,
+  currency,
+}: {
+  label: string;
+  kind: 'incoming' | 'outgoing';
+  amountMinor: number;
+  currency: string;
+}) {
+  const hasAmount = amountMinor > 0;
+  return (
+    <div
+      className={cn(
+        'flex min-w-0 flex-col gap-0.5 rounded-lg px-3 py-2',
+        kind === 'incoming' ? 'bg-status-positive-soft' : 'bg-status-warning-soft',
+      )}
+    >
+      <p
+        className={cn(
+          'text-ui-9-strong uppercase tracking-overline',
+          kind === 'incoming' ? 'text-status-positive-text' : 'text-status-warning-text',
+        )}
+      >
+        {label}
+      </p>
+      <p
+        className={cn(
+          'truncate font-tabular text-ui-16-bold',
+          hasAmount ? 'text-text-primary' : 'text-text-disabled',
+        )}
+      >
+        {hasAmount ? formatMinor(amountMinor, currency) : '—'}
+      </p>
+    </div>
+  );
+}
+
+function GroupTile(row: GroupRow) {
+  const { summary, position, memberId } = row;
   const { group } = summary;
+  const outgoing = position?.outgoingMinor ?? 0;
+  const incoming = position?.incomingMinor ?? 0;
+
   return (
     <Link
       href={`/grupos/${group.id}`}
-      className="flex items-center gap-3 px-6 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring max-sm:px-4"
+      className="flex flex-col gap-3 rounded-lg bg-surface-default px-4 py-3.5 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
     >
-      <MemberStack group={group} currentMemberId={memberId} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-ui-12-strong text-text-primary">{group.name}</p>
-        <p className="truncate text-ui-10 text-text-secondary">
-          {counterpartLabel({ summary, view, position, memberId })}
-        </p>
-        <p className="truncate text-ui-10 text-text-secondary">
-          {group.members.length} {group.members.length === 1 ? 'miembro' : 'miembros'} ·{' '}
-          {group.currency}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-ui-12-strong text-text-primary">{group.name}</p>
+          <p className="truncate text-ui-10 text-text-secondary">
+            {group.members.length} {group.members.length === 1 ? 'miembro' : 'miembros'} ·{' '}
+            {group.currency}
+          </p>
+        </div>
+        <MemberStack group={group} currentMemberId={memberId} />
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <Badge tone={positionBadgeTone[view.kind]}>{positionBadgeLabel[view.kind]}</Badge>
-        <span className="font-tabular text-ui-12-strong text-text-primary">
-          {formatMinor(view.amountMinor, group.currency)}
-        </span>
+      <div className="grid grid-cols-2 gap-2.5">
+        <DirectionAmount
+          label="Debes"
+          kind="outgoing"
+          amountMinor={outgoing}
+          currency={group.currency}
+        />
+        <DirectionAmount
+          label="Te deben"
+          kind="incoming"
+          amountMinor={incoming}
+          currency={group.currency}
+        />
       </div>
+      <p className="truncate text-ui-10 text-text-secondary">{counterpartSummary(row)}</p>
     </Link>
   );
 }
@@ -245,7 +266,7 @@ export function GroupsWidget({
 
   const rows: GroupRow[] =
     summaries?.map((summary) => {
-      const member = findMemberByName(summary.group, memberName);
+      const member = resolveCurrentMember(summary.group, memberName);
       const position = member
         ? memberSettlementPosition(summary.settlement, member.id)
         : null;
@@ -264,9 +285,10 @@ export function GroupsWidget({
         a.summary.group.name.localeCompare(b.summary.group.name, 'es'),
     )
     .slice(0, limit);
+  const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(visibleRows.length);
 
   return (
-    <Card padding="none" className={cn('py-6', className)} data-panel="groups">
+    <Card padding="none" className={cn('py-5', className)} data-panel="groups">
       <div className="flex items-center justify-between gap-3 px-6 max-sm:px-4">
         <div className="flex items-center gap-2">
           <h2 id="grupos-widget" className="text-ui-13-strong text-text-primary">
@@ -274,12 +296,20 @@ export function GroupsWidget({
           </h2>
           {pendingRows.length > 0 ? <Badge tone="neutral">{pendingRows.length}</Badge> : null}
         </div>
-        <Link
-          href="/grupos"
-          className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-        >
-          Ver todos
-        </Link>
+        <div className="flex items-center gap-3">
+          <CarouselDots
+            count={visibleRows.length}
+            index={index}
+            onSelect={goTo}
+            label="Páginas de grupos"
+          />
+          <Link
+            href="/grupos"
+            className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
+          >
+            Ver todos
+          </Link>
+        </div>
       </div>
 
       {summaries === undefined ? (
@@ -312,9 +342,24 @@ export function GroupsWidget({
       ) : (
         <>
           <GroupTotals rows={rows} />
-          <div className="flex flex-col divide-y divide-border-subtle">
+          <div
+            ref={ref}
+            role="group"
+            aria-label="Grupos pendientes"
+            tabIndex={0}
+            onScroll={onScroll}
+            onKeyDown={onKeyDown}
+            className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain pb-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring lg:cursor-grab"
+          >
             {visibleRows.map((row) => (
-              <GroupRowLink key={row.summary.group.id} {...row} />
+              <div
+                key={row.summary.group.id}
+                className="w-full shrink-0 snap-start px-4"
+              >
+                <div className="rounded-xl bg-surface-sunken p-2.5">
+                  <GroupTile {...row} />
+                </div>
+              </div>
             ))}
           </div>
         </>

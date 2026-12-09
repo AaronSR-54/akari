@@ -1,9 +1,10 @@
 'use client';
 
 import { formatMinor, type Account, type Group, type MemberRole } from '@akari/domain';
-import { Avatar, Modal, SelectPill } from '@akari/ui';
+import { Avatar, Badge, Modal, SelectField, SelectPill } from '@akari/ui';
 import { AccountSelect } from './account-select';
 import { MemberIncomeField } from './member-income-field';
+import { useContacts } from '../hooks';
 import { memberRoleOptions } from '../lib/options';
 import { initialsFromName } from '../lib/profile';
 
@@ -26,10 +27,24 @@ export function GroupMembersDialog({
   actions: {
     changeRole: (memberId: string, role: MemberRole) => Promise<void>;
     changeMemberAccount: (memberId: string, accountId: string) => Promise<void>;
+    addMember: (name: string) => Promise<void>;
   };
   open: boolean;
   onClose: () => void;
 }) {
+  const contacts = useContacts() ?? [];
+  const memberNames = new Set(
+    group.members.map((member) => member.name.trim().toLocaleLowerCase('es')),
+  );
+  const contactOptions = contacts
+    .filter((contact) => !memberNames.has(contact.name.trim().toLocaleLowerCase('es')))
+    .map((contact) => ({ value: contact.id, label: contact.name }));
+
+  const addFromContact = (contactId: string) => {
+    const contact = contacts.find((candidate) => candidate.id === contactId);
+    if (contact) void actions.addMember(contact.name);
+  };
+
   return (
     <Modal open={open} onClose={onClose} title="Miembros y roles">
       <div className="flex flex-col gap-4">
@@ -37,6 +52,14 @@ export function GroupMembersDialog({
           Solo la administración puede cambiar roles; siempre debe quedar al menos una persona
           administradora. Los cambios se guardan al instante.
         </p>
+        {contactOptions.length > 0 ? (
+          <SelectField
+            label="Añadir desde contactos"
+            value=""
+            onValueChange={addFromContact}
+            options={[{ value: '', label: 'Elegir contacto' }, ...contactOptions]}
+          />
+        ) : null}
         <div className="flex flex-col gap-3">
           {group.members.map((member) => {
             const income = memberIncomes[member.id] ?? 0;
@@ -52,9 +75,12 @@ export function GroupMembersDialog({
                     tone="soft"
                     label={member.name}
                   />
-                  <p className="min-w-0 flex-1 truncate text-ui-12-strong text-text-primary">
-                    {member.name}
-                  </p>
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <p className="min-w-0 truncate text-ui-12-strong text-text-primary">
+                      {member.name}
+                    </p>
+                    {member.isSelf ? <Badge tone="info">Tú</Badge> : null}
+                  </div>
                 </div>
                 <span className="text-ui-10 text-text-secondary">Rol</span>
                 <SelectPill

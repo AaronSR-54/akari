@@ -226,6 +226,14 @@ export function findMemberByName(group: Group, name: string): Member | undefined
   );
 }
 
+/**
+ * Persona del perfil local dentro del grupo. Prioriza el vínculo explícito y
+ * cae al nombre para los grupos creados antes de existir esa marca.
+ */
+export function resolveCurrentMember(group: Group, name: string): Member | undefined {
+  return group.members.find((member) => member.isSelf) ?? findMemberByName(group, name);
+}
+
 export type MemberSettlementPosition = {
   /** Lo que otras personas deben pagarte. */
   incomingMinor: number;

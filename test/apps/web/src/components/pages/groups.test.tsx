@@ -105,6 +105,26 @@ describe('GroupsScreen', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Nuevo grupo');
   });
 
+  it('usa la marca del perfil aunque el nombre no coincida', () => {
+    const marked: Group = {
+      ...group,
+      members: [...group.members, { id: 'm-3', name: 'Adriana', role: 'editor', isSelf: true }],
+    };
+    state.groups = [marked];
+    state.summaries = {
+      'group-1': summary({
+        group: marked,
+        status: 'pending',
+        pendingTotalMinor: 2500,
+        settlement: [{ fromMemberId: 'm-3', toMemberId: 'm-1', amountMinor: 2500 }],
+      }),
+    };
+    render(<GroupsScreen />);
+
+    expect(screen.getByText('Debes')).toBeInTheDocument();
+    expect(screen.getByText(/25,00/)).toBeInTheDocument();
+  });
+
   it('lista los grupos con su resumen y enlace', () => {
     state.groups = [group, second];
     render(<GroupsScreen />);

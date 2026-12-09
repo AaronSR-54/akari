@@ -67,14 +67,24 @@ test.describe('gastos grupales', () => {
     await expect(dialog).toBeVisible();
 
     await dialog.getByLabel('Nombre del grupo').fill('Viaje');
-    await dialog.getByRole('textbox', { name: 'Miembro 1' }).fill('Ana');
+    await expect(dialog.getByRole('textbox', { name: 'Tú' })).toHaveValue('Marta');
+    await expect(dialog.getByRole('textbox', { name: 'Tú' })).toHaveAttribute('readonly');
     await dialog.getByRole('textbox', { name: 'Miembro 2' }).fill('Luis');
     await dialog.getByRole('button', { name: 'Crear grupo' }).click();
     await expect(page).toHaveURL(/\/grupos\/grp_/);
     await expect(page.getByRole('heading', { name: 'Viaje' })).toBeVisible();
     await page.getByRole('tab', { name: 'Miembros' }).click();
     await expect(page.getByRole('heading', { name: 'Miembros' })).toBeVisible();
+    await expect(page.getByText('Tú', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Gestionar' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Resumen' }).click();
+    const expense = await openNewExpense(page);
+    await expense.getByLabel('Concepto').fill('Taxi');
+    await expense.getByLabel('Importe').fill('30');
+    await expense.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await expect(page.getByText('Te deben')).toBeVisible();
+    await expect(page.getByText(/15,00/).first()).toBeVisible();
   });
 
   test('el reparto porcentual avisa si no suma 100', async ({ page }) => {

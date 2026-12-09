@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { findMemberByName, memberSettlementPosition } from '@akari/domain';
+import { memberSettlementPosition, resolveCurrentMember } from '@akari/domain';
 import {
   Amount,
   Badge,
@@ -71,7 +71,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
     summary;
   const settledTransfers = settledTransfersSorted(transfers);
   const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
-  const currentMember = findMemberByName(group, currentUserName(settings));
+  const currentMember = resolveCurrentMember(group, currentUserName(settings));
   const position = currentMember
     ? memberSettlementPosition(settlement, currentMember.id)
     : null;

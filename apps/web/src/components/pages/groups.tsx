@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { findMemberByName, formatMinor, memberSettlementPosition } from '@akari/domain';
+import { formatMinor, memberSettlementPosition, resolveCurrentMember } from '@akari/domain';
 import { Button, Card, Grid, Icon, Stack, StatePage } from '@akari/ui';
 import { useGroupSummary, useGroups, useSettings } from '../../hooks';
 import { currentUserName } from '../../lib/current-user';
@@ -28,7 +28,7 @@ function GroupCard({
   currentMemberName: string;
 }) {
   const summary = useGroupSummary(groupId);
-  const member = summary ? findMemberByName(summary.group, currentMemberName) : undefined;
+  const member = summary ? resolveCurrentMember(summary.group, currentMemberName) : undefined;
   const position =
     summary && member ? memberSettlementPosition(summary.settlement, member.id) : null;
   const view = summary

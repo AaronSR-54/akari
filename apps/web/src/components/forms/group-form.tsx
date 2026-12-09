@@ -10,14 +10,32 @@ import {
   type Group,
   type MemberRole,
 } from '@akari/domain';
-import { Button, Card, FormActions, SectionHeader, SelectField, Stack, TextField, useToast } from '@akari/ui';
+import {
+  Button,
+  Card,
+  FormActions,
+  SectionHeader,
+  SelectField,
+  Stack,
+  TextField,
+  useToast,
+} from '@akari/ui';
 import { useData } from '../providers';
-import { useAccounts, useRecurrences } from '../../hooks';
+import { useAccounts, useContacts, useRecurrences, useSettings } from '../../hooks';
 import { currencyOptions, memberRoleOptions } from '../../lib/options';
 import { errorMessage } from '../../lib/format';
+import { currentUserName } from '../../lib/current-user';
 import { AccountSelect } from '../account-select';
 
-type DraftMember = { name: string; role: MemberRole; income: string; accountId: string };
+type DraftMember = {
+  name: string;
+  role: MemberRole;
+  income: string;
+  accountId: string;
+  isSelf?: boolean;
+  /** Contacto guardado del que se copió el nombre; no se puede renombrar aquí. */
+  contactId?: string;
+};
 
 export function GroupForm({
   onCreated,
@@ -38,6 +56,8 @@ export function GroupForm({
   const { toast } = useToast();
   const accounts = useAccounts() ?? [];
   const recurrences = useRecurrences() ?? [];
+  const contacts = useContacts() ?? [];
+  const settings = useSettings();
   const automaticIncomeFor = (member: DraftMember, index: number) =>
     member.accountId
       ? memberIncomeMinor(
@@ -53,8 +73,14 @@ export function GroupForm({
       : 0;
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('EUR');
-  const [members, setMembers] = useState<DraftMember[]>([
-    { name: '', role: 'admin', income: '', accountId: '' },
+  const [members, setMembers] = useState<DraftMember[]>(() => [
+    {
+      name: currentUserName(settings),
+      role: 'admin',
+      income: '',
+      accountId: '',
+      isSelf: true,
+    },
     { name: '', role: 'editor', income: '', accountId: '' },
   ]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -64,6 +90,28 @@ export function GroupForm({
     setMembers((current) =>
       current.map((member, position) => (position === index ? { ...member, ...patch } : member)),
     );
+  };
+
+  const normalizedMemberNames = members.map((member) =>
+    member.name.trim().toLocaleLowerCase('es'),
+  );
+  const contactOptions = contacts
+    .filter((contact) => !normalizedMemberNames.includes(contact.name.trim().toLocaleLowerCase('es')))
+    .map((contact) => ({ value: contact.id, label: contact.name }));
+
+  const addFromContact = (contactId: string) => {
+    const contact = contacts.find((candidate) => candidate.id === contactId);
+    if (!contact) return;
+    setMembers((current) => [
+      ...current,
+      {
+        name: contact.name,
+        role: 'editor',
+        income: '',
+        accountId: '',
+        contactId: contact.id,
+      },
+    ]);
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -81,6 +129,7 @@ export function GroupForm({
         return {
           name: member.name,
           role: member.role,
+          ...(member.isSelf ? { isSelf: true } : {}),
           ...(member.accountId ? { accountId: member.accountId } : {}),
           ...(!member.accountId && income && income > 0 ? { monthlyIncomeMinor: income } : {}),
         };
@@ -145,9 +194,19 @@ export function GroupForm({
             }
           />
           <p className="text-ui-10 text-text-secondary">
-            Añade al menos dos personas. La administración del grupo podrá cambiar sus roles
-            después. El ingreso mensual es opcional y permite repartir gastos según ingresos.
+            Tú ya formas parte del grupo. Añade al menos otra persona. La administración podrá
+            cambiar los roles después. El ingreso mensual es opcional y permite repartir gastos
+            según ingresos.
           </p>
+          {contactOptions.length > 0 ? (
+            <SelectField
+              label="Añadir desde contactos"
+              value=""
+              onValueChange={addFromContact}
+              options={[{ value: '', label: 'Elegir contacto' }, ...contactOptions]}
+              containerClassName="sm:max-w-xs"
+            />
+          ) : null}
           <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
             {members.map((member, index) => (
               <div
@@ -155,12 +214,20 @@ export function GroupForm({
                 className="grid gap-2.5 p-3 md:grid-cols-[minmax(0,1fr)_158px_auto] md:items-end"
               >
                 <TextField
-                  label={`Miembro ${index + 1}`}
+                  label={member.isSelf ? 'Tú' : `Miembro ${index + 1}`}
                   value={member.name}
                   onChange={(event) => updateMember(index, { name: event.target.value })}
                   placeholder="Nombre"
                   autoComplete="off"
+                  readOnly={member.isSelf || Boolean(member.contactId)}
                   className="md:col-start-1 md:row-start-1"
+                  help={
+                    member.isSelf
+                      ? 'Se toma de tu perfil'
+                      : member.contactId
+                        ? 'Nombre del contacto guardado'
+                        : undefined
+                  }
                 />
                 <SelectField
                   label="Rol"
@@ -175,7 +242,7 @@ export function GroupForm({
                   onClick={() =>
                     setMembers((current) => current.filter((_, position) => position !== index))
                   }
-                  disabled={members.length <= 2}
+                  disabled={members.length <= 2 || member.isSelf}
                   aria-label={`Quitar miembro ${index + 1}`}
                   className="justify-self-start md:col-start-3 md:row-start-1 md:justify-self-end"
                 >

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
+  addGroupMember,
   settleTransfer,
   updateGroupMemberAccount,
   updateGroupMemberIncome,
@@ -73,7 +74,20 @@ export function useGroupDetailActions({
     }
   };
 
-  return { changeRole, changeMemberAccount, markSettled };
+  const addMember = async (name: string) => {
+    try {
+      await addGroupMember(repositories, groupId, { name });
+      toast({ title: 'Miembro añadido', tone: 'success' });
+    } catch (error) {
+      toast({
+        title: 'No se ha podido añadir el miembro',
+        description: errorMessage(error, 'Inténtalo de nuevo.'),
+        tone: 'error',
+      });
+    }
+  };
+
+  return { changeRole, changeMemberAccount, markSettled, addMember };
 }
 
 /** Borrador y guardado del ingreso mensual de un miembro. */

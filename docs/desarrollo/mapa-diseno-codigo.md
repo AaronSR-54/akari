@@ -95,7 +95,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Saldo diario del mes y base a día 1 | `currentMonthMovements`, `getOverview.month`, apertura en `getOverview` | `accounts.test.ts`, `services.test.ts`, E2E `dashboard.spec.ts` |
 | Gráfica de saldo con detalle diario | `MonthBalance` | `month-balance.test.tsx`, `accessibility.test.tsx`, axe, E2E `dashboard.spec.ts` |
 | Balance del mes con saldo total estimado | `BalanceMovementsWidget`, `overview.projections` | `balance-movements-widget.test.tsx`, E2E `dashboard.spec.ts` |
-| Widget de grupos | `GroupsWidget`, `useGroupsOverview`, `groupPositionView`; hasta tres grupos pendientes con posición personal y enlace a `/grupos` | `groups-widget.test.tsx`, `dashboard.test.tsx` |
+| Widget de grupos | `GroupsWidget`, `useGroupsOverview`, `groupPositionView`; hasta tres grupos pendientes como mini-tarjetas con «Debes» y «Te deben» separados, contraparte, avatares y enlace a `/grupos` | `groups-widget.test.tsx`, `dashboard.test.tsx` |
 | Entrada animada | `@keyframes hero-chart-emerge`, `globals.css` | E2E `dashboard.spec.ts` (movimiento reducido) |
 | Retirada del gráfico semanal | eliminación de `ChartArea` del dashboard | E2E `dashboard.spec.ts` |
 
@@ -103,7 +103,9 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 
 | Requisito | Implementación | Verificación |
 | --- | --- | --- |
-| Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen`; pestaña Miembros con `GroupMembersCard` de lectura y `GroupMembersDialog` para roles, cuentas e ingresos | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Grupos y miembros | `GroupDialog`, `GroupForm`, `GroupDetailScreen`; la primera fila es el perfil con `isSelf` y la etiqueta «Tú»; pestaña Miembros con `GroupMembersCard` de lectura y `GroupMembersDialog` para roles, cuentas, ingresos y alta desde contactos | `group-form.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Identidad del perfil | `Member.isSelf` en el grupo y `resolveCurrentMember` en `group.ts`; el detalle, la lista, el widget y los avisos resuelven por la marca y caen al nombre | `group.test.ts`, `notifications.test.ts`, `groups-widget.test.tsx`, `group-detail.test.tsx`, E2E `groups` |
+| Miembros desde contactos | selector de contactos en `GroupForm` y `GroupMembersDialog`, `addGroupMember` en `services.ts` | `group-form.test.tsx`, `services.test.ts`, `use-group-detail-actions.test.ts` |
 | Pestañas del detalle | `SlidingTabs` con Resumen, Gastos y Miembros; la posición y «Registrar gasto» quedan fuera del panel | `group-detail.test.tsx`, E2E `groups` |
 | Posición en grupos | `groupPositionView` en `lib/group-position.ts`; «Te deben», «Debes», «Pendiente entre otros» o «Saldado» en lista y detalle | `groups.test.tsx`, `group-detail.test.tsx`, `group.test.ts` |
 | Reparto editable | `GroupExpenseForm`, `group.ts` | `group-expense-form.test.tsx`, `group.test.ts`, E2E porcentaje |
