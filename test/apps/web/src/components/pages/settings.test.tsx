@@ -13,8 +13,8 @@ const readBackupFile = vi.hoisted(() => vi.fn());
 const importEncrypted = vi.hoisted(() => vi.fn());
 const importLegacy = vi.hoisted(() => vi.fn());
 const downloadTextFile = vi.hoisted(() => vi.fn());
-const lock = vi.hoisted(() => vi.fn());
-const changePasscode = vi.hoisted(() => vi.fn());
+const setDemoMode = vi.hoisted(() => vi.fn());
+const cloudState = vi.hoisted(() => ({ demoMode: false }));
 
 const settings: Settings = vi.hoisted(() => ({
   id: 'app',
@@ -55,7 +55,7 @@ vi.mock('@web/hooks', () => ({
 vi.mock('@web/components/cloud-provider', () => ({
   useCloud: () => ({
     enabled: false,
-    demoMode: false,
+    demoMode: cloudState.demoMode,
     status: 'disabled',
     user: null,
     lastSyncedAt: null,
@@ -75,24 +75,6 @@ vi.mock('@web/components/cloud-provider', () => ({
   }),
 }));
 
-vi.mock('@web/components/account-panel', () => ({
-  CloudAccountCard: () => <div data-testid="cloud-card" />,
-}));
-
-vi.mock('@web/components/vault-context', () => ({
-  useVault: () => ({
-    status: 'unlocked',
-    busy: false,
-    lock,
-    changePasscode,
-    error: null,
-    record: null,
-    plaintextRows: 0,
-    recoveryKey: null,
-    autoLockMinutes: 15,
-  }),
-}));
-
 vi.mock('@web/hooks/screens/use-settings-storage', () => ({
   useSettingsStorage: () => ({
     storage,
@@ -106,6 +88,10 @@ vi.mock('@web/hooks/screens/use-settings-storage', () => ({
     reset: resetDatabase,
     refresh: vi.fn(),
   }),
+}));
+
+vi.mock('@web/hooks/screens/use-demo-mode', () => ({
+  useDemoMode: () => ({ selectable: true, setEnabled: setDemoMode }),
 }));
 
 vi.mock('@web/lib/download', () => ({ downloadTextFile }));
@@ -130,26 +116,30 @@ beforeEach(() => {
   readBackupFile.mockReset();
   importEncrypted.mockReset();
   importLegacy.mockReset();
-  lock.mockReset();
-  changePasscode.mockReset();
   loadDemo.mockReset();
   loadDemo.mockResolvedValue(undefined);
   resetDatabase.mockReset();
   resetDatabase.mockResolvedValue(undefined);
   setPreference.mockReset();
   downloadTextFile.mockReset();
+  setDemoMode.mockReset();
+  cloudState.demoMode = false;
 });
 
 describe('Ajustes', () => {
-  it('muestra el perfil, el almacenamiento y el panel de datos', () => {
+  it('muestra las secciones de perfil, apariencia, datos y almacenamiento', () => {
     render(<SettingsScreen />);
 
     expect(screen.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeInTheDocument();
-    const profile = document.querySelector('[data-profile="panel"]');
+    const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
     expect(profile?.textContent).toContain('Lucía');
     expect(profile?.textContent).toContain('día 25');
+    expect(within(profile).getByText('Solo este dispositivo')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Apariencia', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pagos', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Privacidad', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Datos y copia', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Disponible')).toBeInTheDocument();
-    expect(screen.getByTestId('cloud-card')).toBeInTheDocument();
   });
 
   it('edita el perfil con los valores actuales', async () => {
@@ -181,15 +171,48 @@ describe('Ajustes', () => {
 
     await user.click(screen.getByRole('button', { name: 'Exportar copia' }));
     const exportDialog = screen.getByRole('dialog');
-    await user.type(within(exportDialog).getByLabelText(/Contraseña local/), 'contraseña-larga');
+    await user.type(within(exportDialog).getByLabelText(/Contraseña de la copia/), 'contraseña-larga');
     await user.click(within(exportDialog).getByRole('button', { name: 'Exportar' }));
     await waitFor(() => expect(exportBackupJson).toHaveBeenCalledWith('contraseña-larga'));
     expect(downloadTextFile).toHaveBeenCalledWith('{}', expect.stringContaining('akari-copia-'));
 
-    await user.click(screen.getByRole('combobox', { name: 'Tema' }));
+    const theme = screen.getByRole('combobox', { name: 'Tema' });
+    await user.click(theme);
     await user.click(screen.getByRole('option', { name: 'Oscuro' }));
     expect(setPreference).toHaveBeenCalledWith('dark');
     await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ theme: 'dark' }));
+  });
+
+  it('activa el modo demo desde datos y copia', async () => {
+    const user = userEvent.setup();
+    render(<SettingsScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Activar modo demo' }));
+
+    expect(setDemoMode).toHaveBeenCalledWith(true);
+  });
+
+  it('sale del modo demo desde el aviso y la fila de datos', async () => {
+    const user = userEvent.setup();
+    cloudState.demoMode = true;
+    render(<SettingsScreen />);
+
+    const exits = screen.getAllByRole('button', { name: 'Salir del modo demo' });
+    expect(exits.length).toBeGreaterThan(0);
+    await user.click(exits[0]!);
+
+    expect(setDemoMode).toHaveBeenCalledWith(false);
+  });
+
+  it('cierra la sesión demo desde la caja de identidad', async () => {
+    const user = userEvent.setup();
+    cloudState.demoMode = true;
+    render(<SettingsScreen />);
+
+    const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
+    await user.click(within(profile).getByRole('button', { name: 'Cerrar sesión' }));
+
+    expect(setDemoMode).toHaveBeenCalledWith(false);
   });
 
   it('confirma la carga de datos de ejemplo', async () => {

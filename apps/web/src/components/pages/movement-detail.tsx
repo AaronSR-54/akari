@@ -260,12 +260,11 @@ export function MovementDetailScreen({ movementId }: { movementId: string }) {
             rootRef={columnsRef}
             aside={
               <Card padding="md" className="flex h-full min-h-0 flex-col gap-2.5">
-                <CalendarPanel className="min-h-0 flex-1">
+                <CalendarPanel data-calendar-filter className="min-h-0 flex-1">
                   <Calendar
                     value={movement.date}
                     showToday={false}
                     dayBadges={dayBadges}
-                    fill
                   />
                 </CalendarPanel>
               </Card>

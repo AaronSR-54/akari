@@ -61,12 +61,6 @@ vi.mock('@web/lib/supabase', () => ({
   getSupabaseClient: async () => mocks.client,
 }));
 
-vi.mock('@web/lib/demo-mode', () => ({
-  get demoModeEnabled() {
-    return mocks.demoMode;
-  },
-}));
-
 vi.mock('@web/lib/cloud-profile', () => ({
   fetchProfile: mocks.fetchProfile,
   saveProfile: mocks.saveProfile,
@@ -87,6 +81,7 @@ function wrapper({ children }: { children: ReactNode }) {
       repositories={repositories}
       codec={createCodec() as never}
       ready
+      demoMode={mocks.demoMode}
       subscribeLocalChanges={mocks.subscribe}
     >
       {children}

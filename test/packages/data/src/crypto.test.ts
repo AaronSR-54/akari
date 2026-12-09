@@ -23,11 +23,14 @@ import { createCodec } from '@data/crypto/codec.js';
 import { isSealedRow, openEntity, sealEntity } from '@data/crypto/sealed.js';
 import { countPlaintextRows, sealDatabase } from '@data/crypto/seal-database.js';
 import {
-  createVault,
+  createDeviceVault,
+  isLegacyVault,
   isVaultRecord,
-  rewrapPasscode,
+  migrateVaultToDevice,
+  unwrapVaultWithDevice,
   unwrapVaultWithPasscode,
   unwrapVaultWithRecovery,
+  type LegacyVaultRecord,
 } from '@data/crypto/vault.js';
 import { createRepositories } from '@data/repositories.js';
 import { registerDuePayments } from '@akari/domain';
@@ -95,49 +98,87 @@ describe('derivación y envoltura de claves', () => {
 });
 
 describe('vault', () => {
-  it('crea y desbloquea con contraseña y con clave de recuperación', async () => {
-    const created = await createVault(PASSCODE, { iterations: ITERATIONS });
+  it('crea y abre un vault con la clave de dispositivo, sin contraseña', async () => {
+    const created = await createDeviceVault();
+    expect(created.record.version).toBe(2);
     expect(isVaultRecord(created.record)).toBe(true);
-    expect(await unwrapVaultWithPasscode(created.record, PASSCODE)).toEqual(created.dek);
-    expect(await unwrapVaultWithRecovery(created.record, created.recoveryKey)).toEqual(created.dek);
+    expect(isLegacyVault(created.record)).toBe(false);
+    expect(created.record.deviceKey.extractable).toBe(false);
+    expect(await unwrapVaultWithDevice(created.record)).toEqual(created.dek);
+  });
+
+  it('detecta un vault de dispositivo manipulado', async () => {
+    const created = await createDeviceVault();
+    const tampered = {
+      ...created.record,
+      device: {
+        ...created.record.device,
+        ciphertext: `${created.record.device.ciphertext.slice(0, -4)}AAAA`,
+      },
+    };
+    await expect(unwrapVaultWithDevice(tampered)).rejects.toMatchObject({
+      code: 'invalid-key',
+    });
+  });
+
+  it('migra un vault antiguo con contraseña y conserva la clave de datos', async () => {
+    const legacy = await legacyVault();
+    expect(isLegacyVault(legacy.record)).toBe(true);
+    const dek = await unwrapVaultWithPasscode(legacy.record, PASSCODE);
+    const migrated = await migrateVaultToDevice(legacy.record, dek);
+
+    expect(migrated.version).toBe(2);
+    expect('kdf' in migrated).toBe(false);
+    expect('recovery' in migrated).toBe(false);
+    expect(await unwrapVaultWithDevice(migrated)).toEqual(dek);
+    expect(await unwrapVaultWithPasscode(legacy.record, PASSCODE)).toEqual(legacy.dek);
+  });
+
+  it('migra desde la clave de recuperación del vault antiguo', async () => {
+    const legacy = await legacyVault();
+    const dek = await unwrapVaultWithRecovery(legacy.record, legacy.recoveryKey);
+    const migrated = await migrateVaultToDevice(legacy.record, dek);
+    expect(await unwrapVaultWithDevice(migrated)).toEqual(legacy.dek);
   });
 
   it('rechaza contraseñas y claves incorrectas con el mismo error', async () => {
-    const created = await createVault(PASSCODE, { iterations: ITERATIONS });
-    await expect(unwrapVaultWithPasscode(created.record, 'incorrecta')).rejects.toMatchObject({
+    const legacy = await legacyVault();
+    await expect(unwrapVaultWithPasscode(legacy.record, 'incorrecta')).rejects.toMatchObject({
       code: 'invalid-key',
     });
-    await expect(unwrapVaultWithRecovery(created.record, 'ZZZZ-ZZZZ')).rejects.toMatchObject({
+    await expect(unwrapVaultWithRecovery(legacy.record, 'ZZZZ-ZZZZ')).rejects.toMatchObject({
       code: 'invalid-key',
     });
-  });
-
-  it('exige una contraseña de al menos ocho caracteres', async () => {
-    await expect(createVault('corta')).rejects.toMatchObject({ code: 'weak-passcode' });
-  });
-
-  it('detecta un vault manipulado', async () => {
-    const created = await createVault(PASSCODE, { iterations: ITERATIONS });
-    const tampered = {
-      ...created.record,
-      wrappedDek: {
-        ...created.record.wrappedDek,
-        ciphertext: `${created.record.wrappedDek.ciphertext.slice(0, -4)}AAAA`,
-      },
-    };
-    await expect(unwrapVaultWithPasscode(tampered, PASSCODE)).rejects.toMatchObject({
-      code: 'invalid-key',
-    });
-  });
-
-  it('cambia la contraseña sin cambiar la clave de datos', async () => {
-    const created = await createVault(PASSCODE, { iterations: ITERATIONS });
-    const next = await rewrapPasscode(created.record, created.dek, 'nueva-contraseña');
-    await expect(unwrapVaultWithPasscode(next, PASSCODE)).rejects.toBeInstanceOf(VaultError);
-    expect(await unwrapVaultWithPasscode(next, 'nueva-contraseña')).toEqual(created.dek);
-    expect(await unwrapVaultWithRecovery(next, created.recoveryKey)).toEqual(created.dek);
   });
 });
+
+async function legacyVault(): Promise<{ record: LegacyVaultRecord; dek: Uint8Array<ArrayBuffer>; recoveryKey: string }> {
+  const dek = randomBytes(32);
+  const salt = randomBytes(16);
+  const passcodeKey = await derivePasscodeKey(PASSCODE, salt, ITERATIONS);
+  const recoveryKey = generateRecoveryKey();
+  const recoverySalt = randomBytes(16);
+  const recoveryWrappingKey = await deriveRecoveryKey(recoveryKey, recoverySalt);
+  const now = new Date().toISOString();
+  return {
+    dek,
+    recoveryKey,
+    record: {
+      id: 'vault',
+      format: 'akari-vault',
+      version: 1,
+      kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: ITERATIONS, salt: bytesToBase64(salt) },
+      wrappedDek: await wrapKey(dek, passcodeKey, VAULT_AAD.passcode),
+      recovery: {
+        ...(await wrapKey(dek, recoveryWrappingKey, VAULT_AAD.recovery)),
+        salt: bytesToBase64(recoverySalt),
+      },
+      autoLockMinutes: 15,
+      createdAt: now,
+      updatedAt: now,
+    },
+  };
+}
 
 describe('filas selladas', () => {
   async function key() {
@@ -229,7 +270,7 @@ describe('migración de cifrado', () => {
     });
     await plainRepositories.settings.update({ displayName: 'Ana', onboardingCompleted: true });
 
-    const created = await createVault(PASSCODE, { iterations: ITERATIONS });
+    const created = await createDeviceVault();
     const dek = await importDek(created.dek);
     expect(await countPlaintextRows(db)).toBeGreaterThan(0);
     const result = await sealDatabase(db, dek);
@@ -261,7 +302,7 @@ function codecWith(dek: CryptoKey) {
 describe('servicios de dominio con espacio cifrado', () => {
   it('registra pagos vencidos dentro de la transacción de los repositorios', async () => {
     db = new AkariDB(`crypto-service-${Math.random().toString(36).slice(2)}`);
-    const created = await createVault(PASSCODE, { iterations: ITERATIONS });
+    const created = await createDeviceVault();
     const codec = createCodec();
     codec.unlock(await importDek(created.dek));
     const repositories = createRepositories(db, codec);

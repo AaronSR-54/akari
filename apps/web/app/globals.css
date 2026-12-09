@@ -209,7 +209,7 @@
    700–800, rebote 800–1122, crecimiento 1139–1343, sostén 1343–2227,
    recogida 2227–2567 y respiro 2567–3400. */
 .akari-loading {
-  --akari-loader-size: clamp(48px, 8vw, 72px);
+  --akari-loader-size: clamp(64px, 10vw, 104px);
   --akari-loader-cycle: 3400ms;
   --akari-loader-dot-size: 0.2em;
   --akari-loader-dot-gap: 0.05em;
@@ -225,7 +225,6 @@
 }
 
 .akari-loading--fullscreen {
-  --akari-loader-size: clamp(64px, 10vw, 104px);
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--color-surface-canvas);

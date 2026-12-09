@@ -182,7 +182,9 @@ test.describe('dashboard hero', () => {
       'true',
     );
     await expect(widget).toContainText('Balance del mes');
-    await expect(widget).toContainText('Saldo total estimado a fin de mes:');
+    await expect(widget).toContainText('Ingresos del mes');
+    await expect(widget).toContainText('Gastos del mes');
+    await expect(widget).toContainText('Neto del mes');
     const balanceHeight = (await widget.boundingBox())?.height ?? 0;
     expect(Math.abs(balanceHeight - movementsHeight)).toBeLessThanOrEqual(1);
   });
@@ -557,12 +559,12 @@ test.describe('dashboard hero', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
-  test('muestra los próximos pagos en el hero con páginas de tres', async ({ page }) => {
+  test('muestra los próximos pagos en el hero con páginas de cuatro', async ({ page }) => {
     await seedDemo(page);
 
     const panel = page.locator('[data-panel="installments"]');
     await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
-    await expect(panel.getByText('4 de 20 pagos activos')).toBeVisible();
+    await expect(panel.getByText('20 pagos activos')).toBeVisible();
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
       '/pagos',
@@ -572,7 +574,7 @@ test.describe('dashboard hero', () => {
     ).toBeVisible();
 
     const entries = panel.locator('a[data-recurrence], a[data-installment-plan]');
-    await expect(entries).toHaveCount(4);
+    await expect(entries).toHaveCount(20);
     await expect(entries.nth(0)).toContainText('Alquiler');
     await expect(entries.nth(1)).toContainText('Suscripción vídeo');
     await expect(entries.nth(2)).toContainText('Viaje');
@@ -632,7 +634,7 @@ test.describe('dashboard hero', () => {
       await Promise.all((await entries.all()).map((entry) => entry.boundingBox()))
     ).filter((box): box is NonNullable<typeof box> => box !== null);
     // Cada página apila sus filas (misma x, y creciente) y la siguiente página
-    // empieza a la derecha, con tres pagos en escritorio y dos en móvil.
+    // empieza a la derecha, con cuatro pagos en escritorio y dos en móvil.
     const pages = new Map<number, number[]>();
     for (const box of boxes) {
       const key = Math.round(box.x);
@@ -640,7 +642,7 @@ test.describe('dashboard hero', () => {
     }
     const columnXs = [...pages.keys()].sort((a, b) => a - b);
     const firstPage = pages.get(columnXs[0]!)!;
-    expect(firstPage.length).toBe(Math.min(width >= 1024 ? 3 : 2, boxes.length));
+    expect(firstPage.length).toBe(Math.min(width >= 1024 ? 4 : 2, boxes.length));
     for (const x of columnXs) {
       const ys = pages.get(x)!;
       for (let index = 1; index < ys.length; index += 1) {
@@ -933,8 +935,15 @@ test.describe('navegación de carruseles', () => {
     const statsCarousel = stats.locator('[data-stats-carousel]');
     await statsCarousel.scrollIntoViewIfNeeded();
     await statsCarousel.hover();
-    await page.mouse.wheel(0, 160);
+    await page.mouse.wheel(160, 0);
     await expect(stats.getByRole('heading', { name: 'Límites de gasto' })).toBeVisible();
+    await expect(stats.getByRole('button', { name: 'Ir a 2 de 3' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    // La rueda vertical no pagina: la página se desplaza con normalidad.
+    await page.mouse.wheel(0, 160);
     await expect(stats.getByRole('button', { name: 'Ir a 2 de 3' })).toHaveAttribute(
       'aria-current',
       'true',

@@ -228,6 +228,21 @@ describe('PaymentsScreen', () => {
     expect(day.className).toContain('bg-status-positive-soft');
   });
 
+  it('agrupa el selector, las acciones y el calendario en un mismo panel', () => {
+    load();
+    render(<PaymentsScreen />);
+
+    const panel = document.querySelector('[data-filters-panel]');
+    expect(panel).not.toBeNull();
+    const scope = within(panel as HTMLElement);
+    expect(scope.getByRole('tab', { name: 'Recurrentes' })).not.toBeNull();
+    expect(scope.getByText('Añadir recurrente')).not.toBeNull();
+    expect(scope.getByText('Añadir a plazos')).not.toBeNull();
+    expect(scope.queryByTestId('calendar-body')).not.toBeNull();
+    const hollow = scope.queryByTestId('calendar-body')?.closest('[data-payments-calendar]');
+    expect(hollow?.className).toContain('bg-surface-sunken');
+  });
+
   it('resume el compromiso mensual sin contar pausadas', () => {
     load();
     render(<PaymentsScreen />);
@@ -235,6 +250,10 @@ describe('PaymentsScreen', () => {
     expect(screen.getByText('Compromiso mensual')).not.toBeNull();
     const hero = document.querySelector('[data-hero="payments"]');
     expect(hero?.textContent?.replace(/\u00a0/g, ' ')).toContain('112,99 €');
+    const subtitle = screen.getByText('Compromiso mensual').closest('p');
+    expect(subtitle?.previousElementSibling?.textContent?.replace(/\u00a0/g, ' ')).toContain(
+      '112,99 €',
+    );
     expect(screen.queryByText(/recurrentes activas/)).toBeNull();
     expect(screen.queryByText(/Ingresos recurrentes/)).toBeNull();
   });

@@ -11,7 +11,12 @@ import {
 import { easeInOutSmooth, wheelDelta } from '../../lib/carousel';
 
 const WHEEL_THRESHOLD = 40;
-const WHEEL_COOLDOWN_MS = 420;
+/**
+ * Un gesto del trackpad dura hasta que deja de emitir deltas: el impulso de
+ * macOS sigue llegando después de levantar los dedos. Pasado este silencio se
+ * considera un gesto nuevo y se permite otra página.
+ */
+const WHEEL_GESTURE_GAP_MS = 250;
 const DRAG_THRESHOLD_PX = 6;
 const MIN_SCROLL_MS = 320;
 const MAX_SCROLL_MS = 820;
@@ -51,9 +56,10 @@ function isFormField(target: EventTarget | null): boolean {
 /**
  * Estado compartido de un carrusel horizontal nativo: sigue la página visible
  * con `scroll` y permite saltar a una página concreta. Además ofrece gestos de
- * escritorio: la rueda vertical pasa de página, el ratón puede arrastrar el
- * contenido y las flechas del teclado avanzan con el carrusel enfocado. No
- * mueve el foco ni bloquea el desplazamiento táctil del navegador.
+ * escritorio: el gesto horizontal de la rueda o el trackpad pasa de página, el
+ * ratón puede arrastrar el contenido y las flechas del teclado avanzan con el
+ * carrusel enfocado. La rueda vertical no se captura y sigue moviendo la página.
+ * No mueve el foco ni bloquea el desplazamiento táctil del navegador.
  */
 export function useCarousel(
   count: number,
@@ -153,39 +159,52 @@ export function useCarousel(
     commit(Math.min(nearestPage(element), total - 1));
   }, [commit, ref, total]);
 
-  // La rueda vertical cambia de página mientras queden páginas en esa
-  // dirección; en los extremos se libera para que la página siga scrolleando.
+  // El gesto horizontal del trackpad cambia de página mientras queden páginas
+  // en esa dirección; en los extremos se libera para que la página siga
+  // scrolleando. La rueda vertical nunca se captura: mueve la página.
   // React registra `wheel` como pasivo, así que el listener va nativo.
   useEffect(() => {
     const element = ref.current;
     if (!element || total <= 1) return;
     let accumulated = 0;
-    let lockedUntil = 0;
+    let lastWheelAt = Number.NEGATIVE_INFINITY;
+    // Un gesto completo mueve una sola página: el impulso del trackpad llega
+    // como una ráfaga de deltas y no debe encadenar páginas de golpe.
+    let gestureUsed = false;
 
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (isFormField(event.target)) return;
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       const delta = wheelDelta(event);
       if (delta === 0) return;
+
+      const now = Date.now();
+      if (now - lastWheelAt > WHEEL_GESTURE_GAP_MS) {
+        accumulated = 0;
+        gestureUsed = false;
+      }
+      lastWheelAt = now;
 
       const direction = delta > 0 ? 1 : -1;
       const current = indexRef.current;
       const canMove = direction > 0 ? current < total - 1 : current > 0;
-      if (!canMove) return;
+      if (!canMove) {
+        accumulated = 0;
+        return;
+      }
 
       // Captura el gesto completo: sin esto la página avanzaría a tirones
-      // mientras se acumula el umbral.
+      // mientras se acumula el umbral o después de cambiar de página.
       event.preventDefault();
-      const now = Date.now();
-      if (now < lockedUntil) return;
+      if (gestureUsed) return;
 
       if (Math.sign(accumulated) !== direction) accumulated = 0;
       accumulated += delta;
       if (Math.abs(accumulated) < WHEEL_THRESHOLD) return;
 
       accumulated = 0;
-      lockedUntil = now + WHEEL_COOLDOWN_MS;
+      gestureUsed = true;
       goTo(current + direction);
     };
 

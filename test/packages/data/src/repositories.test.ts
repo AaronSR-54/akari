@@ -3,7 +3,7 @@ import { createAccount, deleteAccount, recordMovement, ValidationError } from '@
 import { AkariDB } from '@data/db.js';
 import { createCodec } from '@data/crypto/codec.js';
 import { importDek } from '@data/crypto/keys.js';
-import { createVault } from '@data/crypto/vault.js';
+import { createDeviceVault } from '@data/crypto/vault.js';
 import { createRepositories } from '@data/repositories.js';
 
 let db: AkariDB;
@@ -103,7 +103,7 @@ describe('repositories', () => {
   });
 
   it('cifra las filas al escribir y las descifra al leer', async () => {
-    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const created = await createDeviceVault();
     const codec = createCodec();
     codec.unlock(await importDek(created.dek));
     const encrypted = createRepositories(db, codec);
@@ -129,7 +129,7 @@ describe('repositories', () => {
   });
 
   it('mantiene la transacción viva al cifrar dentro de ella', async () => {
-    const created = await createVault('contraseña-larga', { iterations: 10 });
+    const created = await createDeviceVault();
     const codec = createCodec();
     codec.unlock(await importDek(created.dek));
     const encrypted = createRepositories(db, codec);

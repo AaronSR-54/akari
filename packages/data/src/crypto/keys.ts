@@ -19,6 +19,7 @@ export const PASSCODE_MIN_LENGTH = 8;
 export const VAULT_AAD = {
   passcode: 'akari:vault:passcode:v1',
   recovery: 'akari:vault:recovery:v1',
+  device: 'akari:vault:device:v1',
 } as const;
 export const RECOVERY_INFO = 'akari:vault:recovery:v1';
 
@@ -115,6 +116,11 @@ export async function unwrapKey(
 
 export function generateDek(): Bytes {
   return randomBytes(KEY_BYTES);
+}
+
+/** Clave de dispositivo no exportable; se guarda en IndexedDB y nunca sale del perfil. */
+export async function generateDeviceKey(): Promise<CryptoKey> {
+  return subtle().generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
 export function generateRecoveryKey(): string {

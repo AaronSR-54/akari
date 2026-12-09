@@ -71,81 +71,78 @@ export function PaymentsScreen() {
             <div
               ref={leftColumnRef}
               data-payments-aside
-              className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain lg:pr-1"
+              className="flex flex-col gap-4 self-start lg:sticky lg:top-0 lg:overscroll-contain"
             >
               <div data-hero="payments" className="flex flex-col gap-1">
-                <p className="text-ui-13-bold-tall text-text-primary">
-                  Compromiso mensual
-                  <span className="font-normal italic"> · {formatMonthYear()}</span>
-                </p>
-                <div className="flex flex-wrap items-baseline gap-x-4">
-                  {balanceOrZero(monthly, settings?.primaryCurrency ?? 'EUR').map((value) => (
-                    <TickerNumber
-                      key={value.currency}
-                      value={value.minor}
-                      format={(minor) => formatMinor(minor, value.currency)}
-                      className="font-tabular text-ui-40-bold-tight text-text-primary xl:text-ui-52-bold-tight"
-                    />
-                  ))}
-                </div>
+              <div className="flex flex-wrap items-baseline gap-x-4">
+                {balanceOrZero(monthly, settings?.primaryCurrency ?? 'EUR').map((value) => (
+                  <TickerNumber
+                    key={value.currency}
+                    value={value.minor}
+                    format={(minor) => formatMinor(minor, value.currency)}
+                    className="font-tabular text-ui-40-bold-tight text-text-primary xl:text-ui-52-bold-tight"
+                  />
+                ))}
+              </div>
+              <p className="text-ui-13-strong text-text-primary">
+                <span className="font-bold">Compromiso mensual</span>
+                <span className="font-normal italic"> · {formatMonthYear()}</span>
+              </p>
+            </div>
+
+            <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
+              <SlidingTabs
+                ariaLabel="Tipo de pago"
+                options={[
+                  { value: 'all', label: 'Todo' },
+                  { value: 'recurrences', label: 'Recurrentes' },
+                  { value: 'installments', label: 'A plazos' },
+                ]}
+                value={filter}
+                onChange={(value) => setFilter(value as PaymentsFilter)}
+              />
+
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  icon={<Icon name="add" size={16} />}
+                  onClick={() => setCreatingRecurrence(true)}
+                >
+                  <span className="md:hidden">Recurrente</span>
+                  <span className="hidden md:inline">Añadir recurrente</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  icon={<Icon name="add" size={16} />}
+                  onClick={() => setCreatingPlan(true)}
+                >
+                  <span className="md:hidden">A plazos</span>
+                  <span className="hidden md:inline">Añadir a plazos</span>
+                </Button>
               </div>
 
-              <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
-                <SlidingTabs
-                  ariaLabel="Tipo de pago"
-                  options={[
-                    { value: 'all', label: 'Todo' },
-                    { value: 'recurrences', label: 'Recurrentes' },
-                    { value: 'installments', label: 'A plazos' },
-                  ]}
-                  value={filter}
-                  onChange={(value) => setFilter(value as PaymentsFilter)}
-                />
-
-                <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="w-full"
-                    icon={<Icon name="add" size={16} />}
-                    onClick={() => setCreatingRecurrence(true)}
-                  >
-                    <span className="md:hidden">Recurrente</span>
-                    <span className="hidden md:inline">Añadir recurrente</span>
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="w-full"
-                    icon={<Icon name="add" size={16} />}
-                    onClick={() => setCreatingPlan(true)}
-                  >
-                    <span className="md:hidden">A plazos</span>
-                    <span className="hidden md:inline">Añadir a plazos</span>
-                  </Button>
+              <CalendarPanel data-payments-calendar>
+                <Calendar dayBadges={calendarBadges} showToday={false} />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-status-positive" aria-hidden="true" />
+                    Pagado
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-accent-default" aria-hidden="true" />
+                    Pendiente
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-status-danger" aria-hidden="true" />
+                    Vencido
+                  </span>
                 </div>
-
-                <CalendarPanel data-payments-calendar>
-                  <Calendar dayBadges={calendarBadges} showToday={false} />
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-9 text-text-secondary">
-                    <span className="inline-flex items-center gap-1">
-                      <span
-                        className="h-2 w-2 rounded-full bg-status-positive"
-                        aria-hidden="true"
-                      />
-                      Pagado
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-accent-default" aria-hidden="true" />
-                      Pendiente
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-status-danger" aria-hidden="true" />
-                      Vencido
-                    </span>
-                  </div>
-                </CalendarPanel>
-              </Card>
+              </CalendarPanel>
+            </Card>
             </div>
           }
         >

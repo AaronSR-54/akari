@@ -267,7 +267,7 @@ export function MovementsScreen() {
   ) : null;
 
   const filterFields = (
-    <Card data-filters-panel padding="sm" className="hidden md:block">
+    <Card data-filters-panel padding="md" className="hidden md:block">
       <div className="flex flex-col gap-2.5 lg:items-stretch">
         {searchControl}
         {advancedFilters()}

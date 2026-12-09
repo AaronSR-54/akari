@@ -49,17 +49,13 @@ test.describe('ajustes', () => {
     await expectGreetingForViewport(page);
   });
 
-  test('cambia tema y shell y persiste el tema', async ({ page }) => {
+  test('cambia el tema y lo persiste', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/ajustes');
     await chooseOption(page, 'Tema', 'Oscuro');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-    await chooseOption(page, 'Navegación de escritorio', 'Header');
-    await expect(page.locator('aside')).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Navegación principal' }).first()).toBeVisible();
   });
 
   test('exporta e importa una copia y reinicia los datos', async ({ page }) => {
@@ -67,7 +63,7 @@ test.describe('ajustes', () => {
     await page.goto('/ajustes');
     await page.getByRole('button', { name: 'Exportar copia' }).click();
     const exportDialog = page.getByRole('dialog', { name: 'Cifrar la copia' });
-    await exportDialog.getByLabel(/Contraseña local/).fill(E2E_PASSCODE);
+    await exportDialog.getByLabel(/Contraseña de la copia/).fill(E2E_PASSCODE);
     const downloadPromise = page.waitForEvent('download');
     await exportDialog.getByRole('button', { name: 'Exportar' }).click();
     const download = await downloadPromise;
@@ -77,7 +73,7 @@ test.describe('ajustes', () => {
 
     await page.getByLabel('Archivo de copia de seguridad').setInputFiles(backupPath!);
     const importDialog = page.getByRole('dialog', { name: 'Descifrar la copia' });
-    await importDialog.getByLabel(/Contraseña local/).fill(E2E_PASSCODE);
+    await importDialog.getByLabel(/Contraseña de la copia/).fill(E2E_PASSCODE);
     await importDialog.getByRole('button', { name: 'Importar' }).click();
     await expect(page.getByText('Copia importada')).toBeVisible();
 

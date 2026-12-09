@@ -9,9 +9,9 @@ describe('carousel', () => {
     expect(easeInOutSmooth(0.25)).toBeCloseTo(0.15625);
   });
 
-  it('normaliza el delta de rueda por píxeles, líneas y páginas', () => {
-    expect(wheelDelta({ deltaMode: 0, deltaY: 12 })).toBe(12);
-    expect(wheelDelta({ deltaMode: 1, deltaY: 3 })).toBe(48);
-    expect(wheelDelta({ deltaMode: 2, deltaY: 1 })).toBe(400);
+  it('normaliza el delta horizontal de rueda por píxeles, líneas y páginas', () => {
+    expect(wheelDelta({ deltaMode: 0, deltaX: 12 })).toBe(12);
+    expect(wheelDelta({ deltaMode: 1, deltaX: 3 })).toBe(48);
+    expect(wheelDelta({ deltaMode: 2, deltaX: 1 })).toBe(400);
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InstallmentPlan, Recurrence } from '@akari/domain';
@@ -180,7 +180,7 @@ describe('UpcomingInstallments', () => {
     expect(rows[1]).toHaveTextContent('Portátil');
   });
 
-  it('en escritorio muestra tres pagos por página', () => {
+  it('en escritorio muestra cuatro pagos por página y pagina todos', () => {
     render(
       <UpcomingInstallments
         plans={[
@@ -188,12 +188,17 @@ describe('UpcomingInstallments', () => {
           makePlan('b', 'Dos', '2026-12-29'),
           makePlan('c', 'Tres', '2027-01-29'),
           makePlan('d', 'Cuatro', '2027-02-28'),
+          makePlan('e', 'Cinco', '2027-03-29'),
         ]}
         fitToHeight
       />,
     );
-    expect(screen.getAllByRole('link', { name: /Ver detalle de/ })).toHaveLength(4);
-    expect(screen.getByRole('group', { name: 'Próximos pagos en carrusel' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Ver detalle de/ })).toHaveLength(5);
+    const carousel = screen.getByRole('group', { name: 'Próximos pagos en carrusel' });
+    const pages = Array.from(carousel.children) as HTMLElement[];
+    expect(pages).toHaveLength(2);
+    expect(within(pages[0]!).getAllByRole('link', { name: /Ver detalle de/ })).toHaveLength(4);
+    expect(within(pages[1]!).getAllByRole('link', { name: /Ver detalle de/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /^Ir a/ })).toHaveLength(2);
   });
 
@@ -223,6 +228,23 @@ describe('UpcomingInstallments', () => {
     expect(screen.getAllByRole('link', { name: /Ver detalle de/ })).toHaveLength(4);
     expect(screen.getByRole('group', { name: 'Próximos pagos en carrusel' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Ir a/ })).toHaveLength(2);
+  });
+
+  it('en móvil sin tope recorre todos los pagos de dos en dos', () => {
+    stubMatch(false);
+    render(
+      <UpcomingInstallments
+        plans={[
+          makePlan('a', 'Uno', '2026-11-29'),
+          makePlan('b', 'Dos', '2026-12-29'),
+          makePlan('c', 'Tres', '2027-01-29'),
+          makePlan('d', 'Cuatro', '2027-02-28'),
+          makePlan('e', 'Cinco', '2027-03-29'),
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole('link', { name: /Ver detalle de/ })).toHaveLength(5);
+    expect(screen.getAllByRole('button', { name: /^Ir a/ })).toHaveLength(3);
   });
 
   it('respeta el máximo de pagos cuando no se ajusta a la altura', () => {

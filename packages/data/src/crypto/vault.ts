@@ -1,14 +1,11 @@
-import { bytesToBase64, randomBytes, type Bytes } from './encoding.js';
+import type { Bytes } from './encoding.js';
 import {
-  assertPasscode,
+  VAULT_AAD,
   derivePasscodeKey,
   deriveRecoveryKey,
   generateDek,
-  generateRecoveryKey,
+  generateDeviceKey,
   importDek,
-  VAULT_AAD,
-  PBKDF2_ITERATIONS,
-  SALT_BYTES,
   unwrapKey,
   wrapKey,
   type WrappedKey,
@@ -16,8 +13,8 @@ import {
 
 export const VAULT_ID = 'vault';
 export const VAULT_FORMAT = 'akari-vault';
-export const VAULT_VERSION = 1;
-export const DEFAULT_AUTO_LOCK_MINUTES = 15;
+export const VAULT_VERSION = 2;
+export const LEGACY_VAULT_VERSION = 1;
 
 export type KeyDerivation = {
   name: 'PBKDF2';
@@ -30,81 +27,137 @@ export type VaultRecovery = WrappedKey & {
   salt: string;
 };
 
-export type VaultRecord = {
+type VaultBase = {
   id: typeof VAULT_ID;
   format: typeof VAULT_FORMAT;
-  version: typeof VAULT_VERSION;
-  kdf: KeyDerivation;
-  wrappedDek: WrappedKey;
-  recovery: VaultRecovery;
-  autoLockMinutes: number;
   createdAt: string;
   updatedAt: string;
 };
 
-export type CreatedVault = {
-  record: VaultRecord;
-  dek: Bytes;
-  recoveryKey: string;
+export type LegacyVaultRecord = VaultBase & {
+  version: typeof LEGACY_VAULT_VERSION;
+  kdf: KeyDerivation;
+  wrappedDek: WrappedKey;
+  recovery: VaultRecovery;
+  autoLockMinutes: number;
 };
 
-export function isVaultRecord(value: unknown): value is VaultRecord {
-  if (!value || typeof value !== 'object') return false;
-  const candidate = value as Partial<VaultRecord>;
-  return (
-    candidate.id === VAULT_ID &&
-    candidate.format === VAULT_FORMAT &&
-    candidate.version === VAULT_VERSION &&
-    typeof candidate.kdf?.salt === 'string' &&
-    typeof candidate.wrappedDek?.ciphertext === 'string' &&
-    typeof candidate.recovery?.ciphertext === 'string'
+export type DeviceVaultRecord = VaultBase & {
+  version: typeof VAULT_VERSION;
+  /** Clave de datos envuelta con la clave de dispositivo. */
+  device: WrappedKey;
+  /** Clave AES-GCM no exportable del dispositivo, persistida con IndexedDB. */
+  deviceKey: CryptoKey;
+};
+
+export type VaultRecord = DeviceVaultRecord | LegacyVaultRecord;
+
+export type CreatedVault = {
+  record: DeviceVaultRecord;
+  dek: Bytes;
+};
+
+function isCryptoKey(value: unknown): value is CryptoKey {
+  const candidate = value as Partial<CryptoKey> | null;
+  return Boolean(
+    candidate &&
+      candidate.type === 'secret' &&
+      candidate.algorithm?.name === 'AES-GCM' &&
+      Array.isArray(candidate.usages),
   );
 }
 
-export async function createVault(
-  passcode: string,
-  options: { autoLockMinutes?: number; now?: Date; iterations?: number } = {},
-): Promise<CreatedVault> {
-  assertPasscode(passcode);
-  const now = (options.now ?? new Date()).toISOString();
-  const iterations = options.iterations ?? PBKDF2_ITERATIONS;
-  const dek = generateDek();
-  const salt = randomBytes(SALT_BYTES);
-  const passcodeKey = await derivePasscodeKey(passcode, salt, iterations);
-  const wrappedDek = await wrapKey(dek, passcodeKey, VAULT_AAD.passcode);
-
-  const recoveryKey = generateRecoveryKey();
-  const recoverySalt = randomBytes(SALT_BYTES);
-  const recoveryWrappingKey = await deriveRecoveryKey(recoveryKey, recoverySalt);
-  const recovery = {
-    ...(await wrapKey(dek, recoveryWrappingKey, VAULT_AAD.recovery)),
-    salt: bytesToBase64(recoverySalt),
+export function isVaultRecord(value: unknown): value is VaultRecord {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as {
+    id?: unknown;
+    format?: unknown;
+    version?: unknown;
+    createdAt?: unknown;
+    updatedAt?: unknown;
+    device?: { ciphertext?: unknown; iv?: unknown };
+    deviceKey?: unknown;
+    kdf?: { salt?: unknown };
+    wrappedDek?: { ciphertext?: unknown };
+    recovery?: { ciphertext?: unknown };
   };
+  const base =
+    candidate.id === VAULT_ID &&
+    candidate.format === VAULT_FORMAT &&
+    typeof candidate.createdAt === 'string' &&
+    typeof candidate.updatedAt === 'string';
+  if (!base) return false;
+  if (candidate.version === VAULT_VERSION) {
+    return (
+      typeof candidate.device?.ciphertext === 'string' &&
+      typeof candidate.device?.iv === 'string' &&
+      isCryptoKey(candidate.deviceKey)
+    );
+  }
+  if (candidate.version === LEGACY_VAULT_VERSION) {
+    return (
+      typeof candidate.kdf?.salt === 'string' &&
+      typeof candidate.wrappedDek?.ciphertext === 'string' &&
+      typeof candidate.recovery?.ciphertext === 'string'
+    );
+  }
+  return false;
+}
 
+export function isLegacyVault(record: VaultRecord): record is LegacyVaultRecord {
+  return record.version === LEGACY_VAULT_VERSION;
+}
+
+async function wrapWithDevice(dek: Bytes): Promise<{ device: WrappedKey; deviceKey: CryptoKey }> {
+  const deviceKey = await generateDeviceKey();
+  return {
+    device: await wrapKey(dek, deviceKey, VAULT_AAD.device),
+    deviceKey,
+  };
+}
+
+export async function createDeviceVault(options: { now?: Date } = {}): Promise<CreatedVault> {
+  const now = (options.now ?? new Date()).toISOString();
+  const dek = generateDek();
+  const { device, deviceKey } = await wrapWithDevice(dek);
   return {
     dek,
-    recoveryKey,
     record: {
       id: VAULT_ID,
       format: VAULT_FORMAT,
       version: VAULT_VERSION,
-      kdf: {
-        name: 'PBKDF2',
-        hash: 'SHA-256',
-        iterations,
-        salt: bytesToBase64(salt),
-      },
-      wrappedDek,
-      recovery,
-      autoLockMinutes: options.autoLockMinutes ?? DEFAULT_AUTO_LOCK_MINUTES,
+      device,
+      deviceKey,
       createdAt: now,
       updatedAt: now,
     },
   };
 }
 
+export async function unwrapVaultWithDevice(record: DeviceVaultRecord): Promise<Bytes> {
+  return unwrapKey(record.device, record.deviceKey, VAULT_AAD.device);
+}
+
+/** Pasa un vault antiguo al formato de clave de dispositivo conservando su DEK. */
+export async function migrateVaultToDevice(
+  record: LegacyVaultRecord,
+  dek: Bytes,
+  now = new Date(),
+): Promise<DeviceVaultRecord> {
+  const { device, deviceKey } = await wrapWithDevice(dek);
+  return {
+    id: VAULT_ID,
+    format: VAULT_FORMAT,
+    version: VAULT_VERSION,
+    device,
+    deviceKey,
+    createdAt: record.createdAt,
+    updatedAt: now.toISOString(),
+  };
+}
+
 export async function unwrapVaultWithPasscode(
-  record: VaultRecord,
+  record: LegacyVaultRecord,
   passcode: string,
 ): Promise<Bytes> {
   const key = await derivePasscodeKey(passcode, base64(record.kdf.salt), record.kdf.iterations);
@@ -112,45 +165,11 @@ export async function unwrapVaultWithPasscode(
 }
 
 export async function unwrapVaultWithRecovery(
-  record: VaultRecord,
+  record: LegacyVaultRecord,
   recoveryKey: string,
 ): Promise<Bytes> {
   const key = await deriveRecoveryKey(recoveryKey, base64(record.recovery.salt));
   return unwrapKey(record.recovery, key, VAULT_AAD.recovery);
-}
-
-export async function rewrapPasscode(
-  record: VaultRecord,
-  dek: Bytes,
-  newPasscode: string,
-  now = new Date(),
-): Promise<VaultRecord> {
-  assertPasscode(newPasscode);
-  const salt = randomBytes(SALT_BYTES);
-  const passcodeKey = await derivePasscodeKey(newPasscode, salt, record.kdf.iterations);
-  return {
-    ...record,
-    kdf: {
-      name: 'PBKDF2',
-      hash: 'SHA-256',
-      iterations: record.kdf.iterations,
-      salt: bytesToBase64(salt),
-    },
-    wrappedDek: await wrapKey(dek, passcodeKey, VAULT_AAD.passcode),
-    updatedAt: now.toISOString(),
-  };
-}
-
-export async function updateAutoLock(
-  record: VaultRecord,
-  autoLockMinutes: number,
-  now = new Date(),
-): Promise<VaultRecord> {
-  return {
-    ...record,
-    autoLockMinutes: Math.max(1, Math.round(autoLockMinutes)),
-    updatedAt: now.toISOString(),
-  };
 }
 
 export async function openVaultKey(dek: Bytes): Promise<CryptoKey> {

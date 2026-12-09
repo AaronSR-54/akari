@@ -60,10 +60,11 @@ El panel SHALL presentar tres vistas en este orden: gastos por categoría, lími
 
 #### Scenario: Rueda, arrastre y teclado en escritorio
 
-- **WHEN** la persona usa la rueda vertical sobre el panel, lo arrastra con el ratón o pulsa las flechas con el carrusel enfocado
+- **WHEN** la persona usa el gesto horizontal del trackpad sobre el panel, lo arrastra con el ratón o pulsa las flechas con el carrusel enfocado
 - **THEN** el carrusel avanza o retrocede una vista y los puntos marcan la nueva posición
 - **AND** el filtro de periodo y el resto del resumen no se mueven
-- **AND** en la primera o la última vista la rueda deja de capturarse y la página vuelve a desplazarse con normalidad
+- **AND** la rueda vertical no se captura y la página se desplaza con normalidad
+- **AND** el gesto horizontal deja de paginar en la primera o la última vista
 - **AND** el arrastre termina con la vista alineada y no activa por accidente un control de la vista
 
 #### Scenario: Sin desbordamiento de página
@@ -120,4 +121,3 @@ Cada vista SHALL resolver su propio estado vacío sin ocultar las demás ni romp
 - **THEN** esa vista muestra su estado informativo con la acción que corresponda
 - **AND** las otras dos vistas y el filtro siguen operativos
 - **AND** la navegación horizontal sigue disponible
-

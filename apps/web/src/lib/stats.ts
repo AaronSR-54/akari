@@ -162,4 +162,4 @@ export const ADD_LIMIT_CLASS =
   'text-ui-11-strong text-accent-strong underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
 
 export const BALANCE_WIDGET_SLIDES = ['movements', 'balance'] as const;
-export const BALANCE_MOVEMENT_LIMIT = 2;
+export const BALANCE_MOVEMENT_LIMIT = 3;

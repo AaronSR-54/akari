@@ -115,8 +115,14 @@ function OverviewBody({
 
   const currency = overview.accounts[0]?.currency ?? 'EUR';
   const month = overview.month;
-  const { monthDays, estimatedTotal, openingTotal, openingLabel, openingAriaLabel } =
-    buildDashboardMonthView({ overview, currency });
+  const {
+    monthDays,
+    estimatedTotalMinor,
+    currentTotalMinor,
+    openingTotal,
+    openingLabel,
+    openingAriaLabel,
+  } = buildDashboardMonthView({ overview, currency });
   const totalBalances = balanceOrZero(overview.totalBalances, primaryCurrency);
   const multipleTotals = totalBalances.length > 1;
   const accountsTitle = (
@@ -159,8 +165,6 @@ function OverviewBody({
           plans={overview.installments}
           recurrences={overview.recurrences}
           title="Próximos pagos"
-          limit={4}
-          mobileLimit={4}
           fitToHeight
           hideEmptyOnMobile
           emptyMessage="No tienes pagos activos. Añade una suscripción o un pago a plazos desde Pagos."
@@ -197,9 +201,13 @@ function OverviewBody({
 
         <div className="relative z-10 -mt-2" data-hero="balance-widget">
           <BalanceMovementsWidget
-            netMinor={month.netMinor}
             currency={currency}
-            estimatedTotal={estimatedTotal}
+            estimatedTotalMinor={estimatedTotalMinor}
+            currentTotalMinor={currentTotalMinor}
+            remainingDays={month.estimate.remainingDays}
+            incomeMinor={month.incomeMinor}
+            expenseMinor={month.expenseMinor}
+            netMinor={month.netMinor}
             movements={overview.recentMovements}
             bankIdFor={bankIdFor}
             onSelectMovement={openMovementDetail}

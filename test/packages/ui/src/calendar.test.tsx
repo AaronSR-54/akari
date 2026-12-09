@@ -194,17 +194,19 @@ describe('calendar', () => {
     expect(screen.getByRole('button', { name: '2040' })).toBeInTheDocument();
   });
 
-  it('mantiene el mismo tamaño al cambiar entre días, meses y años', async () => {
+  it('mantiene el mismo tamaño compacto al cambiar entre días, meses y años', async () => {
     const user = userEvent.setup();
     renderCalendar();
     const body = screen.getByTestId('calendar-body');
-    expect(body).toHaveClass('min-h-80');
+    expect(body).toHaveClass('min-h-0');
+    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('h-10');
+    expect(screen.getAllByRole('columnheader')[0]).toHaveClass('h-6');
 
     await user.click(screen.getByRole('button', { name: /Elegir mes y año/ }));
-    expect(screen.getByTestId('calendar-body')).toHaveClass('min-h-80');
+    expect(screen.getByTestId('calendar-body')).toHaveClass('min-h-0');
 
     await user.click(screen.getByRole('button', { name: /Elegir año/ }));
-    expect(screen.getByTestId('calendar-body')).toHaveClass('min-h-80');
+    expect(screen.getByTestId('calendar-body')).toHaveClass('min-h-0');
   });
 
   it('un tercer clic en la cabecera vuelve a la rejilla de días', async () => {

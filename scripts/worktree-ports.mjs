@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execGit } from './lib/workflow.mjs';
+import { linkWorktreeEnv, resolveMainWorktree } from './lib/worktree-env.mjs';
 import { isPortFree, readPorts, resolvePorts } from './lib/ports.mjs';
 import { startPreview, stopPreview } from './worktree-preview.mjs';
 
@@ -73,6 +74,7 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
     const saved = readPorts(root) ?? ports;
 
     if (args.command === 'dev') {
+      linkWorktreeEnv({ mainRoot: resolveMainWorktree(root), worktree: root });
       if (!(await isPortFree(saved.dev))) {
         throw new Error(`El puerto de desarrollo ${saved.dev} está ocupado; cierra el proceso que lo usa o pasa --dev-port.`);
       }

@@ -73,7 +73,15 @@ describe('PaymentCalendar', () => {
     renderCalendar();
 
     expect(screen.getByRole('heading', { name: 'Calendario de pagos' })).not.toBeNull();
-    expect(screen.getByRole('grid', { name: 'Diciembre 2026' })).not.toBeNull();
+    const grid = screen.getByRole('grid', { name: 'Diciembre 2026' });
+    expect(grid).not.toBeNull();
+    const hollow = grid.closest('[data-calendar-filter]');
+    expect(hollow?.className).toContain('bg-surface-sunken');
+    expect(hollow?.className).toContain('p-4');
+    const animated = grid.closest('[data-animated-height]');
+    expect(animated?.className).toContain('transition-[height]');
+    expect(animated?.className).toContain('duration-slow');
+    expect(animated?.className).toContain('motion-reduce:transition-none');
     expect(screen.getAllByText('1 de diciembre de 2026').length).toBeGreaterThan(0);
     const summary = document.querySelector('[data-day-summary]') as HTMLElement;
     expect(within(summary).getByText('Pago 1')).not.toBeNull();

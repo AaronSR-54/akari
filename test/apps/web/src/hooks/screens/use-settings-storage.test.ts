@@ -18,6 +18,10 @@ vi.mock('@web/components/vault-context', () => ({
 
 import { useSettingsStorage } from '@web/hooks/screens/use-settings-storage';
 
+// La copia cifrada deriva PBKDF2 con 600.000 iteraciones y la suite paralela
+// puede acercarse al timeout por defecto.
+vi.setConfig({ testTimeout: 20_000 });
+
 let db: AkariDB;
 const PASSCODE = 'contraseña-larga';
 
