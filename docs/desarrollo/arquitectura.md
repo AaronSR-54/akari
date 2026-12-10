@@ -152,6 +152,10 @@ El panel de estadísticas (`StatsPanel`) reúne tres vistas —desglose circular
 - La navegación principal tiene cuatro destinos en todas las variantes: Resumen, Movimientos, Grupos y Pagos. No incluye «Cuentas»: las cuentas se abren desde el panel del resumen, el buscador global y los enlaces contextuales (detalle de movimiento, cuota, recurrencia y avisos), y las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` marcan Resumen como destino activo con la lista de secciones heredadas de `NavItem`. La barra inferior móvil reparte los cuatro destinos en dos columnas a cada lado del botón central de alta de movimiento.
 - La campana del shell despliega un panel de avisos alimentado por `useNotifications`, que llama al selector puro `buildNotifications` y se refresca con `useLiveQuery`. Al abrirse, el panel difumina el fondo de la página con el mismo desenfoque ligero que las modales y usa una superficie translúcida; muestra en una única lista ordenada por fecha los pagos próximos o vencidos (con saldo de la cuenta y cobertura), la actividad de cuentas conjuntas (con el autor del movimiento) y las liquidaciones pendientes o recibidas del perfil «Marta». Los movimientos de cuentas conjuntas guardan `memberId`; al abrir el panel se marcan los avisos como vistos en `Settings.seenNotificationIds` y la campana solo cuenta los no vistos. Cada aviso es un enlace: los pagos abren `/cuotas/<id>` o `/recurrentes/<id>`, las cuentas y liquidaciones abren su detalle y la cabecera ofrece «Limpiar notificaciones», que descarta la bandeja actual y la persiste en `Settings.dismissedNotificationIds` para que no reaparezca al reabrir el panel. El registro del pago o la cuota se hace desde el detalle, siempre con una confirmación que muestra importe y fecha.
 
+## Despliegue
+
+La app se publica en Vercel desde GitHub Actions (`.github/workflows/ci.yml`). El proyecto usa `apps/web` como Root Directory, Node 24 y las variables `NEXT_PUBLIC_*` configuradas por entorno en Vercel. Los trabajos `deploy-preview` y `deploy-production` dependen de `verify` y usan Vercel CLI con `--prebuilt`, de modo que el build ocurre en el runner y Vercel solo aloja el resultado. Los E2E corren en paralelo y no bloquean el despliegue; el preview de cada PR cubre la revisión visual. La guía operativa está en [Despliegue](./despliegue.md).
+
 ## Pruebas
 
 | Capa | Herramienta | Dónde |
@@ -169,6 +173,7 @@ Los tests viven en `test/` con la misma ruta que el código de `src`
 ## Documentos relacionados
 
 - [Nube y sincronización](./nube-supabase.md)
+- [Despliegue](./despliegue.md)
 - [Rendimiento base](./rendimiento-base.md)
 - [Iconos de bancos](./iconos-bancos.md)
 - [Puesta en marcha](./puesta-en-marcha.md)

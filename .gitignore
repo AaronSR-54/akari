@@ -2,6 +2,7 @@ node_modules/
 node_modules
 .next/
 .next-perf/
+.vercel/
 out/
 dist/
 coverage/
@@ -19,3 +20,5 @@ test-results/
 supabase/.temp/
 supabase/.branches/
 next-env.d.ts
+.vercel
+.env*

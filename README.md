@@ -58,6 +58,7 @@ Abre `http://localhost:3000`. La primera vez te llevará a `/onboarding`, un asi
 - [Arquitectura](docs/desarrollo/arquitectura.md)
 - [Nube y sincronización](docs/desarrollo/nube-supabase.md)
 - [Puesta en marcha](docs/desarrollo/puesta-en-marcha.md)
+- [Despliegue](docs/desarrollo/despliegue.md)
 - [Convenciones](docs/desarrollo/convenciones.md)
 - [Mapa diseño → código](docs/desarrollo/mapa-diseno-codigo.md)
 - [Desviaciones y alcance diferido](docs/desarrollo/desviaciones.md)
