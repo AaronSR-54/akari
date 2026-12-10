@@ -134,6 +134,78 @@ function patchManifest() {
   );
 }
 
+// El splash del sistema se retira en el primer frame de la actividad, pero el
+// WebView tarda en cargar la página remota: entre medias se veía un hueco
+// crema con la barra de estado negra. La librería splashscreen ya está en el
+// proyecto, así que la usamos para mantener el wordmark hasta que la web ha
+// cargado y el loader puede relevarlo sin cambiar de imagen.
+function patchMainActivity() {
+  const file = resolve(
+    web,
+    'android/app/src/main/java/com/akarifinance/app/MainActivity.java',
+  );
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    `package com.akarifinance.app;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.webkit.WebView;
+import androidx.activity.EdgeToEdge;
+import androidx.core.splashscreen.SplashScreen;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+
+    private static final long SPLASH_MIN_MS = 350L;
+    private static final long SPLASH_TIMEOUT_MS = 3000L;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        keepSplashUntilWebViewReady(splashScreen);
+        makeWebViewTransparent();
+        // El icono del sistema y el wordmark del fondo de ventana son el mismo
+        // dibujo a la misma escala: retirar el splash sin animación deja un
+        // cambio de píxeles idénticos en vez de un fundido con deriva.
+        splashScreen.setOnExitAnimationListener(splashScreenView -> splashScreenView.remove());
+    }
+
+    /**
+     * Mantiene el splash hasta que el WebView ha cargado la página. Sin esto el
+     * icono desaparece en el primer frame de la actividad y deja un hueco antes
+     * de que la app pinte su propio loader.
+     */
+    private void keepSplashUntilWebViewReady(SplashScreen splashScreen) {
+        final long startedAt = SystemClock.uptimeMillis();
+        splashScreen.setKeepOnScreenCondition(() -> {
+            long elapsed = SystemClock.uptimeMillis() - startedAt;
+            if (elapsed < SPLASH_MIN_MS) return true;
+            if (elapsed >= SPLASH_TIMEOUT_MS) return false;
+            WebView webView = getBridge() == null ? null : getBridge().getWebView();
+            return webView == null || webView.getProgress() < 100;
+        });
+    }
+
+    /**
+     * Deja ver el wordmark de akari_window_background hasta que la web pinta
+     * su propio loader. Capacitor pinta el WebView con el color de fondo de la
+     * configuración; lo anulamos aquí para que no tape el splash mientras carga.
+     */
+    private void makeWebViewTransparent() {
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(Color.TRANSPARENT);
+        }
+    }
+}
+`,
+  );
+}
+
 writeColors(resolve(res, 'values'), SPLASH_LIGHT);
 writeColors(resolve(res, 'values-night'), SPLASH_DARK);
 writeIconBackground();
@@ -145,4 +217,5 @@ writeWindowBackground();
 patchPostSplashTheme();
 patchManifest();
 patchStyles();
+patchMainActivity();
 console.log('Recursos nativos de Android actualizados (icono y splash).');
