@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 const TEMPORARY_SESSION_KEY = 'akari:temporary-session';
 
-test.describe('política de privacidad', () => {
-  test('es pública y no exige iniciar sesión ni completar el onboarding', async ({ page }) => {
+test.describe('páginas legales', () => {
+  test('la política de privacidad es pública y no exige iniciar sesión', async ({ page }) => {
     await page.goto('/privacidad');
 
     await expect(page).toHaveURL(/\/privacidad$/);
@@ -15,6 +15,33 @@ test.describe('política de privacidad', () => {
       'href',
       'mailto:aaronsanzroca@gmail.com',
     );
+  });
+
+  test('la eliminación de cuenta es pública y explica pasos y plazos', async ({ page }) => {
+    await page.goto('/eliminar-cuenta');
+
+    await expect(page).toHaveURL(/\/eliminar-cuenta$/);
+    await expect(
+      page.getByRole('heading', { name: 'Eliminación de cuenta y datos', level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: '4. Eliminar la cuenta y los datos en la nube' }),
+    ).toBeVisible();
+    await expect(page.getByText(/30 días/).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'aaronsanzroca@gmail.com' }).first()).toHaveAttribute(
+      'href',
+      /mailto:aaronsanzroca@gmail.com/,
+    );
+  });
+
+  test('la política enlaza a la página de eliminación de cuenta', async ({ page }) => {
+    await page.goto('/privacidad');
+    await page.getByRole('link', { name: 'eliminación de cuenta' }).click();
+
+    await expect(page).toHaveURL(/\/eliminar-cuenta$/);
+    await expect(
+      page.getByRole('heading', { name: 'Eliminación de cuenta y datos', level: 1 }),
+    ).toBeVisible();
   });
 
   test('la tarjeta de privacidad de Ajustes enlaza a la política', async ({ page }) => {
