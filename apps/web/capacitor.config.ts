@@ -29,7 +29,7 @@ if (parsed.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(parsed.h
 }
 
 const config: CapacitorConfig = {
-  appId: 'com.akari.app',
+  appId: 'com.akarifinance.app',
   appName: 'akari',
   webDir: 'public',
   backgroundColor: semanticColors['surface/canvas']!.light,

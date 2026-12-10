@@ -67,7 +67,7 @@ La app nativa se prepara como contenedor de la URL desplegada, no como export es
 
 ### Configuración
 
-`apps/web/capacitor.config.ts` declara `appId: 'com.akari.app'`, `appName: 'akari'`, `webDir: 'public'`, `backgroundColor` del lienzo y `server.url` desde `CAPACITOR_SERVER_URL`. La variable es obligatoria: sin URL el CLI falla con un mensaje claro en lugar de empaquetar la carpeta de imágenes de bancos como si fuera la app.
+`apps/web/capacitor.config.ts` declara `appId: 'com.akarifinance.app'`, `appName: 'akari', `webDir: 'public'`, `backgroundColor` del lienzo y `server.url` desde `CAPACITOR_SERVER_URL`. La variable es obligatoria: sin URL el CLI falla con un mensaje claro en lugar de empaquetar la carpeta de imágenes de bancos como si fuera la app.
 
 ```bash
 export CAPACITOR_SERVER_URL=https://akari.example.com

@@ -71,7 +71,7 @@ En `install` se precarga `/` y el manifest, se lee el HTML de `/` para extraer l
 
 ### Capacitor como contenedor remoto, no como export estático
 
-`apps/web/capacitor.config.ts` declara `appId: 'com.akari.app'`, `appName: 'akari'`, `webDir: 'public'` y `server.url` leída de `CAPACITOR_SERVER_URL`. Si la variable falta, el arranque del CLI falla con un mensaje claro: sin URL no hay app que cargar y no se debe empaquetar una carpeta de imágenes de bancos como si fuera la app. La URL debe ser HTTPS; solo se activa `cleartext` para URLs `http://` de desarrollo.
+`apps/web/capacitor.config.ts` declara `appId: 'com.akarifinance.app'`, `appName: 'akari', `webDir: 'public'` y `server.url` leída de `CAPACITOR_SERVER_URL`. Si la variable falta, el arranque del CLI falla con un mensaje claro: sin URL no hay app que cargar y no se debe empaquetar una carpeta de imágenes de bancos como si fuera la app. La URL debe ser HTTPS; solo se activa `cleartext` para URLs `http://` de desarrollo.
 
 Se añaden scripts en `apps/web/package.json` (`native:add:android`, `native:add:ios`, `native:sync`, `native:open:android`, `native:open:ios`) y envoltorios en la raíz. Las carpetas `apps/web/android` y `apps/web/ios` se generan con `cap add` y quedan en `.gitignore`; la documentación explica que requieren Android Studio o Xcode y que CI no las construye.
 
