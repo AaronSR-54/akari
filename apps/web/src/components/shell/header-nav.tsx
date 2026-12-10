@@ -62,7 +62,7 @@ export function HeaderNav({
           })}
         </nav>
         <div className="flex items-center gap-3">
-          <IconButton aria-label="Buscar" icon={<IconSearch size={20} />} onClick={onOpenSearch} />
+          <IconButton aria-label="Buscar" icon={<IconSearch size={20} />} size="lg" onClick={onOpenSearch} />
           <div className="relative z-30">
             <NotificationsMenu
               open={notificationsOpen}

@@ -101,7 +101,7 @@ De menor a mayor abstracción:
 | Componente | Propósito | Estados/Variantes clave | Cuándo usar / no usar |
 | --- | --- | --- | --- |
 | `Button` | Acción principal/secundaria | default, hover, focus, pressed, disabled, loading | Acciones; no para navegación (usar `Link`). |
-| `IconButton` | Acción con solo icono | idem | Acciones compactas con icono; siempre `aria-label`. |
+| `IconButton` | Acción con solo icono | apariencias `plain` (por defecto) y `surface` (fondo y borde para acciones secundarias compactas); tamaños `sm` (32) / `md` (40) / `lg` (44) | Acciones compactas con icono; siempre `aria-label`. |
 | `Fab` | Acción flotante primaria | — | Alta global de movimiento; una por pantalla. |
 | `Icon` | Icono tokenizado | tamaños sm/md/lg | Siempre con etiqueta si tiene significado. |
 | `Avatar` | Identidad de persona/cuenta | tamaños, tonos | Miembros, cuentas. |
@@ -233,6 +233,8 @@ De menor a mayor abstracción:
 
 | UI-044 | Las subpáginas muestran una vuelta plana de 44 px: en móvil ocupa el hueco de la marca en la barra superior y en escritorio va delante del título de `DesktopHeader`. El logo solo aparece en las páginas principales y la vuelta enlaza a la ruta padre conocida, no al historial. Sin fondo ni borde en reposo, hover `surface-sunken`; no añade altura ni se oculta al hacer scroll | Volver sin desplazar el título ni añadir una fila, mantener el acceso visible en páginas largas y no sacar de la app al abrir un enlace directo o recargar | `backTargetFor`, `BackLink`, `MobileTopBar`, `DesktopHeader` | 2026-12 |
 
+| UI-045 | En móvil, las acciones secundarias del hero de Movimientos («Importar movimientos» y «Exportar CSV») son `IconButton` compactos de 40 px con `appearance="surface"` (fondo y borde), alineados a la derecha del título y con el mismo tamaño que el control «Filtros», sin texto visible y con `aria-label` estable; en escritorio y tablet siguen como botones con texto junto al listado. Es una excepción consciente al mínimo táctil de 44 px de UI-014, justificada por la coherencia con el resto de controles de la pantalla | Devolver espacio vertical a la lista sin perder el comportamiento ni el objetivo táctil, y mantener los nombres accesibles que usan el composer y los E2E | `movements.tsx`, `IconButton`, `appearance="surface"` | 2026-12 |
+
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 ---
@@ -241,7 +243,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
 - **Dashboard** (`apps/web/src/components/pages/dashboard.tsx`): hero sin contenedor, saldo diario del mes, gráfica de saldo, widget de balance/movimientos, próximos pagos (planes y recurrencias en filas de agenda), widget de grupos en mini-tarjetas con «Debes» y «Te deben» por grupo y panel de estadísticas.
 - **Detalle de cuenta** (`account-detail.tsx`): panel con selector de cuentas, balance del mes, plazos y recurrentes.
-- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
+- **Movimientos** (`movements.tsx`): barra de filtros en tarjeta con calendario hundido, tabla y alta en modal; en móvil el hero muestra el título y, a su derecha, «Importar» y «Exportar» como `IconButton` compactos solo-icono de 40 px con fondo y borde secundarios, del mismo tamaño que «Filtros»; los filtros se apilan a ancho completo en la hoja inferior; mismas columnas que pagos.
 - **Pagos** (`payments.tsx`): panel en tarjeta con tipo, altas y calendario hundido, y listas por mes. En móvil, al salir el calendario por arriba, aparece una cabecera compacta con el mes, el total y un carril semanal sincronizado con el primer pago visible; los días con pagos llevan al primer pago de ese día.
 - **Grupos** (`groups.tsx`, `group-detail.tsx`): la lista antepone un panel de balance por divisa y muestra cada grupo como tarjeta blanca sobre un bloque hundido, con avatares, «Debes» y «Te deben» y la contraparte; los saldados cierran con una fila positiva. «Contactos» queda como acción secundaria. El creador se marca como «Tú» (`Member.isSelf`) y la identidad se resuelve por esa marca antes que por nombre. El detalle usa una columna lateral clara con la posición —importe neto, avatares, contraparte, direcciones y «Registrar gasto»— y una tarjeta de actividad con los accesos «Gestionar miembros» y «Añadir miembro»; a la derecha viven las `SlidingTabs`: **Resumen** (liquidación con las transferencias propias primero, historial y últimos gastos, cada bloque en su caja) y **Gastos** (lista completa en una caja). `GroupMembersDialog` gestiona roles, cuentas e ingresos y `GroupAddMemberDialog` abre el QR propio y la libreta de contactos.
 - **Contactos** (`contacts-dialog.tsx`): QR y código propio, alta por código o cámara, lista de pendientes.

@@ -531,9 +531,19 @@ test.describe('cuentas y movimientos', () => {
     const addButton = page.getByRole('button', { name: 'Añadir movimiento' });
     const mobile = (page.viewportSize()?.width ?? 0) < 768;
     await expect(exportButton).toBeVisible();
-    await expect(exportButton).toHaveText('Exportar');
     await expect(importButton).toBeVisible();
-    await expect(importButton).toHaveText('Importar');
+    if (mobile) {
+      await expect(exportButton).toHaveText('');
+      await expect(importButton).toHaveText('');
+      for (const button of [exportButton, importButton]) {
+        const box = await button.boundingBox();
+        expect(box?.width ?? 0).toBeGreaterThanOrEqual(40);
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+      }
+    } else {
+      await expect(exportButton).toHaveText('Exportar');
+      await expect(importButton).toHaveText('Importar');
+    }
     // El alta siempre está disponible: en escritorio sobre la lista y en móvil en el botón flotante.
     await expect(addButton).toBeVisible();
     const firstGroup = await page.locator('[data-day-group]:visible').first().boundingBox();
