@@ -68,6 +68,14 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .safe-top-start {
+    top: env(safe-area-inset-top, 0px);
+  }
+
   @media (max-width: 767px) {
     main.safe-bottom-content {
       padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));

@@ -1,0 +1,103 @@
+# PWA y app nativa
+
+akari se distribuye como aplicación web instalable y se prepara para envolverse como app nativa con Capacitor. La fuente de verdad de los datos sigue siendo IndexedDB en el dispositivo; la nube es opcional.
+
+## Instalación como aplicación
+
+- `apps/web/app/manifest.ts` sirve `/manifest.webmanifest` con el nombre, `start_url` y `scope` en `/`, `display: standalone`, idioma `es`, colores de `@akari/tokens` e iconos.
+- Los iconos viven en `apps/web/public/icons/` (`icon-192.png`, `icon-512.png` e `icon-maskable-512.png`) y el de Apple en `apps/web/app/apple-icon.png`. Se generan desde `apps/web/app/icon.svg` con fondo de lienzo y el logotipo dentro de la zona segura del maskable.
+- El layout raíz declara `viewport-fit=cover`, `theme-color` claro/oscuro, `color-scheme` y `appleWebApp`. El shell usa `safe-top` y `safe-bottom` para las áreas seguras.
+- En `/ajustes`, la tarjeta «Aplicación» ofrece «Instalar app» cuando el navegador emite `beforeinstallprompt`, explica Compartir → Añadir a inicio en iOS y muestra el estado real cuando ya está instalada o se ejecuta en Capacitor.
+
+Regenerar los iconos (requiere ImageMagick y `rsvg-convert`):
+
+```bash
+rsvg-convert -w 1024 -h 1024 apps/web/app/icon.svg -o /tmp/akari-logo.png
+magick -size 1024x1024 canvas:'#F7F2E9' /tmp/akari-logo.png -composite /tmp/akari-icon.png
+magick /tmp/akari-icon.png -resize 512x512 apps/web/public/icons/icon-512.png
+magick /tmp/akari-icon.png -resize 192x192 apps/web/public/icons/icon-192.png
+magick /tmp/akari-icon.png -resize 180x180 apps/web/app/apple-icon.png
+magick -size 1024x1024 canvas:'#F7F2E9' \( /tmp/akari-logo.png -resize 900x900 \) -gravity center -composite /tmp/akari-maskable.png
+magick /tmp/akari-maskable.png -resize 512x512 apps/web/public/icons/icon-maskable-512.png
+```
+
+## Service worker y caché
+
+`apps/web/public/sw.js` es un service worker propio, sin plugin de build. `ServiceWorkerRegistrar` lo registra solo en producción; en desarrollo desregistra versiones previas y borra las cachés `akari-*` para que `next dev` no sirva código viejo.
+
+| Petición | Estrategia |
+| --- | --- |
+| Navegación (`mode: navigate`) | Red primero; respaldo en la caché de la URL, luego `/` y, por último, un HTML mínimo de «Sin conexión» |
+| Payloads RSC (`?_rsc` o cabecera `RSC`) | Red primero con respaldo en caché |
+| `/_next/static/**`, `/icons/**`, `/banks/**` | Caché primero con revalidación en segundo plano |
+| Otros GET del mismo origen | Red primero con respaldo en caché |
+| Otros métodos, Supabase y orígenes distintos | Sin interceptar |
+
+- En `install` se precargan `/`, el manifest y los iconos; después se lee el HTML del shell para cachear sus `/_next/static/**` y las fuentes referenciadas por el CSS. Los fallos individuales se ignoran con `Promise.allSettled`, así que un recurso opcional no invalida la instalación.
+- En `activate` se eliminan las cachés `akari-*` que no corresponden a `SW_VERSION` y se hace `clients.claim()`.
+- `next.config.mjs` sirve `/sw.js` con `Cache-Control: no-cache, no-store, must-revalidate` y `Service-Worker-Allowed: /`, y el manifest con `no-cache`.
+- La caché contiene HTML, JS, CSS, fuentes e imágenes públicas. No contiene importes, entidades ni respuestas de Supabase.
+
+### Límite sin conexión
+
+Funcionan sin red el shell y las pantallas que ya se hayan visitado con el service worker controlando la página. Una pantalla que nunca se abrió puede no tener su HTML o su payload RSC en caché; en ese caso se muestra el respaldo de «Sin conexión». Los datos que sí están en IndexedDB siguen disponibles y los movimientos creados sin red se guardan con normalidad.
+
+### Comprobación manual
+
+1. Abrir la app con red y esperar a que el service worker esté activo (DevTools → Application → Service Workers).
+2. Visitar las pantallas que se quieran probar sin conexión.
+3. Activar «Offline» en DevTools o cortar la red y recargar. Debe verse el shell y la pantalla visitada.
+4. Navegar a otra pantalla visitada; debe seguir funcionando. Una pantalla no visitada puede caer en el respaldo.
+5. Desactivar «Offline» y recargar para recuperar la versión de red.
+
+### Actualizaciones y rollback
+
+- Al cambiar la estrategia o querer invalidar cachés, subir `SW_VERSION` en `apps/web/public/sw.js`. La versión nueva se activa con `skipWaiting`, borra las cachés anteriores y conserva IndexedDB, el vault y los ajustes.
+- Rollback de emergencia: publicar un `sw.js` que ejecute `self.registration.unregister()`, borre las cachés `akari-*` y no intercepte `fetch`. La siguiente visita deja el navegador sin controlador; los datos locales no se tocan.
+
+## App nativa con Capacitor
+
+La app nativa se prepara como contenedor de la URL desplegada, no como export estático: las rutas dinámicas (`/movimientos/<id>`, `/cuentas/<id>`…) impiden `output: 'export'` sin cambiar las URLs. Capacitor carga la URL de producción en un WebView y conserva la misma app, las mismas rutas y la misma IndexedDB del dispositivo.
+
+### Requisitos
+
+- Android: Android Studio con el SDK y un emulador o dispositivo.
+- iOS: macOS con Xcode y CocoaPods. En Linux se puede generar el proyecto, pero no compilar ni abrir el simulador de iOS.
+- Node y las dependencias del monorepo ya instaladas.
+
+### Configuración
+
+`apps/web/capacitor.config.ts` declara `appId: 'com.akari.app'`, `appName: 'akari'`, `webDir: 'public'`, `backgroundColor` del lienzo y `server.url` desde `CAPACITOR_SERVER_URL`. La variable es obligatoria: sin URL el CLI falla con un mensaje claro en lugar de empaquetar la carpeta de imágenes de bancos como si fuera la app.
+
+```bash
+export CAPACITOR_SERVER_URL=https://akari.example.com
+npm run native:add:android
+npm run native:add:ios
+npm run native:sync
+npm run native:open:android   # requiere Android Studio
+npm run native:open:ios       # requiere Xcode en macOS
+```
+
+- La URL debe ser HTTPS. Solo se permite HTTP en `localhost`/`127.0.0.1` para desarrollo.
+- `npm run native:sync` copia `apps/web/public` al proyecto nativo y actualiza los plugins; con `server.url` la app carga la URL remota, así que `webDir` solo satisface al CLI.
+- `apps/web/android/` y `apps/web/ios/` se generan con `native:add:*` y están en `.gitignore`. Se pueden borrar y regenerar; no se versionan.
+- La firma, los identificadores de tienda y la publicación quedan fuera de este change.
+
+### Comportamiento en el dispositivo
+
+- **Primer arranque:** necesita red para cargar la URL. Después, el service worker permite abrir el shell y las pantallas visitadas sin conexión, igual que en la PWA.
+- **Áreas seguras:** el layout declara `viewport-fit=cover`; `safe-top` protege la cabecera móvil y `safe-bottom` la barra inferior y las hojas. En iOS, `contentInset: 'never'` evita duplicar la inserción: la gestiona el CSS con `env(safe-area-inset-*)`.
+- **Botón atrás:** `NativeBackHandler` escucha el evento `backButton` de Capacitor, retrocede en el historial cuando hay navegación y llama a `App.exitApp()` en la raíz.
+- **Datos:** la app nativa usa el mismo origen y la misma IndexedDB que la URL cargada; no hay una base distinta ni una copia de los datos.
+
+### Riesgos conocidos
+
+- Capacitor documenta `server.url` para recarga en vivo, no como mecanismo de producción; aquí se usa porque el contenedor necesita la app completa. Si se migra a assets empaquetados, el diseño de rutas debe revisarse.
+- Apple puede rechazar una app que solo envuelve una web (guía 4.2). Es un riesgo de producto y de tienda que se decide fuera de este change.
+- CI (Linux) valida tipos, lint, pruebas y build web, pero no compila Android ni iOS.
+
+## Documentos relacionados
+
+- [Arquitectura](./arquitectura.md)
+- [Puesta en marcha](./puesta-en-marcha.md)
+- [Desviaciones y alcance diferido](./desviaciones.md)

@@ -228,7 +228,7 @@ describe('acciones de la cabecera móvil', () => {
     const acciones = buscar.closest('[data-mobile-actions]');
     expect(acciones?.className).toContain('fixed');
     expect(acciones?.className).toContain('right-5');
-    expect(acciones?.className).toContain('top-0');
+    expect(acciones?.className).toContain('safe-top-start');
     expect(acciones?.className).toContain('h-14');
     expect(acciones?.className).toContain('items-center');
     const pill = buscar.closest('[data-mobile-actions-pill]');
