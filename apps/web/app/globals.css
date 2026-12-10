@@ -340,6 +340,38 @@
   animation-delay: 120ms;
 }
 
+/* El splash nativo ya pinta el wordmark expandido y centrado. Para que el
+   relevo no cambie ni el tamaño ni la posición de la marca, el arranque
+   mantiene ese fotograma: la palabra queda abierta y solo el punto sigue
+   vivo. Así el loader nunca encoge la marca antes de que aparezca la app. */
+.akari-loading--expanded .akari-loading__mark,
+.akari-loading--expanded .akari-loading__stage,
+.akari-loading--expanded .akari-loading__word,
+.akari-loading--expanded .akari-loading__word > span,
+.akari-loading--expanded .akari-loading__stem,
+.akari-loading--expanded .akari-loading__ring {
+  animation: none;
+}
+
+.akari-loading--expanded .akari-loading__stage {
+  transform: none;
+}
+
+.akari-loading--expanded .akari-loading__word {
+  clip-path: none;
+}
+
+.akari-loading--expanded .akari-loading__word > span {
+  opacity: 1;
+  transform: none;
+}
+
+/* El punto arranca casi circular y empieza a botar unos 350 ms después,
+   cuando el fundido del splash ya ha terminado. */
+.akari-loading--expanded .akari-loading__dot {
+  animation-delay: calc(var(--akari-loader-cycle) * -0.035);
+}
+
 .akari-loading__stage {
   position: relative;
   display: inline-flex;

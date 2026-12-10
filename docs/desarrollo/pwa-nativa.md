@@ -91,6 +91,7 @@ npm run native:open:ios       # requiere Xcode en macOS
   - fija `windowSplashScreenBackground` claro/oscuro y usa el wordmark como `windowSplashScreenAnimatedIcon` (cabe en la zona segura del splash de Android 12+);
   - pinta el mismo wordmark como `android:windowBackground` del tema de arranque, para cubrir el hueco hasta que el WebView pinta;
   - quita el `android:background="@drawable/splash"` cuadrado (se estiraba como fondo de vistas) y el `android:roundIcon` heredado.
+- El loader de arranque (y el del desbloqueo del espacio local) usa `LoadingScreen holdExpanded`: mantiene el wordmark abierto y centrado, igual que el splash, con el punto botando, hasta que la app está lista. Así el fundido del splash del sistema revela exactamente la misma marca, sin salto de tamaño, posición ni opacidad, y el loader no encoge el logo antes de que aparezca la app.
 - El parche es necesario porque `android/` no se versiona: hay que ejecutar `native:assets` después de `native:add:android` y antes de compilar.
 
 ### Comportamiento en el dispositivo

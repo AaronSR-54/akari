@@ -26,6 +26,12 @@ describe('LoadingScreen', () => {
     expect(loader).not.toHaveClass('akari-loading--page');
   });
 
+  it('arranca con la palabra expandida para enlazar con el splash nativo', () => {
+    const { container } = render(<LoadingScreen fullscreen holdExpanded />);
+
+    expect(container.firstElementChild).toHaveClass('akari-loading--expanded');
+  });
+
   it('usa la variante integrada por defecto', () => {
     const { container } = render(<LoadingScreen />);
 

@@ -246,7 +246,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
       </div>
       {showSplash ? (
         <div className="fixed inset-0 z-[100]">
-          <LoadingScreen fullscreen leaving={bootLeaving} />
+          <LoadingScreen fullscreen holdExpanded leaving={bootLeaving} />
         </div>
       ) : null}
     </>
