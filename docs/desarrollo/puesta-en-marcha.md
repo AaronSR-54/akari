@@ -65,6 +65,10 @@ npm run start -w @akari/web
 
 `npm run build` genera primero los tokens y después la app.
 
+## Despliegue
+
+Producción y previews se publican en Vercel desde GitHub Actions: un push a `main` despliega producción y cada PR del repositorio genera una URL de preview. Requiere el proyecto en Vercel, los secretos `VERCEL_TOKEN`, `VERCEL_ORG_ID` y `VERCEL_PROJECT_ID` en GitHub y las variables de Supabase por entorno. El proceso completo está en [Despliegue](./despliegue.md).
+
 ## Pruebas
 
 ```bash
@@ -119,5 +123,6 @@ Proyectos E2E:
 ## Documentos relacionados
 
 - [Arquitectura](./arquitectura.md)
+- [Despliegue](./despliegue.md)
 - [Convenciones](./convenciones.md)
 - [Mapa diseño → código](./mapa-diseno-codigo.md)
