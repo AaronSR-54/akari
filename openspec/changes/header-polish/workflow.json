@@ -1,0 +1,16 @@
+{
+  "changeId": "header-polish",
+  "branch": "header-polish",
+  "cards": [
+    {
+      "publicId": "bcac3d5czhrm",
+      "title": "fix: header scroll con sidebar."
+    },
+    {
+      "publicId": "mnygxdjl71ni",
+      "title": "fix: alinear verticalmente header mobile"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-10T18:12:22.364Z"
+}
