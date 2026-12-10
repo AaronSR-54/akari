@@ -16,7 +16,7 @@ const linkClass = 'font-semibold text-accent-strong underline-offset-4 hover:und
 export default function PrivacyPage() {
   return (
     <main className="min-h-dvh bg-surface-canvas px-4 py-10 sm:py-16">
-      <article className="mx-auto flex max-w-3xl flex-col gap-6 rounded-2xl border border-border-subtle bg-surface-default p-6 text-ui-14 text-text-secondary sm:p-10">
+      <article className="mx-auto flex max-w-3xl flex-col gap-6 rounded-xl border border-border-subtle bg-surface-default p-6 text-ui-14 text-text-secondary sm:p-10">
         <header className="flex flex-col gap-2 border-b border-border-subtle pb-6">
           <p className="text-ui-10-strong uppercase tracking-overline text-text-tertiary">Akari</p>
           <h1 className="text-ui-28-bold text-text-primary">Política de privacidad</h1>
