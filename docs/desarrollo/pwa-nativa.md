@@ -83,6 +83,12 @@ npm run native:open:ios       # requiere Xcode en macOS
 - `apps/web/android/` y `apps/web/ios/` se generan con `native:add:*` y están en `.gitignore`. Se pueden borrar y regenerar; no se versionan.
 - La firma, los identificadores de tienda y la publicación quedan fuera de este change.
 
+### Icono y splash
+
+- `apps/web/assets/` guarda las fuentes de marca: `icon-only.png` (1024²), `icon-foreground.png` e `icon-background.png` para el icono adaptativo, y `splash.png` / `splash-dark.png` (2732²).
+- `npm run native:assets` genera todas las densidades de Android con `@capacitor/assets` y después aplica `scripts/native-android-splash.mjs`, que fija el fondo del splash claro/oscuro, usa `drawable-nodpi/akari_splash_icon.png` como icono del splash de Android 12+ y apunta `postSplashScreenTheme` al tema de la app.
+- El parche es necesario porque `android/` no se versiona: hay que ejecutar `native:assets` después de `native:add:android` y antes de compilar.
+
 ### Comportamiento en el dispositivo
 
 - **Primer arranque:** necesita red para cargar la URL. Después, el service worker permite abrir el shell y las pantallas visitadas sin conexión, igual que en la PWA.

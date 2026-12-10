@@ -11,6 +11,7 @@
     "test": "vitest run",
     "native:add:android": "cap add android",
     "native:add:ios": "cap add ios",
+    "native:assets": "node ../../node_modules/@capacitor/assets/bin/capacitor-assets generate --android && node ../../scripts/native-android-splash.mjs",
     "native:sync": "cap sync",
     "native:open:android": "cap open android",
     "native:open:ios": "cap open ios"
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "^9.1.1",
+    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.1.1",
     "@capacitor/ios": "^9.1.1",
     "@types/react": "^19.3.0",
