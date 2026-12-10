@@ -64,7 +64,10 @@ test.describe('detalle de movimiento', () => {
     await seedDemo(page);
     await page.goto('/movimientos/no-existe');
     await expect(page.getByText('El movimiento no existe')).toBeVisible();
-    await page.getByRole('link', { name: 'Volver a movimientos' }).click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Volver a movimientos', exact: true })
+      .click();
     await expect(page).toHaveURL(/\/movimientos$/);
   });
 });
