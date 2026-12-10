@@ -61,25 +61,29 @@ function patchAdaptiveIcon(name) {
 function patchStyles() {
   const file = resolve(res, 'values/styles.xml');
   let xml = readFileSync(file, 'utf8');
-  if (xml.includes('windowSplashScreenBackground')) return;
 
-  const items = [
-    '        <item name="windowSplashScreenBackground">@color/akari_splash_background</item>',
-    '        <item name="windowSplashScreenAnimatedIcon">@drawable/akari_splash_icon</item>',
-    '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>',
-  ].join('\n');
+  const items = `        <item name="windowSplashScreenBackground">@color/akari_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/akari_splash_icon</item>
+        <item name="android:windowBackground">@drawable/akari_window_background</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>`;
 
+  // El splash cuadrado de `@capacitor/assets` se estiraba como fondo de vistas.
+  // El icono del sistema y el fondo de ventana comparten el wordmark a tamaño de loader.
   xml = xml.replace(
     /(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)([\s\S]*?)(<\/style>)/,
-    (_, open, body, close) => `${open}${body.replace(/\s+$/, '')}\n${items}\n    ${close}`,
+    (_, open, _body, close) => `${open}\n${items}\n    ${close}`,
   );
+
   writeFileSync(file, xml);
 }
 
 function copySplashIcon() {
-  const dir = resolve(res, 'drawable-xxxhdpi');
-  mkdirSync(dir, { recursive: true });
-  copyFileSync(resolve(assets, 'splash-icon.png'), resolve(dir, 'akari_splash_icon.png'));
+  const light = resolve(res, 'drawable-xxxhdpi');
+  mkdirSync(light, { recursive: true });
+  copyFileSync(resolve(assets, 'splash-icon.png'), resolve(light, 'akari_splash_icon.png'));
+  const dark = resolve(res, 'drawable-night-xxxhdpi');
+  mkdirSync(dark, { recursive: true });
+  copyFileSync(resolve(assets, 'splash-icon-dark.png'), resolve(dark, 'akari_splash_icon.png'));
 }
 
 function copySplashLogo() {
@@ -120,6 +124,16 @@ function patchPostSplashTheme() {
   );
 }
 
+function patchManifest() {
+  const file = resolve(web, 'android/app/src/main/AndroidManifest.xml');
+  const xml = readFileSync(file, 'utf8');
+  if (!xml.includes('android:roundIcon')) return;
+  writeFileSync(
+    file,
+    xml.replace(/\s*android:roundIcon="@mipmap\/ic_launcher_round"/, ''),
+  );
+}
+
 writeColors(resolve(res, 'values'), SPLASH_LIGHT);
 writeColors(resolve(res, 'values-night'), SPLASH_DARK);
 writeIconBackground();
@@ -129,5 +143,6 @@ copySplashIcon();
 copySplashLogo();
 writeWindowBackground();
 patchPostSplashTheme();
+patchManifest();
 patchStyles();
 console.log('Recursos nativos de Android actualizados (icono y splash).');

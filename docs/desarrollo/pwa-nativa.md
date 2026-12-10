@@ -85,8 +85,12 @@ npm run native:open:ios       # requiere Xcode en macOS
 
 ### Icono y splash
 
-- `apps/web/assets/` guarda las fuentes de marca: `icon-only.png` (1024²), `icon-foreground.png` e `icon-background.png` para el icono adaptativo, `splash-icon.png` (1152², 288 dp a xxxhdpi) y `splash.png` / `splash-dark.png` (2732²).
-- `npm run native:assets` genera todas las densidades de Android con `@capacitor/assets` y después aplica `scripts/native-android-splash.mjs`, que fija el fondo del splash claro/oscuro, usa `drawable-xxxhdpi/akari_splash_icon.png` como icono del splash de Android 12+ y apunta `postSplashScreenTheme` al tema de la app.
+- `apps/web/assets/` guarda las fuentes de marca: `icon-only.png` (1024²), `icon-foreground.png` e `icon-background.png` para el icono adaptativo, `splash.png` / `splash-dark.png` (2732²) y el wordmark del splash en dos piezas: `splash-icon.png` / `splash-icon-dark.png` (lienzo de 1152² con «akari.» centrado) y `splash-logo.png` / `splash-logo-dark.png` (el mismo wordmark recortado, 652×256).
+- El wordmark se compone como el loader web: Inter 700 a 64 px, «akar» con `letter-spacing: -0.03em`, la `ı` y el punto de acento a 0.2 em. A xxxhdpi son 4× píxeles, así que se pinta a 64 dp, el mismo tamaño que la pantalla de carga de la app.
+- `npm run native:assets` genera todas las densidades con `@capacitor/assets` y después aplica `scripts/native-android-splash.mjs`:
+  - fija `windowSplashScreenBackground` claro/oscuro y usa el wordmark como `windowSplashScreenAnimatedIcon` (cabe en la zona segura del splash de Android 12+);
+  - pinta el mismo wordmark como `android:windowBackground` del tema de arranque, para cubrir el hueco hasta que el WebView pinta;
+  - quita el `android:background="@drawable/splash"` cuadrado (se estiraba como fondo de vistas) y el `android:roundIcon` heredado.
 - El parche es necesario porque `android/` no se versiona: hay que ejecutar `native:assets` después de `native:add:android` y antes de compilar.
 
 ### Comportamiento en el dispositivo
