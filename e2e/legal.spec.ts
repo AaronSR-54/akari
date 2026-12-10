@@ -4,9 +4,9 @@ const TEMPORARY_SESSION_KEY = 'akari:temporary-session';
 
 test.describe('páginas legales', () => {
   test('la política de privacidad es pública y no exige iniciar sesión', async ({ page }) => {
-    await page.goto('/privacidad');
+    await page.goto('/privacy');
 
-    await expect(page).toHaveURL(/\/privacidad$/);
+    await expect(page).toHaveURL(/\/privacy$/);
     await expect(
       page.getByRole('heading', { name: 'Política de privacidad', level: 1 }),
     ).toBeVisible();
@@ -18,9 +18,9 @@ test.describe('páginas legales', () => {
   });
 
   test('la eliminación de cuenta es pública y explica pasos y plazos', async ({ page }) => {
-    await page.goto('/eliminar-cuenta');
+    await page.goto('/delete-account');
 
-    await expect(page).toHaveURL(/\/eliminar-cuenta$/);
+    await expect(page).toHaveURL(/\/delete-account$/);
     await expect(
       page.getByRole('heading', { name: 'Eliminación de cuenta y datos', level: 1 }),
     ).toBeVisible();
@@ -35,13 +35,21 @@ test.describe('páginas legales', () => {
   });
 
   test('la política enlaza a la página de eliminación de cuenta', async ({ page }) => {
-    await page.goto('/privacidad');
+    await page.goto('/privacy');
     await page.getByRole('link', { name: 'eliminación de cuenta' }).click();
 
-    await expect(page).toHaveURL(/\/eliminar-cuenta$/);
+    await expect(page).toHaveURL(/\/delete-account$/);
     await expect(
       page.getByRole('heading', { name: 'Eliminación de cuenta y datos', level: 1 }),
     ).toBeVisible();
+  });
+
+  test('las rutas antiguas en español redirigen a las inglesas', async ({ page }) => {
+    await page.goto('/privacidad');
+    await expect(page).toHaveURL(/\/privacy$/);
+
+    await page.goto('/eliminar-cuenta');
+    await expect(page).toHaveURL(/\/delete-account$/);
   });
 
   test('la tarjeta de privacidad de Ajustes enlaza a la política', async ({ page }) => {
@@ -55,7 +63,7 @@ test.describe('páginas legales', () => {
     await page.goto('/ajustes');
     await page.getByRole('link', { name: 'Política de privacidad' }).click();
 
-    await expect(page).toHaveURL(/\/privacidad$/);
+    await expect(page).toHaveURL(/\/privacy$/);
     await expect(
       page.getByRole('heading', { name: 'Política de privacidad', level: 1 }),
     ).toBeVisible();

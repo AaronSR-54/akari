@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import {
   CONTACT_EMAIL,
   LegalDocument,
@@ -119,9 +120,9 @@ export default function AccountDeletionPage() {
       <LegalSection title="7. Más información">
         <p>
           Consulta la{' '}
-          <a className={legalLinkClass} href="/privacidad">
+          <Link href="/privacy" className={legalLinkClass}>
             política de privacidad
-          </a>{' '}
+          </Link>{' '}
           para saber qué datos trata Akari, con qué finalidad y durante cuánto tiempo.
         </p>
       </LegalSection>

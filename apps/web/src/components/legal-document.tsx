@@ -34,7 +34,7 @@ export function LegalDocument({
             </a>
           </p>
           <p className="flex flex-wrap gap-x-3 gap-y-1">
-            <Link href="/privacidad" className={legalLinkClass}>
+            <Link href="/privacy" className={legalLinkClass}>
               Política de privacidad
             </Link>
             <Link href="/" className={legalLinkClass}>

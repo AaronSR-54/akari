@@ -27,7 +27,7 @@ export function SettingsPrivacyCard({ connected }: { connected: boolean }) {
         posterior.
       </p>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-ui-11-strong text-accent-strong">
-        <Link href="/privacidad" className="underline-offset-4 hover:underline">
+        <Link href="/privacy" className="underline-offset-4 hover:underline">
           Política de privacidad
         </Link>
         <a

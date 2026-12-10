@@ -199,7 +199,7 @@ export default function PrivacyPage() {
           </a>{' '}
           desde el correo de la cuenta y se eliminarán en un plazo máximo de 30 días. También puedes
           consultar la página de{' '}
-          <Link href="/eliminar-cuenta" className={legalLinkClass}>
+          <Link href="/delete-account" className={legalLinkClass}>
             eliminación de cuenta
           </Link>
           .
