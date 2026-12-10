@@ -148,7 +148,7 @@ export function PageHeader({
   breadcrumbs,
   titleAction,
   titleNode,
-  hideTitleAtMd = false,
+  hideTitleAtLg = false,
 }: {
   title: string;
   description?: string;
@@ -159,7 +159,7 @@ export function PageHeader({
   titleAction?: ReactNode;
   /** Sustituye el título y su acción por un nodo propio, como el selector de cuenta como título. */
   titleNode?: ReactNode;
-  hideTitleAtMd?: boolean;
+  hideTitleAtLg?: boolean;
 }) {
   return (
     <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -167,18 +167,18 @@ export function PageHeader({
         {breadcrumbs ? <div className="text-ui-10 text-text-secondary">{breadcrumbs}</div> : null}
         <div className="flex flex-col gap-0.5">
           {titleNode ? (
-            <div className={cn('flex min-w-0 items-center gap-2', hideTitleAtMd && 'md:hidden')}>
+            <div className={cn('flex min-w-0 items-center gap-2', hideTitleAtLg && 'lg:hidden')}>
               {titleNode}
             </div>
           ) : (
             <div className="flex min-w-0 items-center gap-1.5">
               <h1
-                className={cn('truncate text-ui-28-bold text-text-primary', hideTitleAtMd && 'md:hidden')}
+                className={cn('truncate text-ui-28-bold text-text-primary', hideTitleAtLg && 'lg:hidden')}
               >
                 {title}
               </h1>
               {titleAction ? (
-                <span className={cn('inline-flex shrink-0', hideTitleAtMd && 'md:hidden')}>
+                <span className={cn('inline-flex shrink-0', hideTitleAtLg && 'lg:hidden')}>
                   {titleAction}
                 </span>
               ) : null}
@@ -188,7 +188,7 @@ export function PageHeader({
             <p
               className={cn(
                 'max-w-xl text-ui-11 text-text-secondary',
-                hideTitleAtMd && 'md:hidden',
+                hideTitleAtLg && 'lg:hidden',
               )}
             >
               {meta ?? description}

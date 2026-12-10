@@ -172,7 +172,7 @@ test.describe('panel de cuenta', () => {
     const right = page.locator('[data-account-column="right"]');
     const left = page.locator('[data-account-column="left"]');
     await expect(main).toHaveCSS('overflow-y', 'auto');
-    await expect(main).toHaveCSS('padding-top', '56px');
+    await expect(main).toHaveCSS('padding-top', '72px');
     await expect(right).toHaveCSS('overflow-y', 'visible');
 
     const leftBefore = await left.boundingBox();

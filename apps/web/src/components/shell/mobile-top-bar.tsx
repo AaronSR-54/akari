@@ -48,50 +48,58 @@ export function MobileTopBar({
               scrolled ? 'pointer-events-none opacity-0' : 'opacity-100',
             )}
           >
-            <NavLogo format="expanded" />
+            <NavLogo format="expanded" origin="left" />
           </Link>
         )}
       </header>
       <div
+        data-mobile-actions
         className={cn(
-          'fixed right-5 top-3 z-30 flex items-center gap-0 rounded-full px-1 py-0.5 transition-colors duration-fast md:hidden',
-          scrolled && 'bg-surface-raised/90 elevation-2',
+          'fixed right-5 top-0 z-30 flex h-14 items-center md:hidden',
           notificationsOpen && 'z-50',
         )}
       >
-        {scrolled ? (
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 -z-10 rounded-full backdrop-blur-sm"
-          />
-        ) : null}
-        <HeaderBlur open={notificationsOpen} />
-        <IconButton
-          aria-label="Buscar"
-          icon={<IconSearch size={24} />}
-          onClick={onOpenSearch}
-          className="!h-12 !w-12"
-        />
-        <div className="relative z-30">
-          <NotificationsMenu
-            open={notificationsOpen}
-            onToggle={onToggleNotifications}
-            count={notificationCount}
-            iconSize={24}
-            size="md"
-            className="!h-12 !w-12"
-          >
-            {notificationsPanel}
-          </NotificationsMenu>
-        </div>
-        <Link
-          href="/ajustes"
-          aria-label="Ajustes"
-          title="Ajustes"
-          className="ml-2 inline-flex rounded-full p-1 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+        <div
+          data-mobile-actions-pill
+          className={cn(
+            'relative flex items-center gap-0 rounded-full px-1 py-0.5 transition-colors duration-fast',
+            scrolled && 'bg-surface-raised/90 elevation-2',
+          )}
         >
-          <Avatar size="md" initials={initialsFromName(displayName)} tone="strong" label={displayName} />
-        </Link>
+          {scrolled ? (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 -z-10 rounded-full backdrop-blur-sm"
+            />
+          ) : null}
+          <HeaderBlur open={notificationsOpen} />
+          <IconButton
+            aria-label="Buscar"
+            icon={<IconSearch size={24} />}
+            onClick={onOpenSearch}
+            className="!h-12 !w-12"
+          />
+          <div className="relative z-30">
+            <NotificationsMenu
+              open={notificationsOpen}
+              onToggle={onToggleNotifications}
+              count={notificationCount}
+              iconSize={24}
+              size="md"
+              className="!h-12 !w-12"
+            >
+              {notificationsPanel}
+            </NotificationsMenu>
+          </div>
+          <Link
+            href="/ajustes"
+            aria-label="Ajustes"
+            title="Ajustes"
+            className="ml-2 inline-flex rounded-full p-1 transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+          >
+            <Avatar size="md" initials={initialsFromName(displayName)} tone="strong" label={displayName} />
+          </Link>
+        </div>
       </div>
     </>
   );

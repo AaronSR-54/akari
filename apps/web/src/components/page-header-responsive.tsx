@@ -5,7 +5,7 @@ import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { useSettings } from '../hooks';
 import { usePageTitle } from './page-title';
 
-type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtMd'> & {
+type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtLg'> & {
   /** Nodo centrado en la cabecera de escritorio, como el selector de vistas. */
   titleCenter?: ReactNode;
 };
@@ -13,7 +13,7 @@ type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtMd'> & {
 export function PageHeaderResponsive({ titleAction, titleNode, titleCenter, ...props }: Props) {
   const settings = useSettings();
   const { setTitle, setMeta, setTitleAction, setTitleNode, setTitleCenter } = usePageTitle();
-  const hideTitleAtMd = settings?.shellMode !== 'header';
+  const hideTitleAtLg = settings?.shellMode !== 'header';
   const meta = props.meta ?? props.description ?? '';
   useEffect(() => {
     setTitle(props.title);
@@ -37,6 +37,6 @@ export function PageHeaderResponsive({ titleAction, titleNode, titleCenter, ...p
     [setTitleAction, setTitleNode, setTitleCenter],
   );
   return (
-    <PageHeader {...props} titleAction={titleAction} titleNode={titleNode} hideTitleAtMd={hideTitleAtMd} />
+    <PageHeader {...props} titleAction={titleAction} titleNode={titleNode} hideTitleAtLg={hideTitleAtLg} />
   );
 }
