@@ -1,0 +1,12 @@
+{
+  "changeId": "compact-import-export",
+  "branch": "compact-import-export",
+  "cards": [
+    {
+      "publicId": "s1hakmjg96tk",
+      "title": "fix: botones importar/exportar compactos en mobile"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-10T20:20:35.238Z"
+}
