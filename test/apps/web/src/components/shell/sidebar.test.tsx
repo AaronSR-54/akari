@@ -56,6 +56,47 @@ describe('DesktopHeader', () => {
   });
 });
 
+describe('vuelta desde subpáginas', () => {
+  const back = { href: '/movimientos', ariaLabel: 'Volver a Movimientos' };
+
+  it('móvil: la flecha sustituye al logo y sigue visible al hacer scroll', () => {
+    render(
+      <MobileTopBar
+        onOpenSearch={vi.fn()}
+        onToggleNotifications={vi.fn()}
+        notificationCount={0}
+        notificationsOpen={false}
+        scrolled
+        back={back}
+      />,
+    );
+    const enlace = screen.getByRole('link', { name: 'Volver a Movimientos' });
+    expect(enlace).toHaveAttribute('href', '/movimientos');
+    expect(enlace).toHaveAttribute('data-back-link');
+    expect(enlace).not.toHaveAttribute('aria-hidden');
+    expect(enlace.className).toContain('h-11');
+    expect(enlace.className).not.toContain('opacity-0');
+    expect(screen.queryByRole('img', { name: 'akari' })).toBeNull();
+  });
+
+  it('escritorio: la flecha se coloca antes del título', () => {
+    render(
+      <DesktopHeader
+        title="Cena con Marta"
+        meta=""
+        onOpenSearch={vi.fn()}
+        onToggleNotifications={vi.fn()}
+        notificationCount={0}
+        notificationsOpen={false}
+        back={back}
+      />,
+    );
+    const enlace = screen.getByRole('link', { name: 'Volver a Movimientos' });
+    const titulo = screen.getByRole('heading', { name: 'Cena con Marta', level: 1 });
+    expect(enlace.compareDocumentPosition(titulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe('destinos de la navegación principal', () => {
   it('ofrece cuatro destinos sin Cuentas ni Ajustes', () => {
     render(

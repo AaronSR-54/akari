@@ -271,6 +271,59 @@ test.describe('shell web', () => {
     await accederAjustes();
   });
 
+  test('la vuelta de subpáginas lleva a su sección y las principales conservan el logo', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedDemo(page);
+
+    const volver = (name: string) => page.getByRole('link', { name, exact: true }).first();
+    const logo = page.locator('a[data-header-logo]');
+
+    await page.goto('/movimientos/demo-mov-dinner');
+    await expect(page.getByRole('heading', { name: 'Cena con amigos', exact: true })).toBeVisible();
+    const volverMovimiento = volver('Volver a Movimientos');
+    await expect(volverMovimiento).toBeVisible();
+    await expect(volverMovimiento).toHaveAttribute('href', '/movimientos');
+    await expect(logo).toHaveCount(0);
+    await page.locator('main').evaluate((element) => element.scrollTo(0, 240));
+    await expect(volverMovimiento).toBeVisible();
+    await volverMovimiento.click();
+    await expect(page).toHaveURL(/\/movimientos$/);
+    await expect(logo).toHaveCount(1);
+
+    await page.goto('/cuentas/demo-acc-day');
+    await expect(volver('Volver al resumen')).toHaveAttribute('href', '/');
+    await volver('Volver al resumen').click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goto('/cuentas/demo-acc-day/editar');
+    await expect(volver('Volver a la cuenta')).toHaveAttribute('href', '/cuentas/demo-acc-day');
+
+    await page.goto('/grupos/demo-grp-flat');
+    await expect(volver('Volver a Grupos')).toHaveAttribute('href', '/grupos');
+
+    await page.goto('/cuotas/demo-plan-trip');
+    await expect(volver('Volver a Pagos')).toHaveAttribute('href', '/pagos');
+
+    await page.goto('/recurrentes/demo-rec-netflix');
+    await expect(volver('Volver a Pagos')).toHaveAttribute('href', '/pagos');
+
+    await page.goto('/pagos/planificacion');
+    await expect(page.getByRole('link', { name: /^Volver a / })).toHaveCount(0);
+    await expect(logo).toHaveCount(1);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/movimientos/demo-mov-dinner');
+    const header = page.locator('header.h-header');
+    const volverEscritorio = header.getByRole('link', { name: 'Volver a Movimientos' });
+    await expect(volverEscritorio).toBeVisible();
+    await expect(volverEscritorio).toHaveAttribute('href', '/movimientos');
+    await expect(page.getByRole('heading', { name: 'Cena con amigos', level: 1 })).toHaveCount(1);
+    await volverEscritorio.click();
+    await expect(page).toHaveURL(/\/movimientos$/);
+  });
+
   test('deep links y atajo de búsqueda', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/cuentas/demo-acc-day');

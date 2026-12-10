@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { IconSearch, cn } from '@akari/ui';
+import type { BackTarget } from '../nav';
+import { BackLink } from './back-link';
 import { NotificationsMenu } from './notifications-menu';
 import { HeaderBlur } from './nav-visuals';
 
@@ -11,6 +13,7 @@ export function DesktopHeader({
   titleAction,
   titleNode,
   titleCenter,
+  back = null,
   pinned = false,
   onOpenSearch,
   onToggleNotifications,
@@ -25,6 +28,8 @@ export function DesktopHeader({
   titleNode?: ReactNode;
   /** Nodo centrado en la cabecera, como el selector de vistas de Pagos. */
   titleCenter?: ReactNode;
+  /** Subpágina: vuelta plana delante del título. */
+  back?: BackTarget | null;
   pinned?: boolean;
   onOpenSearch: () => void;
   onToggleNotifications: () => void;
@@ -47,18 +52,21 @@ export function DesktopHeader({
           <div className="pointer-events-auto">{titleCenter}</div>
         </div>
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-        <div className="flex min-w-0 items-center gap-2">
-          {titleNode ? (
-            titleNode
-          ) : (
-            <>
-              <h1 className="truncate text-ui-28-bold text-text-primary">{title}</h1>
-              {titleAction ? <span className="inline-flex shrink-0">{titleAction}</span> : null}
-            </>
-          )}
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {back ? <BackLink target={back} /> : null}
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+          <div className="flex min-w-0 items-center gap-2">
+            {titleNode ? (
+              titleNode
+            ) : (
+              <>
+                <h1 className="truncate text-ui-28-bold text-text-primary">{title}</h1>
+                {titleAction ? <span className="inline-flex shrink-0">{titleAction}</span> : null}
+              </>
+            )}
+          </div>
+          {meta ? <p className="truncate text-ui-11 text-text-secondary">{meta}</p> : null}
         </div>
-        {meta ? <p className="truncate text-ui-11 text-text-secondary">{meta}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2.5">
         <button

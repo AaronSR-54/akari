@@ -12,7 +12,7 @@ import {
   useSettings,
 } from '../../hooks';
 import { PageTitleProvider, usePageTitle } from '../page-title';
-import { routeTitles } from '../nav';
+import { backTargetFor, routeTitles } from '../nav';
 import { resolveProfileName } from '../../lib/profile';
 import { shouldRedirectToLogin } from '../../lib/session-gate';
 import {
@@ -68,6 +68,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   useAutoRegisterPayments();
   const router = useRouter();
   const pathname = usePathname();
+  const back = backTargetFor(pathname ?? '');
   const flushContent =
     pathname === '/' || /^\/cuentas\/[^/]+$/.test(pathname ?? '') || pathname === '/pagos';
   const { title, meta, titleAction, titleNode, titleCenter } = usePageTitle();
@@ -183,6 +184,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
               notificationsOpen={notificationsOpen}
               notificationsPanel={isMobile ? notificationsPanel : null}
               scrolled={contentScrolled}
+              back={back}
             />
             {sidebarMode ? (
               <DesktopHeader
@@ -191,6 +193,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 titleAction={titleAction}
                 titleNode={titleNode}
                 titleCenter={titleCenter}
+                back={back}
                 pinned={sidebarPinned}
                 onOpenSearch={openSearch}
                 onToggleNotifications={toggleNotifications}
