@@ -14,11 +14,11 @@ Regenerar los iconos (requiere ImageMagick y `rsvg-convert`):
 ```bash
 rsvg-convert -w 1024 -h 1024 apps/web/app/icon.svg -o /tmp/akari-logo.png
 magick -size 1024x1024 canvas:'#F7F2E9' /tmp/akari-logo.png -composite /tmp/akari-icon.png
-magick /tmp/akari-icon.png -resize 512x512 apps/web/public/icons/icon-512.png
-magick /tmp/akari-icon.png -resize 192x192 apps/web/public/icons/icon-192.png
-magick /tmp/akari-icon.png -resize 180x180 apps/web/app/apple-icon.png
-magick -size 1024x1024 canvas:'#F7F2E9' \( /tmp/akari-logo.png -resize 900x900 \) -gravity center -composite /tmp/akari-maskable.png
-magick /tmp/akari-maskable.png -resize 512x512 apps/web/public/icons/icon-maskable-512.png
+magick /tmp/akari-icon.png -resize 512x512 -depth 8 apps/web/public/icons/icon-512.png
+magick /tmp/akari-icon.png -resize 192x192 -depth 8 apps/web/public/icons/icon-192.png
+magick /tmp/akari-icon.png -resize 180x180 -depth 8 apps/web/app/apple-icon.png
+magick -size 1024x1024 canvas:'#F7F2E9' \( /tmp/akari-logo.png -resize 800x800 \) -gravity center -composite /tmp/akari-maskable.png
+magick /tmp/akari-maskable.png -resize 512x512 -depth 8 apps/web/public/icons/icon-maskable-512.png
 ```
 
 ## Service worker y caché
@@ -85,8 +85,8 @@ npm run native:open:ios       # requiere Xcode en macOS
 
 ### Icono y splash
 
-- `apps/web/assets/` guarda las fuentes de marca: `icon-only.png` (1024²), `icon-foreground.png` e `icon-background.png` para el icono adaptativo, y `splash.png` / `splash-dark.png` (2732²).
-- `npm run native:assets` genera todas las densidades de Android con `@capacitor/assets` y después aplica `scripts/native-android-splash.mjs`, que fija el fondo del splash claro/oscuro, usa `drawable-nodpi/akari_splash_icon.png` como icono del splash de Android 12+ y apunta `postSplashScreenTheme` al tema de la app.
+- `apps/web/assets/` guarda las fuentes de marca: `icon-only.png` (1024²), `icon-foreground.png` e `icon-background.png` para el icono adaptativo, `splash-icon.png` (1152², 288 dp a xxxhdpi) y `splash.png` / `splash-dark.png` (2732²).
+- `npm run native:assets` genera todas las densidades de Android con `@capacitor/assets` y después aplica `scripts/native-android-splash.mjs`, que fija el fondo del splash claro/oscuro, usa `drawable-xxxhdpi/akari_splash_icon.png` como icono del splash de Android 12+ y apunta `postSplashScreenTheme` al tema de la app.
 - El parche es necesario porque `android/` no se versiona: hay que ejecutar `native:assets` después de `native:add:android` y antes de compilar.
 
 ### Comportamiento en el dispositivo

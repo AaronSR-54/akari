@@ -18,6 +18,7 @@ if (!existsSync(res)) {
 
 const SPLASH_LIGHT = '#F7F2E9';
 const SPLASH_DARK = '#14110D';
+const ICON_BACKGROUND = '#F7F2E9';
 
 function writeColors(dir, value) {
   mkdirSync(dir, { recursive: true });
@@ -28,6 +29,33 @@ function writeColors(dir, value) {
     : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
   if (xml.includes('akari_splash_background')) return;
   writeFileSync(file, xml.replace('</resources>', `    ${block}\n</resources>`));
+}
+
+function writeIconBackground() {
+  const file = resolve(res, 'values/colors.xml');
+  const xml = readFileSync(file, 'utf8');
+  if (xml.includes('akari_icon_background')) return;
+  writeFileSync(
+    file,
+    xml.replace(
+      '</resources>',
+      `    <color name="akari_icon_background">${ICON_BACKGROUND}</color>\n</resources>`,
+    ),
+  );
+}
+
+function patchAdaptiveIcon(name) {
+  const file = resolve(res, `mipmap-anydpi-v26/${name}.xml`);
+  if (!existsSync(file)) return;
+  const xml = readFileSync(file, 'utf8');
+  if (xml.includes('@color/akari_icon_background')) return;
+  writeFileSync(
+    file,
+    xml.replace(
+      /<background>[\s\S]*?<\/background>/,
+      '<background android:drawable="@color/akari_icon_background" />',
+    ),
+  );
 }
 
 function patchStyles() {
@@ -49,13 +77,57 @@ function patchStyles() {
 }
 
 function copySplashIcon() {
-  const dir = resolve(res, 'drawable-nodpi');
+  const dir = resolve(res, 'drawable-xxxhdpi');
   mkdirSync(dir, { recursive: true });
-  copyFileSync(resolve(assets, 'icon-only.png'), resolve(dir, 'akari_splash_icon.png'));
+  copyFileSync(resolve(assets, 'splash-icon.png'), resolve(dir, 'akari_splash_icon.png'));
+}
+
+function copySplashLogo() {
+  const light = resolve(res, 'drawable-xxxhdpi');
+  mkdirSync(light, { recursive: true });
+  copyFileSync(resolve(assets, 'splash-logo.png'), resolve(light, 'akari_splash_logo.png'));
+  const dark = resolve(res, 'drawable-night-xxxhdpi');
+  mkdirSync(dark, { recursive: true });
+  copyFileSync(resolve(assets, 'splash-logo-dark.png'), resolve(dark, 'akari_splash_logo.png'));
+}
+
+function writeWindowBackground() {
+  const file = resolve(res, 'drawable/akari_window_background.xml');
+  writeFileSync(
+    file,
+    `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/akari_splash_background" />
+    <item>
+        <bitmap android:src="@drawable/akari_splash_logo" android:gravity="center" />
+    </item>
+</layer-list>
+`,
+  );
+}
+
+function patchPostSplashTheme() {
+  const file = resolve(res, 'values/styles.xml');
+  const xml = readFileSync(file, 'utf8');
+  if (xml.includes('akari_window_background')) return;
+  writeFileSync(
+    file,
+    xml.replace(
+      /(<style name="AppTheme\.NoActionBar"[\s\S]*?)(<\/style>)/,
+      (_, body, close) =>
+        `${body.replace(/\s+$/, '')}\n        <item name="android:windowBackground">@drawable/akari_window_background</item>\n    ${close}`,
+    ),
+  );
 }
 
 writeColors(resolve(res, 'values'), SPLASH_LIGHT);
 writeColors(resolve(res, 'values-night'), SPLASH_DARK);
+writeIconBackground();
+patchAdaptiveIcon('ic_launcher');
+patchAdaptiveIcon('ic_launcher_round');
 copySplashIcon();
+copySplashLogo();
+writeWindowBackground();
+patchPostSplashTheme();
 patchStyles();
 console.log('Recursos nativos de Android actualizados (icono y splash).');
