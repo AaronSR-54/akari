@@ -1,0 +1,16 @@
+{
+  "changeId": "calendar-aspect",
+  "branch": "calendar-aspect",
+  "cards": [
+    {
+      "publicId": "9o3u8nxrgx1y",
+      "title": "fix: el calendario de pagos/movimientos tiene que mantener siempre la misma relacion de aspecto"
+    },
+    {
+      "publicId": "4qmio3nqadjv",
+      "title": "fix: adaptar tamaño de calendario a pantallas grandes"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-10T18:09:06.866Z"
+}
