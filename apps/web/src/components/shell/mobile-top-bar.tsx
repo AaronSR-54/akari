@@ -4,6 +4,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Avatar, IconButton, IconSearch, cn } from '@akari/ui';
 import { defaultProfile, initialsFromName } from '../../lib/profile';
+import type { BackTarget } from '../nav';
+import { BackLink } from './back-link';
 import { HeaderBlur, NavLogo } from './nav-visuals';
 import { NotificationsMenu } from './notifications-menu';
 
@@ -15,6 +17,7 @@ export function MobileTopBar({
   notificationsOpen,
   notificationsPanel,
   scrolled = false,
+  back = null,
 }: {
   onOpenSearch: () => void;
   displayName?: string;
@@ -23,6 +26,7 @@ export function MobileTopBar({
   notificationsOpen: boolean;
   notificationsPanel?: ReactNode;
   scrolled?: boolean;
+  back?: BackTarget | null;
 }) {
   return (
     <>
@@ -30,19 +34,23 @@ export function MobileTopBar({
         data-mobile-top-bar
         className="sticky top-0 z-30 -mb-14 flex h-14 items-center px-5 md:hidden"
       >
-        <Link
-          href="/"
-          aria-label="akari, ir al resumen"
-          aria-hidden={scrolled}
-          tabIndex={scrolled ? -1 : undefined}
-          data-header-logo
-          className={cn(
-            'rounded-lg transition-opacity duration-fast focus-visible:ring-2 focus-visible:ring-focus-ring',
-            scrolled ? 'pointer-events-none opacity-0' : 'opacity-100',
-          )}
-        >
-          <NavLogo format="expanded" />
-        </Link>
+        {back ? (
+          <BackLink target={back} />
+        ) : (
+          <Link
+            href="/"
+            aria-label="akari, ir al resumen"
+            aria-hidden={scrolled}
+            tabIndex={scrolled ? -1 : undefined}
+            data-header-logo
+            className={cn(
+              'rounded-lg transition-opacity duration-fast focus-visible:ring-2 focus-visible:ring-focus-ring',
+              scrolled ? 'pointer-events-none opacity-0' : 'opacity-100',
+            )}
+          >
+            <NavLogo format="expanded" />
+          </Link>
+        )}
       </header>
       <div
         className={cn(

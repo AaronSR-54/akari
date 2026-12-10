@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNavItemActive, navItems } from '@web/components/nav';
+import { backTargetFor, isNavItemActive, navItems } from '@web/components/nav';
 
 const resumen = navItems.find((item) => item.label === 'Resumen')!;
 const movimientos = navItems.find((item) => item.label === 'Movimientos')!;
@@ -45,6 +45,50 @@ describe('isNavItemActive', () => {
     for (const item of navItems) {
       expect(isNavItemActive('/ajustes', item)).toBe(false);
       expect(isNavItemActive('/preguntas', item)).toBe(false);
+    }
+  });
+});
+
+describe('backTargetFor', () => {
+  it('vuelve a la ruta padre conocida de cada subpágina', () => {
+    expect(backTargetFor('/movimientos/mov-1')).toEqual({
+      href: '/movimientos',
+      ariaLabel: 'Volver a Movimientos',
+    });
+    expect(backTargetFor('/cuentas/acc-1')).toEqual({
+      href: '/',
+      ariaLabel: 'Volver al resumen',
+    });
+    expect(backTargetFor('/cuentas/acc-1/editar')).toEqual({
+      href: '/cuentas/acc-1',
+      ariaLabel: 'Volver a la cuenta',
+    });
+    expect(backTargetFor('/grupos/grupo-1')).toEqual({
+      href: '/grupos',
+      ariaLabel: 'Volver a Grupos',
+    });
+    expect(backTargetFor('/cuotas/plan-1')).toEqual({
+      href: '/pagos',
+      ariaLabel: 'Volver a Pagos',
+    });
+    expect(backTargetFor('/recurrentes/rec-1')).toEqual({
+      href: '/pagos',
+      ariaLabel: 'Volver a Pagos',
+    });
+  });
+
+  it('no muestra vuelta en las páginas principales ni en las que ya tienen pestañas', () => {
+    for (const pathname of [
+      '/',
+      '/movimientos',
+      '/cuentas',
+      '/grupos',
+      '/pagos',
+      '/pagos/planificacion',
+      '/ajustes',
+      '/movimientos/mov-1/editar',
+    ]) {
+      expect(backTargetFor(pathname)).toBeNull();
     }
   });
 });

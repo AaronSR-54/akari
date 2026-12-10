@@ -70,6 +70,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Header superior alternativo | `HeaderNav`, ajuste `shellMode` | E2E `questions-settings` |
 | Comportamiento responsive | breakpoints 1024/768, `MobileNav` | E2E `shell` (1440/900/390) |
 | Rutas, deep links y contexto | App Router, `PageTitle`, breadcrumbs | E2E `shell` (cuenta y grupo) |
+| Volver desde subpáginas | `backTargetFor`, `BackLink`, `MobileTopBar`, `DesktopHeader` | `nav.test.ts`, `sidebar.test.tsx`, E2E `shell` |
 | Atajos de teclado | `⌘K`/`Ctrl+K`, Escape | E2E `shell` |
 | Estados de página del shell | `LoadingScreen` (pantalla de carga de marca), `StatePage`, gates | `loading-screen.test.tsx`, E2E `loading` y `shell` |
 
