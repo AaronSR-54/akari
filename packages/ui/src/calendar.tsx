@@ -334,6 +334,7 @@ export function Calendar({
     <div className="flex w-full flex-col gap-3" onKeyDown={handleKeyDown}>
       <div className="flex items-center justify-between gap-2">
         <IconButton
+          size="lg"
           icon={<IconChevronLeft size={16} />}
           aria-label={previousLabel}
           onClick={() => shift(-1)}
@@ -349,6 +350,7 @@ export function Calendar({
           </span>
         </button>
         <IconButton
+          size="lg"
           icon={<IconChevronLeft size={16} className="rotate-180" />}
           aria-label={nextLabel}
           onClick={() => shift(1)}

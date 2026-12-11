@@ -699,7 +699,7 @@ El periodo SHALL mostrarse como un control dentro de la barra de filtros, junto 
 
 ### Requirement: Resumen coherente con el periodo
 
-La cabecera del listado SHALL mostrar un saldo dinámico: el saldo agregado de las cuentas activas incluidas en el total cuando no hay filtro de cuenta, y el saldo de la cuenta filtrada cuando lo haya. El importe del saldo SHALL NOT mostrar signo explícito ni en el agregado ni al filtrar por cuenta. En todos los anchos, bajo el importe SHALL mostrar un desplegable de cuenta que diga «Todas las cuentas» o el nombre de la cuenta filtrada y que abra el filtro de cuentas, en lugar de la etiqueta «Saldo Actual» con la fecha; SHALL NOT mostrar un logo de banco separado en el saldo, porque el nombre de la cuenta ya incluye su distintivo. En escritorio y tablet «Importar», «Exportar» y «Añadir movimiento» SHALL estar juntos, alineados a la derecha y justo encima del listado. En móvil el hero SHALL mostrar el título «Movimientos» y, debajo, «Importar» y «Exportar» como botones con icono y texto visible que reparten el ancho, sin «Añadir movimiento» en la tarjeta de filtros; el alta SHALL hacerse desde el botón flotante. La pantalla SHALL NOT mostrar un recuento de movimientos.
+La cabecera del listado SHALL mostrar un saldo dinámico: el saldo agregado de las cuentas activas incluidas en el total cuando no hay filtro de cuenta, y el saldo de la cuenta filtrada cuando lo haya. El importe del saldo SHALL NOT mostrar signo explícito ni en el agregado ni al filtrar por cuenta. En todos los anchos, bajo el importe SHALL mostrar un desplegable de cuenta que diga «Todas las cuentas» o el nombre de la cuenta filtrada y que abra el filtro de cuentas, en lugar de la etiqueta «Saldo Actual» con la fecha; SHALL NOT mostrar un logo de banco separado en el saldo, porque el nombre de la cuenta ya incluye su distintivo. En escritorio y tablet «Importar», «Exportar» y «Añadir movimiento» SHALL estar juntos, alineados a la derecha y justo encima del listado. En móvil el hero SHALL mostrar el título «Movimientos» y, en la misma fila y alineados a su derecha, «Importar» y «Exportar» como botones compactos solo-icono con nombres accesibles «Importar movimientos» y «Exportar CSV», caja de 40 × 40 px, alineada con el control «Filtros» de la barra, y sin texto visible, sin «Añadir movimiento» en la tarjeta de filtros; el alta SHALL hacerse desde el botón flotante. La pantalla SHALL NOT mostrar un recuento de movimientos.
 
 #### Scenario: Saldo sin filtro de cuenta
 
@@ -719,8 +719,16 @@ La cabecera del listado SHALL mostrar un saldo dinámico: el saldo agregado de l
 #### Scenario: Acciones en móvil
 
 - **WHEN** se consulta el listado en móvil
-- **THEN** el hero muestra el título «Movimientos» y, debajo, los botones «Importar» y «Exportar» con icono y texto visible, sin «Añadir movimiento» en la tarjeta de saldo
+- **THEN** el hero muestra el título «Movimientos» y, en la misma fila y a su derecha, los botones compactos «Importar» y «Exportar» solo-icono, sin «Añadir movimiento» en la tarjeta de saldo
+- **AND** los botones conservan su comportamiento y su caja de 40 × 40 px
 - **AND** el alta se hace desde el botón flotante de la navegación
+
+#### Scenario: Botones compactos sin texto visible
+
+- **WHEN** se consulta el listado en móvil
+- **THEN** «Importar» y «Exportar» no muestran texto visible
+- **AND** exponen los nombres accesibles «Importar movimientos» y «Exportar CSV»
+- **AND** cada botón mide 40 × 40 px
 
 #### Scenario: Alta en móvil
 

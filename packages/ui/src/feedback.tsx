@@ -196,7 +196,7 @@ export function Modal({
             {title}
           </h2>
           <IconButton
-            size="md"
+            size="lg"
             onClick={onClose}
             aria-label="Cerrar"
             icon={<IconClose size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />}

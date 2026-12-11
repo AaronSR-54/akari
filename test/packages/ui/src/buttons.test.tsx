@@ -50,6 +50,36 @@ describe('buttons', () => {
     expect(button.className).toContain('rounded-full');
   });
 
+  it('IconButton usa apariencia plana por defecto y superficie opcional', () => {
+    render(
+      <>
+        <IconButton aria-label="Plano" icon={<IconHome />} />
+        <IconButton aria-label="Con superficie" appearance="surface" icon={<IconHome />} />
+      </>,
+    );
+    const plain = screen.getByRole('button', { name: 'Plano' });
+    const surface = screen.getByRole('button', { name: 'Con superficie' });
+    expect(plain.className).toContain('text-text-secondary');
+    expect(plain.className).not.toContain('bg-surface-default');
+    expect(surface.className).toContain('bg-surface-default');
+    expect(surface.className).toContain('border-border-subtle');
+    expect(surface.className).toContain('text-text-primary');
+    expect(surface.className).toContain('h-10');
+  });
+
+  it('IconButton ordena sus tamaños de menor a mayor', () => {
+    render(
+      <>
+        <IconButton aria-label="Pequeño" size="sm" icon={<IconHome />} />
+        <IconButton aria-label="Medio" size="md" icon={<IconHome />} />
+        <IconButton aria-label="Grande" size="lg" icon={<IconHome />} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Pequeño' }).className).toContain('h-8');
+    expect(screen.getByRole('button', { name: 'Medio' }).className).toContain('h-10');
+    expect(screen.getByRole('button', { name: 'Grande' }).className).toContain('h-11');
+  });
+
   it('IconButton y Fab exponen nombre accesible', () => {    render(
       <>
         <IconButton aria-label="Añadir cuenta" icon={<IconHome />} />

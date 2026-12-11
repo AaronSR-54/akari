@@ -475,12 +475,14 @@ export function PlannerScreen() {
                       </span>
                       <div className="flex items-center gap-1">
                         <IconButton
+                          size="lg"
                           aria-label="Mes anterior"
                           icon={<IconChevronLeft size={18} />}
                           disabled={!canGoPrevious}
                           onClick={() => goToMonth(shiftPlannerMonth(month, -1))}
                         />
                         <IconButton
+                          size="lg"
                           aria-label="Mes siguiente"
                           icon={<IconChevronLeft size={18} className="rotate-180" />}
                           disabled={!canGoNext}
@@ -603,12 +605,14 @@ export function PlannerScreen() {
                   </Button>
                 ) : null}
                 <IconButton
+                  size="lg"
                   aria-label="Mes anterior"
                   icon={<IconChevronLeft size={18} />}
                   disabled={!canGoPrevious}
                   onClick={() => goToMonth(shiftPlannerMonth(month, -1))}
                 />
                 <IconButton
+                  size="lg"
                   aria-label="Mes siguiente"
                   icon={<IconChevronLeft size={18} className="rotate-180" />}
                   disabled={!canGoNext}

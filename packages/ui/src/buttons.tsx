@@ -76,18 +76,27 @@ type IconButtonSize = 'sm' | 'md' | 'lg';
 
 const iconButtonSize: Record<IconButtonSize, string> = {
   sm: 'h-8 w-8',
-  md: 'h-11 w-11',
-  lg: 'h-10 w-10',
+  md: 'h-10 w-10',
+  lg: 'h-11 w-11',
+};
+
+type IconButtonAppearance = 'plain' | 'surface';
+
+const iconButtonAppearance: Record<IconButtonAppearance, string> = {
+  plain: 'text-text-secondary hover:bg-surface-sunken hover:text-text-primary',
+  surface:
+    'border border-border-subtle bg-surface-default text-text-primary hover:bg-surface-sunken',
 };
 
 export type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   'aria-label': string;
   icon: ReactNode;
   size?: IconButtonSize;
+  appearance?: IconButtonAppearance;
 };
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { className, icon, size = 'md', ...props },
+  { className, icon, size = 'md', appearance = 'plain', ...props },
   ref,
 ) {
   return (
@@ -95,9 +104,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       ref={ref}
       type={props.type ?? 'button'}
       className={cn(
-        'inline-flex items-center justify-center rounded-full text-text-secondary transition-colors duration-fast',
+        'inline-flex items-center justify-center rounded-full transition-colors duration-fast',
         iconButtonSize[size],
-        'hover:bg-surface-sunken hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas',
+        iconButtonAppearance[appearance],
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas',
         'disabled:cursor-not-allowed disabled:text-text-disabled',
         className,
       )}

@@ -15,6 +15,7 @@ import {
   CategoryDot,
   cn,
   DetailColumns,
+  IconButton,
   IconDownload,
   IconSliders,
   IconUpload,
@@ -293,27 +294,23 @@ export function MovementsScreen() {
     <div>
       <PageTitle title="Movimientos" />
       <div className="flex flex-col">
-        <div className="mt-2 flex flex-col gap-3 md:hidden">
-          <h1 className="text-ui-28-bold text-text-primary">Movimientos</h1>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
+        <div className="mt-2 flex items-center justify-between gap-3 md:hidden">
+          <h1 className="min-w-0 text-ui-28-bold text-text-primary">Movimientos</h1>
+          <div className="flex shrink-0 items-center gap-1">
+            <IconButton
+              size="md"
               aria-label="Importar movimientos"
               icon={<IconUpload size={18} />}
               onClick={() => openImport({ accountId: accountId || undefined })}
-            >
-              Importar
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
+              appearance="surface"
+            />
+            <IconButton
+              size="md"
               aria-label="Exportar CSV"
               icon={<IconDownload size={18} />}
               onClick={exportCsv}
-            >
-              Exportar
-            </Button>
+              appearance="surface"
+            />
           </div>
         </div>
         <div className="hidden md:block">

@@ -8,7 +8,7 @@ export function NotificationsMenu({
   onToggle,
   count,
   iconSize = 18,
-  size = 'lg',
+  size = 'md',
   className,
   children,
 }: {

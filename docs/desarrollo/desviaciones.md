@@ -318,3 +318,11 @@ Quedan fuera, además de las superficies nativas: la creación de planes de plaz
 - **Motivo:** eliminar la deuda de tokenización detectada en la auditoría y hacer que el design system sea la única fuente también para dimensiones y tipografía.
 - **Consecuencia:** quedan como excepciones documentadas en la allowlist los hex de marca de Google y los ajustes ópticos de 1 px (`translate-y-[1px]`, `rounded-[1px]`), las alineaciones `mt-[23/31/41px]` del listado de movimientos y el `rootMargin` de `600px` de `use-near-viewport` (margen técnico de montaje, no una medida de diseño).
 - **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/fundaciones-ui` y `docs/desarrollo/ui-design-system.md`. No se han modificado FigCraft, `design/` ni `docs/diseno/`.
+
+## 42. Acciones compactas de Movimientos en móvil (change `compact-import-export`)
+
+- **Diseño:** el hero móvil de Movimientos gastaba una fila completa en «Importar» y «Exportar» con icono y texto visible, empujando el saldo y la lista hacia abajo.
+- **Implementación:** ambas acciones pasan a dos `IconButton` solo-icono con `appearance="surface"` (fondo y borde) en la fila del título. El tamaño es `md` (40 × 40 px) con icono de 18 px, el mismo del botón «Filtros» de la barra; conservan sus `aria-label` («Importar movimientos» y «Exportar CSV») y su comportamiento. La apariencia `surface` se añade como variante reutilizable de `IconButton`; el resto de usos siguen en `plain`.
+- **Motivo:** la tarjeta `s1hakmjg96tk` pedía botones compactos en móvil. La primera pasada usó 44 px, pero en pantalla dominaban el título y no encajaban con «Filtros» (40 px); se ajustó a 40 px por coherencia visual.
+- **Consecuencia:** los botones quedan 4 px por debajo del mínimo táctil de 44 px que fija UI-014. Se asume como excepción consciente alineada con el control «Filtros» ya existente, con 8 px de separación entre ambos y foco visible. El E2E comprueba que miden 40 × 40 px, no muestran texto y mantienen el nombre accesible.
+- **Cierre:** el código es la fuente de verdad visual; la trazabilidad vive en `producto/finanzas-personales` y `docs/desarrollo/ui-design-system.md` (UI-045). No se han modificado FigCraft, `design/` ni `docs/diseno/`.
