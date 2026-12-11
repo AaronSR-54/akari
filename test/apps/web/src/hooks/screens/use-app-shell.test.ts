@@ -69,6 +69,21 @@ describe('hooks del shell', () => {
     expect(result.current.bootLeaving).toBe(true);
   });
 
+  it('avisa al contenedor nativo cuando termina el arranque', () => {
+    vi.useFakeTimers();
+    const bootDone = vi.fn();
+    vi.stubGlobal('AkariNative', { bootDone });
+    const { rerender } = renderHook(({ booting }) => useBootSequence(booting), {
+      initialProps: { booting: true },
+    });
+
+    act(() => vi.advanceTimersByTime(LOADER_BOOT_MIN_MS));
+    rerender({ booting: false });
+    act(() => vi.advanceTimersByTime(160));
+
+    expect(bootDone).toHaveBeenCalledTimes(1);
+  });
+
   it('abre la búsqueda con ⌘K', () => {
     const onOpen = vi.fn();
     renderHook(() => useSearchShortcut(onOpen));

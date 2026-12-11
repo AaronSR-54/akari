@@ -253,9 +253,15 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.window.SplashScreenView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
@@ -270,6 +276,8 @@ public class MainActivity extends BridgeActivity {
     private static final String THEME_KEY = "preference";
 
     private boolean darkTheme;
+    private boolean splashReady;
+    private View splashIconView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -281,6 +289,13 @@ public class MainActivity extends BridgeActivity {
             setTheme(R.style.AppTheme_NoActionBarLaunch_Light);
         }
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
+        // Al abrir desde el buscador del launcher, el teclado sigue visible y
+        // redimensiona el WebView: el loader se centra en una altura menor y
+        // salta al centro real cuando el teclado se cierra. Durante el arranque
+        // la ventana no se redimensiona; se restaura adjustResize al terminar.
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        new Handler(Looper.getMainLooper()).postDelayed(this::restoreSoftInputMode, 8000L);
+        captureSplashIcon();
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         applySystemBarAppearance();
@@ -290,7 +305,13 @@ public class MainActivity extends BridgeActivity {
         // El icono del sistema y el wordmark del fondo de ventana son el mismo
         // dibujo a la misma escala: retirar el splash sin animación deja un
         // cambio de píxeles idénticos en vez de un fundido con deriva.
-        splashScreen.setOnExitAnimationListener(splashScreenView -> splashScreenView.remove());
+        splashScreen.setOnExitAnimationListener(splashScreenView -> {
+            // La animación de salida del launcher desplaza el icono hacia su
+            // posición de origen durante un frame. Se oculta antes de retirar
+            // la vista para que ese frame no llegue a dibujarse.
+            splashScreenView.getView().setAlpha(0f);
+            splashScreenView.remove();
+        });
     }
 
     /** Preferencia de la app: light, dark o system (el valor por defecto). */
@@ -316,6 +337,11 @@ public class MainActivity extends BridgeActivity {
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
     }
 
+    /** Vuelve al comportamiento normal de los formularios al acabar el arranque. */
+    private void restoreSoftInputMode() {
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
     /** La web avisa del tema para que el siguiente arranque ya sea del color correcto. */
     private void exposeThemeBridge() {
         WebView webView = getBridge() == null ? null : getBridge().getWebView();
@@ -339,6 +365,12 @@ public class MainActivity extends BridgeActivity {
                 applySystemBarAppearance();
             });
         }
+
+        /** La web avisa de que el loader de arranque ya ha terminado. */
+        @JavascriptInterface
+        public void bootDone() {
+            runOnUiThread(MainActivity.this::restoreSoftInputMode);
+        }
     }
 
     /**
@@ -359,6 +391,36 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
+     * La animación de salida del sistema mueve el icono del splash hacia
+     * arriba durante un frame. Se guarda la vista del icono en cuanto aparece
+     * para poder ocultarla justo antes de soltar el splash y que la animación
+     * no tenga nada que dibujar.
+     */
+    private void captureSplashIcon() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        View decor = getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+        ((ViewGroup) decor).setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                if (child instanceof SplashScreenView) {
+                    splashIconView = ((SplashScreenView) child).getIconView();
+                    // La vista se transfiere al proceso justo cuando el splash
+                    // se suelta. Si ya estábamos listos, se oculta al aparecer
+                    // para que la animación de salida no llegue a dibujarla.
+                    if (splashReady) {
+                        child.setAlpha(0f);
+                        if (splashIconView != null) splashIconView.setAlpha(0f);
+                    }
+                }
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {}
+        });
+    }
+
+    /**
      * Mantiene el splash hasta que el WebView ha cargado la página. Sin esto el
      * icono desaparece en el primer frame de la actividad y deja un hueco antes
      * de que la app pinte su propio loader.
@@ -367,10 +429,20 @@ public class MainActivity extends BridgeActivity {
         final long startedAt = SystemClock.uptimeMillis();
         splashScreen.setKeepOnScreenCondition(() -> {
             long elapsed = SystemClock.uptimeMillis() - startedAt;
-            if (elapsed < SPLASH_MIN_MS) return true;
-            if (elapsed >= SPLASH_TIMEOUT_MS) return false;
-            WebView webView = getBridge() == null ? null : getBridge().getWebView();
-            return webView == null || webView.getProgress() < 100;
+            boolean ready;
+            if (elapsed < SPLASH_MIN_MS) {
+                ready = false;
+            } else if (elapsed >= SPLASH_TIMEOUT_MS) {
+                ready = true;
+            } else {
+                WebView webView = getBridge() == null ? null : getBridge().getWebView();
+                ready = webView != null && webView.getProgress() >= 100;
+            }
+            if (ready) {
+                splashReady = true;
+                if (splashIconView != null) splashIconView.setAlpha(0f);
+            }
+            return !ready;
         });
     }
 

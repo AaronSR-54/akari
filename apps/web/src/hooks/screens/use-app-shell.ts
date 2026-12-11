@@ -57,6 +57,16 @@ export function useBootSequence(booting: boolean) {
     return () => window.clearTimeout(timer);
   }, [booting, bootElapsed, bootDone]);
 
+  useEffect(() => {
+    if (!bootDone) return;
+    const bridge = (window as Window & { AkariNative?: { bootDone?: () => void } }).AkariNative;
+    try {
+      bridge?.bootDone?.();
+    } catch {
+      // En web no hay contenedor nativo.
+    }
+  }, [bootDone]);
+
   return { bootExpanded, bootLeaving, bootDone };
 }
 
