@@ -38,20 +38,20 @@ describe('layout', () => {
     expect(screen.getByText('Fecha').className).toContain('text-text-secondary');
   });
 
-  it('oculta el h1 en md cuando hideTitleAtMd es true y conserva meta y acciones', () => {
+  it('oculta el h1 en lg cuando hideTitleAtLg es true y conserva meta y acciones', () => {
     const { unmount } = render(
-      <PageHeader title="Movimientos" meta="3 movimientos" actions={<button>Añadir</button>} hideTitleAtMd />,
+      <PageHeader title="Movimientos" meta="3 movimientos" actions={<button>Añadir</button>} hideTitleAtLg />,
     );
     const heading = screen.getByRole('heading', { name: 'Movimientos' });
-    expect(heading.className).toContain('md:hidden');
-    expect(screen.getByText('3 movimientos').className).toContain('md:hidden');
+    expect(heading.className).toContain('lg:hidden');
+    expect(screen.getByText('3 movimientos').className).toContain('lg:hidden');
     expect(screen.getByRole('button', { name: 'Añadir' })).toBeInTheDocument();
     unmount();
   });
 
-  it('muestra el h1 sin ocultar cuando hideTitleAtMd es falso', () => {
+  it('muestra el h1 sin ocultar cuando hideTitleAtLg es falso', () => {
     render(<PageHeader title="Movimientos" />);
-    expect(screen.getByRole('heading', { name: 'Movimientos' }).className).not.toContain('md:hidden');
+    expect(screen.getByRole('heading', { name: 'Movimientos' }).className).not.toContain('lg:hidden');
   });
 
   it('agrupa las acciones de formulario con el padding por defecto', () => {

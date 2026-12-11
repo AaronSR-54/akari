@@ -54,6 +54,24 @@ describe('DesktopHeader', () => {
     const bell = screen.getByRole('button', { name: 'Avisos' });
     expect(bell.querySelector('[data-notification-count]')).toBeNull();
   });
+
+  it('no monta superficie ni sombra sobre la cabecera', () => {
+    const { container } = render(
+      <DesktopHeader
+        title="Movimientos"
+        meta="noviembre"
+        onOpenSearch={vi.fn()}
+        onToggleNotifications={vi.fn()}
+        notificationCount={0}
+        notificationsOpen={false}
+      />,
+    );
+    const header = container.querySelector('header');
+    expect(header?.className).not.toContain('shadow');
+    expect(header?.querySelector('[data-header-surface]')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Movimientos' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: /buscar/i })).not.toBeNull();
+  });
 });
 
 describe('vuelta desde subpáginas', () => {
@@ -207,11 +225,16 @@ describe('acciones de la cabecera móvil', () => {
 
     const buscar = screen.getByRole('button', { name: 'Buscar' });
     expect(buscar).not.toBeNull();
-    const pill = buscar.parentElement;
-    expect(pill?.className).toContain('fixed');
-    expect(pill?.className).toContain('right-5');
-    expect(pill?.className).toContain('top-3');
+    const acciones = buscar.closest('[data-mobile-actions]');
+    expect(acciones?.className).toContain('fixed');
+    expect(acciones?.className).toContain('right-5');
+    expect(acciones?.className).toContain('top-0');
+    expect(acciones?.className).toContain('h-14');
+    expect(acciones?.className).toContain('items-center');
+    const pill = buscar.closest('[data-mobile-actions-pill]');
+    expect(pill?.className).toContain('rounded-full');
     expect(pill?.className).toContain('gap-0');
+    expect(pill?.className).toContain('py-0.5');
     expect(buscar.className).toContain('!h-12');
     const avisos = screen.getByRole('button', { name: 'Avisos, 2 pendientes' });
     expect(avisos.className).toContain('!h-12');
@@ -242,6 +265,9 @@ describe('tamaños unificados de la navegación', () => {
 
     expect(aside.className).toContain('fixed');
     expect(screen.getByRole('img', { name: 'akari' }).parentElement?.className).toContain('scale-[0.8]');
+    expect(screen.getByRole('img', { name: 'akari' }).parentElement?.className).toContain(
+      'origin-bottom-left',
+    );
     expect(aside.querySelector('ul li a')?.className).toContain('h-11');
     expect(screen.getByRole('img', { name: 'Marta' }).className).toContain('h-10 w-10');
   });
@@ -259,6 +285,10 @@ describe('tamaños unificados de la navegación', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
 
     expect(screen.getByRole('img', { name: 'akari' }).parentElement?.className).toContain('scale-[0.8]');
+    expect(screen.getByRole('img', { name: 'akari' }).parentElement?.className).toContain('origin-left');
+    expect(
+      screen.getByRole('img', { name: 'akari' }).parentElement?.className,
+    ).not.toContain('origin-bottom-left');
     expect(nav.querySelector('a')?.className).toContain('h-11');
     expect(screen.getByRole('img', { name: 'Marta' }).className).toContain('h-10 w-10');
     fireEvent.click(screen.getByRole('button', { name: 'Avisos, 1 pendiente' }));
@@ -276,6 +306,10 @@ describe('tamaños unificados de la navegación', () => {
     );
 
     expect(screen.getByRole('img', { name: 'akari' }).parentElement?.className).toContain('scale-[0.8]');
+    expect(screen.getByRole('img', { name: 'akari' }).parentElement?.className).toContain('origin-left');
+    expect(
+      screen.getByRole('img', { name: 'akari' }).parentElement?.className,
+    ).not.toContain('origin-bottom-left');
     expect(screen.getByRole('img', { name: 'Marta' }).className).toContain('h-10 w-10');
   });
 });

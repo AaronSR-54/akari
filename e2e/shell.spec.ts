@@ -7,13 +7,17 @@ import {
 } from './helpers';
 
 test.describe('shell web', () => {
-  test('sidebar y móvil sin desbordamiento', async ({ page }) => {
+  test('sidebar, tablet y móvil sin desbordamiento', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await expect(page.locator('aside')).toBeVisible();
 
     await page.setViewportSize({ width: 900, height: 900 });
-    await expect(page.locator('aside')).toBeVisible();
+    await expect(page.locator('aside')).toBeHidden();
+    await expect(page.locator('[data-header-nav]')).toBeVisible();
+    await expect(
+      page.locator('[data-header-nav]').getByRole('navigation', { name: 'Navegación principal' }),
+    ).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('navigation', { name: 'Navegación principal' }).last()).toBeVisible();
@@ -135,7 +139,7 @@ test.describe('shell web', () => {
     const contentHeader = page.locator('main header').first();
     const contentBox = await contentHeader.boundingBox();
     const gap = (contentBox?.y ?? 0) - ((before.header?.y ?? 0) + (before.header?.height ?? 0));
-    expect(Math.round(gap)).toBe(0);
+    expect(Math.round(gap)).toBe(16);
     const mainPadding = await page.locator('main').evaluate((element) => {
       const style = getComputedStyle(element);
       return { top: style.paddingTop, bottom: style.paddingBottom };
@@ -150,6 +154,113 @@ test.describe('shell web', () => {
     expect(after.aside?.y).toBe(before.aside?.y);
     expect(after.header?.y).toBe(0);
     await expect(header).toBeVisible();
+  });
+
+  test('la cabecera de escritorio es transparente y el contenido se desvanece bajo ella', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.goto('/movimientos');
+
+    const header = page.locator('header.h-header');
+    const title = header.getByRole('heading', { level: 1 });
+    const scroller = page.locator('main');
+    const maskImage = () =>
+      scroller.evaluate((element) => {
+        const styles = getComputedStyle(element);
+        return styles.maskImage || styles.webkitMaskImage;
+      });
+    const firstBlockTop = () =>
+      scroller
+        .locator(':scope > div')
+        .first()
+        .evaluate((element) => Math.round(element.getBoundingClientRect().top));
+
+    await expect(header).toBeVisible();
+    await expect(title).toBeVisible();
+    await expect(page.locator('[data-header-surface]')).toHaveCount(0);
+    await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(header).toHaveCSS('box-shadow', 'none');
+    // El degradado oculta el contenido bajo la cabecera y lo revela 16 px más abajo.
+    const mask = await maskImage();
+    expect(mask).toContain('56px');
+    expect(mask).toContain('72px');
+
+    const before = await header.boundingBox();
+    const titleBefore = await title.boundingBox();
+    expect(Math.round(before?.height ?? 0)).toBe(72);
+    expect(await firstBlockTop()).toBe(88);
+
+    await scroller.evaluate((element) => element.scrollTo(0, 260));
+    await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
+    await expect(page.locator('[data-header-surface]')).toHaveCount(0);
+    await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(header).toHaveCSS('box-shadow', 'none');
+    expect(await maskImage()).toBe(mask);
+    expect((await title.boundingBox())?.x).toBe(titleBefore?.x);
+    expect((await title.boundingBox())?.y).toBe(titleBefore?.y);
+
+    // El título sigue al sangrado del contenido con la sidebar fijada.
+    await page.locator('aside').hover();
+    await page.locator('aside').getByRole('button', { name: 'Expandir navegación' }).click();
+    expect((await title.boundingBox())?.x).toBe((titleBefore?.x ?? 0) + 164);
+    expect((await title.boundingBox())?.y).toBe(titleBefore?.y);
+
+    await scroller.evaluate((element) => element.scrollTo(0, 0));
+    expect(await firstBlockTop()).toBe(88);
+    const after = await header.boundingBox();
+    expect(after?.y).toBe(before?.y);
+    expect(after?.height).toBe(before?.height);
+  });
+
+  test('en tablet la navegación usa la barra superior del escritorio', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await seedDemo(page);
+    await page.goto('/movimientos');
+
+    const headerNav = page.locator('[data-header-nav]');
+    const scroller = page.locator('main');
+    await expect(headerNav).toBeVisible();
+    await expect(page.locator('aside')).toBeHidden();
+    await expect(page.locator('header.h-header')).toBeHidden();
+    await expect(headerNav).toHaveCSS('background-color', 'rgb(247, 242, 233)');
+    // La barra es la del header de escritorio: marca, destinos, buscador, avisos y avatar.
+    await expect(headerNav.getByRole('link')).toHaveCount(6);
+    await expect(headerNav.getByRole('button', { name: 'Buscar' })).toBeVisible();
+    await expect(headerNav.getByRole('button', { name: /Avisos/ })).toBeVisible();
+    await expect(headerNav.locator('[role="img"][aria-label="Marta"]')).toBeVisible();
+    // El logotipo comparte el centro vertical de la barra.
+    const centers = await headerNav.evaluate((nav) => {
+      const center = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      };
+      const logo = nav.querySelector('a[aria-label="akari, ir al resumen"] [role="img"]');
+      return { bar: center(nav), logo: logo ? center(logo) : null };
+    });
+    expect(centers.logo).not.toBeNull();
+    expect(Math.abs((centers.logo ?? 0) - centers.bar)).toBeLessThanOrEqual(1);
+    // El título vive en el contenido y la barra no aplica la máscara del escritorio.
+    await expect(scroller.getByRole('heading', { name: 'Movimientos', level: 1 })).toBeVisible();
+    const maskImage = await scroller.evaluate((element) => {
+      const styles = getComputedStyle(element);
+      return styles.maskImage || styles.webkitMaskImage;
+    });
+    expect(maskImage).toBe('none');
+
+    // El contenido arranca 24 px por debajo de la barra.
+    const headerBox = await headerNav.boundingBox();
+    const firstBlock = await scroller
+      .locator(':scope > div')
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().top);
+    expect(Math.round(firstBlock - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0)))).toBe(24);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
   });
 
   test('la cabecera de pagos muestra solo el título', async ({ page }) => {
@@ -180,7 +291,7 @@ test.describe('shell web', () => {
     const balanceBox = await page.locator('[data-hero="balance"]').boundingBox();
     expect(
       Math.round((balanceBox?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0))),
-    ).toBe(0);
+    ).toBe(16);
     expect(Math.round((mainBox?.y ?? 0) + (mainBox?.height ?? 0))).toBe(
       page.viewportSize()?.height,
     );
@@ -582,6 +693,12 @@ test.describe('shell web', () => {
     expect(Math.round((await headerAvatar.boundingBox())?.width ?? 0)).toBe(40);
     expect(await overflow()).toBeLessThanOrEqual(1);
 
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect.poll(() => navHeight('[data-header-nav] nav a:visible')).toBe(44);
+    const tabletAvatar = page.locator('[data-header-nav] [role="img"][aria-label="Marta"]');
+    expect(Math.round((await tabletAvatar.boundingBox())?.width ?? 0)).toBe(40);
+    expect(await overflow()).toBeLessThanOrEqual(1);
+
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileAvatar = page.locator('[role="img"][aria-label="Marta"]:visible').last();
     expect(Math.round((await mobileAvatar.boundingBox())?.width ?? 0)).toBe(40);
@@ -914,9 +1031,11 @@ test.describe('shell web', () => {
     expect(styles.border).toBe('0px');
 
     const logo = header.locator('a[aria-label="akari, ir al resumen"]');
-    const pill = page.getByRole('button', { name: 'Buscar' }).locator('..');
+    const actions = page.locator('[data-mobile-actions]');
+    const pill = page.locator('[data-mobile-actions-pill]');
     const headerHeight = (await header.boundingBox())?.height;
-    await expect(pill).toHaveCSS('position', 'fixed');
+    await expect(actions).toHaveCSS('position', 'fixed');
+    await expect(actions).toHaveCSS('height', '56px');
     const separaciones = await pill.evaluate((el) => {
       const icono = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
       const buscar = icono('button[aria-label="Buscar"] svg');
@@ -966,5 +1085,60 @@ test.describe('shell web', () => {
     }
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+  });
+
+  test('la cabecera móvil comparte el centro vertical de la barra', async ({ page }) => {
+    const medir = () =>
+      page.evaluate(() => {
+        const barra = document.querySelector<HTMLElement>('[data-mobile-top-bar]');
+        const marca = document.querySelector<HTMLElement>(
+          '[data-mobile-top-bar] [role="img"], [data-mobile-top-bar] [data-back-link]',
+        );
+        const acciones = document.querySelector<HTMLElement>('[data-mobile-actions-pill]');
+        if (!barra || !marca || !acciones) return null;
+        const centro = (element: HTMLElement) => {
+          const rect = element.getBoundingClientRect();
+          return { y: rect.top + rect.height / 2, height: rect.height };
+        };
+        return {
+          barra: centro(barra),
+          marca: centro(marca),
+          acciones: centro(acciones),
+          overflow:
+            document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedDemo(page);
+    const inicio = await medir();
+    expect(inicio).not.toBeNull();
+    expect(inicio?.barra.height).toBe(56);
+    expect(Math.abs((inicio?.marca.y ?? 0) - (inicio?.barra.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(Math.abs((inicio?.acciones.y ?? 0) - (inicio?.barra.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(inicio?.overflow).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    await expect
+      .poll(async () => (await medir())?.overflow ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
+    const estrecho = await medir();
+    expect(Math.abs((estrecho?.marca.y ?? 0) - (estrecho?.barra.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(Math.abs((estrecho?.acciones.y ?? 0) - (estrecho?.barra.y ?? 0))).toBeLessThanOrEqual(1);
+
+    await page.locator('main').evaluate((element) => element.scrollTo(0, 260));
+    await expect
+      .poll(() => page.locator('[data-mobile-actions-pill]').evaluate((element) => getComputedStyle(element).backgroundColor))
+      .toBe('rgba(255, 253, 248, 0.9)');
+    const desplazado = await medir();
+    expect(Math.abs((desplazado?.acciones.y ?? 0) - (estrecho?.acciones.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(desplazado?.overflow).toBeLessThanOrEqual(1);
+
+    // La vuelta de una subpágina mantiene el centro de la barra.
+    await page.goto('/movimientos/demo-mov-dinner');
+    await expect(page.getByRole('link', { name: 'Volver a Movimientos' })).toBeVisible();
+    const conVuelta = await medir();
+    expect(Math.abs((conVuelta?.marca.y ?? 0) - (conVuelta?.barra.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(Math.abs((conVuelta?.acciones.y ?? 0) - (conVuelta?.barra.y ?? 0))).toBeLessThanOrEqual(1);
   });
 });

@@ -74,6 +74,26 @@
     }
   }
 
+  /* Escritorio: el contenido se oculta bajo la cabecera fija y reaparece con un
+     desvanecido de 16 px justo debajo de su borde inferior. Solo en la variante
+     sidebar; en tablet y en la variante header la barra está en flujo. */
+  @media (min-width: 1024px) {
+    .content-fade-mask.content-fade-mask-desktop {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--size-header) - var(--space-4)),
+        #000 var(--size-header)
+      );
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--size-header) - var(--space-4)),
+        #000 var(--size-header)
+      );
+    }
+  }
+
   /* Solo en móvil: el desvanecido inferior recorta el final del contenido. */
   @media (max-width: 767px) {
     .content-fade-mask {

@@ -89,7 +89,7 @@ test.describe('dashboard hero', () => {
     expect(geometry?.amountBeforeLabel).toBe(true);
 
     if (widthOf(page) >= 1024) {
-      expect(Math.round(geometry?.top ?? 0)).toBe(72);
+      expect(Math.round(geometry?.top ?? 0)).toBe(88);
       expect(Math.round(geometry?.height ?? 0)).toBe(107);
 
       const header = page.locator('header.h-header');

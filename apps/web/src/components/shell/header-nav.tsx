@@ -27,8 +27,9 @@ export function HeaderNav({
   const pathname = usePathname();
   return (
     <header
+      data-header-nav
       className={cn(
-        'sticky top-0 hidden w-full bg-surface-canvas md:-mt-4 md:block',
+        'sticky top-0 hidden w-full bg-surface-canvas md:block lg:-mt-4',
         notificationsOpen ? 'z-50' : 'z-30',
       )}
     >
@@ -39,7 +40,7 @@ export function HeaderNav({
           aria-label="akari, ir al resumen"
           className="rounded-lg focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <NavLogo format="expanded" />
+          <NavLogo format="expanded" origin="left" />
         </Link>
         <nav aria-label="Navegación principal" className="flex items-center gap-1">
           {navItems.map((item) => {

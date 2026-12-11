@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Button, StatePage, cn } from '@akari/ui';
+import { Button, StatePage, TABLET_MEDIA_QUERY, cn, useMediaQuery } from '@akari/ui';
 import { useData, useDataRetry } from '../providers';
 import { useCloud } from '../cloud-provider';
 import {
@@ -80,6 +80,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const booting = !error && (!ready || !settings || !settings.onboardingCompleted);
   const { bootLeaving, bootDone } = useBootSequence(booting);
   const isMobile = useIsMobile();
+  // La sidebar se reserva a `lg`: entre 768 y 1023 px se usa la barra superior
+  // del header, igual que en la variante `header` de escritorio.
+  const isTablet = useMediaQuery(TABLET_MEDIA_QUERY);
   const { contentScrolled, setContentScrolled, contentAtEnd, setContentAtEnd } = useScrollFade({
     scrollRef,
     pathname,
@@ -104,7 +107,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
     }
   }, [cloud.sessionReady, cloud.demoMode, cloud.hasUser, dataResolved, error, settings, router]);
 
-  const sidebarMode = settings?.shellMode !== 'header';
+  const headerShell = isTablet || settings?.shellMode === 'header';
+  const sidebarMode = !headerShell;
   const showApp = ready && settings?.onboardingCompleted && cloud.sessionReady && !mustLogin;
   const showSplash = !error && !bootDone;
   const headerTitle = title || routeTitles[pathname ?? ''] || '';
@@ -155,7 +159,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           {sidebarMode ? (
             <>
               <div
-                className={cn('hidden shrink-0 md:block', sidebarPinned ? 'w-sidebar-expanded' : 'w-sidebar-collapsed')}
+                className={cn('hidden shrink-0 lg:block', sidebarPinned ? 'w-sidebar-expanded' : 'w-sidebar-collapsed')}
                 aria-hidden="true"
               />
               <Sidebar
@@ -214,9 +218,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 setContentAtEnd((current) => (current === atEnd ? current : atEnd));
               }}
               className={cn(
-                'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 lg:px-8',
+                'content-fade-mask safe-bottom-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-20 md:px-6 md:pb-8 md:pt-6 lg:px-8',
+                sidebarMode && 'content-fade-mask-desktop',
                 contentAtEnd && 'content-fade-mask-end',
-                sidebarMode ? 'md:pt-14' : 'md:pt-0',
+                sidebarMode ? 'lg:pt-18' : flushContent ? 'lg:pt-0' : null,
                 pathname === '/' ? 'lg:pb-8' : flushContent ? 'lg:pb-0' : null,
               )}
             >

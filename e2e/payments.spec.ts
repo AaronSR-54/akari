@@ -522,10 +522,14 @@ test.describe('pagos periódicos', () => {
     });
     expect(expected).toBe(activeDate);
 
-    await page.evaluate(() => {
-      const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
-      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
-    });
+    // Se baja en pasos, como un scroll real: un único salto puede quedarse sin
+    // evento nuevo cuando los meses perezosos terminan de montarse.
+    for (let step = 0; step < 14; step += 1) {
+      await page.evaluate(() => {
+        document.querySelector<HTMLElement>('[data-shell-scroll]')?.scrollBy({ top: 1500 });
+      });
+      await page.waitForTimeout(50);
+    }
     await expect
       .poll(async () => strip.locator('[aria-current="date"]').getAttribute('data-week-day'))
       .not.toBe(activeDate);
