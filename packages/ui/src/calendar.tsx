@@ -452,7 +452,7 @@ export function Calendar({
                       onClick={() => selectDay(key)}
                       className={cn(
                         'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
-                        'h-10',
+                        'aspect-square',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(

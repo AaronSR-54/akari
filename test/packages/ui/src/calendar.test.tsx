@@ -199,7 +199,9 @@ describe('calendar', () => {
     renderCalendar();
     const body = screen.getByTestId('calendar-body');
     expect(body).toHaveClass('min-h-0');
-    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('h-10');
+    const dayCell = screen.getByRole('button', { name: '25 nov 2026' });
+    expect(dayCell).toHaveClass('aspect-square');
+    expect(dayCell).not.toHaveClass('h-10');
     expect(screen.getAllByRole('columnheader')[0]).toHaveClass('h-6');
 
     await user.click(screen.getByRole('button', { name: /Elegir mes y año/ }));

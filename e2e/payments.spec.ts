@@ -42,11 +42,21 @@ async function openCompactPaymentsCalendar(page: Page) {
   await seedDemo(page);
   await page.goto('/pagos');
   await expect(page.locator('[data-payments-calendar]')).toBeVisible();
+  // Bajo carga, el listado puede montarse antes de que IndexedDB emita todos
+  // los meses; se espera a que la altura del scroll deje de cambiar.
+  await page.waitForFunction(async () => {
+    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+    if (!scroller?.querySelector('[data-payment-month] [data-payment-date]')) return false;
+    const height = scroller.scrollHeight;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return scroller.scrollHeight === height;
+  });
   await page.evaluate(() => {
     const calendar = document.querySelector<HTMLElement>('[data-payments-calendar]');
     const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
     if (!calendar || !scroller) return;
-    scroller.scrollBy({ top: calendar.getBoundingClientRect().bottom - 24 });
+    // Scroll instantáneo: la prueba mide el día visible, no la animación suave.
+    scroller.scrollTo({ top: calendar.getBoundingClientRect().bottom - 24, behavior: 'instant' });
   });
   const compact = page.locator('[data-payments-compact]');
   await expect(compact).toBeVisible();
@@ -76,6 +86,32 @@ test.describe('pagos periódicos', () => {
     expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
   });
 
+  const calendarMetrics = (page: Page, selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((panel) => {
+        const grid = panel.querySelector<HTMLElement>('[role="grid"]');
+        const cell = panel.querySelector<HTMLElement>('[data-day]');
+        if (!grid || !cell) throw new Error('Calendario sin rejilla de días');
+        const panelBox = panel.getBoundingClientRect();
+        const gridBox = grid.getBoundingClientRect();
+        const cellBox = cell.getBoundingClientRect();
+        const style = window.getComputedStyle(panel);
+        const contentWidth =
+          panelBox.width -
+          Number.parseFloat(style.paddingLeft) -
+          Number.parseFloat(style.paddingRight);
+        return {
+          contentWidth: Math.round(contentWidth),
+          gridWidth: Math.round(gridBox.width),
+          cellWidth: Math.round(cellBox.width),
+          cellHeight: Math.round(cellBox.height),
+          leftGap: Math.round(gridBox.left - panelBox.left),
+          rightGap: Math.round(panelBox.right - gridBox.right),
+        };
+      });
+
   test('comparte superficie, padding y densidad con el calendario de movimientos', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
@@ -94,27 +130,55 @@ test.describe('pagos periódicos', () => {
           };
         });
 
-    const cellHeight = (selector: string) =>
-      page
-        .locator(`${selector} [data-day]`)
-        .first()
-        .evaluate((node) => Math.round(node.getBoundingClientRect().height));
-
     await page.goto('/pagos');
     await expect(page.locator('[data-payments-calendar]')).toBeVisible();
     const pagos = await calendarStyle('[data-payments-calendar]');
-    const pagosCell = await cellHeight('[data-payments-calendar]');
+    const pagosMetrics = await calendarMetrics(page, '[data-payments-calendar]');
     await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0);
 
     await page.goto('/movimientos');
     await expect(page.locator('[data-calendar-filter]')).toBeVisible();
     const movimientos = await calendarStyle('[data-calendar-filter]');
-    const movimientosCell = await cellHeight('[data-calendar-filter]');
+    const movimientosMetrics = await calendarMetrics(page, '[data-calendar-filter]');
 
     expect(pagos).toEqual(movimientos);
     expect(pagos.borderWidth).toBe('0px');
     expect(pagos.padding).toBe('16px');
-    expect(pagosCell).toBe(movimientosCell);
+    // Las tarjetas de Pagos y Movimientos difieren 4 px de padding interior por
+    // lado, así que el ancho de celda puede redondear 1–2 px distinto aunque
+    // compartan densidad.
+    expect(Math.abs(pagosMetrics.cellWidth - movimientosMetrics.cellWidth)).toBeLessThanOrEqual(2);
+    expect(Math.abs(pagosMetrics.cellHeight - movimientosMetrics.cellHeight)).toBeLessThanOrEqual(2);
+    expect(Math.abs(pagosMetrics.cellWidth - pagosMetrics.cellHeight)).toBeLessThanOrEqual(1);
+  });
+
+  test('ocupa el ancho de su panel manteniendo celdas cuadradas en ventanas grandes', async ({ page }) => {
+    await seedDemo(page);
+
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto('/pagos');
+    await expect(page.locator('[data-payments-calendar]')).toBeVisible();
+    const singleColumn = await calendarMetrics(page, '[data-payments-calendar]');
+
+    expect(Math.abs(singleColumn.gridWidth - singleColumn.contentWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(singleColumn.cellWidth - singleColumn.cellHeight)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const medium = await calendarMetrics(page, '[data-payments-calendar]');
+    expect(Math.abs(medium.gridWidth - medium.contentWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(medium.cellWidth - medium.cellHeight)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect
+      .poll(async () => (await calendarMetrics(page, '[data-payments-calendar]')).gridWidth)
+      .toBeGreaterThan(medium.gridWidth);
+    const wide = await calendarMetrics(page, '[data-payments-calendar]');
+
+    expect(wide.gridWidth).toBeGreaterThan(384);
+    expect(Math.abs(wide.gridWidth - wide.contentWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(wide.cellWidth - wide.cellHeight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(wide.leftGap - 16)).toBeLessThanOrEqual(1);
+    expect(Math.abs(wide.rightGap - 16)).toBeLessThanOrEqual(1);
   });
 
   test('reúne recurrentes y pagos a plazos y filtra por tipo', async ({ page }) => {
@@ -460,7 +524,7 @@ test.describe('pagos periódicos', () => {
 
     await page.evaluate(() => {
       const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
-      scroller?.scrollTo({ top: scroller.scrollHeight });
+      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
     });
     await expect
       .poll(async () => strip.locator('[aria-current="date"]').getAttribute('data-week-day'))
