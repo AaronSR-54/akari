@@ -37,6 +37,7 @@ export function usePaymentsScreen() {
   const movements = useRecurrenceMovements();
   const categoryColors = useCategoryColors();
   const [filter, setFilter] = useState<PaymentsFilter>('all');
+  const [query, setQuery] = useState('');
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
   const [creatingPlan, setCreatingPlan] = useState(false);
   const leftColumnRef = useRef<HTMLDivElement>(null);
@@ -73,7 +74,10 @@ export function usePaymentsScreen() {
     [visibleRecurrences, visiblePlans, accountNames, today],
   );
 
-  const filtered = useMemo(() => filterPaymentEntries(entries, filter), [entries, filter]);
+  const filtered = useMemo(
+    () => filterPaymentEntries(entries, filter, query),
+    [entries, filter, query],
+  );
 
   const movementsByRecurrence = useMemo(
     () => groupMovementsByRecurrence(movements ?? []),
@@ -109,14 +113,18 @@ export function usePaymentsScreen() {
 
   const scheduleEntries = useMemo(
     () =>
-      buildPaymentSchedule({
-        recurrences: visibleRecurrences,
-        plans: visiblePlans,
-        accountNames,
-        today,
-        filter,
-      }),
-    [visibleRecurrences, visiblePlans, accountNames, today, filter],
+      filterPaymentEntries(
+        buildPaymentSchedule({
+          recurrences: visibleRecurrences,
+          plans: visiblePlans,
+          accountNames,
+          today,
+          filter,
+        }),
+        'all',
+        query,
+      ),
+    [visibleRecurrences, visiblePlans, accountNames, today, filter, query],
   );
 
   const monthGroups = useMemo(() => groupPaymentsByMonth(scheduleEntries), [scheduleEntries]);
@@ -132,6 +140,8 @@ export function usePaymentsScreen() {
     activeAccounts,
     filter,
     setFilter,
+    query,
+    setQuery,
     creatingRecurrence,
     setCreatingRecurrence,
     creatingPlan,

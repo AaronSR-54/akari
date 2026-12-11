@@ -127,6 +127,14 @@
       mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
       -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
     }
+
+    /* Las cabeceras compactas de Movimientos y Pagos son capas fijas dentro
+       del scroll y no deben heredar el desvanecido del contenedor. */
+    html[data-compact-balance='true'] [data-shell-scroll],
+    html[data-compact-payments='true'] [data-shell-scroll] {
+      mask-image: none;
+      -webkit-mask-image: none;
+    }
   }
 
   .no-scrollbar::-webkit-scrollbar {

@@ -173,14 +173,26 @@ describe('buildPaymentEntries', () => {
 
 describe('filterPaymentEntries', () => {
   const entries = [
-    entry({ id: 'rec', kind: 'recurrence' }),
-    entry({ id: 'plan', kind: 'installment' }),
+    entry({ id: 'rec', kind: 'recurrence', concept: 'Suscripción vídeo' }),
+    entry({ id: 'plan', kind: 'installment', concept: 'Compra del piso' }),
   ];
 
   it('filtra por tipo y devuelve todo con el filtro general', () => {
     expect(filterPaymentEntries(entries, 'recurrences').map((item) => item.id)).toEqual(['rec']);
     expect(filterPaymentEntries(entries, 'installments').map((item) => item.id)).toEqual(['plan']);
     expect(filterPaymentEntries(entries, 'all')).toHaveLength(2);
+  });
+
+  it('combina el tipo con una búsqueda por concepto sin distinguir mayúsculas', () => {
+    expect(filterPaymentEntries(entries, 'all', 'VÍDEO').map((item) => item.id)).toEqual(['rec']);
+    expect(filterPaymentEntries(entries, 'all', '  piso  ').map((item) => item.id)).toEqual([
+      'plan',
+    ]);
+    expect(filterPaymentEntries(entries, 'installments', 'vídeo')).toEqual([]);
+  });
+
+  it('devuelve todo con una búsqueda vacía', () => {
+    expect(filterPaymentEntries(entries, 'all', '   ')).toHaveLength(2);
   });
 });
 

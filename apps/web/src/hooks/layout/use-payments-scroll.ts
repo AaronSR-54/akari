@@ -76,7 +76,7 @@ export function usePaymentsScroll({
       if (frame) window.cancelAnimationFrame(frame);
       delete root.dataset.compactPayments;
     };
-  }, [isMobile, calendarRef]);
+  }, [isMobile, calendarRef, compactCalendar]);
 
   return { compactCalendar, visibleDate };
 }

@@ -4,9 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { aggregateBalances, calculateAccountBalance } from '@akari/domain';
+import { aggregateBalances, calculateAccountBalance, formatMinor } from '@akari/domain';
 import {
-  Amount,
   BalanceCard,
   Button,
   Calendar,
@@ -51,6 +50,8 @@ import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
 import { filterMovements, type MovementTypeFilter } from '../../lib/movement-filters';
 import { useMovementsScroll } from '../../hooks/layout/use-movements-scroll';
+import { PaymentsWeekStrip } from '../payments-week-strip';
+import { TickerNumber } from '../ticker-number';
 
 const typeOptions = [
   { value: 'all' as const, label: 'Todos' },
@@ -330,6 +331,15 @@ export function MovementsScreen() {
                   labelControl={
                     compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel
                   }
+                  renderAmount={(balance) => (
+                    <span data-amount className="font-tabular">
+                      <TickerNumber
+                        value={balance.minor}
+                        format={(minor) => formatMinor(minor, balance.currency)}
+                        className="text-ui-40-bold-tall text-text-primary xl:text-ui-52-bold-tall"
+                      />
+                    </span>
+                  )}
                   bare
                 />
               </div>
@@ -408,28 +418,58 @@ export function MovementsScreen() {
         >
           <Card
             padding="md"
-            className="!rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
+            className="relative !rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
+            style={{
+              // El fondo cubre la barra de estado y la píldora de acciones; el
+              // contenido arranca por debajo para que los botones no lo tapen.
+              paddingTop:
+                'calc(env(safe-area-inset-top, 0px) + var(--size-header) + var(--space-1))',
+            }}
           >
+            <h1
+              className="absolute left-5 right-0 flex h-14 items-center pr-44 text-ui-18-bold text-text-primary"
+              style={{ top: 'env(safe-area-inset-top, 0px)' }}
+            >
+              <span className="truncate">Movimientos</span>
+            </h1>
             <div className="flex min-w-0 flex-col items-start">
-              <p className="pr-28 text-ui-11 font-semibold text-text-secondary">
+              <p className="text-ui-11 font-semibold text-text-secondary">
                 {dayLabelFor(visibleDate ?? todayKey)}
               </p>
-              <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-3">
-                {displayBalances.length === 0 ? (
-                  <span className="text-ui-20-strong text-text-tertiary">—</span>
-                ) : (
-                  displayBalances.map((balance) => (
-                    <Amount
-                      key={balance.currency}
-                      minor={balance.minor}
-                      currency={balance.currency}
-                      className="text-ui-24-bold"
-                    />
-                  ))
-                )}
+              <div className="mt-2 flex w-full items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                  {displayBalances.length === 0 ? (
+                    <span className="text-ui-20-strong text-text-tertiary">—</span>
+                  ) : (
+                    displayBalances.map((balance) => (
+                      <span key={balance.currency} data-amount className="font-tabular">
+                        <TickerNumber
+                          value={balance.minor}
+                          format={(minor) => formatMinor(minor, balance.currency)}
+                          className="text-ui-24-bold text-text-primary"
+                        />
+                      </span>
+                    ))
+                  )}
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<IconSliders size={18} />}
+                  aria-label="Filtros"
+                  title="Filtros"
+                  onClick={() => setFiltersOpen(true)}
+                  className="shrink-0 px-3"
+                />
               </div>
-              <div className="mt-1">{accountLabel}</div>
-              <div className="mt-3 w-full">{mobileFilters}</div>
+              <div className="mt-2">{accountLabel}</div>
+              <div className="mt-3 w-full">
+                <PaymentsWeekStrip
+                  date={visibleDate ?? todayKey}
+                  todayKey={todayKey}
+                  badges={{}}
+                />
+              </div>
             </div>
           </Card>
         </div>
@@ -445,7 +485,8 @@ export function MovementsScreen() {
             </Button>
           }
         >
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2.5 pt-1">
+            <div className="w-full">{searchControl}</div>
             {advancedFilters(true)}
             {clearFiltersButton}
           </div>

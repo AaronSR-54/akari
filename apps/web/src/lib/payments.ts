@@ -159,10 +159,18 @@ export function buildPaymentEntries({
   return [...recurrenceEntries, ...planEntries];
 }
 
-export function filterPaymentEntries(entries: PaymentEntry[], filter: PaymentsFilter): PaymentEntry[] {
-  if (filter === 'recurrences') return entries.filter((entry) => entry.kind === 'recurrence');
-  if (filter === 'installments') return entries.filter((entry) => entry.kind === 'installment');
-  return entries;
+export function filterPaymentEntries(
+  entries: PaymentEntry[],
+  filter: PaymentsFilter,
+  query = '',
+): PaymentEntry[] {
+  const normalized = query.trim().toLowerCase();
+  return entries.filter((entry) => {
+    if (filter === 'recurrences' && entry.kind !== 'recurrence') return false;
+    if (filter === 'installments' && entry.kind !== 'installment') return false;
+    if (normalized && !entry.concept.toLowerCase().includes(normalized)) return false;
+    return true;
+  });
 }
 
 /**

@@ -403,6 +403,38 @@ test.describe('cuentas y movimientos', () => {
     expect(bottomRadius).not.toBe('0px');
     expect((await card.boundingBox())?.height ?? 0).toBeGreaterThan(80);
     await expect(compact).toHaveClass(/compact-balance-in/);
+    await compact.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    );
+
+    const compactTitle = compact.getByRole('heading', { name: 'Movimientos', level: 1 });
+    await expect(compactTitle).toBeVisible();
+    const compactTitleBox = await compactTitle.boundingBox();
+    const mobileActionsBox = await page.locator('[data-mobile-actions]').boundingBox();
+    expect(
+      Math.abs(
+        (compactTitleBox?.y ?? 0) +
+          (compactTitleBox?.height ?? 0) / 2 -
+          ((mobileActionsBox?.y ?? 0) + (mobileActionsBox?.height ?? 0) / 2),
+      ),
+    ).toBeLessThanOrEqual(2);
+
+    const expectCompactClearOfActions = async () => {
+      const actions = await page.locator('[data-mobile-actions]').boundingBox();
+      const actionsBottom = (actions?.y ?? 0) + (actions?.height ?? 0);
+      const filtersButton = compact.getByRole('button', { name: 'Filtros', exact: true });
+      const weekStrip = compact.locator('[data-payments-week-strip]');
+      for (const field of [
+        compact.locator('p').first(),
+        compact.locator('[data-amount]').first(),
+        filtersButton,
+        weekStrip,
+      ]) {
+        const fieldBox = await field.boundingBox();
+        expect(fieldBox?.y ?? 0).toBeGreaterThanOrEqual(actionsBottom);
+      }
+      await expect(compact.getByRole('searchbox')).toHaveCount(0);
+    };
 
     await expect(compact.locator('p')).not.toContainText('Saldo Actual');
     const firstLabel = await compact.locator('p').textContent();
@@ -413,13 +445,31 @@ test.describe('cuentas y movimientos', () => {
     const labelBox = await compact.locator('p').boundingBox();
     expect(labelBox?.y ?? 0).toBeLessThan(amountBox?.y ?? 0);
 
+    const compactFilters = compact.getByRole('button', { name: 'Filtros', exact: true });
+    const compactFiltersBox = await compactFilters.boundingBox();
+    const amountCenter = (amountBox?.y ?? 0) + (amountBox?.height ?? 0) / 2;
+    const compactFiltersCenter =
+      (compactFiltersBox?.y ?? 0) + (compactFiltersBox?.height ?? 0) / 2;
+    expect(Math.abs(amountCenter - compactFiltersCenter)).toBeLessThanOrEqual(2);
+
     const accountBox = await compact.getByLabel('Cuenta').boundingBox();
     expect(accountBox?.y ?? 0).toBeGreaterThan((amountBox?.y ?? 0) + (amountBox?.height ?? 0));
-    const filterBox = await compact
-      .getByRole('searchbox', { name: 'Buscar movimientos' })
-      .boundingBox();
-    expect(filterBox?.y ?? 0).toBeGreaterThan((accountBox?.y ?? 0) + (accountBox?.height ?? 0));
-    await expect(compact.getByRole('button', { name: 'Filtros', exact: true })).toBeVisible();
+    const compactWeekStrip = compact.locator('[data-payments-week-strip]');
+    await expect(compactWeekStrip).toBeVisible();
+    const weekStripBox = await compactWeekStrip.boundingBox();
+    expect(weekStripBox?.y ?? 0).toBeGreaterThan(
+      (accountBox?.y ?? 0) + (accountBox?.height ?? 0),
+    );
+
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-shell-scroll]')
+          .evaluate((element) => getComputedStyle(element).maskImage),
+      )
+      .toBe('none');
+    await expectCompactClearOfActions();
+    await expect(compactFilters).toBeVisible();
 
     await compact.getByLabel('Cuenta').click();
     const accountDialog = page.getByRole('dialog', { name: 'Cuenta' });
@@ -446,6 +496,30 @@ test.describe('cuentas y movimientos', () => {
     await expect(compact).toHaveCount(0);
     await expect(logo).toBeVisible();
     await expect(page.locator('[data-balance]:visible').getByLabel('Cuenta')).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-shell-scroll]')
+          .evaluate((element) => getComputedStyle(element).maskImage),
+      )
+      .not.toBe('none');
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.evaluate(() => {
+      (document.querySelector('[data-shell-scroll]') as HTMLElement | null)?.scrollTo(0, 900);
+    });
+    await expect(compact).toBeVisible();
+    await compact.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    );
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-shell-scroll]')
+          .evaluate((element) => getComputedStyle(element).maskImage),
+      )
+      .toBe('none');
+    await expectCompactClearOfActions();
   });
 
   test('filtra por periodo desde el calendario sin encabezados ni ordenación', async ({ page }) => {
@@ -620,7 +694,9 @@ test.describe('cuentas y movimientos', () => {
     await page.goto('/movimientos');
     await openFilters(page);
     const filtersSheet = page.getByRole('dialog', { name: 'Filtros' });
-    await expect(filtersSheet.getByRole('searchbox')).toHaveCount(0);
+    await expect(
+      filtersSheet.getByRole('searchbox', { name: 'Buscar movimientos' }),
+    ).toBeVisible();
     const sheetBox = await filtersSheet.boundingBox();
     const viewport = page.viewportSize();
     expect((sheetBox?.y ?? 0) + (sheetBox?.height ?? 0)).toBeGreaterThanOrEqual(

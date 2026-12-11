@@ -511,10 +511,11 @@ test.describe('pagos periódicos', () => {
 
     const expected = await page.evaluate(() => {
       const header = document.querySelector<HTMLElement>('[data-payments-compact]');
-      const line = header?.getBoundingClientRect().bottom ?? 0;
+      // Mismo margen de lectura que `PAYMENTS_READING_GAP` en el hook.
+      const line = (header?.getBoundingClientRect().bottom ?? 0) + 8;
       const rows = Array.from(
         document.querySelectorAll<HTMLElement>('[data-payment-month] [data-payment-date]'),
-      );
+      ).filter((row) => row.getBoundingClientRect().width > 0);
       return (
         rows.find((row) => row.getBoundingClientRect().bottom > line)?.dataset.paymentDate ??
         null
@@ -587,5 +588,119 @@ test.describe('pagos periódicos', () => {
         strip.locator(`[data-week-day="${targetDate}"][aria-current="date"]`),
       ).toBeVisible();
     }
+  });
+
+  test('la cabecera compacta no hereda la máscara y el buscador vive en filtros', async ({
+    page,
+  }) => {
+    const compact = await openCompactPaymentsCalendar(page);
+    const strip = compact.locator('[data-payments-week-strip]');
+    const filtersButton = compact.getByRole('button', { name: 'Filtros', exact: true });
+
+    await expect(filtersButton).toBeVisible();
+    await expect(strip).toBeVisible();
+    const compactTitle = compact.getByRole('heading', { name: 'Pagos', level: 1 });
+    await expect(compactTitle).toBeVisible();
+    await expect(compact.getByLabel('Cuenta')).toHaveCount(0);
+    await expect(compact.getByRole('searchbox')).toHaveCount(0);
+    await compact.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    );
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-shell-scroll]')
+          .evaluate((element) => getComputedStyle(element).maskImage),
+      )
+      .toBe('none');
+
+    const expectClearOfActions = async () => {
+      const actions = await page.locator('[data-mobile-actions]').boundingBox();
+      const actionsBottom = (actions?.y ?? 0) + (actions?.height ?? 0);
+      for (const field of [
+        compact.locator('[data-payments-compact-month]'),
+        filtersButton,
+        strip,
+      ]) {
+        const box = await field.boundingBox();
+        expect(box?.y ?? 0).toBeGreaterThanOrEqual(actionsBottom);
+      }
+    };
+    await expectClearOfActions();
+
+    // El título vive en la franja de la píldora, centrado con ella.
+    const titleBox = await compactTitle.boundingBox();
+    const actionsBox = await page.locator('[data-mobile-actions]').boundingBox();
+    expect(
+      Math.abs(
+        (titleBox?.y ?? 0) +
+          (titleBox?.height ?? 0) / 2 -
+          ((actionsBox?.y ?? 0) + (actionsBox?.height ?? 0) / 2),
+      ),
+    ).toBeLessThanOrEqual(2);
+
+    // El botón de filtros comparte el centro vertical del importe.
+    const expectFiltersAlignedWithTotal = async () => {
+      const total = await compact.locator('[data-payments-compact-total]').boundingBox();
+      const button = await filtersButton.boundingBox();
+      const totalCenter = (total?.y ?? 0) + (total?.height ?? 0) / 2;
+      const buttonCenter = (button?.y ?? 0) + (button?.height ?? 0) / 2;
+      expect(Math.abs(totalCenter - buttonCenter)).toBeLessThanOrEqual(2);
+    };
+    await expectFiltersAlignedWithTotal();
+
+    const expectHeaderOrder = async () => {
+      const total = await compact.locator('[data-payments-compact-total]').boundingBox();
+      const stripBox = await strip.boundingBox();
+      expect(stripBox?.y ?? 0).toBeGreaterThan((total?.y ?? 0) + (total?.height ?? 0));
+    };
+    await expectHeaderOrder();
+
+    const dialog = page.getByRole('dialog', { name: 'Filtros' });
+    await filtersButton.click();
+    await expect(dialog).toBeVisible();
+    const search = dialog.getByRole('searchbox', { name: 'Buscar pagos' });
+    await expect(search).toBeVisible();
+    await expect(dialog.getByRole('tab', { name: 'Recurrentes' })).toBeVisible();
+
+    await search.fill('vídeo');
+    await expect
+      .poll(async () => {
+        const rows = page.locator('[data-payment-month] [data-payment-date]');
+        const count = await rows.count();
+        if (count === 0) return null;
+        const texts = await rows.allTextContents();
+        return texts.every((text) => text.includes('Suscripción vídeo'));
+      })
+      .toBe(true);
+    await expect(
+      page.locator('[data-payment-month]').getByText('Alquiler', { exact: true }),
+    ).toHaveCount(0);
+
+    await search.fill('zzzz');
+    await expect(page.getByText('No hay pagos que coincidan')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Ver pagos' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    await expect(page.getByText('No hay pagos que coincidan')).toHaveCount(0);
+    await expect(page.locator('[data-payment-month] [data-payment-date]').first()).toBeVisible();
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
+      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
+    });
+    await expect(compact).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-shell-scroll]')
+          .evaluate((element) => getComputedStyle(element).maskImage),
+      )
+      .toBe('none');
+    await expectFiltersAlignedWithTotal();
+    await expectHeaderOrder();
+    await expectClearOfActions();
   });
 });

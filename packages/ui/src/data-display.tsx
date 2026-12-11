@@ -9,7 +9,7 @@ import {
   type Movement,
   type MovementType,
 } from '@akari/domain';
-import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { CategoryDot } from './category-dot.js';
 import { cn } from './cn.js';
 import { dateTileParts, formatBusinessDateLong } from './dates.js';
@@ -429,6 +429,7 @@ export function BalanceCard({
   filters,
   dateLabel,
   labelControl,
+  renderAmount,
   bare = false,
 }: {
   label: string;
@@ -442,6 +443,8 @@ export function BalanceCard({
   dateLabel?: string;
   /** Sustituye la etiqueta, por ejemplo por un selector de cuenta. */
   labelControl?: ReactNode;
+  /** Permite animar cada importe con un renderer propio de la app. */
+  renderAmount?: (balance: Money) => ReactNode;
   /** Muestra el saldo como texto suelto, sin borde ni fondo de tarjeta. */
   bare?: boolean;
 }) {
@@ -477,14 +480,18 @@ export function BalanceCard({
             <p className="text-ui-40-bold-tall text-text-tertiary xl:text-ui-52-bold-tall">—</p>
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              {balances.map((balance) => (
-                <Amount
-                  key={balance.currency}
-                  minor={balance.minor}
-                  currency={balance.currency}
-                  className="text-ui-40-bold-tall xl:text-ui-52-bold-tall"
-                />
-              ))}
+              {balances.map((balance) =>
+                renderAmount ? (
+                  <Fragment key={balance.currency}>{renderAmount(balance)}</Fragment>
+                ) : (
+                  <Amount
+                    key={balance.currency}
+                    minor={balance.minor}
+                    currency={balance.currency}
+                    className="text-ui-40-bold-tall xl:text-ui-52-bold-tall"
+                  />
+                ),
+              )}
             </div>
           )}
         </div>
