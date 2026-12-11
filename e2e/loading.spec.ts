@@ -73,6 +73,7 @@ test.describe('pantalla de carga', () => {
       const dot = node.querySelector('.akari-loading__dot');
       if (!stage || !word || !dot) return null;
       return {
+        animations: node.getAnimations({ subtree: true }).length,
         stageAnimation: getComputedStyle(stage).animationName,
         stageTransform: getComputedStyle(stage).transform,
         wordClip: getComputedStyle(word).clipPath,
@@ -80,11 +81,12 @@ test.describe('pantalla de carga', () => {
       };
     });
 
-    expect(state).toEqual({
-      stageAnimation: 'none',
-      stageTransform: 'none',
-      wordClip: 'none',
-      dotTransform: 'none',
-    });
+    // Sin animaciones, pero con el fotograma compacto que empareja con el
+    // splash nativo: la marca no salta al logo expandido.
+    expect(state?.animations).toBe(0);
+    expect(state?.stageAnimation).toBe('none');
+    expect(state?.stageTransform).not.toBe('none');
+    expect(state?.wordClip).toContain('100%');
+    expect(state?.dotTransform).not.toBe('none');
   });
 });

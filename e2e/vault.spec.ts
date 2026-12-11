@@ -30,7 +30,7 @@ test.describe('cifrado local', () => {
     await page.waitForURL(/\/$/);
 
     await page.goto('/ajustes');
-    await expect(page.getByText('Privacidad')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Privacidad' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cambiar' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Bloquear ahora' })).toHaveCount(0);
     await expect(page.getByText(/clave de recuperación/i)).toHaveCount(0);
