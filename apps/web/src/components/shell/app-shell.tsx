@@ -78,7 +78,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const scrollRef = useRef<HTMLElement>(null);
 
   const booting = !error && (!ready || !settings || !settings.onboardingCompleted);
-  const { bootLeaving, bootDone } = useBootSequence(booting);
+  const { bootExpanded, bootLeaving, bootDone } = useBootSequence(booting);
   const isMobile = useIsMobile();
   // La sidebar se reserva a `lg`: entre 768 y 1023 px se usa la barra superior
   // del header, igual que en la variante `header` de escritorio.
@@ -246,7 +246,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
       </div>
       {showSplash ? (
         <div className="fixed inset-0 z-[100]">
-          <LoadingScreen fullscreen boot leaving={bootLeaving} />
+          <LoadingScreen fullscreen boot holdExpanded={bootExpanded} leaving={bootLeaving} />
         </div>
       ) : null}
     </>

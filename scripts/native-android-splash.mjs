@@ -20,28 +20,28 @@ const SPLASH_LIGHT = '#F7F2E9';
 const SPLASH_DARK = '#14110D';
 const ICON_BACKGROUND = '#F7F2E9';
 
-function writeColors(dir, value) {
+function ensureColor(dir, name, value) {
   mkdirSync(dir, { recursive: true });
   const file = resolve(dir, 'colors.xml');
-  const block = `<color name="akari_splash_background">${value}</color>`;
   const xml = existsSync(file)
     ? readFileSync(file, 'utf8')
     : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
-  if (xml.includes('akari_splash_background')) return;
-  writeFileSync(file, xml.replace('</resources>', `    ${block}\n</resources>`));
-}
-
-function writeIconBackground() {
-  const file = resolve(res, 'values/colors.xml');
-  const xml = readFileSync(file, 'utf8');
-  if (xml.includes('akari_icon_background')) return;
+  if (xml.includes(`name="${name}"`)) return;
   writeFileSync(
     file,
     xml.replace(
       '</resources>',
-      `    <color name="akari_icon_background">${ICON_BACKGROUND}</color>\n</resources>`,
+      `    <color name="${name}">${value}</color>\n</resources>`,
     ),
   );
+}
+
+function writeColors(dir, value) {
+  ensureColor(dir, 'akari_splash_background', value);
+}
+
+function writeIconBackground() {
+  ensureColor(resolve(res, 'values'), 'akari_icon_background', ICON_BACKGROUND);
 }
 
 function patchAdaptiveIcon(name) {
@@ -58,20 +58,74 @@ function patchAdaptiveIcon(name) {
   );
 }
 
+function styleBlock(name, parent, items) {
+  const body = items
+    .map(([item, value]) => `        <item name="${item}">${value}</item>`)
+    .join('\n');
+  return `    <style name="${name}" parent="${parent}">\n${body}\n    </style>`;
+}
+
+function upsertStyle(xml, name, block) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`[ \\t]*<style name="${escaped}"[^>]*>[\\s\\S]*?</style>`);
+  if (pattern.test(xml)) return xml.replace(pattern, block);
+  return xml.replace('</resources>', `${block}\n</resources>`);
+}
+
 function patchStyles() {
   const file = resolve(res, 'values/styles.xml');
   let xml = readFileSync(file, 'utf8');
 
-  const items = `        <item name="windowSplashScreenBackground">@color/akari_splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/akari_splash_icon</item>
-        <item name="android:windowBackground">@drawable/akari_window_background</item>
-        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>`;
+  // Tema de arranque por defecto: sigue al sistema mediante values-night.
+  xml = upsertStyle(
+    xml,
+    'AppTheme.NoActionBarLaunch',
+    styleBlock('AppTheme.NoActionBarLaunch', 'Theme.SplashScreen', [
+      ['windowSplashScreenBackground', '@color/akari_splash_background'],
+      ['windowSplashScreenAnimatedIcon', '@drawable/akari_splash_icon'],
+      ['android:windowBackground', '@drawable/akari_window_background'],
+      ['postSplashScreenTheme', '@style/AppTheme.NoActionBar'],
+    ]),
+  );
 
-  // El splash cuadrado de `@capacitor/assets` se estiraba como fondo de vistas.
-  // El icono del sistema y el fondo de ventana comparten el wordmark a tamaño de loader.
-  xml = xml.replace(
-    /(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)([\s\S]*?)(<\/style>)/,
-    (_, open, _body, close) => `${open}\n${items}\n    ${close}`,
+  // Variantes explícitas: la preferencia de tema de la app puede no coincidir
+  // con el modo del sistema. La actividad elige una u otra antes de instalar
+  // el splash para que el primer frame ya tenga el fondo correcto.
+  xml = upsertStyle(
+    xml,
+    'AppTheme.NoActionBarLaunch.Light',
+    styleBlock('AppTheme.NoActionBarLaunch.Light', 'Theme.SplashScreen', [
+      ['windowSplashScreenBackground', '@color/akari_splash_background_light'],
+      ['windowSplashScreenAnimatedIcon', '@drawable/akari_splash_icon_light'],
+      ['android:windowBackground', '@drawable/akari_window_background_light'],
+      ['postSplashScreenTheme', '@style/AppTheme.NoActionBar.Light'],
+    ]),
+  );
+  xml = upsertStyle(
+    xml,
+    'AppTheme.NoActionBarLaunch.Dark',
+    styleBlock('AppTheme.NoActionBarLaunch.Dark', 'Theme.SplashScreen', [
+      ['windowSplashScreenBackground', '@color/akari_splash_background_dark'],
+      ['windowSplashScreenAnimatedIcon', '@drawable/akari_splash_icon_dark'],
+      ['android:windowBackground', '@drawable/akari_window_background_dark'],
+      ['postSplashScreenTheme', '@style/AppTheme.NoActionBar.Dark'],
+    ]),
+  );
+  xml = upsertStyle(
+    xml,
+    'AppTheme.NoActionBar.Light',
+    styleBlock('AppTheme.NoActionBar.Light', 'AppTheme.NoActionBar', [
+      ['android:windowBackground', '@drawable/akari_window_background_light'],
+      ['android:windowLightStatusBar', 'true'],
+    ]),
+  );
+  xml = upsertStyle(
+    xml,
+    'AppTheme.NoActionBar.Dark',
+    styleBlock('AppTheme.NoActionBar.Dark', 'AppTheme.NoActionBar', [
+      ['android:windowBackground', '@drawable/akari_window_background_dark'],
+      ['android:windowLightStatusBar', 'false'],
+    ]),
   );
 
   writeFileSync(file, xml);
@@ -81,6 +135,14 @@ function copySplashIcon() {
   const light = resolve(res, 'drawable-xxxhdpi');
   mkdirSync(light, { recursive: true });
   copyFileSync(resolve(assets, 'splash-icon-compact.png'), resolve(light, 'akari_splash_icon.png'));
+  copyFileSync(
+    resolve(assets, 'splash-icon-compact.png'),
+    resolve(light, 'akari_splash_icon_light.png'),
+  );
+  copyFileSync(
+    resolve(assets, 'splash-icon-compact-dark.png'),
+    resolve(light, 'akari_splash_icon_dark.png'),
+  );
   const dark = resolve(res, 'drawable-night-xxxhdpi');
   mkdirSync(dark, { recursive: true });
   copyFileSync(
@@ -93,6 +155,14 @@ function copySplashLogo() {
   const light = resolve(res, 'drawable-xxxhdpi');
   mkdirSync(light, { recursive: true });
   copyFileSync(resolve(assets, 'splash-logo-compact.png'), resolve(light, 'akari_splash_logo.png'));
+  copyFileSync(
+    resolve(assets, 'splash-logo-compact.png'),
+    resolve(light, 'akari_splash_logo_light.png'),
+  );
+  copyFileSync(
+    resolve(assets, 'splash-logo-compact-dark.png'),
+    resolve(light, 'akari_splash_logo_dark.png'),
+  );
   const dark = resolve(res, 'drawable-night-xxxhdpi');
   mkdirSync(dark, { recursive: true });
   copyFileSync(
@@ -101,18 +171,35 @@ function copySplashLogo() {
   );
 }
 
-function writeWindowBackground() {
-  const file = resolve(res, 'drawable/akari_window_background.xml');
+function writeWindowBackgroundFile(fileName, colorName, logoName) {
   writeFileSync(
-    file,
+    resolve(res, `drawable/${fileName}`),
     `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/akari_splash_background" />
+    <item android:drawable="@color/${colorName}" />
     <item>
-        <bitmap android:src="@drawable/akari_splash_logo" android:gravity="center" />
+        <bitmap android:src="@drawable/${logoName}" android:gravity="center" />
     </item>
 </layer-list>
 `,
+  );
+}
+
+function writeWindowBackgrounds() {
+  writeWindowBackgroundFile(
+    'akari_window_background.xml',
+    'akari_splash_background',
+    'akari_splash_logo',
+  );
+  writeWindowBackgroundFile(
+    'akari_window_background_light.xml',
+    'akari_splash_background_light',
+    'akari_splash_logo_light',
+  );
+  writeWindowBackgroundFile(
+    'akari_window_background_dark.xml',
+    'akari_splash_background_dark',
+    'akari_splash_logo_dark',
   );
 }
 
@@ -145,6 +232,12 @@ function patchManifest() {
 // crema con la barra de estado negra. La librería splashscreen ya está en el
 // proyecto, así que la usamos para mantener el wordmark hasta que la web ha
 // cargado y el loader puede relevarlo sin cambiar de imagen.
+//
+// La app puede fijar tema claro u oscuro al margen del sistema. La web guarda
+// esa preferencia en SharedPreferences a través de `AkariNative.setTheme`; al
+// arrancar se elige la variante de splash y de windowBackground que coincide
+// con ella, y se ajustan los iconos de las barras del sistema. Así no hay un
+// frame claro antes de un loader oscuro (ni al contrario).
 function patchMainActivity() {
   const file = resolve(
     web,
@@ -155,30 +248,114 @@ function patchMainActivity() {
     file,
     `package com.akarifinance.app;
 
+import android.app.UiModeManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
     private static final long SPLASH_MIN_MS = 350L;
     private static final long SPLASH_TIMEOUT_MS = 3000L;
+    private static final String THEME_PREFS = "akari_native_theme";
+    private static final String THEME_KEY = "preference";
+
+    private boolean darkTheme;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        String preference = readThemePreference();
+        darkTheme = resolveDark(preference);
+        if ("dark".equals(preference)) {
+            setTheme(R.style.AppTheme_NoActionBarLaunch_Dark);
+        } else if ("light".equals(preference)) {
+            setTheme(R.style.AppTheme_NoActionBarLaunch_Light);
+        }
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        applySystemBarAppearance();
         keepSplashUntilWebViewReady(splashScreen);
         makeWebViewTransparent();
+        exposeThemeBridge();
         // El icono del sistema y el wordmark del fondo de ventana son el mismo
         // dibujo a la misma escala: retirar el splash sin animación deja un
         // cambio de píxeles idénticos en vez de un fundido con deriva.
         splashScreen.setOnExitAnimationListener(splashScreenView -> splashScreenView.remove());
+    }
+
+    /** Preferencia de la app: light, dark o system (el valor por defecto). */
+    private String readThemePreference() {
+        String value = getSharedPreferences(THEME_PREFS, MODE_PRIVATE).getString(THEME_KEY, "system");
+        return "light".equals(value) || "dark".equals(value) ? value : "system";
+    }
+
+    private boolean resolveDark(String preference) {
+        if ("dark".equals(preference)) return true;
+        if ("light".equals(preference)) return false;
+        int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return mode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void applySystemBarAppearance() {
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller == null) return;
+        controller.setAppearanceLightStatusBars(!darkTheme);
+        controller.setAppearanceLightNavigationBars(!darkTheme);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+    }
+
+    /** La web avisa del tema para que el siguiente arranque ya sea del color correcto. */
+    private void exposeThemeBridge() {
+        WebView webView = getBridge() == null ? null : getBridge().getWebView();
+        if (webView == null) return;
+        webView.addJavascriptInterface(new ThemeBridge(), "AkariNative");
+    }
+
+    private final class ThemeBridge {
+        @JavascriptInterface
+        public void setTheme(String value) {
+            final String preference =
+                    "light".equals(value) || "dark".equals(value) ? value : "system";
+            getSharedPreferences(THEME_PREFS, MODE_PRIVATE)
+                    .edit()
+                    .putString(THEME_KEY, preference)
+                    .apply();
+            applyApplicationNightMode(preference);
+            final boolean dark = resolveDark(preference);
+            runOnUiThread(() -> {
+                darkTheme = dark;
+                applySystemBarAppearance();
+            });
+        }
+    }
+
+    /**
+     * Android dibuja el splash de arranque antes de ejecutar la actividad, así
+     * que un setTheme en onCreate llega tarde. El modo nocturno por aplicación
+     * sí se aplica a los recursos del siguiente arranque, incluido el splash:
+     * es lo que mantiene alineados el tema de la app y el del sistema cuando no
+     * coinciden. En Android anteriores a 12 no existe; allí manda el sistema.
+     */
+    private void applyApplicationNightMode(String preference) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        UiModeManager manager = getSystemService(UiModeManager.class);
+        if (manager == null) return;
+        int mode = UiModeManager.MODE_NIGHT_AUTO;
+        if ("dark".equals(preference)) mode = UiModeManager.MODE_NIGHT_YES;
+        else if ("light".equals(preference)) mode = UiModeManager.MODE_NIGHT_NO;
+        manager.setApplicationNightMode(mode);
     }
 
     /**
@@ -214,12 +391,14 @@ public class MainActivity extends BridgeActivity {
 
 writeColors(resolve(res, 'values'), SPLASH_LIGHT);
 writeColors(resolve(res, 'values-night'), SPLASH_DARK);
+ensureColor(resolve(res, 'values'), 'akari_splash_background_light', SPLASH_LIGHT);
+ensureColor(resolve(res, 'values'), 'akari_splash_background_dark', SPLASH_DARK);
 writeIconBackground();
 patchAdaptiveIcon('ic_launcher');
 patchAdaptiveIcon('ic_launcher_round');
 copySplashIcon();
 copySplashLogo();
-writeWindowBackground();
+writeWindowBackgrounds();
 patchPostSplashTheme();
 patchManifest();
 patchStyles();

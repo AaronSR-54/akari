@@ -5,7 +5,7 @@ import {
   useIsMobile,
   useSearchShortcut,
 } from '@web/hooks/screens/use-app-shell';
-import { LOADER_BOOT_MIN_MS } from '@web/lib/loader';
+import { LOADER_BOOT_MIN_MS, LOADER_FREEZE_MS } from '@web/lib/loader';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -38,7 +38,13 @@ describe('hooks del shell', () => {
       initialProps: { booting: true },
     });
 
-    act(() => vi.advanceTimersByTime(LOADER_BOOT_MIN_MS - 1));
+    act(() => vi.advanceTimersByTime(LOADER_FREEZE_MS - 1));
+    expect(result.current.bootExpanded).toBe(false);
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(result.current.bootExpanded).toBe(true);
+
+    act(() => vi.advanceTimersByTime(LOADER_BOOT_MIN_MS - LOADER_FREEZE_MS - 1));
     expect(result.current).toMatchObject({ bootLeaving: false, bootDone: false });
 
     act(() => vi.advanceTimersByTime(1));
@@ -59,6 +65,7 @@ describe('hooks del shell', () => {
 
     act(() => vi.advanceTimersByTime(0));
 
+    expect(result.current.bootExpanded).toBe(true);
     expect(result.current.bootLeaving).toBe(true);
   });
 

@@ -28,6 +28,24 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+type NativeThemeBridge = { setTheme?: (preference: ThemePreference) => void };
+
+/**
+ * La app nativa necesita conocer el tema antes de pintar el splash: Android no
+ * puede leer el localStorage del WebView. El contenedor expone
+ * `AkariNative.setTheme` y guarda la preferencia para el siguiente arranque.
+ */
+function syncNativeTheme(preference: ThemePreference) {
+  if (typeof window === 'undefined') return;
+  const bridge = (window as Window & { AkariNative?: NativeThemeBridge }).AkariNative;
+  if (!bridge?.setTheme) return;
+  try {
+    bridge.setTheme(preference);
+  } catch {
+    // En web no hay puente nativo; la preferencia sigue viviendo en localStorage.
+  }
+}
+
 function readPreference(): ThemePreference {
   if (typeof localStorage === 'undefined') return 'system';
   const stored = localStorage.getItem(THEME_STORAGE_KEY);
@@ -47,6 +65,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const apply = useCallback((nextPreference: ThemePreference) => {
     const next = resolveTheme(nextPreference, systemDark());
     setResolved(next);
+    syncNativeTheme(nextPreference);
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = next;
       document.documentElement.style.colorScheme = next;

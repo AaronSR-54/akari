@@ -39,6 +39,12 @@ describe('LoadingScreen', () => {
     expect(container.firstElementChild).toHaveClass('akari-loading--compact');
   });
 
+  it('detiene el arranque con la palabra completa', () => {
+    const { container } = render(<LoadingScreen fullscreen boot holdExpanded />);
+
+    expect(container.firstElementChild).toHaveClass('akari-loading--hold');
+  });
+
   it('publica la duración del ciclo como variable CSS', () => {
     const { container } = render(<LoadingScreen />);
 

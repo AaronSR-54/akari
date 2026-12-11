@@ -360,6 +360,17 @@
   animation-delay: 0s;
 }
 
+/* El arranque se detiene con la palabra ya abierta: la app entra con el logo
+   completo, sin que vuelva a compactarse. */
+.akari-loading--hold .akari-loading__stage,
+.akari-loading--hold .akari-loading__word,
+.akari-loading--hold .akari-loading__word > span,
+.akari-loading--hold .akari-loading__stem,
+.akari-loading--hold .akari-loading__ring,
+.akari-loading--hold .akari-loading__dot {
+  animation-play-state: paused;
+}
+
 .akari-loading__stage {
   position: relative;
   display: inline-flex;

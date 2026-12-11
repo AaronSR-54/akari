@@ -5,5 +5,15 @@
  */
 export const LOADER_CYCLE_MS = 3400;
 
-/** Tiempo mínimo con el loader visible antes de dejar entrar en la app. */
-export const LOADER_BOOT_MIN_MS = LOADER_CYCLE_MS;
+/**
+ * Momento del ciclo en el que la palabra ya está completamente abierta y el
+ * punto ha vuelto al suelo (39,5 %–65,5 % del ciclo). Se congela un poco
+ * después del inicio de ese tramo para no pillar la transición.
+ */
+export const LOADER_FREEZE_MS = Math.round(LOADER_CYCLE_MS * 0.412);
+
+/** Pausa con la palabra completa antes de dejar entrar en la app. */
+export const LOADER_HOLD_MS = 250;
+
+/** Tiempo mínimo con el loader visible antes de revelar la app. */
+export const LOADER_BOOT_MIN_MS = LOADER_FREEZE_MS + LOADER_HOLD_MS;
