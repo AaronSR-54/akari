@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type RefObject } from 'react';
+import { LOADER_BOOT_MIN_MS } from '../../lib/loader';
 
 /** Detecta si la ventana está por debajo del breakpoint móvil. */
 export function useIsMobile(query = '(max-width: 767px)') {
@@ -24,7 +25,13 @@ export function useBootSequence(booting: boolean) {
   const [bootDone, setBootDone] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setBootElapsed(true), 1350);
+    // Con movimiento reducido el loader no se anima: no tiene sentido retener
+    // la entrada para que termine un ciclo que no se está reproduciendo.
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const minimum = reducedMotion ? 0 : LOADER_BOOT_MIN_MS;
+    const timer = window.setTimeout(() => setBootElapsed(true), minimum);
     return () => window.clearTimeout(timer);
   }, []);
 

@@ -5,6 +5,7 @@ import {
   useIsMobile,
   useSearchShortcut,
 } from '@web/hooks/screens/use-app-shell';
+import { LOADER_BOOT_MIN_MS } from '@web/lib/loader';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -37,13 +38,28 @@ describe('hooks del shell', () => {
       initialProps: { booting: true },
     });
 
-    act(() => vi.advanceTimersByTime(1350));
+    act(() => vi.advanceTimersByTime(LOADER_BOOT_MIN_MS - 1));
     expect(result.current).toMatchObject({ bootLeaving: false, bootDone: false });
 
+    act(() => vi.advanceTimersByTime(1));
     rerender({ booting: false });
     expect(result.current.bootLeaving).toBe(true);
     act(() => vi.advanceTimersByTime(160));
     expect(result.current.bootDone).toBe(true);
+  });
+
+  it('no retiene el arranque con movimiento reducido', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const { result } = renderHook(() => useBootSequence(false));
+
+    act(() => vi.advanceTimersByTime(0));
+
+    expect(result.current.bootLeaving).toBe(true);
   });
 
   it('abre la búsqueda con ⌘K', () => {

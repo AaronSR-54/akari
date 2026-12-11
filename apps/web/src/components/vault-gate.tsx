@@ -12,7 +12,7 @@ export function VaultGate({ children }: { children: ReactNode }) {
 
   if (vault) {
     if (vault.status === 'loading') {
-      content = <LoadingScreen fullscreen holdExpanded />;
+      content = <LoadingScreen fullscreen compact />;
     } else if (vault.status === 'error') {
       content = (
         <main className="flex min-h-dvh items-center justify-center bg-surface-sunken p-4">

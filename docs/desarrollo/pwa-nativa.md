@@ -86,13 +86,15 @@ npm run native:open:ios       # requiere Xcode en macOS
 ### Icono y splash
 
 - `apps/web/assets/` guarda las fuentes de marca: `icon-only.png` (1024²), `icon-foreground.png` e `icon-background.png` para el icono adaptativo, `splash.png` / `splash-dark.png` (2732²) y el wordmark del splash en dos piezas: `splash-icon.png` / `splash-icon-dark.png` (lienzo de 1152² con «akari.» centrado) y `splash-logo.png` / `splash-logo-dark.png` (el mismo wordmark recortado, 652×256).
+- El splash nativo usa las variantes **compactas** de esas piezas: `splash-icon-compact.png` / `splash-icon-compact-dark.png` (1152²) y `splash-logo-compact.png` / `splash-logo-compact-dark.png` (652×256). Se recortan del primer fotograma del loader web (la `ı` y el punto), con el mismo tamaño y la misma posición que tendrá la marca al empezar la animación.
 - El wordmark se compone como el loader web: Inter 700 a 64 px, «akar» con `letter-spacing: -0.03em`, la `ı` y el punto de acento a 0.2 em. A xxxhdpi son 4× píxeles, así que se pinta a 64 dp, el mismo tamaño que la pantalla de carga de la app.
 - `npm run native:assets` genera todas las densidades con `@capacitor/assets` y después aplica `scripts/native-android-splash.mjs`:
   - fija `windowSplashScreenBackground` claro/oscuro y usa el wordmark como `windowSplashScreenAnimatedIcon` (cabe en la zona segura del splash de Android 12+);
   - pinta el mismo wordmark como `android:windowBackground` del tema de arranque, para cubrir el hueco hasta que el WebView pinta;
   - quita el `android:background="@drawable/splash"` cuadrado (se estiraba como fondo de vistas) y el `android:roundIcon` heredado;
   - reescribe `MainActivity` para conservar el splash del sistema hasta que el WebView termina de cargar (`SplashScreen.setKeepOnScreenCondition`), dejar el WebView transparente para que se vea el wordmark de `windowBackground` mientras carga y retirar el splash sin animación (`setOnExitAnimationListener`) cuando la web ya ha pintado.
-- El loader de arranque (y el del desbloqueo del espacio local) usa `LoadingScreen holdExpanded`: mantiene el wordmark abierto y centrado, igual que el splash, con el punto botando, hasta que la app está lista. Así el relevo entre el splash del sistema y el loader no cambia ni el tamaño, ni la posición, ni la opacidad de la marca: el último frame del splash y el primero del loader difieren solo en el antialiasing del texto.
+- El splash nativo pinta el wordmark **compacto** (la `ı` y el punto), el mismo fotograma con el que arranca el ciclo del loader. Así se puede ver la animación completa sin que la marca cambie de tamaño: el punto bota, la `ı` se tumba, la palabra crece hasta «akarı.» y vuelve a compactarse.
+- El loader de arranque usa `LoadingScreen boot`: reproduce el ciclo completo desde ese primer fotograma y la app espera un ciclo entero (`LOADER_BOOT_MIN_MS`, 3,4 s) antes de entrar. El desbloqueo del espacio local usa `LoadingScreen compact`: se queda congelado en el primer fotograma mientras se abre la bóveda, para que el relevo desde el splash no cambie de imagen. Con `prefers-reduced-motion` no se retiene la entrada, porque el ciclo no se reproduce.
 - El parche es necesario porque `android/` no se versiona: hay que ejecutar `native:assets` después de `native:add:android` y antes de compilar.
 
 ### Comportamiento en el dispositivo

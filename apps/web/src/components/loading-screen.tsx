@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import { cn } from '@akari/ui';
+import { LOADER_CYCLE_MS } from '../lib/loader';
 
 export type LoadingScreenProps = {
   /** Ocupa todo el viewport, como splash de arranque. */
@@ -6,10 +8,15 @@ export type LoadingScreenProps = {
   /** Aplica el fundido de salida antes de desmontar el splash. */
   leaving?: boolean;
   /**
-   * Mantiene la palabra expandida y centrada, como el splash nativo, para que
-   * el relevo entre ambos no se note. El punto sigue botando.
+   * Loader de arranque: empieza en el wordmark compacto y reproduce el ciclo
+   * completo, sin el fundido de entrada de la marca.
    */
-  holdExpanded?: boolean;
+  boot?: boolean;
+  /**
+   * Deja el loader congelado en el primer fotograma (compacto), que es el que
+   * pinta el splash nativo mientras se abre el espacio local.
+   */
+  compact?: boolean;
   /** Nombre accesible del estado de carga. */
   label?: string;
   className?: string;
@@ -19,14 +26,15 @@ export type LoadingScreenProps = {
  * Pantalla de carga de marca: el punto bota en el suelo, en uno de esos
  * botes la `ı` se tumba sobre él, el contacto la devuelve a su sitio y
  * después crece la palabra hasta el logo expandido. La animación vive en `apps/web/app/globals.css`
- * para poder pararla con `prefers-reduced-motion`. Con `holdExpanded` la
- * marca se queda en la palabra abierta, que es justo lo que pinta el splash
- * nativo, para que el relevo entre ambos no se note.
+ * para poder pararla con `prefers-reduced-motion`. Con `boot` el ciclo
+ * arranca en el wordmark compacto, que es justo lo que pinta el splash
+ * nativo; con `compact` se queda congelado en ese primer fotograma.
  */
 export function LoadingScreen({
   fullscreen = false,
   leaving = false,
-  holdExpanded = false,
+  boot = false,
+  compact = false,
   label = 'Cargando contenido',
   className,
 }: LoadingScreenProps) {
@@ -34,11 +42,13 @@ export function LoadingScreen({
     <div
       role="status"
       aria-label={label}
+      style={{ '--akari-loader-cycle': `${LOADER_CYCLE_MS}ms` } as CSSProperties}
       className={cn(
         'akari-loading',
         fullscreen ? 'akari-loading--fullscreen' : 'akari-loading--page',
         leaving && 'akari-loading--leaving',
-        holdExpanded && 'akari-loading--expanded',
+        boot && 'akari-loading--boot',
+        compact && 'akari-loading--compact',
         className,
       )}
     >

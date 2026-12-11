@@ -80,19 +80,25 @@ function patchStyles() {
 function copySplashIcon() {
   const light = resolve(res, 'drawable-xxxhdpi');
   mkdirSync(light, { recursive: true });
-  copyFileSync(resolve(assets, 'splash-icon.png'), resolve(light, 'akari_splash_icon.png'));
+  copyFileSync(resolve(assets, 'splash-icon-compact.png'), resolve(light, 'akari_splash_icon.png'));
   const dark = resolve(res, 'drawable-night-xxxhdpi');
   mkdirSync(dark, { recursive: true });
-  copyFileSync(resolve(assets, 'splash-icon-dark.png'), resolve(dark, 'akari_splash_icon.png'));
+  copyFileSync(
+    resolve(assets, 'splash-icon-compact-dark.png'),
+    resolve(dark, 'akari_splash_icon.png'),
+  );
 }
 
 function copySplashLogo() {
   const light = resolve(res, 'drawable-xxxhdpi');
   mkdirSync(light, { recursive: true });
-  copyFileSync(resolve(assets, 'splash-logo.png'), resolve(light, 'akari_splash_logo.png'));
+  copyFileSync(resolve(assets, 'splash-logo-compact.png'), resolve(light, 'akari_splash_logo.png'));
   const dark = resolve(res, 'drawable-night-xxxhdpi');
   mkdirSync(dark, { recursive: true });
-  copyFileSync(resolve(assets, 'splash-logo-dark.png'), resolve(dark, 'akari_splash_logo.png'));
+  copyFileSync(
+    resolve(assets, 'splash-logo-compact-dark.png'),
+    resolve(dark, 'akari_splash_logo.png'),
+  );
 }
 
 function writeWindowBackground() {

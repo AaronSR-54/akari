@@ -340,36 +340,24 @@
   animation-delay: 120ms;
 }
 
-/* El splash nativo ya pinta el wordmark expandido y centrado. Para que el
-   relevo no cambie ni el tamaño ni la posición de la marca, el arranque
-   mantiene ese fotograma: la palabra queda abierta y solo el punto sigue
-   vivo. Así el loader nunca encoge la marca antes de que aparezca la app. */
-.akari-loading--expanded .akari-loading__mark,
-.akari-loading--expanded .akari-loading__stage,
-.akari-loading--expanded .akari-loading__word,
-.akari-loading--expanded .akari-loading__word > span,
-.akari-loading--expanded .akari-loading__stem,
-.akari-loading--expanded .akari-loading__ring {
+/* El splash nativo pinta el wordmark compacto (la `ı` y el punto). El loader
+   arranca en ese mismo fotograma y reproduce el ciclo completo: el punto
+   bota, la `ı` se tumba, la palabra crece y vuelve a compactarse. */
+.akari-loading--boot .akari-loading__mark,
+.akari-loading--compact .akari-loading__mark {
   animation: none;
 }
 
-.akari-loading--expanded .akari-loading__stage {
-  transform: none;
-}
-
-.akari-loading--expanded .akari-loading__word {
-  clip-path: none;
-}
-
-.akari-loading--expanded .akari-loading__word > span {
-  opacity: 1;
-  transform: none;
-}
-
-/* El punto arranca casi circular y empieza a botar unos 350 ms después,
-   cuando el fundido del splash ya ha terminado. */
-.akari-loading--expanded .akari-loading__dot {
-  animation-delay: calc(var(--akari-loader-cycle) * -0.035);
+/* Mientras se abre el espacio local se mantiene el primer fotograma, el
+   mismo que ya está en pantalla desde el splash nativo. */
+.akari-loading--compact .akari-loading__stage,
+.akari-loading--compact .akari-loading__word,
+.akari-loading--compact .akari-loading__word > span,
+.akari-loading--compact .akari-loading__stem,
+.akari-loading--compact .akari-loading__ring,
+.akari-loading--compact .akari-loading__dot {
+  animation-play-state: paused;
+  animation-delay: 0s;
 }
 
 .akari-loading__stage {
@@ -776,6 +764,24 @@
 
   .akari-loading__dot {
     transform: none;
+  }
+
+  /* El splash nativo es compacto: con movimiento reducido el arranque y el
+     desbloqueo se quedan en ese mismo fotograma en vez de saltar al logo
+     expandido. */
+  .akari-loading--boot .akari-loading__stage,
+  .akari-loading--compact .akari-loading__stage {
+    transform: translateX(calc(-50% + 0.265em));
+  }
+
+  .akari-loading--boot .akari-loading__word,
+  .akari-loading--compact .akari-loading__word {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
+  }
+
+  .akari-loading--boot .akari-loading__dot,
+  .akari-loading--compact .akari-loading__dot {
+    transform: scale(1.12, 0.88);
   }
 
   .akari-loading__ring {
