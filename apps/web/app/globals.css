@@ -318,12 +318,15 @@
   background-color: var(--color-surface-canvas);
 }
 
+/* La salida no hace transparente el fondo: la app ya está pintada debajo y
+   se revela entera al desmontar el loader. Así no se cruzan el logo centrado
+   y el de la cabecera ni queda un hueco de repintado. */
 .akari-loading--leaving {
-  animation: akari-loader-leave 160ms ease-in forwards;
+  animation: none;
 }
 
 .akari-loading--leaving .akari-loading__mark {
-  animation: akari-loader-mark-leave 120ms ease-in forwards;
+  animation: akari-loader-mark-leave 160ms ease-in forwards;
 }
 
 .akari-loading__mark {
@@ -652,12 +655,6 @@
   }
   100% {
     transform: translate(0, 0) scale(1.12, 0.88);
-  }
-}
-
-@keyframes akari-loader-leave {
-  to {
-    opacity: 0;
   }
 }
 

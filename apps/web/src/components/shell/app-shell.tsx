@@ -147,14 +147,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         data-shell-frame
         aria-hidden={showSplash ? true : undefined}
         inert={showSplash ? true : undefined}
-        className={cn(
-          'h-screen bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0',
-          // El loader tapa la app mientras arranca. Si el contenido se pinta
-          // debajo, durante el fundido de salida se ve el logo de la cabecera
-          // arriba a la vez que el logo centrado del loader: parece que el
-          // logo salta. Se mantiene oculto hasta que el loader desaparece.
-          showSplash && 'invisible',
-        )}
+        className="h-screen bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0"
       >
         <a
           href="#contenido"
