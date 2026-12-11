@@ -76,7 +76,6 @@ export function LoadingScreen({
           </span>
         </div>
       </div>
-      {fullscreen ? <span className="akari-loading__edge" aria-hidden="true" /> : null}
     </div>
   );
 }

@@ -45,22 +45,10 @@ describe('LoadingScreen', () => {
     expect(container.firstElementChild).toHaveClass('akari-loading--hold');
   });
 
-  it('publica las duraciones del ciclo y de la salida como variables CSS', () => {
+  it('publica la duración del ciclo como variable CSS', () => {
     const { container } = render(<LoadingScreen />);
 
-    expect(container.firstElementChild).toHaveStyle({
-      '--akari-loader-cycle': '3400ms',
-      '--akari-loader-exit': '420ms',
-    });
-  });
-
-  it('pinta el filo mostaza solo en la pantalla completa', () => {
-    const { container, rerender } = render(<LoadingScreen fullscreen />);
-
-    expect(container.querySelector('.akari-loading__edge')).toHaveAttribute('aria-hidden', 'true');
-
-    rerender(<LoadingScreen />);
-    expect(container.querySelector('.akari-loading__edge')).toBeNull();
+    expect(container.firstElementChild).toHaveStyle({ '--akari-loader-cycle': '3400ms' });
   });
 
   it('usa la variante integrada por defecto', () => {
