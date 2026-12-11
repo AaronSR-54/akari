@@ -168,6 +168,7 @@ De menor a mayor abstracción:
 | `GroupsWidget` (`apps/web`) | Widget del dashboard con mini-tarjetas por grupo pendiente y los importes «Debes» y «Te deben» por separado. |
 | `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
 | `ContactsDialog` (`apps/web`) | Libreta local de contactos con dos apartados: invitación propia (QR/código) y alta por código o cámara. |
+| `SettingsInstallCard` (`apps/web`) | Tarjeta «Aplicación» de Ajustes: botón de instalación con `beforeinstallprompt`, instrucciones de iOS, estado instalado o nativo y explicación del menú del navegador. |
 | `LoadingScreen` (`apps/web`) | Pantalla de carga de marca. |
 
 ### 4.4 Plantillas (`packages/ui` y `apps/web`)
@@ -238,6 +239,7 @@ De menor a mayor abstracción:
 | UI-045 | La cabecera fija de la variante sidebar es siempre transparente: sin fondo, desenfoque ni sombra. La separación la crea el contenido con `.content-fade-mask`: una `mask-image` que oculta lo que pasa bajo la cabecera y lo revela con un desvanecido de 16 px justo debajo de su borde inferior. Por eso el contenido arranca 16 px por debajo de la cabecera y nada queda atenuado en reposo. El título mantiene su sangrado con `content-offset`/`content-offset-expanded` y la sidebar sigue por encima | Quitar la banda, el desenfoque y la sombra; separar la cabecera con el propio contenido desvaneciéndose y no con una línea que cruce el hueco de la sidebar, donde no hay contenido que separar | `app-shell.tsx` (`contentScrolled`, `md:pt-22`, `lg:pt-18`), `desktop-header.tsx`, `globals.css` (`.content-fade-mask`), `size/header`, `size/content-offset`, `space-4` | 2026-12 |
 | UI-046 | La cabecera móvil y la barra del header comparten un único centro vertical con sus controles. El logo usa el origen de escala `left` en móvil y en `HeaderNav` (la sidebar conserva `bottom-left`) y la píldora de scroll envuelve las acciones sin desplazarlas | Alinear la barra sin cambios ópticos ad hoc, mantener los objetivos táctiles y evitar saltos al pasar al estado desplazado | `mobile-top-bar.tsx`, `header-nav.tsx`, `nav-visuals.tsx` (`NavLogo`), `size/header` | 2026-12 |
 | UI-047 | El tramo tablet (768–1023 px) usa la variante header del escritorio: `HeaderNav` con marca, los cuatro destinos, buscador, avisos y avatar, en flujo sobre el contenido. La sidebar y la cabecera fija de escritorio se reservan a `≥ 1024 px`; en tablet el título de la página vive en el contenido (`PageHeader`, visible hasta `lg`) y el `main` arranca 24 px bajo la barra, sin máscara | Mantener una única barra de navegación completa sin apretar la sidebar de 76 px ni el título fijo de escritorio | `app-shell.tsx`, `header-nav.tsx`, `page-header-responsive.tsx`, `PageHeader` (`hideTitleAtLg`), `TABLET_MEDIA_QUERY` | 2026-12 |
+| UI-045 | Ajustes cierra con la tarjeta «Aplicación»: un único estado visible —prompt, iOS, instalada, nativa o sin instalación directa— con botón solo cuando el navegador puede atenderlo. El shell instalado usa `safe-top` en la cabecera móvil y conserva `safe-bottom` en la barra inferior y las hojas | Explicar la instalación sin botones muertos y no tapar la navegación con el notch ni la barra de gestos | `settings-install-card.tsx`, `use-install-prompt.ts`, `globals.css` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 
@@ -252,7 +254,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 - **Grupos** (`groups.tsx`, `group-detail.tsx`): la lista antepone un panel de balance por divisa y muestra cada grupo como tarjeta blanca sobre un bloque hundido, con avatares, «Debes» y «Te deben» y la contraparte; los saldados cierran con una fila positiva. «Contactos» queda como acción secundaria. El creador se marca como «Tú» (`Member.isSelf`) y la identidad se resuelve por esa marca antes que por nombre. El detalle usa una columna lateral clara con la posición —importe neto, avatares, contraparte, direcciones y «Registrar gasto»— y una tarjeta de actividad con los accesos «Gestionar miembros» y «Añadir miembro»; a la derecha viven las `SlidingTabs`: **Resumen** (liquidación con las transferencias propias primero, historial y últimos gastos, cada bloque en su caja) y **Gastos** (lista completa en una caja). `GroupMembersDialog` gestiona roles, cuentas e ingresos y `GroupAddMemberDialog` abre el QR propio y la libreta de contactos.
 - **Contactos** (`contacts-dialog.tsx`): QR y código propio, alta por código o cámara, lista de pendientes.
 - **Onboarding** (`onboarding.tsx`): flujo guiado, sin contraseña.
-- **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración.
+- **Ajustes** (`settings.tsx`): tema, shell, datos, copia/restauración y estado de instalación de la app.
 - Shell (`app-shell.tsx`, `sidebar-nav.tsx`, `desktop-header.tsx`, `mobile-top-bar.tsx`, `header-nav.tsx`): navegación principal de escritorio, header alternativo y de tablet, responsive 1024/768, cabecera de escritorio transparente con el contenido desvaneciéndose bajo ella, cabecera móvil con marca y acciones en el mismo centro vertical, atajos ⌘K/Ctrl+K y Escape.
 
 ---
@@ -263,6 +265,7 @@ Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 - **Estados vacíos**: `StatePage` con `layout="panel"` en listas y detalle.
 - **Estados de error**: `Banner` inline o `StatePage` según alcance.
 - **Accesibilidad**: foco visible, `aria-*`, objetivo táctil ≥44 px, alternativas textuales para iconos, navegación por teclado en selectores y calendario, anuncio a lectores de pantalla.
+- **Áreas seguras**: en la app instalada, `safe-top` protege la cabecera móvil y `safe-bottom` la barra inferior y las hojas; el layout declara `viewport-fit=cover`.
 - **Movimiento**: opacidad y transformaciones; el alto de las modales es la excepción medida; duraciones tokenizadas; `prefers-reduced-motion` → duración cero con cambio perceptible.
 
 ---
@@ -294,6 +297,7 @@ Antes de mergear un cambio que toque UI:
 - [ ] ¿Los overlays usan `Modal`/`BottomSheet` con scrim y bloqueo de scroll?
 - [ ] ¿Los estados vacíos usan `StatePage`?
 - [ ] ¿La accesibilidad cumple foco visible, 44 px, `aria-*`?
+- [ ] ¿La UI instalada respeta `safe-top`/`safe-bottom`?
 - [ ] ¿El movimiento respeta `prefers-reduced-motion`?
 - [ ] ¿Se actualizó este documento si cambió un token, componente o decisión?
 

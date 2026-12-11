@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Badge, Card, SectionHeader } from '@akari/ui';
 import { DEVIATIONS_DOCS_URL, ENCRYPTION_DOCS_URL } from '../lib/external-links';
 
@@ -26,6 +27,9 @@ export function SettingsPrivacyCard({ connected }: { connected: boolean }) {
         posterior.
       </p>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-ui-11-strong text-accent-strong">
+        <Link href="/privacy" className="underline-offset-4 hover:underline">
+          Política de privacidad
+        </Link>
         <a
           href={ENCRYPTION_DOCS_URL}
           className="underline-offset-4 hover:underline"

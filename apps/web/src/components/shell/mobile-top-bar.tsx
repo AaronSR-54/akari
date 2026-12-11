@@ -32,7 +32,7 @@ export function MobileTopBar({
     <>
       <header
         data-mobile-top-bar
-        className="sticky top-0 z-30 -mb-14 flex h-14 items-center px-5 md:hidden"
+        className="safe-top sticky top-0 z-30 -mb-14 flex h-auto min-h-14 items-center px-5 md:hidden"
       >
         {back ? (
           <BackLink target={back} />
@@ -55,7 +55,7 @@ export function MobileTopBar({
       <div
         data-mobile-actions
         className={cn(
-          'fixed right-5 top-0 z-30 flex h-14 items-center md:hidden',
+          'fixed right-5 safe-top-start z-30 flex h-14 items-center md:hidden',
           notificationsOpen && 'z-50',
         )}
       >

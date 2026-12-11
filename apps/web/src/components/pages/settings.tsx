@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { autoRegisterPaymentsEnabled } from '@akari/domain';
 import { Banner, Button, Modal, Stack, useToast, useTheme } from '@akari/ui';
 import { useSettings } from '../../hooks';
+import { useInstallPrompt } from '../../hooks/use-install-prompt';
 import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
 import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
 import { useDemoMode } from '../../hooks/screens/use-demo-mode';
@@ -11,6 +12,7 @@ import { SettingsAppearanceCard } from '../../components/settings-appearance-car
 import { SettingsContactsCard } from '../../components/settings-contacts-card';
 import { SettingsDataSection } from '../../components/settings-data-section';
 import { SettingsIdentityCard } from '../../components/settings-identity-card';
+import { SettingsInstallCard } from '../../components/settings-install-card';
 import { SettingsPaymentsCard } from '../../components/settings-payments-card';
 import { SettingsPrivacyCard } from '../../components/settings-privacy-card';
 import { SettingsProfileDialog } from '../../components/settings-profile-dialog';
@@ -28,6 +30,7 @@ import { ContactsDialog } from '../../components/contacts-dialog';
 
 export function SettingsScreen() {
   const settings = useSettings();
+  const install = useInstallPrompt();
   const { repositories } = useData();
   const cloud = useCloud();
   const connected = Boolean(cloud.user);
@@ -156,6 +159,10 @@ export function SettingsScreen() {
 
           <div className="lg:col-span-2 lg:row-start-5">
             <SettingsContactsCard onOpen={() => setContactsOpen(true)} />
+          </div>
+
+          <div className="lg:col-span-2 lg:row-start-6">
+            <SettingsInstallCard install={install} />
           </div>
 
         </div>

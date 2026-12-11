@@ -20,9 +20,9 @@ Este documento registra las diferencias entre el diseño aprobado (`docs/diseno/
 ## 3. App móvil
 
 - **Diseño:** 19 pantallas móviles, widgets y notificaciones nativas (M01–M19).
-- **Implementación:** web responsive hasta 390 px. No hay `apps/mobile` ni React Native en este cambio.
-- **Consecuencia:** la navegación móvil web reutiliza TabBar inferior, pero no hay notificaciones del sistema ni widgets.
-- **Cierre:** cambio posterior con `apps/mobile`, reutilizando `packages/tokens`, `packages/ui` y `packages/domain`.
+- **Implementación:** web responsive hasta 390 px, instalable como PWA con manifest, iconos y shell sin conexión. La app nativa se prepara como contenedor Capacitor de la URL desplegada, no como React Native; las carpetas `android/` e `ios/` se generan y no se versionan.
+- **Consecuencia:** la app se puede añadir a la pantalla de inicio y abrir sin la barra del navegador; la navegación móvil web reutiliza TabBar inferior. El contenedor nativo sigue siendo un WebView de la misma app, así que no hay notificaciones del sistema, widgets ni una base de datos distinta. El primer arranque nativo necesita red y Apple puede rechazar un wrapper web (guía 4.2).
+- **Cierre:** una app React Native con `apps/mobile`, reutilizando `packages/tokens`, `packages/ui` y `packages/domain`, queda para un change posterior.
 
 ## 4. Invitaciones y permisos remotos
 

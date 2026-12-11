@@ -26,6 +26,31 @@ describe('LoadingScreen', () => {
     expect(loader).not.toHaveClass('akari-loading--page');
   });
 
+  it('arranca en el fotograma compacto para enlazar con el splash nativo', () => {
+    const { container } = render(<LoadingScreen fullscreen boot />);
+
+    expect(container.firstElementChild).toHaveClass('akari-loading--boot');
+    expect(container.firstElementChild).not.toHaveClass('akari-loading--compact');
+  });
+
+  it('congela el primer fotograma mientras se abre el espacio local', () => {
+    const { container } = render(<LoadingScreen fullscreen compact />);
+
+    expect(container.firstElementChild).toHaveClass('akari-loading--compact');
+  });
+
+  it('detiene el arranque con la palabra completa', () => {
+    const { container } = render(<LoadingScreen fullscreen boot holdExpanded />);
+
+    expect(container.firstElementChild).toHaveClass('akari-loading--hold');
+  });
+
+  it('publica la duración del ciclo como variable CSS', () => {
+    const { container } = render(<LoadingScreen />);
+
+    expect(container.firstElementChild).toHaveStyle({ '--akari-loader-cycle': '3400ms' });
+  });
+
   it('usa la variante integrada por defecto', () => {
     const { container } = render(<LoadingScreen />);
 

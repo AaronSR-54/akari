@@ -16,6 +16,10 @@ test-results/
 
 .opsx/
 
+# Capacitor: las carpetas nativas se generan con `npm run native:add:*`
+apps/web/android/
+apps/web/ios/
+
 # Supabase CLI (artefactos locales)
 supabase/.temp/
 supabase/.branches/

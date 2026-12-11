@@ -68,6 +68,14 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .safe-top-start {
+    top: env(safe-area-inset-top, 0px);
+  }
+
   @media (max-width: 767px) {
     main.safe-bottom-content {
       padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
@@ -310,12 +318,14 @@
   background-color: var(--color-surface-canvas);
 }
 
+/* La salida sube la cortina entera —marca incluida— y deja ver la app que ya
+   está pintada debajo. No se funde el fondo ni se desmonta antes de tiempo:
+   así no se cruzan el logo centrado y el de la cabecera, no queda un hueco de
+   repintado y la marca sale con la cortina, como en el splash nativo. */
 .akari-loading--leaving {
-  animation: akari-loader-leave 160ms ease-in forwards;
-}
-
-.akari-loading--leaving .akari-loading__mark {
-  animation: akari-loader-mark-leave 120ms ease-in forwards;
+  animation: akari-loader-curtain var(--akari-loader-exit) cubic-bezier(0.77, 0, 0.175, 1)
+    forwards;
+  will-change: transform;
 }
 
 .akari-loading__mark {
@@ -330,6 +340,37 @@
 .akari-loading--page .akari-loading__word > span,
 .akari-loading--page .akari-loading__ring {
   animation-delay: 120ms;
+}
+
+/* El splash nativo pinta el wordmark compacto (la `ı` y el punto). El loader
+   arranca en ese mismo fotograma y reproduce el ciclo completo: el punto
+   bota, la `ı` se tumba, la palabra crece y vuelve a compactarse. */
+.akari-loading--boot .akari-loading__mark,
+.akari-loading--compact .akari-loading__mark {
+  animation: none;
+}
+
+/* Mientras se abre el espacio local se mantiene el primer fotograma, el
+   mismo que ya está en pantalla desde el splash nativo. */
+.akari-loading--compact .akari-loading__stage,
+.akari-loading--compact .akari-loading__word,
+.akari-loading--compact .akari-loading__word > span,
+.akari-loading--compact .akari-loading__stem,
+.akari-loading--compact .akari-loading__ring,
+.akari-loading--compact .akari-loading__dot {
+  animation-play-state: paused;
+  animation-delay: 0s;
+}
+
+/* El arranque se detiene con la palabra ya abierta: la app entra con el logo
+   completo, sin que vuelva a compactarse. */
+.akari-loading--hold .akari-loading__stage,
+.akari-loading--hold .akari-loading__word,
+.akari-loading--hold .akari-loading__word > span,
+.akari-loading--hold .akari-loading__stem,
+.akari-loading--hold .akari-loading__ring,
+.akari-loading--hold .akari-loading__dot {
+  animation-play-state: paused;
 }
 
 .akari-loading__stage {
@@ -616,16 +657,9 @@
   }
 }
 
-@keyframes akari-loader-leave {
+@keyframes akari-loader-curtain {
   to {
-    opacity: 0;
-  }
-}
-
-@keyframes akari-loader-mark-leave {
-  to {
-    opacity: 0;
-    transform: scale(1.02);
+    transform: translateY(-100%);
   }
 }
 
@@ -736,6 +770,24 @@
 
   .akari-loading__dot {
     transform: none;
+  }
+
+  /* El splash nativo es compacto: con movimiento reducido el arranque y el
+     desbloqueo se quedan en ese mismo fotograma en vez de saltar al logo
+     expandido. */
+  .akari-loading--boot .akari-loading__stage,
+  .akari-loading--compact .akari-loading__stage {
+    transform: translateX(calc(-50% + 0.265em));
+  }
+
+  .akari-loading--boot .akari-loading__word,
+  .akari-loading--compact .akari-loading__word {
+    clip-path: inset(-0.35em 0 -0.35em 100%);
+  }
+
+  .akari-loading--boot .akari-loading__dot,
+  .akari-loading--compact .akari-loading__dot {
+    transform: scale(1.12, 0.88);
   }
 
   .akari-loading__ring {
