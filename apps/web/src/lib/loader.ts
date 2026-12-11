@@ -17,3 +17,10 @@ export const LOADER_HOLD_MS = 250;
 
 /** Tiempo mínimo con el loader visible antes de revelar la app. */
 export const LOADER_BOOT_MIN_MS = LOADER_FREEZE_MS + LOADER_HOLD_MS;
+
+/**
+ * Salida del loader: la cortina entera sube y deja ver la app que ya está
+ * pintada debajo. Debe coincidir con `--akari-loader-exit` de `globals.css`;
+ * el componente la publica como variable CSS.
+ */
+export const LOADER_EXIT_MS = 420;

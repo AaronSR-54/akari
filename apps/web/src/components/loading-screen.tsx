@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react';
 import { cn } from '@akari/ui';
-import { LOADER_CYCLE_MS } from '../lib/loader';
+import { LOADER_CYCLE_MS, LOADER_EXIT_MS } from '../lib/loader';
 
 export type LoadingScreenProps = {
   /** Ocupa todo el viewport, como splash de arranque. */
   fullscreen?: boolean;
-  /** Aplica el fundido de salida antes de desmontar el splash. */
+  /** Sube la cortina de salida antes de desmontar el splash. */
   leaving?: boolean;
   /**
    * Loader de arranque: empieza en el wordmark compacto y reproduce el ciclo
@@ -49,7 +49,12 @@ export function LoadingScreen({
     <div
       role="status"
       aria-label={label}
-      style={{ '--akari-loader-cycle': `${LOADER_CYCLE_MS}ms` } as CSSProperties}
+      style={
+        {
+          '--akari-loader-cycle': `${LOADER_CYCLE_MS}ms`,
+          '--akari-loader-exit': `${LOADER_EXIT_MS}ms`,
+        } as CSSProperties
+      }
       className={cn(
         'akari-loading',
         fullscreen ? 'akari-loading--fullscreen' : 'akari-loading--page',

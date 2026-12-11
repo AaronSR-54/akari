@@ -318,15 +318,14 @@
   background-color: var(--color-surface-canvas);
 }
 
-/* La salida no hace transparente el fondo: la app ya está pintada debajo y
-   se revela entera al desmontar el loader. Así no se cruzan el logo centrado
-   y el de la cabecera ni queda un hueco de repintado. */
+/* La salida sube la cortina entera —marca incluida— y deja ver la app que ya
+   está pintada debajo. No se funde el fondo ni se desmonta antes de tiempo:
+   así no se cruzan el logo centrado y el de la cabecera, no queda un hueco de
+   repintado y la marca sale con la cortina, como en el splash nativo. */
 .akari-loading--leaving {
-  animation: none;
-}
-
-.akari-loading--leaving .akari-loading__mark {
-  animation: akari-loader-mark-leave 160ms ease-in forwards;
+  animation: akari-loader-curtain var(--akari-loader-exit) cubic-bezier(0.77, 0, 0.175, 1)
+    forwards;
+  will-change: transform;
 }
 
 .akari-loading__mark {
@@ -658,10 +657,9 @@
   }
 }
 
-@keyframes akari-loader-mark-leave {
+@keyframes akari-loader-curtain {
   to {
-    opacity: 0;
-    transform: scale(1.02);
+    transform: translateY(-100%);
   }
 }
 

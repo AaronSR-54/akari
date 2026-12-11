@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type RefObject } from 'react';
-import { LOADER_BOOT_MIN_MS, LOADER_FREEZE_MS } from '../../lib/loader';
+import { LOADER_BOOT_MIN_MS, LOADER_EXIT_MS, LOADER_FREEZE_MS } from '../../lib/loader';
 
 /** Detecta si la ventana está por debajo del breakpoint móvil. */
 export function useIsMobile(query = '(max-width: 767px)') {
@@ -53,7 +53,7 @@ export function useBootSequence(booting: boolean) {
     }
     if (!bootElapsed || bootDone) return;
     setBootLeaving(true);
-    const timer = window.setTimeout(() => setBootDone(true), 160);
+    const timer = window.setTimeout(() => setBootDone(true), LOADER_EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [booting, bootElapsed, bootDone]);
 
