@@ -27,6 +27,7 @@ import {
 import { appNow } from '../lib/clock';
 import { demoDatabaseName, resolveCurrentDemoMode } from '../lib/demo-mode';
 import { CloudProvider } from './cloud-provider';
+import { NativeAuthDeepLink } from './native-auth-deep-link';
 import { VaultProvider } from './vault-provider';
 
 type DataContextValue = {
@@ -124,6 +125,7 @@ export function Providers({ children }: { children: ReactNode }) {
               demoMode={demoMode}
               subscribeLocalChanges={subscribeLocalChanges}
             >
+              <NativeAuthDeepLink />
               <div data-retry={attempt} className="contents">
                 <RetryBridge onRetry={() => setAttempt((value) => value + 1)}>
                   {children}

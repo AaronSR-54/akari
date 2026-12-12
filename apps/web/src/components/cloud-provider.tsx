@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useRouter } from 'next/navigation';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import {
   bootstrapLocalState,
@@ -38,6 +39,7 @@ import {
   type TemporarySession,
 } from '../lib/temporary-session';
 import { resolveProfileName } from '../lib/profile';
+import { authRedirectTo, isNativePlatform, readNativeAuthCode } from '../lib/native-auth';
 import { VaultContext } from './vault-context';
 import {
   CLOUD_OWNERSHIP_MESSAGE,
@@ -89,6 +91,8 @@ type CloudContextValue = {
     mode: 'signin' | 'signup',
     options?: { localData?: LocalDataChoice },
   ) => Promise<void>;
+  /** Canjea el retorno OAuth que el sistema entrega a la app nativa. */
+  completeNativeSignIn: (url: string) => Promise<void>;
   signOut: () => Promise<void>;
   syncNow: () => Promise<void>;
 };
@@ -115,6 +119,7 @@ export function CloudProvider({
   children,
 }: CloudProviderProps) {
   const vault = useContext(VaultContext);
+  const router = useRouter();
   // Mientras el espacio local termina de cargar no se leen ni se empujan datos.
   // Fuera del VaultProvider (pruebas aisladas) se asume un espacio legible.
   const vaultReady = !vault || vault.status !== 'loading';
@@ -562,18 +567,66 @@ export function CloudProvider({
         rememberConnectIntent(options?.localData === 'sync' ? 'upload' : 'download');
       }
 
-      const redirectTo =
-        typeof window !== 'undefined' ? `${window.location.origin}/entrar` : undefined;
-      const { error: authError } = await activeClient.auth.signInWithOAuth({
+      const native = isNativePlatform();
+      const redirectTo = authRedirectTo(
+        typeof window !== 'undefined' ? window.location.origin : undefined,
+        native,
+      );
+      const { data, error: authError } = await activeClient.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo },
+        // En la app nativa el flujo se abre en el navegador del sistema para
+        // que Google no lo rechace; el WebView se queda en la app.
+        options: { redirectTo, skipBrowserRedirect: native },
       });
       if (authError) {
         clearConnectIntent();
         throw new Error(cloudAuthMessage(authError, mode === 'signup' ? 'signup' : 'signin'));
       }
+      if (native) {
+        if (!data?.url) {
+          clearConnectIntent();
+          throw new Error('No se ha podido abrir el acceso con Google.');
+        }
+        try {
+          const { Browser } = await import('@capacitor/browser');
+          await Browser.open({ url: data.url });
+        } catch {
+          clearConnectIntent();
+          throw new Error('No se ha podido abrir el acceso con Google.');
+        }
+      }
     },
     [db, resolveClient],
+  );
+
+  const completeNativeSignIn = useCallback(
+    async (url: string): Promise<void> => {
+      const code = readNativeAuthCode(url);
+      if (!code) {
+        setError('El enlace de acceso no es válido. Vuelve a intentarlo.');
+        return;
+      }
+
+      setError(null);
+      const activeClient = await resolveClient();
+      const { data, error: exchangeError } = await activeClient.auth.exchangeCodeForSession(code);
+      if (exchangeError) {
+        clearConnectIntent();
+        setError(cloudAuthMessage(exchangeError, 'signin'));
+        return;
+      }
+      if (!data.session?.user) {
+        setError('No se ha podido abrir la sesión.');
+        return;
+      }
+
+      const account = { id: data.session.user.id, email: data.session.user.email ?? null };
+      setUser(account);
+      // La ruta de acceso decide el destino (asistente o resumen) al ver la
+      // sesión, igual que en el retorno web del OAuth.
+      router.replace('/entrar');
+    },
+    [resolveClient, router],
   );
 
   const signOut = useCallback(async () => {
@@ -614,6 +667,7 @@ export function CloudProvider({
         signUp,
         signIn,
         signInWithGoogle,
+        completeNativeSignIn,
         signOut,
         syncNow,
       }}

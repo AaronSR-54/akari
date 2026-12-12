@@ -111,6 +111,24 @@ describe('LoginScreen', () => {
     await waitFor(() => expect(state.replace).toHaveBeenCalledWith('/onboarding'));
   });
 
+  it('tras volver del OAuth con sesión no pide credenciales y elige asistente o resumen', async () => {
+    state.user = { id: 'u1', email: 'ana@example.com' };
+    state.onboardingCompleted = false;
+    localStorage.setItem('akari:onboarding-after-signup', '1');
+    const first = render(<LoginScreen />);
+
+    await waitFor(() => expect(state.replace).toHaveBeenCalledWith('/onboarding'));
+    first.unmount();
+
+    state.replace.mockClear();
+    state.onboardingCompleted = true;
+    localStorage.removeItem('akari:onboarding-after-signup');
+    render(<LoginScreen />);
+
+    await waitFor(() => expect(state.replace).toHaveBeenCalledWith('/'));
+    expect(state.push).not.toHaveBeenCalled();
+  });
+
   it('con nube muestra el formulario y conecta con la cuenta', async () => {
     state.enabled = true;
     const user = userEvent.setup();

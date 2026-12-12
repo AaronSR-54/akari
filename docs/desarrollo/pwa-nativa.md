@@ -83,6 +83,15 @@ npm run native:open:ios       # requiere Xcode en macOS
 - `apps/web/android/` y `apps/web/ios/` se generan con `native:add:*` y están en `.gitignore`. Se pueden borrar y regenerar; no se versionan.
 - La firma, los identificadores de tienda y la publicación quedan fuera de este change.
 
+### Acceso con Google
+
+Dentro de la app nativa, «Iniciar sesión con Google» abre el flujo en el navegador del sistema (Google rechaza los WebView embebidos) y vuelve a la app por un esquema propio, `com.akarifinance.app://auth-callback`. El WebView no navega: queda en `/entrar` y, al canjear el código, la ruta de acceso decide el destino como en el retorno web.
+
+- **Allowlist de Supabase.** Añade `com.akarifinance.app://auth-callback` a *Redirect URLs* del proyecto (Authentication → URL Configuration) en cada entorno. Sin esa entrada el proveedor rechaza el retorno y la app muestra un error al canjear el código.
+- **Registro en Android.** `npm run native:oauth` aplica `scripts/native-android-oauth.mjs`, que añade de forma idempotente el `intent-filter` del esquema (`VIEW`/`DEFAULT`/`BROWSABLE` + host `auth-callback`) y `android:launchMode="singleTask"` a la actividad principal. `npm run native:assets` también lo ejecuta al final, así que el flujo `native:add:android` → `native:assets` → `native:sync` conserva el retorno tras regenerar `android/`.
+- **Código.** `signInWithGoogle` usa `skipBrowserRedirect` y abre la URL con `@capacitor/browser`; `NativeAuthDeepLink` (montado en `Providers` dentro de `CloudProvider`) atiende `App.getLaunchUrl()` y `appUrlOpen` y llama a `completeNativeSignIn`, que canjea el código, conserva la intención de datos locales y navega a `/entrar`.
+- **Comprobación manual.** Requiere un dispositivo o emulador con el proyecto regenerado: (1) con la app abierta en `/entrar`, pulsar «Iniciar sesión con Google» y confirmar que la sesión termina en la app y no en el navegador; (2) repetir cerrando la app mientras se completa el flujo y confirmar que el arranque canjea el retorno; (3) cancelar el flujo y confirmar que la app sigue en el formulario. CI no compila Android, así que estas comprobaciones no se automatizan.
+
 ### Icono y splash
 
 - `apps/web/assets/` guarda las fuentes de marca: `icon-only.png` (1024²), `icon-foreground.png` e `icon-background.png` para el icono adaptativo, `splash.png` / `splash-dark.png` (2732²) y el wordmark del splash en dos piezas: `splash-icon.png` / `splash-icon-dark.png` (lienzo de 1152² con «akari.» centrado) y `splash-logo.png` / `splash-logo-dark.png` (el mismo wordmark recortado, 652×256).
