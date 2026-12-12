@@ -8,13 +8,16 @@ import {
   Card,
   DetailColumns,
   Icon,
+  IconSliders,
   MOBILE_MEDIA_QUERY,
+  Modal,
+  SearchField,
   Stack,
   SlidingTabs,
   StatePage,
   useMediaQuery,
 } from '@akari/ui';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { usePaymentsScreen } from '../../hooks/screens/use-payments-screen';
 import {
   PAYMENTS_READING_GAP,
@@ -42,13 +45,14 @@ export function PaymentsScreen() {
     activeAccounts,
     filter,
     setFilter,
+    query,
+    setQuery,
     creatingRecurrence,
     setCreatingRecurrence,
     creatingPlan,
     setCreatingPlan,
     leftColumnRef,
     calendarBadges,
-    entries,
     monthly,
     monthGroups,
     pausedEntries,
@@ -59,12 +63,19 @@ export function PaymentsScreen() {
     categoryColors,
   } = usePaymentsScreen();
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const calendarRef = useRef<HTMLDivElement>(null);
   const { compactCalendar, visibleDate } = usePaymentsScroll({ isMobile, calendarRef });
 
   if (loading) {
     return <PageLoader />;
   }
+
+  const hasFilters = query.trim().length > 0 || filter !== 'all';
+  const clearFilters = () => {
+    setQuery('');
+    setFilter('all');
+  };
 
   const activeDate = visibleDate ?? today;
   const visibleMonth = monthGroups.find((group) => group.key === activeDate.slice(0, 7));
@@ -188,17 +199,19 @@ export function PaymentsScreen() {
               layout="panel"
               type="empty"
               title={
-                entries.length === 0
-                  ? 'Todavía no hay pagos programados'
-                  : 'No hay pagos de este tipo'
+                hasFilters ? 'No hay pagos que coincidan' : 'Todavía no hay pagos programados'
               }
               description={
-                entries.length === 0
-                  ? 'Añade una suscripción, una factura o una compra a plazos para verla aquí y en tu calendario.'
-                  : 'Cambia el filtro o añade un pago nuevo.'
+                hasFilters
+                  ? 'Prueba con otros filtros o límpialos para ver todos los pagos.'
+                  : 'Añade una suscripción, una factura o una compra a plazos para verla aquí y en tu calendario.'
               }
               primaryAction={
-                <Button onClick={() => setCreatingRecurrence(true)}>Añadir un pago</Button>
+                hasFilters ? (
+                  <Button onClick={clearFilters}>Limpiar filtros</Button>
+                ) : (
+                  <Button onClick={() => setCreatingRecurrence(true)}>Añadir un pago</Button>
+                )
               }
             />
           ) : (
@@ -250,27 +263,54 @@ export function PaymentsScreen() {
         >
           <Card
             padding="md"
-            className="!rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
+            className="relative !rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
+            style={{
+              // Igual que en Movimientos: el fondo cubre la barra de estado y la
+              // píldora de acciones; el contenido arranca por debajo.
+              paddingTop:
+                'calc(env(safe-area-inset-top, 0px) + var(--size-header) + var(--space-1))',
+            }}
           >
+            <h1
+              className="absolute left-5 right-0 flex h-14 items-center pr-44 text-ui-18-bold text-text-primary"
+              style={{ top: 'env(safe-area-inset-top, 0px)' }}
+            >
+              <span className="truncate">Pagos</span>
+            </h1>
             <div className="flex min-w-0 flex-col items-start">
-              <div className="flex w-full items-baseline justify-between gap-3 pr-28">
-                <span className="truncate text-ui-9 font-semibold uppercase tracking-overline text-text-tertiary">
-                  {visibleMonth ? visibleMonth.label : 'Sin pagos'}
-                </span>
-              </div>
-              <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 pr-28">
-                {visibleMonth && visibleMonth.totals.length > 0 ? (
-                  visibleMonth.totals.map((total) => (
-                    <TickerNumber
-                      key={total.currency}
-                      value={total.minor}
-                      format={(minor) => formatMinor(minor, total.currency)}
-                      className="font-tabular text-ui-24-bold text-text-primary"
-                    />
-                  ))
-                ) : (
-                  <span className="text-ui-20-strong text-text-tertiary">—</span>
-                )}
+              <span
+                data-payments-compact-month
+                className="truncate text-ui-11 font-semibold text-text-secondary"
+              >
+                {visibleMonth ? visibleMonth.label : 'Sin pagos'}
+              </span>
+              <div className="mt-2 flex w-full items-center justify-between gap-3">
+                <div
+                  data-payments-compact-total
+                  className="flex min-w-0 flex-wrap items-baseline gap-x-2"
+                >
+                  {visibleMonth && visibleMonth.totals.length > 0 ? (
+                    visibleMonth.totals.map((total) => (
+                      <TickerNumber
+                        key={total.currency}
+                        value={total.minor}
+                        format={(minor) => formatMinor(minor, total.currency)}
+                        className="font-tabular text-ui-24-bold text-text-primary"
+                      />
+                    ))
+                  ) : (
+                    <span className="text-ui-20-strong text-text-tertiary">—</span>
+                  )}
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<IconSliders size={18} />}
+                  aria-label="Filtros"
+                  title="Filtros"
+                  onClick={() => setFiltersOpen(true)}
+                  className="shrink-0 px-3"
+                />
               </div>
               <div className="mt-3 w-full">
                 <PaymentsWeekStrip
@@ -283,6 +323,45 @@ export function PaymentsScreen() {
             </div>
           </Card>
         </div>
+      ) : null}
+
+      {isMobile ? (
+        <Modal
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          title="Filtros"
+          footer={
+            <Button className="w-full" onClick={() => setFiltersOpen(false)}>
+              Ver pagos
+            </Button>
+          }
+        >
+          <div className="flex flex-col gap-2.5 pt-1">
+            <SearchField
+              aria-label="Buscar pagos"
+              placeholder="Buscar por concepto"
+              showShortcut={false}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="w-full !rounded-xl !bg-surface-sunken"
+            />
+            <SlidingTabs
+              ariaLabel="Tipo de pago"
+              options={[
+                { value: 'all', label: 'Todo' },
+                { value: 'recurrences', label: 'Recurrentes' },
+                { value: 'installments', label: 'A plazos' },
+              ]}
+              value={filter}
+              onChange={(value) => setFilter(value as PaymentsFilter)}
+            />
+            {hasFilters ? (
+              <Button variant="tertiary" size="sm" className="w-full" onClick={clearFilters}>
+                Limpiar filtros
+              </Button>
+            ) : null}
+          </div>
+        </Modal>
       ) : null}
 
       <InstallmentPlanDialog

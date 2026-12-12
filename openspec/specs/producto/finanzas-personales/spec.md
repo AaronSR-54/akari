@@ -250,7 +250,7 @@ La aplicación SHALL listar los movimientos con concepto, categoría e importe, 
 #### Scenario: Modal de filtros en móvil
 
 - **WHEN** se pulsa «Filtros» en móvil
-- **THEN** se abre una hoja inferior modal titulada «Filtros» que sube hasta la altura de la cabecera móvil, con el calendario de periodo, tipo, categoría y «Limpiar filtros» si hay filtros activos, sin el buscador ni el selector de cuenta (que siguen en la fila sobre el listado y en el desplegable bajo el saldo), con el mismo estilo que el panel de filtros de escritorio, la acción «Ver movimientos» fija al pie y cierre con ella
+- **THEN** se abre una hoja inferior modal titulada «Filtros» que sube hasta la altura de la cabecera móvil, con el buscador por concepto, el calendario de periodo, tipo, categoría y «Limpiar filtros» si hay filtros activos, sin el selector de cuenta (que sigue en el desplegable sobre el listado), con el mismo estilo que el panel de filtros de escritorio, la acción «Ver movimientos» fija al pie y cierre con ella
 
 #### Scenario: Estilo uniforme de los filtros
 
@@ -260,7 +260,19 @@ La aplicación SHALL listar los movimientos con concepto, categoría e importe, 
 #### Scenario: Dinero fijo en una card ancha al hacer scroll en móvil
 
 - **WHEN** en móvil la tarjeta de saldo sale de la pantalla al desplazarse por el listado
-- **THEN** desaparece el logotipo de la cabecera superior, pero se conservan visibles sus botones «Buscar» y de perfil, que quedan sobre la card; el importe se fija en una card que ocupa todo el ancho, pegada arriba, sin esquinas superiores y con redondez solo en la inferior, de modo que los movimientos parecen el fondo que se desplaza tras ella; la card es más alta que la cabecera que sustituye y contiene, de arriba abajo, la fecha del día visible, el importe, el desplegable de cuenta y el buscador con «Filtros» al final, con una separación ligera respecto al resto; no aparece la etiqueta «Saldo Actual»; el importe es el saldo a cierre del día anterior al grupo visible, y todo vuelve a su estado inicial al volver arriba
+- **THEN** desaparece el logotipo de la cabecera superior, pero se conservan visibles sus botones «Buscar» y de perfil; el importe se fija en una card que ocupa todo el ancho, pegada arriba, sin esquinas superiores y con redondez solo en la inferior, de modo que los movimientos parecen el fondo que se desplaza tras ella; la card es más alta que la cabecera que sustituye y contiene, de arriba abajo, la fecha del día visible, el importe con «Filtros» alineado a su derecha, el desplegable de cuenta y el carril semanal como última fila, con una separación ligera respecto al resto; el buscador y el resto de filtros viven en la hoja «Filtros»; no aparece la etiqueta «Saldo Actual»; el importe es el saldo a cierre del día anterior al grupo visible, y todo vuelve a su estado inicial al volver arriba
+
+#### Scenario: Card compacta sin máscara ni solape
+
+- **WHEN** la card compacta de saldo está visible en móvil
+- **THEN** la card no aparece atenuada por la máscara del contenedor y conserva su superficie opaca
+- **AND** la fecha, el importe, el botón «Filtros», el selector de cuenta y el carril semanal empiezan por debajo de la barra de acciones, sin quedar tapados por los botones «Buscar» y de perfil
+
+#### Scenario: Título y cifras animadas en la card compacta
+
+- **WHEN** la card compacta de saldo está visible en móvil
+- **THEN** muestra el título «Movimientos» en la franja de la píldora de acciones, alineado con ella
+- **AND** las cifras del saldo ruedan por dígito al cambiar de día o de cuenta, como en Pagos
 
 ### Requirement: Suscripciones e ingresos periódicos
 
@@ -1006,6 +1018,35 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 - **WHEN** la persona consulta el panel lateral de pagos
 - **THEN** el filtro Todo/Recurrentes/A plazos usa el selector segmentado común dentro del panel de filtros compartido
 - **AND** el filtro se mantiene visible y accesible en móvil sin desbordar
+
+### Requirement: Cabecera compacta de pagos
+
+En móvil, al salir el calendario grande de `/pagos` por arriba, la aplicación SHALL fijar una cabecera compacta con el mes, el total, el carril semanal y el botón «Filtros». El botón SHALL abrir una hoja con el buscador por concepto, el tipo y «Limpiar filtros» cuando haya filtros activos. La cabecera MUST NOT heredar la máscara del scroll ni mostrar un selector de cuenta ni quedar bajo la barra superior.
+
+#### Scenario: Cabecera compacta con carril y filtros
+
+- **WHEN** la persona desplaza `/pagos` en móvil y el calendario grande sale de la pantalla
+- **THEN** se fija una cabecera compacta con el mes visible, el total con «Filtros» a su derecha y el carril semanal
+- **AND** no muestra selector de cuenta
+- **AND** el botón «Filtros» abre una hoja con el buscador y el filtro de tipo
+
+#### Scenario: Búsqueda de pagos
+
+- **WHEN** la persona escribe un concepto en el buscador de la hoja de filtros
+- **THEN** el listado y el compromiso mensual se acotan a los pagos cuyo concepto coincide, sin distinguir mayúsculas
+- **AND** si no hay coincidencias se muestra un estado vacío con la acción de limpiar filtros
+
+#### Scenario: Cabecera compacta sin máscara ni solape
+
+- **WHEN** la cabecera compacta de pagos está visible en móvil
+- **THEN** no aparece atenuada por la máscara del contenedor
+- **AND** el mes, el total, el botón «Filtros» y el carril semanal empiezan por debajo de la barra de acciones, sin quedar tapados
+
+#### Scenario: Título y cifras animadas en Pagos
+
+- **WHEN** la cabecera compacta de pagos está visible en móvil
+- **THEN** muestra el título «Pagos» en la franja de la píldora de acciones, alineado con ella
+- **AND** las cifras del total ruedan por dígito al cambiar de mes, como en Movimientos
 
 ### Requirement: Separación entre recurrentes y pagos a plazos
 

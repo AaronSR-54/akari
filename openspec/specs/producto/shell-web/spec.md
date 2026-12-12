@@ -635,7 +635,7 @@ La cabecera móvil SHALL reaccionar al desplazamiento del contenido ocultando el
 
 ### Requirement: Scroll interno y máscaras del contenido en móvil
 
-En el breakpoint móvil el contenido SHALL desplazarse dentro de un contenedor de altura de viewport, manteniendo la cabecera y la barra inferior flotante fijas. El contenedor SHALL aplicar `mask-image` para desvanecer el contenido bajo la cabecera y justo antes de la barra flotante, sin cortes duros.
+En el breakpoint móvil el contenido SHALL desplazarse dentro de un contenedor de altura de viewport, manteniendo la cabecera y la barra inferior flotante fijas. El contenedor SHALL aplicar `mask-image` al contenido que se desplaza para desvanecerlo bajo la cabecera y justo antes de la barra flotante, sin cortes duros. MUST NOT aplicar la máscara a capas fijas dentro del contenido.
 
 #### Scenario: Desplazamiento contenido
 
@@ -656,6 +656,12 @@ En el breakpoint móvil el contenido SHALL desplazarse dentro de un contenedor d
 
 - **WHEN** se alcanza el inicio o el final del contenido interno en móvil
 - **THEN** el rebote no arrastra la cabecera ni la barra flotante y el scroll del panel de avisos no desplaza el fondo
+
+#### Scenario: Capa fija sin máscara
+
+- **WHEN** una pantalla móvil muestra una capa fija dentro del contenido, como la card compacta de saldo de Movimientos o la cabecera compacta de Pagos
+- **THEN** la capa no hereda el desvanecido del contenedor y conserva su opacidad
+- **AND** su contenido reserva el alto de la cabecera y no queda bajo los botones de la barra superior
 
 ### Requirement: Pantalla de carga de marca
 

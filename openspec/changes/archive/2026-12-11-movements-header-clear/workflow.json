@@ -1,0 +1,12 @@
+{
+  "changeId": "movements-header-clear",
+  "branch": "movements-header-clear",
+  "cards": [
+    {
+      "publicId": "jfs5i15xfzq7",
+      "title": "fix: quitar mask-image en card movimientos mobile tras scroll"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/78",
+  "claimedAt": "2026-12-11T11:18:54.978Z"
+}
