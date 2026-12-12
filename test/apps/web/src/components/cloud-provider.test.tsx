@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),
     signInWithOAuth: vi.fn(),
+    exchangeCodeForSession: vi.fn(),
   };
   const client = { auth, from: vi.fn() };
   return {
@@ -35,8 +36,18 @@ const mocks = vi.hoisted(() => {
     settings: {} as Record<string, unknown>,
     demoMode: false,
     authListener: null as null | ((event: string, session: unknown) => void),
+    openBrowser: vi.fn(),
+    routerReplace: vi.fn(),
   };
 });
+
+vi.mock('@capacitor/browser', () => ({
+  Browser: { open: mocks.openBrowser },
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: mocks.routerReplace, push: vi.fn() }),
+}));
 
 vi.mock('@akari/data', () => ({
   createCodec: () => ({}),
@@ -68,6 +79,18 @@ vi.mock('@web/lib/cloud-profile', () => ({
 
 import { CloudProvider, useCloud } from '@web/components/cloud-provider';
 import { CLOUD_OWNERSHIP_MESSAGE } from '@web/lib/cloud-session';
+import { NATIVE_AUTH_REDIRECT } from '@web/lib/native-auth';
+
+function setNative(value: boolean) {
+  if (value) {
+    Object.defineProperty(window, 'Capacitor', {
+      configurable: true,
+      value: { isNativePlatform: () => true },
+    });
+    return;
+  }
+  Reflect.deleteProperty(window, 'Capacitor');
+}
 
 const db = {} as never;
 const repositories = {
@@ -116,9 +139,16 @@ beforeEach(() => {
     return { data: { subscription: { unsubscribe: vi.fn() } } };
   });
   mocks.client.auth.signOut.mockResolvedValue({ error: null });
+  mocks.client.auth.exchangeCodeForSession.mockResolvedValue({
+    data: { session: null },
+    error: null,
+  });
   mocks.client.auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
   mocks.client.auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: null });
-  mocks.client.auth.signInWithOAuth.mockResolvedValue({ error: null });
+  mocks.client.auth.signInWithOAuth.mockResolvedValue({
+    data: { provider: 'google', url: 'https://auth.example.com/authorize' },
+    error: null,
+  });
 
   mocks.getSyncOwner.mockResolvedValue(null);
   mocks.setSyncOwner.mockResolvedValue(undefined);
@@ -142,6 +172,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setNative(false);
   vi.restoreAllMocks();
 });
 
@@ -322,6 +353,93 @@ describe('CloudProvider', () => {
       );
     });
     expect(mocks.client.auth.signInWithOAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('abre el acceso con Google en el navegador del sistema dentro de la app nativa', async () => {
+    setNative(true);
+    const { result } = renderHook(() => useCloud(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('signed-out'));
+
+    await act(async () => {
+      await result.current.signInWithGoogle('signin');
+    });
+
+    expect(mocks.client.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: NATIVE_AUTH_REDIRECT, skipBrowserRedirect: true },
+    });
+    expect(mocks.openBrowser).toHaveBeenCalledWith({
+      url: 'https://auth.example.com/authorize',
+    });
+  });
+
+  it('mantiene el retorno web y no abre el navegador del sistema fuera de la app', async () => {
+    const { result } = renderHook(() => useCloud(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('signed-out'));
+
+    await act(async () => {
+      await result.current.signInWithGoogle('signin');
+    });
+
+    expect(mocks.client.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/entrar`,
+        skipBrowserRedirect: false,
+      },
+    });
+    expect(mocks.openBrowser).not.toHaveBeenCalled();
+  });
+
+  it('canjea el retorno nativo y conserva la intención de datos locales', async () => {
+    localStorage.setItem('akari:connect-intent', 'upload');
+    mocks.client.auth.exchangeCodeForSession.mockResolvedValue(sessionUser());
+    const { result } = renderHook(() => useCloud(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('signed-out'));
+
+    await act(async () => {
+      await result.current.completeNativeSignIn(
+        'com.akarifinance.app://auth-callback?code=abc123',
+      );
+    });
+
+    expect(mocks.client.auth.exchangeCodeForSession).toHaveBeenCalledWith('abc123');
+    expect(mocks.routerReplace).toHaveBeenCalledWith('/entrar');
+    expect(mocks.setSyncOwner).toHaveBeenCalledWith(db, 'u1');
+    expect(mocks.bootstrapLocalState).toHaveBeenCalledWith(db);
+    await waitFor(() => expect(result.current.user).toEqual({ id: 'u1', email: 'ana@example.com' }));
+    expect(mocks.client.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('explica el fallo si el canje del retorno no es válido', async () => {
+    mocks.client.auth.exchangeCodeForSession.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'invalid request' },
+    });
+    const { result } = renderHook(() => useCloud(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('signed-out'));
+
+    await act(async () => {
+      await result.current.completeNativeSignIn(
+        'com.akarifinance.app://auth-callback?code=roto',
+      );
+    });
+
+    expect(result.current.user).toBeNull();
+    expect(result.current.error).toBe('No se ha podido iniciar sesión. Revisa tus datos.');
+    expect(mocks.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it('ignora un retorno nativo sin código', async () => {
+    const { result } = renderHook(() => useCloud(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('signed-out'));
+
+    await act(async () => {
+      await result.current.completeNativeSignIn('com.akarifinance.app://auth-callback');
+    });
+
+    expect(mocks.client.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(result.current.error).toBe('El enlace de acceso no es válido. Vuelve a intentarlo.');
   });
 
   it('marca el estado sin conexión y no lanza la sincronización', async () => {

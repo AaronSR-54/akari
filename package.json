@@ -27,6 +27,7 @@
     "native:add:android": "npm run native:add:android -w @akari/web",
     "native:add:ios": "npm run native:add:ios -w @akari/web",
     "native:assets": "npm run native:assets -w @akari/web",
+    "native:oauth": "npm run native:oauth -w @akari/web",
     "native:sync": "npm run native:sync -w @akari/web",
     "native:open:android": "npm run native:open:android -w @akari/web",
     "native:open:ios": "npm run native:open:ios -w @akari/web"

@@ -29,6 +29,9 @@ export function getSupabaseClient(): Promise<SupabaseClient | null> {
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: true,
+            // El canje del código OAuth (web y app nativa) necesita el verifier
+            // guardado en este mismo origen; no dependemos del valor por defecto.
+            flowType: 'pkce',
           },
         }),
       )
