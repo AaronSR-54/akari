@@ -641,6 +641,10 @@ test.describe('pagos periódicos', () => {
     await expect(compactTitle).toBeVisible();
     await expect(compact.getByLabel('Cuenta')).toHaveCount(0);
     await expect(compact.getByRole('searchbox')).toHaveCount(0);
+    const compactDate = compact.locator('[data-payments-compact-date]');
+    await expect(compactDate).toHaveText(
+      /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo), \d{1,2} de \w+ de \d{4}$/,
+    );
     await compact.evaluate((el) =>
       Promise.all(el.getAnimations().map((animation) => animation.finished)),
     );
@@ -656,7 +660,7 @@ test.describe('pagos periódicos', () => {
       const actions = await page.locator('[data-mobile-actions]').boundingBox();
       const actionsBottom = (actions?.y ?? 0) + (actions?.height ?? 0);
       for (const field of [
-        compact.locator('[data-payments-compact-month]'),
+        compact.locator('[data-payments-compact-date]'),
         filtersButton,
         strip,
       ]) {
@@ -699,6 +703,7 @@ test.describe('pagos periódicos', () => {
     await expect(dialog).toBeVisible();
     const search = dialog.getByRole('searchbox', { name: 'Buscar pagos' });
     await expect(search).toBeVisible();
+    await expect(dialog.getByLabel('Cuenta')).toBeVisible();
     await expect(dialog.getByRole('tab', { name: 'Recurrentes' })).toBeVisible();
 
     await search.fill('vídeo');
@@ -740,5 +745,31 @@ test.describe('pagos periódicos', () => {
     await expectFiltersAlignedWithTotal();
     await expectHeaderOrder();
     await expectClearOfActions();
+  });
+
+  test('filtra los pagos por cuenta desde la hoja Filtros', async ({ page }) => {
+    const compact = await openCompactPaymentsCalendar(page);
+    await compact.getByRole('button', { name: 'Filtros', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Filtros' });
+    const trigger = dialog.getByLabel('Cuenta');
+    await expect(trigger).toBeVisible();
+
+    await trigger.click();
+    const panel = page.getByRole('listbox', { name: 'Cuenta' });
+    await expect(panel).toBeVisible();
+    await panel.getByRole('option', { name: 'Cuenta conjunta' }).click();
+    await expect(trigger).toHaveAttribute('data-value', 'demo-acc-joint');
+    await dialog.getByRole('button', { name: 'Ver pagos' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await expect(page.locator('[data-hero="payments"]')).toContainText(
+      'Compromiso mensual de Cuenta conjunta',
+    );
+    await expect(
+      page.locator('[data-payment-month]').getByText('Sofá', { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-payment-month]').getByText('Alquiler', { exact: true }),
+    ).toHaveCount(0);
   });
 });

@@ -575,7 +575,7 @@ test.describe('dashboard hero', () => {
     await seedDemo(page);
 
     const panel = page.locator('[data-panel="installments"]');
-    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Pagos', exact: true })).toBeVisible();
     await expect(panel.getByText('20 pagos activos')).toHaveCount(0);
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
@@ -696,7 +696,7 @@ test.describe('dashboard hero', () => {
     ).toBeVisible();
   });
 
-  test('mantiene Próximos pagos con estado vacío y enlace a Pagos', async ({ page }) => {
+  test('mantiene Pagos con estado vacío y enlace a Pagos', async ({ page }) => {
     test.skip(widthOf(page) < 768, 'En móvil el bloque no se renderiza sin pagos');
 
     await startEmpty(page);
@@ -708,7 +708,7 @@ test.describe('dashboard hero', () => {
     await page.goto('/');
 
     const panel = page.locator('[data-panel="installments"]');
-    await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Pagos', exact: true })).toBeVisible();
     await expect(panel).toContainText('No tienes pagos activos');
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',

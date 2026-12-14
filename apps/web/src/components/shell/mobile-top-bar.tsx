@@ -32,30 +32,32 @@ export function MobileTopBar({
     <>
       <header
         data-mobile-top-bar
-        className="safe-top sticky top-0 z-30 -mb-14 flex h-auto min-h-14 items-center px-5 md:hidden"
+        className="safe-top sticky top-0 z-30 -mb-18 flex md:hidden"
       >
-        {back ? (
-          <BackLink target={back} bubbled={scrolled} />
-        ) : (
-          <Link
-            href="/"
-            aria-label="akari, ir al resumen"
-            aria-hidden={scrolled}
-            tabIndex={scrolled ? -1 : undefined}
-            data-header-logo
-            className={cn(
-              'rounded-lg transition-opacity duration-fast focus-visible:ring-2 focus-visible:ring-focus-ring',
-              scrolled ? 'pointer-events-none opacity-0' : 'opacity-100',
-            )}
-          >
-            <NavLogo format="expanded" origin="left" />
-          </Link>
-        )}
+        <div className="flex h-18 w-full items-center px-5">
+          {back ? (
+            <BackLink target={back} bubbled={scrolled} />
+          ) : (
+            <Link
+              href="/"
+              aria-label="akari, ir al resumen"
+              aria-hidden={scrolled}
+              tabIndex={scrolled ? -1 : undefined}
+              data-header-logo
+              className={cn(
+                'rounded-lg transition-opacity duration-fast focus-visible:ring-2 focus-visible:ring-focus-ring',
+                scrolled ? 'pointer-events-none opacity-0' : 'opacity-100',
+              )}
+            >
+              <NavLogo format="expanded" origin="left" />
+            </Link>
+          )}
+        </div>
       </header>
       <div
         data-mobile-actions
         className={cn(
-          'fixed right-5 safe-top-start z-30 flex h-14 items-center md:hidden',
+          'fixed right-5 safe-top-start z-30 flex h-18 items-center md:hidden',
           notificationsOpen && 'z-50',
         )}
       >
