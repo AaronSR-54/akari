@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -356,5 +356,149 @@ describe('feedback', () => {
     );
     expect(screen.getByText('Sin conexión')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+});
+
+function mockMobileMatchMedia() {
+  return vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: query === '(max-width: 767px)',
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
+  );
+}
+
+function mockPanelHeight(dialog: HTMLElement, height: number) {
+  vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue({
+    width: 390,
+    height,
+    top: 0,
+    left: 0,
+    right: 390,
+    bottom: height,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  } as DOMRect);
+}
+
+function headerOf(dialog: HTMLElement, title: string) {
+  return within(dialog).getByRole('heading', { name: title }).parentElement as HTMLElement;
+}
+
+function swipe(header: HTMLElement, from: number, to: number, elapsed: number) {
+  fireEvent.pointerDown(header, { pointerId: 1, pointerType: 'touch', clientY: from });
+  return new Promise<void>((resolve) => {
+    setTimeout(() => {
+      fireEvent.pointerMove(header, { pointerId: 1, pointerType: 'touch', clientY: to });
+      fireEvent.pointerUp(header, { pointerId: 1, pointerType: 'touch', clientY: to });
+      resolve();
+    }, elapsed);
+  });
+}
+
+describe('cierre de hojas arrastrando en móvil', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('cierra la hoja al arrastrar la cabecera más de un cuarto de su altura', async () => {
+    mockMobileMatchMedia();
+    const user = userEvent.setup({ delay: null });
+    render(<BottomSheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir hoja' }));
+    const dialog = screen.getByRole('dialog', { name: 'Fecha' });
+    mockPanelHeight(dialog, 400);
+
+    await act(async () => {
+      await swipe(headerOf(dialog, 'Fecha'), 100, 250, 400);
+    });
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('cierra con un gesto rápido y corto', async () => {
+    mockMobileMatchMedia();
+    const user = userEvent.setup({ delay: null });
+    render(<BottomSheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir hoja' }));
+    const dialog = screen.getByRole('dialog', { name: 'Fecha' });
+    mockPanelHeight(dialog, 400);
+
+    await act(async () => {
+      await swipe(headerOf(dialog, 'Fecha'), 100, 140, 20);
+    });
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('vuelve a su sitio cuando el arrastre es corto y lento', async () => {
+    mockMobileMatchMedia();
+    const user = userEvent.setup({ delay: null });
+    render(<BottomSheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir hoja' }));
+    const dialog = screen.getByRole('dialog', { name: 'Fecha' });
+    mockPanelHeight(dialog, 400);
+
+    await act(async () => {
+      await swipe(headerOf(dialog, 'Fecha'), 100, 140, 300);
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    expect(screen.getByRole('dialog', { name: 'Fecha' })).toBeInTheDocument();
+    expect(dialog.style.transform).toBe('');
+  });
+
+  it('no arranca el arrastre desde la ✕ ni desde el cuerpo desplazable', async () => {
+    mockMobileMatchMedia();
+    const user = userEvent.setup({ delay: null });
+    render(<BottomSheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir hoja' }));
+    const dialog = screen.getByRole('dialog', { name: 'Fecha' });
+    mockPanelHeight(dialog, 400);
+
+    await act(async () => {
+      await swipe(screen.getByRole('button', { name: 'Cerrar' }), 100, 250, 20);
+    });
+    expect(screen.getByRole('dialog', { name: 'Fecha' })).toBeInTheDocument();
+
+    await act(async () => {
+      await swipe(dialog.querySelector<HTMLElement>('[data-modal-body]') as HTMLElement, 100, 250, 20);
+    });
+    expect(screen.getByRole('dialog', { name: 'Fecha' })).toBeInTheDocument();
+  });
+
+  it('no se activa en escritorio ni en diálogos centrados', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<ModalHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    const dialog = screen.getByRole('dialog', { name: 'Confirmar' });
+    mockPanelHeight(dialog, 400);
+
+    await act(async () => {
+      await swipe(headerOf(dialog, 'Confirmar'), 100, 250, 20);
+    });
+    expect(screen.getByRole('dialog', { name: 'Confirmar' })).toBeInTheDocument();
+
+    mockMobileMatchMedia();
+    render(
+      <Modal open onClose={() => undefined} title="Centrado" placement="center">
+        Contenido
+      </Modal>,
+    );
+    const centered = screen.getByRole('dialog', { name: 'Centrado' });
+    mockPanelHeight(centered, 400);
+
+    await act(async () => {
+      await swipe(headerOf(centered, 'Centrado'), 100, 250, 20);
+    });
+    expect(screen.getByRole('dialog', { name: 'Centrado' })).toBeInTheDocument();
   });
 });
