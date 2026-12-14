@@ -11,6 +11,11 @@ export function formatShortDate(value: string): string {
   return format(parseDateOnly(value), 'd MMM', { locale: es });
 }
 
+/** Fecha compacta con año para bloques de identidad: «7 dic 2026». */
+export function formatCompactDate(value: string): string {
+  return format(parseDateOnly(value), 'd MMM yyyy', { locale: es });
+}
+
 export function formatLongDate(value: string): string {
   return format(parseDateOnly(value), "d 'de' MMMM 'de' yyyy", { locale: es });
 }

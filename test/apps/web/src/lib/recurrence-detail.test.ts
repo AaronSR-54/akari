@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Movement, Recurrence } from '@akari/domain';
-import { buildRecurrenceDetailView } from '@web/lib/recurrence-detail';
+import type { InstallmentPlan, Movement, Recurrence } from '@akari/domain';
+import {
+  buildCategoryMonthSpend,
+  buildIncomeMonthTotals,
+  buildOtherPaymentsOnDate,
+  buildRecurrenceDetailView,
+} from '@web/lib/recurrence-detail';
 
 const recurrence: Recurrence = {
   id: 'rec-1',
@@ -58,5 +63,132 @@ describe('buildRecurrenceDetailView', () => {
     });
 
     expect(view.paidWord).toBe('Cobrado');
+  });
+});
+
+function otherRecurrence(overrides: Partial<Recurrence>): Recurrence {
+  return {
+    ...recurrence,
+    id: 'rec-2',
+    concept: 'Gimnasio',
+    amountMinor: 3990,
+    ...overrides,
+  };
+}
+
+describe('buildOtherPaymentsOnDate', () => {
+  const plan: InstallmentPlan = {
+    id: 'plan-1',
+    accountId: 'acc-1',
+    concept: 'Seguro',
+    totalMinor: 20000,
+    currency: 'EUR',
+    installments: 2,
+    paidInstallments: 0,
+    firstDueDate: '2026-12-01',
+    frequency: 'monthly',
+    createdAt: '2026-11-01T00:00:00.000Z',
+  };
+
+  it('reúne pagos de la misma cuenta y divisa y suma solo gastos', () => {
+    const result = buildOtherPaymentsOnDate({
+      current: recurrence,
+      date: '2026-12-01',
+      recurrences: [
+        recurrence,
+        otherRecurrence({}),
+        otherRecurrence({ id: 'rec-weekly', concept: 'Pan', nextDate: '2026-11-24', frequency: 'weekly', amountMinor: 3000 }),
+        otherRecurrence({ id: 'paused', paused: true }),
+        otherRecurrence({ id: 'usd', currency: 'USD' }),
+        otherRecurrence({ id: 'finished', endDate: '2026-11-30' }),
+        otherRecurrence({ id: 'income', type: 'income' }),
+      ],
+      plans: [plan, plan],
+    });
+
+    expect(result.entries.map((entry) => entry.id).sort()).toEqual([
+      'plan-plan-1-1',
+      'recurrence-rec-2',
+      'recurrence-rec-weekly',
+    ]);
+    expect(result.totalMinor).toBe(3990 + 3000 + 10000);
+  });
+
+  it('devuelve una lista vacía si no hay otros pagos', () => {
+    const result = buildOtherPaymentsOnDate({
+      current: recurrence,
+      date: '2026-12-01',
+      recurrences: [recurrence],
+      plans: [],
+    });
+
+    expect(result.entries).toEqual([]);
+    expect(result.totalMinor).toBe(0);
+  });
+});
+
+describe('buildIncomeMonthTotals', () => {
+  it('suma solo los ingresos del mes en la divisa', () => {
+    const total = buildIncomeMonthTotals({
+      accountId: 'acc-1',
+      currency: 'EUR',
+      today: '2026-11-20',
+      movements: [
+        movement({ id: 'a', type: 'income', amountMinor: 1000, date: '2026-11-02' }),
+        movement({ id: 'b', type: 'income', amountMinor: 2000, date: '2026-11-15' }),
+        movement({ id: 'expense', type: 'expense', amountMinor: 500, date: '2026-11-03' }),
+        movement({ id: 'usd', type: 'income', currency: 'USD', date: '2026-11-04' }),
+        movement({ id: 'other-account', accountId: 'acc-2', type: 'income', date: '2026-11-04' }),
+        movement({ id: 'other-month', type: 'income', amountMinor: 7000, date: '2026-10-02' }),
+      ],
+    });
+
+    expect(total).toBe(3000);
+  });
+});
+
+describe('buildCategoryMonthSpend', () => {  it('separa el mes actual, el anterior y la divisa', () => {
+    const result = buildCategoryMonthSpend({
+      category: 'Suscripciones',
+      currency: 'EUR',
+      today: '2026-12-10',
+      movements: [
+        movement({ id: 'current', amountMinor: 1299, date: '2026-12-02' }),
+        movement({ id: 'other', category: 'Ocio', amountMinor: 5000, date: '2026-12-03' }),
+        movement({ id: 'previous', amountMinor: 999, date: '2026-11-02' }),
+        movement({ id: 'usd', currency: 'USD', amountMinor: 7000, date: '2026-12-02' }),
+        movement({ id: 'income', type: 'income', amountMinor: 10000, date: '2026-12-04' }),
+      ],
+    });
+
+    expect(result.currentMinor).toBe(1299);
+    expect(result.monthExpenseMinor).toBe(6299);
+    expect(result.percent).toBe(21);
+    expect(result.previousMinor).toBe(999);
+    expect(result.hasPrevious).toBe(true);
+    expect(result.previousKey).toBe('2026-11');
+  });
+
+  it('indica que no hay datos del mes anterior', () => {
+    const result = buildCategoryMonthSpend({
+      category: 'Suscripciones',
+      currency: 'EUR',
+      today: '2026-12-10',
+      movements: [movement({ amountMinor: 1299, date: '2026-12-02' })],
+    });
+
+    expect(result.previousMinor).toBe(0);
+    expect(result.hasPrevious).toBe(false);
+  });
+
+  it('deja el porcentaje vacío si no hay gasto en el mes', () => {
+    const result = buildCategoryMonthSpend({
+      category: 'Suscripciones',
+      currency: 'EUR',
+      today: '2026-12-10',
+      movements: [],
+    });
+
+    expect(result.percent).toBeNull();
   });
 });

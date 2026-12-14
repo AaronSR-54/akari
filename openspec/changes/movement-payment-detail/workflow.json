@@ -1,0 +1,12 @@
+{
+  "changeId": "movement-payment-detail",
+  "branch": "movement-payment-detail",
+  "cards": [
+    {
+      "publicId": "wk8j4vntrqc7",
+      "title": "feat: rediseñar pantalla detalle movimiento/pago"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-10T10:38:00.705Z"
+}

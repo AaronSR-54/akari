@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, storageUsagePercent } from '@web/lib/format';
+import { formatBytes, formatCompactDate, storageUsagePercent } from '@web/lib/format';
+
+describe('formatCompactDate', () => {
+  it('muestra el día, el mes corto y el año', () => {
+    expect(formatCompactDate('2026-12-07')).toBe('7 dic 2026');
+  });
+});
 
 describe('formatBytes', () => {
   it('muestra el tamaño legible y el guion sin dato', () => {

@@ -12,6 +12,12 @@ function visible(page: Page, text: string | RegExp) {
   return page.getByText(text).filter({ visible: true }).first();
 }
 
+/** Acepta la fecha completa de escritorio o la compacta de móvil. */
+function dayYearPattern(date: string) {
+  const parts = date.split(' ');
+  return new RegExp(`${parts[0]} .* ${parts.at(-1)}`);
+}
+
 async function openFilters(page: Page) {
   if ((page.viewportSize()?.width ?? 0) >= 768) return;
   const sheet = page.getByRole('dialog', { name: 'Filtros' });
@@ -82,7 +88,7 @@ test.describe('cuentas y movimientos', () => {
     await expect(page).toHaveURL(/\/movimientos\?cuenta=/);
     await expect(visible(page, 'Cine')).toBeVisible();
     await visible(page, 'Cine').click();
-    await expect(page.getByText(pickedDate).first()).toBeVisible();
+    await expect(visible(page, dayYearPattern(pickedDate))).toBeVisible();
 
     await page.goto('/');
     await page.getByText('Ahorro').click();
@@ -200,7 +206,7 @@ test.describe('cuentas y movimientos', () => {
     const editedDate = ((await editDateTrigger.textContent()) ?? '').trim();
     await dialog.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('heading', { name: 'Suscripción música' })).toBeVisible();
-    await expect(page.getByText(editedDate).first()).toBeVisible();
+    await expect(visible(page, dayYearPattern(editedDate))).toBeVisible();
     await page.goto('/movimientos');
     await expect(visible(page, 'Suscripción música')).toBeVisible();
   });

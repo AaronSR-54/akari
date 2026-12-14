@@ -238,8 +238,10 @@ test.describe('pagos periódicos', () => {
     await row.click();
     await expect(page).toHaveURL(/\/recurrentes\//);
 
-    await page.getByRole('button', { name: 'Pausar' }).click();
-    await expect(page.getByRole('button', { name: 'Reanudar' })).toBeVisible();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar recurrencia' });
+    await edit.getByRole('button', { name: 'Pausar' }).click();
+    await expect(page.getByText('Pausada').first()).toBeVisible();
     await expect(page.getByText('Recurrencia pausada').first()).toBeVisible();
     await page.getByRole('link', { name: 'Pagos' }).first().click();
     await expect(
@@ -358,9 +360,7 @@ test.describe('pagos periódicos', () => {
     await row.click();
     await expect(page).toHaveURL(/\/cuotas\//);
     await expect(page.getByRole('heading', { name: 'Cocina' })).toBeVisible();
-    await expect(page.getByText('Entrada', { exact: true })).toBeVisible();
-    await expect(page.getByText('Pago final', { exact: true })).toBeVisible();
-    await expect(page.getByText('Intereses', { exact: true })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: /Cuotas pagadas/ })).toBeVisible();
 
     const panel = page.locator('[data-panel="payment-calendar"]');
     await panel.getByRole('tab', { name: 'Lista' }).click();
@@ -473,7 +473,7 @@ test.describe('pagos periódicos', () => {
     ).toBeVisible();
   });
 
-  test('el calendario de pagos alterna lista y calendario y cambia la fecha base', async ({
+  test('el calendario de pagos alterna lista y calendario y la fecha se edita en la modal', async ({
     page,
   }) => {
     await seedDemo(page);
@@ -495,13 +495,46 @@ test.describe('pagos periódicos', () => {
     await panel.getByRole('tab', { name: 'Calendario' }).click();
     await expect(panel.getByRole('grid')).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Cambiar fecha' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Cambiar fecha base' });
+    await panel.getByRole('button', { name: 'Editar' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Editar recurrencia' });
     await expect(dialog).toBeVisible();
     const nextDateLabel = await pickNextMonthDay(page, 'Próxima fecha', 15);
-    await dialog.getByRole('button', { name: 'Guardar fecha' }).click();
+    await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText(nextDateLabel).first()).toBeVisible();
+  });
+
+  test('el detalle de recurrencia reparte resumen e historial en pestañas', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/recurrentes/demo-rec-netflix');
+
+    await expect(page.locator('[aria-label="Próximo pago"]')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Resumen' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByText('En cifras')).toBeVisible();
+    await expect(page.getByText('Coste anual')).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Historial' }).click();
+    await expect(page.getByText('Todavía no hay pagos registrados.')).toBeVisible();
+
+    await expect(page.getByText('Calendario de pagos')).toBeVisible();
+  });
+
+  test('finaliza una recurrencia desde la modal de edición', async ({ page }) => {
+    await seedDemo(page);
+    await page.goto('/recurrentes/demo-rec-netflix');
+
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar recurrencia' });
+    await edit.getByRole('button', { name: 'Finalizar recurrencia' }).click();
+
+    const confirm = page.getByRole('dialog', { name: 'Finalizar recurrencia' });
+    await confirm.getByRole('button', { name: 'Finalizar' }).click();
+
+    await expect(page).toHaveURL(/\/pagos$/);
+    await expect(page.getByText('Suscripción vídeo')).toHaveCount(0);
   });
 
   test('el calendario semanal compacto sigue al primer pago visible', async ({ page }) => {

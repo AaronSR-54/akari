@@ -13,6 +13,8 @@ export function RecurrenceDialog({
   recurrence,
   open,
   onClose,
+  onFinish,
+  onTogglePause,
 }: {
   accounts: Account[];
   /** Cuenta fija al crear desde una cuenta. */
@@ -21,6 +23,10 @@ export function RecurrenceDialog({
   recurrence?: Recurrence;
   open: boolean;
   onClose: () => void;
+  /** Abre la confirmación de finalización desde el detalle. */
+  onFinish?: () => void;
+  /** Pausa o reanuda la recurrencia desde la edición. */
+  onTogglePause?: () => void;
 }) {
   const [saving, setSaving] = useState(false);
   const editing = Boolean(recurrence);
@@ -32,11 +38,27 @@ export function RecurrenceDialog({
       title={editing ? 'Editar recurrencia' : 'Nueva recurrencia'}
       width="wide"
       footer={
-        <>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          {editing ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {onTogglePause ? (
+                <Button variant="tertiary" onClick={onTogglePause}>
+                  {recurrence?.paused ? 'Reanudar' : 'Pausar'}
+                </Button>
+              ) : null}
+              {onFinish ? (
+                <Button variant="tertiary" onClick={onFinish}>
+                  Finalizar recurrencia
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <span />
+          )}
           <Button type="submit" form={FORM_ID} loading={saving}>
             {editing ? 'Guardar cambios' : 'Crear recurrencia'}
           </Button>
-        </>
+        </div>
       }
     >
       {open ? (
