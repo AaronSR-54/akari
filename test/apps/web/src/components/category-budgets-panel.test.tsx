@@ -149,7 +149,7 @@ describe('panel de límites', () => {
     );
   });
 
-  it('limita los chips visibles y abre la hoja con todos los límites', () => {
+  it('pasa todos los límites a los chips y abre la hoja con todos', () => {
     state.data = {
       budgets: [],
       statuses: Array.from({ length: 7 }, (_, index) =>
@@ -165,8 +165,10 @@ describe('panel de límites', () => {
       <CategoryBudgetsPanel embedded headerless currency="EUR" period="month" />,
     );
 
-    expect(container.querySelectorAll('[data-budget-chip]')).toHaveLength(5);
-    fireEvent.click(screen.getByRole('button', { name: 'Ver los 2 límites restantes' }));
+    // Sin layout (jsdom), la fila cae al número conservador de reserva.
+    expect(container.querySelectorAll('[data-budget-chip]')).toHaveLength(2);
+    expect(container.querySelector('[data-budget-chips]')).toHaveClass('flex-nowrap');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver los 5 límites restantes' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Todos los límites' });
     expect(within(dialog).getAllByRole('button', { name: /Editar límite/ })).toHaveLength(7);

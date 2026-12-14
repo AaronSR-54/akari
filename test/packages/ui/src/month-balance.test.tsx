@@ -53,6 +53,45 @@ function renderMonth() {
   );
 }
 
+function lineOf(container: HTMLElement) {
+  return container.querySelector('svg path[fill="none"]')?.getAttribute('d') ?? '';
+}
+
+function areaOf(container: HTMLElement) {
+  return container.querySelector('svg path[fill^="url"]')?.getAttribute('d') ?? '';
+}
+
+function viewBoxOf(container: HTMLElement) {
+  const parts = (container.querySelector('svg')?.getAttribute('viewBox') ?? '').split(' ').map(Number);
+  return { width: parts[2] ?? 0, height: parts[3] ?? 0 };
+}
+
+/** Ordenadas de los vértices: inicio, controles de los giros redondeados y final. */
+function vertexYs(path: string) {
+  const ys: number[] = [];
+  const start = path.match(/^M [\d.-]+ ([\d.-]+)/);
+  if (start) ys.push(Number(start[1]));
+  for (const match of path.matchAll(/Q [\d.-]+ ([\d.-]+) [\d.-]+ [\d.-]+/g)) {
+    ys.push(Number(match[1]));
+  }
+  const tail = path.match(/L [\d.-]+ ([\d.-]+)$/);
+  if (tail) ys.push(Number(tail[1]));
+  return ys;
+}
+
+const rect = (width: number, height: number): DOMRect =>
+  ({
+    left: 0,
+    top: 0,
+    width,
+    height,
+    right: width,
+    bottom: height,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  }) as DOMRect;
+
 describe('month balance', () => {
   it('no muestra textos de cabecera', () => {
     renderMonth();
@@ -103,19 +142,10 @@ describe('month balance', () => {
   });
 
   it('deja el detalle fijo al tocar y lo cierra al tocar fuera', () => {
-    renderMonth();
+    const { container } = renderMonth();
     const chart = screen.getByRole('group', { name: /Saldo del mes por día/ });
-    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      top: 0,
-      width: 300,
-      height: 100,
-      right: 300,
-      bottom: 100,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    } as DOMRect);
+    const layer = container.querySelector('svg')?.parentElement as HTMLElement;
+    vi.spyOn(layer, 'getBoundingClientRect').mockReturnValue(rect(300, 100));
 
     fireEvent.pointerDown(chart, {
       pointerType: 'touch',
@@ -149,27 +179,69 @@ describe('month balance', () => {
     );
   });
 
-  it('el punto más alto toca el borde superior', () => {
-    const { container } = renderMonth();
-    const d = container.querySelector('path[fill="none"]')?.getAttribute('d') ?? '';
-    const endpoints = [...d.matchAll(/C [\d.-]+ [\d.-]+ [\d.-]+ [\d.-]+ ([\d.-]+) ([\d.-]+)/g)].map(
-      (match) => [Number(match[1] ?? 0), Number(match[2] ?? 0)] as const,
+  it('dibuja cada día a su saldo real y deja aire sobre el máximo', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(400, 100));
+    const { container } = render(
+      <MonthBalance
+        days={[
+          { id: 'a', label: 'dom 1 nov', balanceMinor: 110000, total: '1.100,00 €', ariaLabel: 'a' },
+          { id: 'b', label: 'lun 2 nov', balanceMinor: 100000, total: '1.000,00 €', ariaLabel: 'b' },
+          { id: 'c', label: 'mar 3 nov', balanceMinor: 100000, total: '1.000,00 €', ariaLabel: 'c' },
+        ]}
+        openingBalanceMinor={100000}
+        openingLabel="sáb 31 oct"
+        openingTotal="1.000,00 €"
+        openingAriaLabel="sábado 31 de octubre: saldo de cierre 1.000,00 €"
+        elapsedDays={3}
+        ariaLabel="Saldo del mes por día"
+      />,
     );
-    expect(
-      endpoints.some(([x, y]) => Math.abs(x - 26.6) < 0.01 && Math.abs(y) < 0.01),
-    ).toBe(true);
+    const ys = vertexYs(lineOf(container));
+    // El máximo real (1.100) queda en el 8 % de aire superior, no pegado al borde.
+    expect(Math.min(...ys)).toBeCloseTo(8, 0);
+    // La apertura, el segundo día y el tercero comparten saldo (1.000): misma altura.
+    expect(ys[0]).toBeCloseTo(88, 0);
+    expect(ys[2]).toBeCloseTo(ys[0]!, 1);
+    expect(ys[3]).toBeCloseTo(ys[0]!, 1);
   });
 
-  it('escala desde cero para que una bajada pequeña no ocupe todo el alto', () => {
+  it('ajusta la escala al rango real de la serie', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(400, 100));
+    const { container } = render(
+      <MonthBalance
+        days={[
+          { id: 'a', label: 'dom 1 nov', balanceMinor: 80000, total: '800,00 €', ariaLabel: 'a' },
+          { id: 'b', label: 'lun 2 nov', balanceMinor: 70000, total: '700,00 €', ariaLabel: 'b' },
+          { id: 'c', label: 'mar 3 nov', balanceMinor: 60000, total: '600,00 €', ariaLabel: 'c' },
+        ]}
+        openingBalanceMinor={90000}
+        openingLabel="sáb 31 oct"
+        openingTotal="900,00 €"
+        openingAriaLabel="sábado 31 de octubre: saldo de cierre 900,00 €"
+        elapsedDays={3}
+        ariaLabel="Saldo del mes por día"
+      />,
+    );
+    const ys = vertexYs(lineOf(container));
+    expect(ys).toHaveLength(4);
+    // Cada tramo de 100 € ocupa la misma altura.
+    expect(ys[1]).toBeCloseTo(34.67, 1);
+    expect(ys[2]! - ys[1]!).toBeCloseTo(ys[3]! - ys[2]!, 1);
+    // El saldo más bajo deja aire sobre la base: no se pega al borde inferior.
+    expect(ys[3]).toBeCloseTo(88, 0);
+  });
+
+  it('dibuja la serie plana y centrada cuando todos los saldos coinciden', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(400, 100));
     const { container } = render(
       <MonthBalance
         days={[
           {
-            id: '2026-11-29',
-            label: 'dom 29 nov',
-            balanceMinor: 99500,
-            total: '995,00 €',
-            ariaLabel: 'domingo 29 de noviembre: saldo 995,00 €',
+            id: '2026-11-01',
+            label: 'dom 1 nov',
+            balanceMinor: 100000,
+            total: '1.000,00 €',
+            ariaLabel: 'domingo 1 de noviembre: saldo 1.000,00 €',
           },
         ]}
         openingBalanceMinor={100000}
@@ -180,37 +252,46 @@ describe('month balance', () => {
         ariaLabel="Saldo del mes por día"
       />,
     );
-    const line = container.querySelector('path[fill="none"]')?.getAttribute('d') ?? '';
-    const match = line.match(/^M 3\.2 [\d.]+ L 96\.8 ([\d.]+)$/);
-    expect(match).not.toBeNull();
-    const dip = Number(match?.[1]);
-    expect(dip).toBeGreaterThan(0);
-    expect(dip).toBeLessThan(2);
+    const path = lineOf(container);
+    expect(path).toMatch(/^M [\d.]+ 48 L [\d.]+ 48$/);
   });
 
-  it('suaviza la línea continua sin salirse del viewBox', () => {
+  it('redondea cada giro con el mismo radio y sin salirse del área de dibujo', () => {
     const { container } = renderMonth();
-    const line = container.querySelector('path[fill="none"]')?.getAttribute('d') ?? '';
-    expect(line).toMatch(/^M 3\.2 /);
-    expect(line.match(/C /g)).toHaveLength(3);
+    const line = lineOf(container);
+    expect(line).toMatch(/^M \d/);
+    // Un giro redondeado por cada día interior, sin tramos curvos sueltos.
+    expect(line.match(/Q /g)).toHaveLength(2);
+    expect(line).not.toMatch(/C /);
     expect(line).not.toMatch(/-\d/);
+    const ys = vertexYs(line);
+    expect(ys).toHaveLength(4);
+    expect(new Set(ys).size).toBeGreaterThan(1);
   });
 
   it('el trazo arranca y termina en las tangentes de las esquinas', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(400, 120));
     const { container } = render(
       <MonthBalance
-        days={days}
-        openingBalanceMinor={1200000}
+        days={[
+          { id: 'a', label: 'dom 1 nov', balanceMinor: 1200000, total: '12.000,00 €', ariaLabel: 'a' },
+          { id: 'b', label: 'lun 2 nov', balanceMinor: 1150000, total: '11.500,00 €', ariaLabel: 'b' },
+          { id: 'c', label: 'mar 3 nov', balanceMinor: 1250000, total: '12.500,00 €', ariaLabel: 'c' },
+        ]}
+        openingBalanceMinor={1300000}
         openingLabel="sáb 31 oct"
-        openingTotal="12.000,00 €"
-        openingAriaLabel="sábado 31 de octubre: saldo de cierre 12.000,00 €"
-        elapsedDays={4}
+        openingTotal="13.000,00 €"
+        openingAriaLabel="sábado 31 de octubre: saldo de cierre 13.000,00 €"
+        elapsedDays={3}
         ariaLabel="Saldo del mes por día"
       />,
     );
-    const line = container.querySelector('path[fill="none"]')?.getAttribute('d') ?? '';
-    expect(line).toMatch(/^M 3\.2 /);
-    expect(line).toMatch(/96\.8 [\d.]+$/);
+    const line = lineOf(container);
+    const area = areaOf(container);
+    expect(area.startsWith('M 0 23.6 Q 0 9.6 14 9.6')).toBe(true);
+    expect(line.startsWith('M 14 9.6')).toBe(true);
+    expect(line).toMatch(/386 [\d.]+$/);
+    expect(area).toContain(`Q 400 `);
   });
 
   it('la línea usa el acento mostaza', () => {
@@ -221,14 +302,16 @@ describe('month balance', () => {
     );
   });
 
-  it('redondea el área en ambos extremos cuando el mes sigue abierto', () => {
+  it('redondea solo las esquinas superiores del área cuando el mes sigue abierto', () => {
     const { container } = renderMonth();
-    const area = container.querySelector('path[fill^="url"]');
-    expect(area?.getAttribute('d')).toContain('Q 100');
-    expect(area?.getAttribute('d')).toContain('Q 0');
+    const area = areaOf(container);
+    const { width, height } = viewBoxOf(container);
+    expect(area).toContain(`Q 0 `);
+    expect(area).toContain(`Q ${width} `);
+    expect(area).toContain(`L ${width} ${height} L 0 ${height} Z`);
   });
 
-  it('redondea el área en ambos extremos también con el mes completo', () => {
+  it('redondea solo las esquinas superiores también con el mes completo', () => {
     const { container } = render(
       <MonthBalance
         days={days}
@@ -240,9 +323,49 @@ describe('month balance', () => {
         ariaLabel="Saldo del mes por día"
       />,
     );
-    const area = container.querySelector('path[fill^="url"]');
-    expect(area?.getAttribute('d')).toContain('Q 100');
-    expect(area?.getAttribute('d')).toContain('Q 0');
+    const area = areaOf(container);
+    const { width, height } = viewBoxOf(container);
+    expect(area).toContain(`Q 0 `);
+    expect(area).toContain(`Q ${width} `);
+    expect(area).toContain(`L ${width} ${height} L 0 ${height} Z`);
+  });
+
+  it('apoya la base del área recta en el borde inferior medido', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(400, 120));
+    const { container } = renderMonth();
+    const { width, height } = viewBoxOf(container);
+    expect({ width, height }).toEqual({ width: 400, height: 120 });
+    const area = areaOf(container);
+    expect(area).toContain(`L ${width} ${height} L 0 ${height} Z`);
+    // Sin redondeo en la base: ninguna curva toca el borde inferior.
+    expect(area).not.toMatch(new RegExp(`Q [\\d.]+ ${height} `));
+  });
+
+  it('ajusta el radio de las esquinas superiores al aire disponible', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(400, 120));
+    const { container } = render(
+      <MonthBalance
+        days={[
+          { id: 'a', label: 'dom 1 nov', balanceMinor: 900000, total: '9.000,00 €', ariaLabel: 'a' },
+        ]}
+        openingBalanceMinor={1300000}
+        openingLabel="sáb 31 oct"
+        openingTotal="13.000,00 €"
+        openingAriaLabel="sábado 31 de octubre: saldo de cierre 13.000,00 €"
+        elapsedDays={1}
+        ariaLabel="Saldo del mes por día"
+      />,
+    );
+    const area = areaOf(container);
+    const line = lineOf(container);
+    const topLeft = area.match(/^M 0 ([\d.]+) Q 0 ([\d.]+) ([\d.]+) ([\d.]+)/);
+    expect(topLeft).not.toBeNull();
+    const radius = Number(topLeft?.[3] ?? 0);
+    // El trazo termina en la tangente del radio y la base sigue recta.
+    expect(radius).toBeGreaterThan(0);
+    expect(radius).toBeLessThanOrEqual(14);
+    expect(line).toMatch(new RegExp(`${400 - radius} [\\d.]+$`));
+    expect(area).toContain(`L 400 120 L 0 120 Z`);
   });
 
   it('empieza en el cierre del mes anterior y sigue con el día 1', () => {
@@ -258,7 +381,7 @@ describe('month balance', () => {
       />,
     );
     const line = container.querySelector('path[fill="none"]');
-    expect(line?.getAttribute('d')).toMatch(/^M 3\.2 /);
+    expect(line?.getAttribute('d')).toMatch(/^M [\d.]+ /);
     expect(line?.getAttribute('d')).toContain('L');
     expect(screen.queryByText(/31 oct/)).not.toBeInTheDocument();
   });

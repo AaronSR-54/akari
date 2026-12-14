@@ -6,7 +6,6 @@ import type {
   TopExpensesResult,
 } from '@akari/domain';
 import {
-  BUDGET_VISIBLE_CHIPS,
   balanceToneClass,
   budgetAccountCurrencies,
   budgetCurrencies,
@@ -18,7 +17,6 @@ import {
   statsBudgetPeriod,
   statsPeriodLabel,
   statsViewTitle,
-  visibleBudgetStatuses,
   visibleTopExpenseCount,
 } from '@web/lib/stats';
 
@@ -116,17 +114,14 @@ describe('estadísticas', () => {
     ]);
   });
 
-  it('mantiene el foco y los chips visibles', () => {
+  it('mantiene el foco y el resto de categorías disponibles', () => {
     const statuses = Array.from({ length: 8 }, (_, index) =>
       status({ category: `Cat ${index}`, percent: 100 - index }),
     );
     expect(focusedBudgetStatus(statuses, null)?.budget.category).toBe('Cat 0');
     expect(focusedBudgetStatus(statuses, statuses[3]!.budget.id)?.budget.category).toBe('Cat 3');
     expect(focusedBudgetStatus(statuses, 'missing')?.budget.category).toBe('Cat 0');
-
-    const visible = visibleBudgetStatuses(statuses, statuses[6]!.budget.id);
-    expect(visible).toHaveLength(BUDGET_VISIBLE_CHIPS + 1);
-    expect(visible.map((item) => item.budget.category)).toContain('Cat 6');
+    expect(sortBudgetStatuses(statuses, 'EUR')).toHaveLength(8);
   });
 
   it('decide el siguiente foco al crear, borrar o mantener', () => {

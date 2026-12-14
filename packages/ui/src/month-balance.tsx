@@ -1,12 +1,44 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { cn } from './cn.js';
 
-/** Inset lateral de la capa visual (`left-2`/`right-2`). */
-const INLINE_INSET_PX = 8;
-/** Radio de las esquinas del área, en unidades del viewBox 100×38. */
-const CORNER = 3.2;
+/** Medida de reserva cuando el entorno no calcula layout (servidor, jsdom). */
+const FALLBACK_SIZE = { width: 720, height: 160 };
+/** Radio de reserva si el token no está disponible en el documento. */
+const FALLBACK_CORNER = 14;
+/** Radio de las esquinas entre días, de reserva si el token no está. */
+const FALLBACK_ROUNDING = 6;
+/** Aire entre el saldo más alto de la serie y el borde superior del bloque. */
+const TOP_GAP = 0.08;
+/** Aire entre el saldo más bajo de la serie y la base del bloque. */
+const BOTTOM_GAP = 0.12;
+/** Media anchura del detalle flotante (`w-64`). */
+const DETAIL_HALF_WIDTH = 128;
+/** Separación vertical entre el punto activo y su detalle. */
+const DETAIL_GAP = 12;
+
+type Size = { width: number; height: number; corner: number; rounding: number };
+
+const initialSize: Size = {
+  width: FALLBACK_SIZE.width,
+  height: FALLBACK_SIZE.height,
+  corner: FALLBACK_CORNER,
+  rounding: FALLBACK_ROUNDING,
+};
+
+/** Redondea a centésimas para que el trazado no arrastre decimales largos. */
+const num = (value: number) => Math.round(value * 100) / 100;
+
+const useMeasureEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export type MonthBalanceDay = {
   id: string;
@@ -37,10 +69,25 @@ export type MonthBalanceProps = {
   className?: string;
 };
 
+/** Radios del área y de los giros entre días, leídos de los tokens. */
+function readRadii(element: HTMLElement) {
+  const read = (token: string, fallback: number) => {
+    const parsed = Number.parseFloat(getComputedStyle(element).getPropertyValue(token).trim());
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+  };
+  return {
+    corner: read('--radius-lg', FALLBACK_CORNER),
+    rounding: read('--radius-sm', FALLBACK_ROUNDING),
+  };
+}
+
 /**
  * Evolución del saldo durante el mes: arranca en el saldo de apertura y cada
- * ingreso sube la línea mientras cada gasto la baja. Permite recorrer los días
- * transcurridos con el puntero o el teclado para ver sus movimientos.
+ * ingreso sube la línea mientras cada gasto la baja. La escala se ajusta al
+ * rango real de la serie para que la variación del mes se lea, y el trazado se
+ * dibuja sobre la caja medida del bloque, con esquinas circulares y la base
+ * apoyada en su borde inferior. Permite recorrer los días transcurridos con el
+ * puntero o el teclado para ver sus movimientos.
  */
 export function MonthBalance({
   days,
@@ -56,66 +103,84 @@ export function MonthBalance({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false);
   const chartRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<Size>(initialSize);
   const totalDays = days.length;
   const elapsed = Math.min(Math.max(elapsedDays, 0), totalDays);
   const elapsedDaysList = days.slice(0, elapsed);
-  const values = [openingBalanceMinor, ...elapsedDaysList.map((day) => day.balanceMinor)];
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-  // El cero forma parte de la escala para que una variación pequeña respecto al
-  // saldo total no se estire hasta ocupar todo el alto. El máximo sigue siendo
-  // el valor real más alto, de modo que el punto más alto toca el borde superior.
-  const lower = Math.min(rawMin, 0);
-  const upper = Math.max(rawMax, 0);
-  const span = upper - lower;
-  const padding = span === 0 ? Math.max(Math.abs(rawMax) * 0.02, 1) : span * 0.02;
-  const min = lower - padding;
-  const max = rawMax;
-  const range = max - min || 1;
-  const scale = (value: number) => 34 - ((value - min) / range) * 34;
+  const rawValues = [openingBalanceMinor, ...elapsedDaysList.map((day) => day.balanceMinor)];
+  const rawMax = Math.max(...rawValues);
+  const span = rawMax - Math.min(...rawValues);
+  const flat = span === 0;
+  const { width, height, corner, rounding } = size;
+  // La serie ocupa un área de dibujo con aire arriba y abajo: el máximo no se
+  // pega al borde superior y el mínimo no se pega a la base.
+  const plotTop = height * TOP_GAP;
+  const plotHeight = height * (1 - TOP_GAP - BOTTOM_GAP);
+  const scale = (value: number) =>
+    flat ? plotTop + plotHeight / 2 : plotTop + ((rawMax - value) / (span || 1)) * plotHeight;
+  const openingY = scale(openingBalanceMinor);
+  const lastDay = elapsedDaysList[elapsedDaysList.length - 1];
+  const lastDayY = scale(lastDay?.balanceMinor ?? openingBalanceMinor);
+  // Solo las esquinas superiores se redondean: la base apoya recta en el borde
+  // inferior del bloque y el trazo arranca y termina en las tangentes de arriba.
+  const lowestEdgeY = Math.max(openingY, lastDayY);
+  const cornerRadius = Math.max(0, Math.min(corner, width / 4, height - lowestEdgeY));
+  const plotWidth = width - 2 * cornerRadius;
   // El trazo vive entre las tangentes de las esquinas redondeadas del área:
-  // arranca y termina donde empieza el radio, no en los bordes del viewBox.
-  const openingPoint = { x: CORNER, y: scale(openingBalanceMinor) };
+  // arranca y termina donde empieza el radio, no en los bordes del bloque.
+  const openingPoint = { x: cornerRadius, y: openingY };
   const points = [
     openingPoint,
     ...elapsedDaysList.map((day, index) => ({
-      x: totalDays > 0 ? CORNER + ((index + 1) / totalDays) * (100 - 2 * CORNER) : CORNER,
+      x: cornerRadius + (totalDays > 0 ? ((index + 1) / totalDays) * plotWidth : 0),
       y: scale(day.balanceMinor),
     })),
   ];
-  // Curvas cúbicas tipo Catmull-Rom: pasan por cada punto y suavizan los
-  // cambios de dirección. Las ordenadas de control se limitan al viewBox para
-  // que la línea no sobresalga por encima del máximo ni por debajo del área.
-  const tension = 0.12;
-  const clampY = (value: number) => Math.min(Math.max(value, 0), 38);
+  // Tramos rectos entre días con el giro redondeado con el mismo radio en cada
+  // vértice, también en el pico más alto: la curvatura es idéntica en toda la
+  // serie y ningún cambio de dirección queda en ángulo.
   const lineCommands = (() => {
     if (!points.length) return [] as string[];
-    const start = `M ${points[0]!.x} ${points[0]!.y}`;
-    if (points.length < 3) {
-      return [start, ...points.slice(1).map((point) => `L ${point.x} ${point.y}`)];
-    }
-    const commands = [start];
-    for (let index = 0; index < points.length - 1; index += 1) {
-      const previous = points[Math.max(0, index - 1)]!;
+    const commands = [`M ${num(points[0]!.x)} ${num(points[0]!.y)}`];
+    if (points.length === 1) return commands;
+    for (let index = 1; index < points.length - 1; index += 1) {
+      const previous = points[index - 1]!;
       const current = points[index]!;
       const next = points[index + 1]!;
-      const following = points[Math.min(points.length - 1, index + 2)]!;
-      const control1X = current.x + (next.x - previous.x) * tension;
-      const control1Y = clampY(current.y + (next.y - previous.y) * tension);
-      const control2X = next.x - (following.x - current.x) * tension;
-      const control2Y = clampY(next.y - (following.y - current.y) * tension);
-      commands.push(`C ${control1X} ${control1Y} ${control2X} ${control2Y} ${next.x} ${next.y}`);
+      const inLength = Math.hypot(current.x - previous.x, current.y - previous.y) || 1;
+      const outLength = Math.hypot(next.x - current.x, next.y - current.y) || 1;
+      const inRadius = Math.min(rounding, inLength / 2);
+      const outRadius = Math.min(rounding, outLength / 2);
+      const entryX = current.x - ((current.x - previous.x) / inLength) * inRadius;
+      const entryY = current.y - ((current.y - previous.y) / inLength) * inRadius;
+      const exitX = current.x + ((next.x - current.x) / outLength) * outRadius;
+      const exitY = current.y + ((next.y - current.y) / outLength) * outRadius;
+      commands.push(
+        `L ${num(entryX)} ${num(entryY)}`,
+        `Q ${num(current.x)} ${num(current.y)} ${num(exitX)} ${num(exitY)}`,
+      );
     }
+    const last = points[points.length - 1]!;
+    commands.push(`L ${num(last.x)} ${num(last.y)}`);
     return commands;
   })();
   const line = lineCommands.join(' ');
   const last = points[points.length - 1];
-  // El relleno se dibuja como una barra con las cuatro esquinas redondeadas y
-  // el trazo entra y sale por las tangentes. El mismo trazado aplica con el mes
-  // abierto y completo.
+  // Área rellena: entra por la tangente de la esquina superior, sigue la línea
+  // y baja recta hasta el borde inferior, sin redondear la base.
   const area =
     lineCommands.length && last
-      ? `M 0 ${openingPoint.y + CORNER} Q 0 ${openingPoint.y} ${CORNER} ${openingPoint.y} ${lineCommands.slice(1).join(' ')} L ${100 - CORNER} ${last.y} Q 100 ${last.y} 100 ${last.y + CORNER} L 100 ${46 - CORNER} Q 100 46 ${100 - CORNER} 46 L ${CORNER} 46 Q 0 46 0 ${46 - CORNER} Z`
+      ? [
+          `M 0 ${num(openingPoint.y + cornerRadius)}`,
+          `Q 0 ${num(openingPoint.y)} ${num(cornerRadius)} ${num(openingPoint.y)}`,
+          ...lineCommands.slice(1),
+          `L ${num(width - cornerRadius)} ${num(last.y)}`,
+          `Q ${num(width)} ${num(last.y)} ${num(width)} ${num(last.y + cornerRadius)}`,
+          `L ${num(width)} ${num(height)}`,
+          `L 0 ${num(height)}`,
+          'Z',
+        ].join(' ')
       : '';
   const selectedIndex = activeIndex ?? (points.length > 0 ? points.length - 1 : null);
   const point = selectedIndex !== null ? points[selectedIndex] : undefined;
@@ -123,13 +188,36 @@ export function MonthBalance({
   const activeDay =
     selectedIndex !== null && selectedIndex > 0 ? elapsedDaysList[selectedIndex - 1] : undefined;
   const activeVisible = activeIndex !== null && (activeIsOpening || Boolean(activeDay));
-  const activeTop = point ? (point.y / 38) * 100 : 0;
-  const openingTop = (openingPoint.y / 38) * 100;
-  const tooltipAbove = activeTop > 52;
+  const tooltipAbove = point ? point.y / height > 0.52 : false;
 
   const select = (index: number) => {
     setActiveIndex(Math.min(Math.max(index, 0), elapsed));
   };
+
+  useMeasureEffect(() => {
+    const element = layerRef.current;
+    if (!element) return;
+    const update = () => {
+      const rect = element.getBoundingClientRect();
+      const nextWidth = Math.round(rect.width);
+      const nextHeight = Math.round(rect.height);
+      if (nextWidth <= 0 || nextHeight <= 0) return;
+      const radii = readRadii(element);
+      setSize((current) =>
+        current.width === nextWidth &&
+        current.height === nextHeight &&
+        current.corner === radii.corner &&
+        current.rounding === radii.rounding
+          ? current
+          : { width: nextWidth, height: nextHeight, ...radii },
+      );
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   // Un toque deja el detalle fijo; tocar fuera lo cierra.
   useEffect(() => {
@@ -151,12 +239,10 @@ export function MonthBalance({
       // En táctil, moverse sin pulsar es scroll, no selección.
       return;
     }
-    const rect = event.currentTarget.getBoundingClientRect();
-    const innerWidth = rect.width - 2 * INLINE_INSET_PX;
-    if (innerWidth <= 0) return;
-    const plotLeft = rect.left + INLINE_INSET_PX + (CORNER / 100) * innerWidth;
-    const plotWidth = ((100 - 2 * CORNER) / 100) * innerWidth;
-    const ratio = Math.min(Math.max((event.clientX - plotLeft) / plotWidth, 0), 1);
+    const rect = layerRef.current?.getBoundingClientRect();
+    const usable = rect ? rect.width - 2 * cornerRadius : 0;
+    if (!rect || usable <= 0) return;
+    const ratio = Math.min(Math.max((event.clientX - rect.left - cornerRadius) / usable, 0), 1);
     select(totalDays > 0 ? Math.round(ratio * totalDays) : 0);
   };
 
@@ -206,11 +292,9 @@ export function MonthBalance({
         }}
         className="relative min-h-24 w-full flex-1 cursor-default rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <div className="absolute inset-y-0 left-2 right-2">
+        <div ref={layerRef} className="absolute inset-y-0 left-2 right-2">
           <svg
-            viewBox="0 0 100 38"
-            preserveAspectRatio="none"
-            overflow="visible"
+            viewBox={`0 0 ${width} ${height}`}
             className="pointer-events-none h-full w-full"
             aria-hidden="true"
             focusable="false"
@@ -230,14 +314,13 @@ export function MonthBalance({
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
               />
             ) : null}
           </svg>
           <span
             aria-hidden="true"
             className="pointer-events-none absolute block h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-strong/70"
-            style={{ left: `${CORNER}%`, top: `${openingTop}%` }}
+            style={{ left: `${num(openingPoint.x)}px`, top: `${num(openingPoint.y)}px` }}
           />
           {point ? (
             <>
@@ -245,13 +328,13 @@ export function MonthBalance({
                 aria-hidden="true"
                 data-chart-point="halo"
                 className="pointer-events-none absolute block h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-default/20"
-                style={{ left: `${point.x}%`, top: `${activeTop}%` }}
+                style={{ left: `${num(point.x)}px`, top: `${num(point.y)}px` }}
               />
               <span
                 aria-hidden="true"
                 data-chart-point="core"
                 className="pointer-events-none absolute block h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-strong ring-2 ring-surface-sunken"
-                style={{ left: `${point.x}%`, top: `${activeTop}%` }}
+                style={{ left: `${num(point.x)}px`, top: `${num(point.y)}px` }}
               />
             </>
           ) : null}
@@ -261,10 +344,10 @@ export function MonthBalance({
               className="pointer-events-none z-30 w-64 rounded-xl border border-border-subtle bg-surface-sunken p-3 shadow-elevation-2"
               style={{
                 position: 'absolute',
-                left: `clamp(0px, calc(${point.x}% - 8rem), calc(100% - 16rem))`,
+                left: `clamp(0px, ${num(point.x - DETAIL_HALF_WIDTH)}px, calc(100% - ${DETAIL_HALF_WIDTH * 2}px))`,
                 ...(tooltipAbove
-                  ? { bottom: `calc(${100 - activeTop}% + 12px)` }
-                  : { top: `calc(${activeTop}% + 12px)` }),
+                  ? { bottom: `${num(height - point.y + DETAIL_GAP)}px` }
+                  : { top: `${num(point.y + DETAIL_GAP)}px` }),
               }}
             >
               <p className="text-ui-11-strong text-text-primary">

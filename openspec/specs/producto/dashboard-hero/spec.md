@@ -62,7 +62,7 @@ El bloque de saldo del resumen SHALL replicar la composición del saldo del deta
 
 ### Requirement: Evolución del saldo del mes
 
-La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo largo del mes, partiendo del saldo de cierre del mes anterior como base. Cada ingreso SHALL subir la línea y cada gasto bajarla; la serie SHALL terminar en el día actual y MUST NOT inventar días futuros. La gráfica SHALL permitir recorrer el cierre del mes anterior y cada día transcurrido para consultar sus movimientos y el saldo resultante. El punto más alto de la serie SHALL tocar siempre el borde superior de la gráfica. Cuando el saldo sea positivo, la escala vertical SHALL partir de cero para que una variación pequeña respecto al saldo total ocupe una fracción proporcional de la altura y no todo el alto.
+La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo largo del mes, partiendo del saldo de cierre del mes anterior como base. Cada ingreso SHALL subir la línea y cada gasto bajarla; la serie SHALL terminar en el día actual y MUST NOT inventar días futuros. La gráfica SHALL permitir recorrer el cierre del mes anterior y cada día transcurrido para consultar sus movimientos y el saldo resultante. La escala vertical SHALL usar el rango real de la serie, de modo que dos días con el mismo saldo queden a la misma altura y cada día se dibuje a su saldo real. La línea SHALL unir los días con tramos rectos y redondear cada cambio de dirección con el mismo radio de giro, también el del pico más alto. El trazado SHALL calcularse sobre la caja real del bloque, con aire arriba y abajo, las esquinas superiores del área redondeadas con radio de token y la base recta apoyada en su borde inferior.
 
 #### Scenario: Base en el saldo de apertura
 
@@ -82,10 +82,12 @@ La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo 
 #### Scenario: Trazado continuo suave
 
 - **WHEN** la serie tiene al menos tres puntos
-- **THEN** la línea se dibuja como una curva continua que suaviza los cambios de dirección
-- **AND** la curva pasa por el saldo de cierre del mes anterior, por cada día transcurrido y por el punto más alto de la serie
+- **THEN** la línea une los días con tramos rectos y redondea cada cambio de dirección con el mismo radio de giro, sin ángulos rectos
+- **AND** la línea pasa por el saldo real de cierre del mes anterior y por el de cada día transcurrido, sin desplazar ningún punto
+- **AND** dos días con el mismo saldo quedan exactamente a la misma altura
 - **AND** la curva arranca en la tangente de la esquina redondeada de inicio y termina en la del final, sin tocar los bordes del área
-- **AND** la curva no sobresale por encima del borde superior ni por debajo del área
+- **AND** la curva no sobresale por encima del área de dibujo ni entra en el aire inferior
+- **AND** las esquinas superiores del área son circulares e iguales en cualquier ancho, y la base apoya recta en el borde inferior del bloque
 
 #### Scenario: Detalle de un día con el puntero
 
@@ -136,14 +138,22 @@ La gráfica del hero SHALL representar el saldo de la cuenta de referencia a lo 
 
 #### Scenario: Máximo a alto completo
 
-- **WHEN** hay al menos un día transcurrido en el mes
-- **THEN** el punto más alto de la línea toca el borde superior de la gráfica
+- **WHEN** la serie tiene al menos un día transcurrido y más de un saldo distinto
+- **THEN** el punto más alto de la línea ocupa el extremo superior del área de dibujo, con aire hasta el borde superior del bloque y sin tocarlo
+- **AND** la llegada a ese punto se redondea como los demás cambios de dirección, sin morir contra el borde
 
 #### Scenario: Variación proporcional al saldo
 
-- **WHEN** un movimiento reduce el saldo en una cantidad pequeña respecto al saldo total
-- **THEN** la línea desciende solo la fracción proporcional de la altura
-- **AND** no cae hasta el borde inferior ni hace que el resto de la serie se comprima
+- **WHEN** el mes tiene una variación pequeña respecto al saldo total
+- **THEN** la línea usa el alto disponible de forma proporcional a esa variación, con tramos de importe igual a igual altura
+- **AND** la variación no queda reducida a una línea plana ni comprime el resto de la serie
+- **AND** los puntos más bajos quedan separados de la base y los más altos del borde superior
+
+#### Scenario: Serie plana
+
+- **WHEN** todos los saldos de la serie coinciden
+- **THEN** la línea se dibuja plana y centrada en el área de dibujo, sin inventar variación
+- **AND** el detalle de cada día sigue indicando el saldo real
 
 ### Requirement: Altura compacta de la gráfica en móvil
 
