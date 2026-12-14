@@ -1,0 +1,16 @@
+{
+  "changeId": "dashboard-ui-fixes",
+  "branch": "dashboard-ui-fixes",
+  "cards": [
+    {
+      "publicId": "kdyrlsaybz8c",
+      "title": "fix: arreglar estilo grafica de gastos dashboard"
+    },
+    {
+      "publicId": "5bgp60fnc67f",
+      "title": "fix: limites de gasto en mobile sacan hasta dos lineas de categorias"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-14T13:35:07.012Z"
+}
