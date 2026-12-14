@@ -1035,7 +1035,7 @@ test.describe('shell web', () => {
     const pill = page.locator('[data-mobile-actions-pill]');
     const headerHeight = (await header.boundingBox())?.height;
     await expect(actions).toHaveCSS('position', 'fixed');
-    await expect(actions).toHaveCSS('height', '56px');
+    await expect(actions).toHaveCSS('height', '72px');
     const separaciones = await pill.evaluate((el) => {
       const icono = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
       const buscar = icono('button[aria-label="Buscar"] svg');
@@ -1113,7 +1113,7 @@ test.describe('shell web', () => {
     await seedDemo(page);
     const inicio = await medir();
     expect(inicio).not.toBeNull();
-    expect(inicio?.barra.height).toBe(56);
+    expect(inicio?.barra.height).toBe(72);
     expect(Math.abs((inicio?.marca.y ?? 0) - (inicio?.barra.y ?? 0))).toBeLessThanOrEqual(1);
     expect(Math.abs((inicio?.acciones.y ?? 0) - (inicio?.barra.y ?? 0))).toBeLessThanOrEqual(1);
     expect(inicio?.overflow).toBeLessThanOrEqual(1);

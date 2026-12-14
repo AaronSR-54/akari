@@ -164,7 +164,7 @@ function OverviewBody({
         <UpcomingInstallments
           plans={overview.installments}
           recurrences={overview.recurrences}
-          title="Próximos pagos"
+          title="Pagos"
           fitToHeight
           hideEmptyOnMobile
           showCalendar

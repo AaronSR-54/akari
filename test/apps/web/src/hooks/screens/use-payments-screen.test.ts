@@ -132,4 +132,38 @@ describe('usePaymentsScreen', () => {
     expect(result.current.empty).toBe(true);
     expect(result.current.monthGroups).toEqual([]);
   });
+
+  it('filtra las entradas y el calendario por cuenta', () => {
+    const otherAccount: Account = { ...account, id: 'acc-2', name: 'Cuenta conjunta' };
+    const otherRecurrence: Recurrence = {
+      ...recurrence,
+      id: 'rec-3',
+      accountId: 'acc-2',
+      concept: 'Luz',
+      nextDate: '2026-12-05',
+    };
+    state.accounts = [account, otherAccount];
+    state.recurrences = [recurrence, paused, otherRecurrence];
+    state.plans = [plan];
+    const { result } = renderHook(() => usePaymentsScreen());
+
+    act(() => result.current.setAccountId('acc-2'));
+    expect(result.current.entries.map((entry) => entry.concept)).toEqual(['Luz']);
+    expect(
+      new Set(
+        result.current.monthGroups
+          .flatMap((group) => group.entries)
+          .map((entry) => entry.concept),
+      ),
+    ).toEqual(new Set(['Luz']));
+    expect(result.current.pausedEntries).toEqual([]);
+
+    act(() => result.current.setAccountId(''));
+    expect(result.current.entries.map((entry) => entry.kind).sort()).toEqual([
+      'installment',
+      'recurrence',
+      'recurrence',
+      'recurrence',
+    ]);
+  });
 });

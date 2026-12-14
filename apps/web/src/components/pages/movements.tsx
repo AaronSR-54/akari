@@ -45,7 +45,7 @@ import { useImportCsv } from '../../components/import-csv-composer';
 import { PageLoader } from '../../components/page-loader';
 import { appNow } from '../../lib/clock';
 import { balanceOrZero } from '../../lib/balances';
-import { formatFullDate } from '../../lib/format';
+import { formatFullDate, formatFullDayLabel } from '../../lib/format';
 import { downloadCsv, movementsToCsv } from '../../lib/csv';
 import { movementCategoryOptions } from '../../lib/options';
 import { filterMovements, type MovementTypeFilter } from '../../lib/movement-filters';
@@ -228,6 +228,21 @@ export function MovementsScreen() {
     />
   );
 
+  const accountFilterField = (
+    <AccountSelect
+      ariaLabel="Cuenta"
+      label="Cuenta"
+      variant="field"
+      value={accountId}
+      onChange={setAccountId}
+      accounts={accounts ?? []}
+      balances={accountBalances}
+      emptyLabel="Todas las cuentas"
+      allowEmpty
+      showIcon
+    />
+  );
+
   const advancedFilters = (stacked = false) => (
     <>
       <div
@@ -328,9 +343,7 @@ export function MovementsScreen() {
                   label={baseBalanceLabel}
                   dateLabel={formatFullDate()}
                   balances={balances}
-                  labelControl={
-                    compactBalance ? <span className="invisible">{accountLabel}</span> : accountLabel
-                  }
+                  labelControl={isMobile ? undefined : accountLabel}
                   renderAmount={(balance) => (
                     <span data-amount className="font-tabular">
                       <TickerNumber
@@ -420,23 +433,24 @@ export function MovementsScreen() {
             padding="md"
             className="relative !rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
             style={{
-              // El fondo cubre la barra de estado y la píldora de acciones; el
-              // contenido arranca por debajo para que los botones no lo tapen.
+              // El fondo cubre la barra de estado y la píldora de acciones
+              // (h-18 = 72 px); el contenido arranca justo debajo para que los
+              // botones no lo tapen sin dejar una franja vacía de más.
               paddingTop:
-                'calc(env(safe-area-inset-top, 0px) + var(--size-header) + var(--space-1))',
+                'calc(env(safe-area-inset-top, 0px) + var(--space-16) + var(--space-2) + var(--space-1))',
             }}
           >
             <h1
-              className="absolute left-5 right-0 flex h-14 items-center pr-44 text-ui-18-bold text-text-primary"
+              className="absolute left-5 right-0 flex h-18 items-center pr-44 text-ui-18-bold text-text-primary"
               style={{ top: 'env(safe-area-inset-top, 0px)' }}
             >
               <span className="truncate">Movimientos</span>
             </h1>
             <div className="flex min-w-0 flex-col items-start">
-              <p className="text-ui-11 font-semibold text-text-secondary">
-                {dayLabelFor(visibleDate ?? todayKey)}
+              <p className="truncate text-ui-11 font-semibold text-text-secondary">
+                {formatFullDayLabel(visibleDate ?? todayKey)}
               </p>
-              <div className="mt-2 flex w-full items-center justify-between gap-3">
+              <div className="mt-1.5 flex w-full items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
                   {displayBalances.length === 0 ? (
                     <span className="text-ui-20-strong text-text-tertiary">—</span>
@@ -462,8 +476,7 @@ export function MovementsScreen() {
                   className="shrink-0 px-3"
                 />
               </div>
-              <div className="mt-2">{accountLabel}</div>
-              <div className="mt-3 w-full">
+              <div className="mt-2 w-full">
                 <PaymentsWeekStrip
                   date={visibleDate ?? todayKey}
                   todayKey={todayKey}
@@ -487,6 +500,7 @@ export function MovementsScreen() {
         >
           <div className="flex flex-col gap-2.5 pt-1">
             <div className="w-full">{searchControl}</div>
+            {accountFilterField}
             {advancedFilters(true)}
             {clearFiltersButton}
           </div>

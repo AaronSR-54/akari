@@ -34,6 +34,12 @@ export function formatWeekdayFullDate(value: string): string {
   return format(parseDateOnly(value), "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
+/** «Jueves, 26 de noviembre de 2026» para cabeceras compactas. */
+export function formatFullDayLabel(value: string): string {
+  const label = format(parseDateOnly(value), "EEEE, d 'de' MMMM 'de' yyyy", { locale: es });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 /** Rango corto para el tooltip del gráfico: «23–29 nov». */
 export function formatWeekRangeCompact(first: string, last: string): string {
   const start = parseDateOnly(first);

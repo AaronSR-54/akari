@@ -438,12 +438,15 @@ test.describe('cuentas y movimientos', () => {
 
     await expect(compact.locator('p')).not.toContainText('Saldo Actual');
     const firstLabel = await compact.locator('p').textContent();
-    expect(firstLabel).toMatch(/Hoy|Ayer|\d+ \w+/);
+    expect(firstLabel).toMatch(
+      /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo), \d{1,2} de \w+ de \d{4}$/,
+    );
     const historical = await compact.locator('[data-amount]').first().textContent();
     expect(historical).not.toBe(total);
     const amountBox = await compact.locator('[data-amount]').first().boundingBox();
     const labelBox = await compact.locator('p').boundingBox();
     expect(labelBox?.y ?? 0).toBeLessThan(amountBox?.y ?? 0);
+    await expect(compact.getByLabel('Cuenta')).toHaveCount(0);
 
     const compactFilters = compact.getByRole('button', { name: 'Filtros', exact: true });
     const compactFiltersBox = await compactFilters.boundingBox();
@@ -452,14 +455,10 @@ test.describe('cuentas y movimientos', () => {
       (compactFiltersBox?.y ?? 0) + (compactFiltersBox?.height ?? 0) / 2;
     expect(Math.abs(amountCenter - compactFiltersCenter)).toBeLessThanOrEqual(2);
 
-    const accountBox = await compact.getByLabel('Cuenta').boundingBox();
-    expect(accountBox?.y ?? 0).toBeGreaterThan((amountBox?.y ?? 0) + (amountBox?.height ?? 0));
     const compactWeekStrip = compact.locator('[data-payments-week-strip]');
     await expect(compactWeekStrip).toBeVisible();
     const weekStripBox = await compactWeekStrip.boundingBox();
-    expect(weekStripBox?.y ?? 0).toBeGreaterThan(
-      (accountBox?.y ?? 0) + (accountBox?.height ?? 0),
-    );
+    expect(weekStripBox?.y ?? 0).toBeGreaterThan((amountBox?.y ?? 0) + (amountBox?.height ?? 0));
 
     await expect
       .poll(() =>
@@ -471,18 +470,12 @@ test.describe('cuentas y movimientos', () => {
     await expectCompactClearOfActions();
     await expect(compactFilters).toBeVisible();
 
-    await compact.getByLabel('Cuenta').click();
-    const accountDialog = page.getByRole('dialog', { name: 'Cuenta' });
-    await expect(accountDialog).toBeVisible();
-    const accountSheetBox = await accountDialog.boundingBox();
-    const sheetBottom = (accountSheetBox?.y ?? 0) + (accountSheetBox?.height ?? 0);
-    expect(sheetBottom).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 844) - 1);
-    expect(accountSheetBox?.height ?? 0).toBeLessThanOrEqual((page.viewportSize()?.height ?? 844) * 0.9 + 2);
-    const dialogZ = await accountDialog.evaluate((el) =>
-      Number(getComputedStyle(el.parentElement!).zIndex),
-    );
-    expect(dialogZ).toBeGreaterThanOrEqual(50);
-    await accountDialog.getByRole('button', { name: 'Cerrar' }).click();
+    await compactFilters.click();
+    const filtersSheet = page.getByRole('dialog', { name: 'Filtros' });
+    await expect(filtersSheet).toBeVisible();
+    await expect(filtersSheet.getByLabel('Cuenta')).toBeVisible();
+    await filtersSheet.getByRole('button', { name: 'Ver movimientos' }).click();
+    await expect(filtersSheet).toBeHidden();
 
     await page.evaluate(() => {
       (document.querySelector('[data-shell-scroll]') as HTMLElement | null)?.scrollTo(0, 1500);
@@ -495,7 +488,9 @@ test.describe('cuentas y movimientos', () => {
     });
     await expect(compact).toHaveCount(0);
     await expect(logo).toBeVisible();
-    await expect(page.locator('[data-balance]:visible').getByLabel('Cuenta')).toBeVisible();
+    await expect(page.locator('[data-balance]:visible').getByLabel('Cuenta')).toHaveCount(0);
+    await expect(page.locator('[data-balance]:visible')).toContainText('Saldo Actual');
+    await expect(page.locator('[data-balance]:visible')).toContainText(/\d{4}/);
     await expect
       .poll(() =>
         page
@@ -589,8 +584,15 @@ test.describe('cuentas y movimientos', () => {
     await page.goto('/movimientos');
 
     const balance = page.locator('[data-balance]');
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
     await expect(balance).toBeVisible();
-    await expect(balance.getByLabel('Cuenta')).toHaveText('Todas las cuentas');
+    if (mobile) {
+      await expect(balance.getByLabel('Cuenta')).toHaveCount(0);
+      await expect(balance).toContainText('Saldo Actual');
+      await expect(balance).toContainText(/\d{4}/);
+    } else {
+      await expect(balance.getByLabel('Cuenta')).toHaveText('Todas las cuentas');
+    }
     await expect(balance.locator('[data-amount]').first()).not.toHaveText(/^\+/);
     await expect(balance.getByRole('button', { name: 'Añadir movimiento' })).toHaveCount(0);
     await expect(balance.getByRole('button', { name: 'Exportar CSV' })).toHaveCount(0);
@@ -603,7 +605,6 @@ test.describe('cuentas y movimientos', () => {
       })
       .first();
     const addButton = page.getByRole('button', { name: 'Añadir movimiento' });
-    const mobile = (page.viewportSize()?.width ?? 0) < 768;
     await expect(exportButton).toBeVisible();
     await expect(importButton).toBeVisible();
     if (mobile) {
@@ -636,13 +637,25 @@ test.describe('cuentas y movimientos', () => {
     await expect(categoria).not.toHaveClass(/rounded-full/);
     await expect(categoria).toHaveClass(/text-text-secondary/);
 
-    await chooseOption(page, 'Cuenta', 'Cuenta diaria');
-    await expect(balance.getByLabel('Cuenta')).toHaveText('Cuenta diaria');
+    if (mobile) {
+      await openFilters(page);
+      await chooseOption(page, 'Cuenta', 'Cuenta diaria');
+      await expect(
+        page.getByRole('dialog', { name: 'Filtros' }).getByLabel('Cuenta'),
+      ).toHaveText('Cuenta diaria');
+      await closeFilters(page);
+      await expect(balance).toContainText('Saldo Actual de Cuenta diaria');
+    } else {
+      await chooseOption(page, 'Cuenta', 'Cuenta diaria');
+      await expect(balance.getByLabel('Cuenta')).toHaveText('Cuenta diaria');
+    }
     await expect(balance.locator('[data-amount]').first()).not.toHaveText(/^\+/);
     await expect(balance.locator('[data-balance-icon]')).toHaveCount(0);
     await expect(balance).toHaveCSS('border-top-width', '0px');
     await expect(balance).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    const labelBox = await balance.getByLabel('Cuenta').boundingBox();
+    const labelBox = mobile
+      ? await balance.locator('p').first().boundingBox()
+      : await balance.getByLabel('Cuenta').boundingBox();
     const amountBox = await balance.locator('[data-amount]').first().boundingBox();
     expect(labelBox && amountBox).toBeTruthy();
     expect(labelBox?.y ?? 0).toBeGreaterThan((amountBox?.y ?? 0) + (amountBox?.height ?? 0));
@@ -703,14 +716,23 @@ test.describe('cuentas y movimientos', () => {
       (viewport?.height ?? 844) - 1,
     );
     expect(sheetBox?.height ?? 0).toBeLessThanOrEqual((viewport?.height ?? 844) * 0.9 + 2);
-    await expect(page.getByRole('dialog', { name: 'Filtros' }).getByLabel('Cuenta')).toHaveCount(0);
+    const accountBox = await filtersSheet.getByLabel('Cuenta').boundingBox();
 
     const typeBox = await filtersSheet.getByRole('combobox', { name: 'Tipo' }).boundingBox();
     const categoryBox = await filtersSheet.getByRole('combobox', { name: 'Categoría' }).boundingBox();
     const calendarBox = await filtersSheet.locator('[data-calendar-filter]').boundingBox();
     expect(typeBox?.width ?? 0).toBeCloseTo(categoryBox?.width ?? 0, 0);
     expect(typeBox?.width ?? 0).toBeCloseTo(calendarBox?.width ?? 0, 0);
+    expect(accountBox?.width ?? 0).toBeCloseTo(calendarBox?.width ?? 0, 0);
     expect(categoryBox?.y ?? 0).toBeGreaterThan(typeBox?.y ?? 0);
+
+    await filtersSheet.getByLabel('Cuenta').click();
+    const accountPanel = page.getByRole('listbox', { name: 'Cuenta' });
+    await expect(accountPanel).toBeVisible();
+    await expect(filtersSheet).toBeVisible();
+    await accountPanel.getByRole('option', { name: 'Cuenta diaria' }).click();
+    await expect(filtersSheet.getByLabel('Cuenta')).toHaveAttribute('data-value', 'demo-acc-day');
+    await expect(page.getByRole('listbox', { name: 'Cuenta' })).toHaveCount(0);
 
     await page.getByRole('combobox', { name: 'Categoría' }).click();
     const sheet = page.getByRole('listbox', { name: 'Categoría' });
@@ -827,17 +849,23 @@ test.describe('cuentas y movimientos', () => {
   test('el filtro de cuentas muestra logos y oculta el logo al filtrar', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/movimientos');
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    if (mobile) await openFilters(page);
 
-    const trigger = page.getByLabel('Cuenta').filter({ visible: true }).first();
+    const scope = mobile ? page.getByRole('dialog', { name: 'Filtros' }) : page;
+    const trigger = scope.getByLabel('Cuenta').filter({ visible: true }).first();
     await trigger.click();
     const option = page.getByRole('option', { name: 'Cuenta diaria' });
     await expect(option.locator('[data-bank="bbva"]')).toBeVisible();
     await option.click();
     await expect(trigger).toHaveAttribute('data-value', 'demo-acc-day');
+    if (mobile) await closeFilters(page);
 
-    await expect(page.locator('[data-bank]:visible')).toHaveCount(1);
+    await expect(page.locator('[data-bank]:visible')).toHaveCount(mobile ? 0 : 1);
     await expect(page.locator('[data-balance] [data-balance-icon]')).toHaveCount(0);
-    await expect(page.locator('[data-bank="bbva"]:visible')).toHaveCount(1);
+    if (!mobile) {
+      await expect(page.locator('[data-bank="bbva"]:visible')).toHaveCount(1);
+    }
     const cena = page.getByRole('button', { name: /Cena con amigos/ }).first();
     await expect(cena.locator('[data-bank]')).toHaveCount(0);
   });

@@ -596,6 +596,7 @@ En el breakpoint móvil, el logotipo o la vuelta y el grupo de acciones de búsq
 
 - **WHEN** se compara el centro vertical del logotipo o de la vuelta con el del grupo de acciones en cualquier pantalla móvil
 - **THEN** ambos centros coinciden con el centro vertical de la barra superior
+- **AND** la barra mide 72 px de alto más el área segura superior, aplicada como padding de la cabecera para que la marca y las acciones no queden pegadas al borde ni se desalineen con notch
 - **AND** los controles conservan su objetivo táctil de al menos 44 px y no aparece desplazamiento horizontal
 
 #### Scenario: Píldora sin desplazar las acciones

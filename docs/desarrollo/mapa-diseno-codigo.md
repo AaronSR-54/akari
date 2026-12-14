@@ -83,7 +83,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | Registro de movimientos | `MovementForm`, `recordMovement` | E2E `accounts-movements`, `services.test.ts` |
 | Listado, búsqueda y filtros | `MovementsScreen` | E2E `accounts-movements` |
 | Suscripciones e ingresos periódicos | `recurrence.ts`, detalle de cuenta | `recurrence.test.ts` |
-| Próximos pagos (planes y recurrencias) | `UpcomingInstallments`, `ProgressInline` | `upcoming-installments.test.tsx`, `data-display.test.tsx`, E2E `dashboard`, detalle de cuenta |
+| Pagos (planes y recurrencias) | `UpcomingInstallments`, `ProgressInline` | `upcoming-installments.test.tsx`, `data-display.test.tsx`, E2E `dashboard`, detalle de cuenta |
 | Detalle de cuenta | `AccountDetailScreen`, `AccountSelect`, `AccountCard` | E2E `accounts-movements`, `account-detail-panel` |
 | Alta de cuenta | `AccountForm`, `AccountDialog` | E2E `accounts-movements`, `account-detail-panel` |
 | Dashboard y estadísticas | `DashboardScreen`, `StatsPanel`, `topExpenses`, `periodRange` | E2E `dashboard`, `services.test.ts` |

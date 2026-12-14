@@ -38,6 +38,7 @@ export function usePaymentsScreen() {
   const movements = useRecurrenceMovements();
   const categoryColors = useCategoryColors();
   const [filter, setFilter] = useState<PaymentsFilter>('all');
+  const [accountId, setAccountId] = useState('');
   const [query, setQuery] = useState('');
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
   const [creatingPlan, setCreatingPlan] = useState(false);
@@ -53,16 +54,20 @@ export function usePaymentsScreen() {
     () => new Set(activeAccounts.map((account) => account.id)),
     [activeAccounts],
   );
+  const scopedIds = useMemo(() => {
+    if (!accountId) return activeIds;
+    return activeIds.has(accountId) ? new Set([accountId]) : activeIds;
+  }, [activeIds, accountId]);
   const accountNames = useMemo(() => buildAccountNames(accounts ?? []), [accounts]);
   const accountBanks = useMemo(() => buildAccountBanks(accounts ?? []), [accounts]);
 
   const visibleRecurrences = useMemo(
-    () => (recurrences ? selectVisibleRecurrences(recurrences, activeIds) : []),
-    [recurrences, activeIds],
+    () => (recurrences ? selectVisibleRecurrences(recurrences, scopedIds) : []),
+    [recurrences, scopedIds],
   );
   const visiblePlans = useMemo(
-    () => (plans ? selectVisiblePlans(plans, activeIds) : []),
-    [plans, activeIds],
+    () => (plans ? selectVisiblePlans(plans, scopedIds) : []),
+    [plans, scopedIds],
   );
 
   const entries = useMemo(
@@ -144,6 +149,8 @@ export function usePaymentsScreen() {
     activeAccounts,
     filter,
     setFilter,
+    accountId,
+    setAccountId,
     query,
     setQuery,
     creatingRecurrence,

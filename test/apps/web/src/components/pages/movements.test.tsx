@@ -191,9 +191,13 @@ describe('MovementsScreen', () => {
     const user = userEvent.setup();
     render(<MovementsScreen />);
 
+    expect(screen.queryByRole('combobox', { name: 'Cuenta' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Filtros' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Filtros')).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Cuenta' })).toHaveTextContent(
+      'Todas las cuentas',
+    );
 
     await user.click(within(dialog).getByRole('button', { name: 'Ver movimientos' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -207,6 +211,7 @@ describe('MovementsScreen', () => {
 
     const compact = document.querySelector<HTMLElement>('[data-balance-compact]');
     expect(compact).not.toBeNull();
-    expect(compact?.textContent).toMatch(/ene/i);
+    expect(compact?.textContent).toMatch(/jueves, 15 de enero de 2026/i);
+    expect(within(compact!).queryByRole('combobox', { name: 'Cuenta' })).not.toBeInTheDocument();
   });
 });

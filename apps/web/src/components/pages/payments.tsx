@@ -28,7 +28,8 @@ import { balanceOrZero } from '../../lib/balances';
 import { PageLoader } from '../page-loader';
 import { InstallmentPlanDialog } from '../installment-plan-dialog';
 import { RecurrenceDialog } from '../recurrence-dialog';
-import { formatMonthYear } from '../../lib/format';
+import { AccountSelect } from '../account-select';
+import { formatFullDayLabel, formatMonthYear } from '../../lib/format';
 import type { PaymentsFilter } from '../../lib/payments';
 import { PaymentMonthSection, PaymentStatusSection } from '../payment-list';
 import { PaymentsWeekStrip } from '../payments-week-strip';
@@ -51,6 +52,8 @@ export function PaymentsScreen() {
     activeAccounts,
     filter,
     setFilter,
+    accountId,
+    setAccountId,
     query,
     setQuery,
     creatingRecurrence,
@@ -77,14 +80,32 @@ export function PaymentsScreen() {
     return <PageLoader />;
   }
 
-  const hasFilters = query.trim().length > 0 || filter !== 'all';
+  const hasFilters =
+    query.trim().length > 0 || filter !== 'all' || Boolean(accountId);
   const clearFilters = () => {
     setQuery('');
     setFilter('all');
+    setAccountId('');
   };
 
   const activeDate = visibleDate ?? today;
   const visibleMonth = monthGroups.find((group) => group.key === activeDate.slice(0, 7));
+  const selectedAccount = accountId
+    ? activeAccounts.find((account) => account.id === accountId)
+    : undefined;
+  const accountFilterField = (
+    <AccountSelect
+      ariaLabel="Cuenta"
+      label="Cuenta"
+      variant="field"
+      value={accountId}
+      onChange={setAccountId}
+      accounts={activeAccounts}
+      emptyLabel="Todas las cuentas"
+      allowEmpty
+      showIcon
+    />
+  );
 
   const scrollToPaymentDate = (date: string) => {
     const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
@@ -137,12 +158,17 @@ export function PaymentsScreen() {
                 ))}
               </div>
               <p className="text-ui-13-strong text-text-primary">
-                <span className="font-bold">Compromiso mensual</span>
+                <span className="font-bold">
+                  {selectedAccount
+                    ? `Compromiso mensual de ${selectedAccount.name}`
+                    : 'Compromiso mensual'}
+                </span>
                 <span className="font-normal italic"> · {formatMonthYear()}</span>
               </p>
             </div>
 
             <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
+              <div className="hidden md:block">{accountFilterField}</div>
               <SlidingTabs
                 ariaLabel="Tipo de pago"
                 options={[
@@ -272,23 +298,24 @@ export function PaymentsScreen() {
             className="relative !rounded-t-none !rounded-b-xl !border-x-0 !border-t-0 elevation-2"
             style={{
               // Igual que en Movimientos: el fondo cubre la barra de estado y la
-              // píldora de acciones; el contenido arranca por debajo.
+              // píldora de acciones (h-18 = 72 px); el contenido arranca justo
+              // debajo para que los botones no lo tapen.
               paddingTop:
-                'calc(env(safe-area-inset-top, 0px) + var(--size-header) + var(--space-1))',
+                'calc(env(safe-area-inset-top, 0px) + var(--space-16) + var(--space-2) + var(--space-1))',
             }}
           >
             <h1
-              className="absolute left-5 right-0 flex h-14 items-center pr-44 text-ui-18-bold text-text-primary"
+              className="absolute left-5 right-0 flex h-18 items-center pr-44 text-ui-18-bold text-text-primary"
               style={{ top: 'env(safe-area-inset-top, 0px)' }}
             >
               <span className="truncate">Pagos</span>
             </h1>
             <div className="flex min-w-0 flex-col items-start">
               <span
-                data-payments-compact-month
+                data-payments-compact-date
                 className="truncate text-ui-11 font-semibold text-text-secondary"
               >
-                {visibleMonth ? visibleMonth.label : 'Sin pagos'}
+                {formatFullDayLabel(activeDate)}
               </span>
               <div className="mt-2 flex w-full items-center justify-between gap-3">
                 <div
@@ -351,6 +378,7 @@ export function PaymentsScreen() {
               onChange={(event) => setQuery(event.target.value)}
               className="w-full !rounded-xl !bg-surface-sunken"
             />
+            {accountFilterField}
             <SlidingTabs
               ariaLabel="Tipo de pago"
               options={[

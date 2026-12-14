@@ -272,7 +272,7 @@ El dashboard MUST NOT mostrar el gráfico semanal de movimientos ni duplicar el 
 #### Scenario: Cuota sin duplicar
 
 - **WHEN** existe un plan de plazos con cuotas pendientes
-- **THEN** su información aparece una sola vez, en «Próximos pagos»
+- **THEN** su información aparece una sola vez, en «Pagos»
 - **AND** el resto del resumen no muestra tarjeta ni banner duplicado de la cuota
 - **AND** el aviso de próximo pago recurrente no repite la información de los planes de plazos
 
@@ -485,14 +485,14 @@ El resumen SHALL ordenar sus bloques según el ancho. En móvil: saludo, saldo, 
 - **THEN** queda libre, sin tarjeta ni marcador de posición
 - **AND** no rompe la alineación del panel de estadísticas
 
-### Requirement: Próximos pagos en el hero
+### Requirement: Pagos en el hero
 
-El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en escritorio y después de cuentas en móvil, combinando planes activos y recurrentes de gasto en filas enlazadas a su detalle. En escritorio SHALL mostrar cuatro pagos completos por página y en móvil dos, sin tope total: todos los pagos activos SHALL estar disponibles en la paginación. Sin pagos, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
+El resumen SHALL mostrar «Pagos» en la columna izquierda del hero en escritorio y después de cuentas en móvil, combinando planes activos y recurrentes de gasto en filas enlazadas a su detalle. En escritorio SHALL mostrar cuatro pagos completos por página y en móvil dos, sin tope total: todos los pagos activos SHALL estar disponibles en la paginación. Sin pagos, en escritorio SHALL mostrar un estado vacío compacto y en móvil MUST NOT renderizarse.
 
-#### Scenario: Próximos pagos en el hero
+#### Scenario: Pagos en el hero
 
 - **WHEN** el dashboard tiene planes de plazos o recurrentes de gasto activos y el ancho es de escritorio
-- **THEN** «Próximos pagos» ocupa la columna izquierda del hero
+- **THEN** «Pagos» ocupa la columna izquierda del hero
 - **AND** cada pago ocupa una fila, una debajo de otra, separadas solo por espacio y sin líneas ni cajas independientes
 - **AND** cada plan muestra su concepto, el progreso y el importe y la fecha de la próxima cuota
 - **AND** cada recurrente muestra su concepto, frecuencia, importe y próxima fecha, sin barra de progreso
@@ -561,14 +561,14 @@ El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en
 
 #### Scenario: Sin acción de registro en el resumen
 
-- **WHEN** se revisa «Próximos pagos»
+- **WHEN** se revisa «Pagos»
 - **THEN** las filas son informativas y no incluyen un botón para registrar el pago
 - **AND** el registro sigue disponible en el detalle del plan o de la recurrencia
 - **AND** el resumen no crea movimientos por sí solo
 
 #### Scenario: Vista de calendario
 
-- **WHEN** se pulsa «Calendario» en el control de vista de la cabecera de «Próximos pagos»
+- **WHEN** se pulsa «Calendario» en el control de vista de la cabecera de «Pagos»
 - **THEN** se muestra el mes en curso en una rejilla que estira sus semanas al alto del contenedor, con cada pago pendiente o vencido marcado con su importe y flechas para cambiar de mes sin retroceder antes del mes actual
 - **AND** a la derecha, el panel de detalle ocupa el alto del contenedor y muestra «Próximo pago» con concepto, importe, fecha y estado, seguido de los dos siguientes
 - **AND** al seleccionar un día, el panel muestra los pagos de ese día o «Sin pagos este día» y permite volver al próximo pago

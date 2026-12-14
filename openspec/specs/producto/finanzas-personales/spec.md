@@ -225,7 +225,7 @@ La aplicación SHALL listar los movimientos con concepto, categoría e importe, 
 #### Scenario: Saldo suelto con desplegable de cuenta
 
 - **WHEN** se consulta el listado en cualquier viewport
-- **THEN** el saldo se muestra como texto suelto, sin tarjeta ni caja de base, con el importe grande arriba y el desplegable de cuenta («Todas las cuentas» o el nombre de la cuenta) en 13 px y peso 600 justo debajo, con la misma tipografía y separación que el saldo del dashboard; en móvil el desplegable abre una hoja inferior «Cuenta» que sube hasta la altura de la cabecera, como la de filtros, y en escritorio y tablet una lista flotante junto al disparador
+- **THEN** el saldo se muestra como texto suelto, sin tarjeta ni caja de base, con el importe grande arriba; en escritorio y tablet debajo aparece el desplegable de cuenta («Todas las cuentas» o el nombre de la cuenta) en 13 px y peso 600, con la misma tipografía y separación que el saldo del dashboard, que abre una lista flotante junto al disparador; en móvil debajo aparece «Saldo Actual» o «Saldo Actual de <cuenta>» con la fecha completa (día de la semana, día, mes y año), sin desplegable de cuenta en el saldo, y el selector de cuenta vive en la hoja «Filtros» como campo
 
 #### Scenario: Acciones sobre el listado
 
@@ -250,7 +250,7 @@ La aplicación SHALL listar los movimientos con concepto, categoría e importe, 
 #### Scenario: Modal de filtros en móvil
 
 - **WHEN** se pulsa «Filtros» en móvil
-- **THEN** se abre una hoja inferior modal titulada «Filtros» que sube hasta la altura de la cabecera móvil, con el buscador por concepto, el calendario de periodo, tipo, categoría y «Limpiar filtros» si hay filtros activos, sin el selector de cuenta (que sigue en el desplegable sobre el listado), con el mismo estilo que el panel de filtros de escritorio, la acción «Ver movimientos» fija al pie y cierre con ella
+- **THEN** se abre una hoja inferior modal titulada «Filtros» que sube hasta la altura de la cabecera móvil, con el buscador por concepto, el selector de cuenta como campo, el calendario de periodo, tipo, categoría y «Limpiar filtros» si hay filtros activos, con el mismo estilo que el panel de filtros de escritorio, la acción «Ver movimientos» fija al pie y cierre con ella
 
 #### Scenario: Estilo uniforme de los filtros
 
@@ -260,13 +260,13 @@ La aplicación SHALL listar los movimientos con concepto, categoría e importe, 
 #### Scenario: Dinero fijo en una card ancha al hacer scroll en móvil
 
 - **WHEN** en móvil la tarjeta de saldo sale de la pantalla al desplazarse por el listado
-- **THEN** desaparece el logotipo de la cabecera superior, pero se conservan visibles sus botones «Buscar» y de perfil; el importe se fija en una card que ocupa todo el ancho, pegada arriba, sin esquinas superiores y con redondez solo en la inferior, de modo que los movimientos parecen el fondo que se desplaza tras ella; la card es más alta que la cabecera que sustituye y contiene, de arriba abajo, la fecha del día visible, el importe con «Filtros» alineado a su derecha, el desplegable de cuenta y el carril semanal como última fila, con una separación ligera respecto al resto; el buscador y el resto de filtros viven en la hoja «Filtros»; no aparece la etiqueta «Saldo Actual»; el importe es el saldo a cierre del día anterior al grupo visible, y todo vuelve a su estado inicial al volver arriba
+- **THEN** desaparece el logotipo de la cabecera superior, pero se conservan visibles sus botones «Buscar» y de perfil; el importe se fija en una card que ocupa todo el ancho, pegada arriba, sin esquinas superiores y con redondez solo en la inferior, de modo que los movimientos parecen el fondo que se desplaza tras ella; la card es más alta que la cabecera que sustituye y contiene, de arriba abajo, la fecha completa del día visible (día de la semana, día, mes y año), el importe con «Filtros» alineado a su derecha y el carril semanal como última fila, con una separación ligera respecto al resto; no muestra selector de cuenta; el buscador, el selector de cuenta y el resto de filtros viven en la hoja «Filtros»; no aparece la etiqueta «Saldo Actual»; el importe es el saldo a cierre del día anterior al grupo visible, y todo vuelve a su estado inicial al volver arriba
 
 #### Scenario: Card compacta sin máscara ni solape
 
 - **WHEN** la card compacta de saldo está visible en móvil
 - **THEN** la card no aparece atenuada por la máscara del contenedor y conserva su superficie opaca
-- **AND** la fecha, el importe, el botón «Filtros», el selector de cuenta y el carril semanal empiezan por debajo de la barra de acciones, sin quedar tapados por los botones «Buscar» y de perfil
+- **AND** la fecha completa, el importe, el botón «Filtros» y el carril semanal empiezan por debajo de la barra de acciones, sin quedar tapados por los botones «Buscar» y de perfil
 
 #### Scenario: Título y cifras animadas en la card compacta
 
@@ -671,7 +671,7 @@ El listado de movimientos SHALL presentar búsqueda, periodo, tipo, categoría y
 
 - **WHEN** se abre el filtro de cuenta de la barra de filtros
 - **THEN** se abre el selector de cuenta común con «Todas las cuentas» y las tarjetas de las cuentas activas
-- **AND** la etiqueta del saldo muestra la cuenta o «Todas las cuentas» sin un desplegable distinto
+- **AND** en escritorio y tablet el saldo muestra la cuenta o «Todas las cuentas» en ese mismo selector sin un desplegable distinto, y en móvil el saldo muestra «Saldo Actual» o «Saldo Actual de <cuenta>» mientras el selector vive en la hoja «Filtros»
 
 ### Requirement: Filtro de periodo por rango de fechas
 
@@ -1036,14 +1036,14 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 
 ### Requirement: Cabecera compacta de pagos
 
-En móvil, al salir el calendario grande de `/pagos` por arriba, la aplicación SHALL fijar una cabecera compacta con el mes, el total, el carril semanal y el botón «Filtros». El botón SHALL abrir una hoja con el buscador por concepto, el tipo y «Limpiar filtros» cuando haya filtros activos. La cabecera MUST NOT heredar la máscara del scroll ni mostrar un selector de cuenta ni quedar bajo la barra superior.
+En móvil, al salir el calendario grande de `/pagos` por arriba, la aplicación SHALL fijar una cabecera compacta con la fecha completa del día visible (día de la semana, día, mes y año), el total, el carril semanal y el botón «Filtros». El botón SHALL abrir una hoja con el buscador por concepto, el selector de cuenta como campo, el tipo y «Limpiar filtros» cuando haya filtros activos. La cabecera MUST NOT heredar la máscara del scroll ni mostrar un selector de cuenta ni quedar bajo la barra superior. El filtro de cuenta SHALL acotar recurrencias, planes, calendario y compromiso mensual en todos los anchos.
 
 #### Scenario: Cabecera compacta con carril y filtros
 
 - **WHEN** la persona desplaza `/pagos` en móvil y el calendario grande sale de la pantalla
-- **THEN** se fija una cabecera compacta con el mes visible, el total con «Filtros» a su derecha y el carril semanal
-- **AND** no muestra selector de cuenta
-- **AND** el botón «Filtros» abre una hoja con el buscador y el filtro de tipo
+- **THEN** se fija una cabecera compacta con la fecha completa del día visible, el total con «Filtros» a su derecha y el carril semanal
+- **AND** no muestra selector de cuenta en la cabecera
+- **AND** el botón «Filtros» abre una hoja con el buscador, el selector de cuenta y el filtro de tipo
 
 #### Scenario: Búsqueda de pagos
 
@@ -1055,7 +1055,7 @@ En móvil, al salir el calendario grande de `/pagos` por arriba, la aplicación 
 
 - **WHEN** la cabecera compacta de pagos está visible en móvil
 - **THEN** no aparece atenuada por la máscara del contenedor
-- **AND** el mes, el total, el botón «Filtros» y el carril semanal empiezan por debajo de la barra de acciones, sin quedar tapados
+- **AND** la fecha completa, el total, el botón «Filtros» y el carril semanal empiezan por debajo de la barra de acciones, sin quedar tapados
 
 #### Scenario: Título y cifras animadas en Pagos
 
@@ -1513,7 +1513,7 @@ La aplicación SHALL mostrar en el resumen métricas del gasto calculadas para e
 
 ### Requirement: Panel de próximos pagos del resumen
 
-El panel «Próximos pagos» del resumen SHALL mezclar planes de cuotas y recurrencias de gasto activas en una lista única de filas de agenda: cada fila SHALL empezar por una ficha con el día y el mes del próximo pago y SHALL mostrar el concepto y el importe al lado, con el estado debajo. Todas las filas SHALL medir lo mismo. Los planes SHALL mostrar una cápsula neutra con la barra de progreso corta y la etiqueta «x de y»; las recurrencias, la misma cápsula con su frecuencia, de modo que ambos tipos pesen lo mismo.
+El panel «Pagos» del resumen SHALL mezclar planes de cuotas y recurrencias de gasto activas en una lista única de filas de agenda: cada fila SHALL empezar por una ficha con el día y el mes del próximo pago y SHALL mostrar el concepto y el importe al lado, con el estado debajo. Todas las filas SHALL medir lo mismo. Los planes SHALL mostrar una cápsula neutra con la barra de progreso corta y la etiqueta «x de y»; las recurrencias, la misma cápsula con su frecuencia, de modo que ambos tipos pesen lo mismo.
 
 #### Scenario: Fila de plan con progreso
 
