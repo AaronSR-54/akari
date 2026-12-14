@@ -74,6 +74,7 @@ export function useInstallmentPlanForm({
 
   const setAccountId = (accountId: string) => update({ accountId });
   const setConcept = (concept: string) => update({ concept });
+  const setCategory = (category: string) => update({ category });
   const setPaidInstallments = (paidInstallments: string) => update({ paidInstallments });
   const setDownPayment = (downPayment: string) => update({ downPayment });
   const setFinalPayment = (finalPayment: string) => update({ finalPayment });
@@ -219,6 +220,7 @@ export function useInstallmentPlanForm({
         await updateInstallmentPlan(repositories, plan.id, {
           accountId: selectedAccount?.id ?? plan.accountId,
           concept: values.concept,
+          category: values.category,
           totalMinor,
           installments: count,
           installmentAmountMinor: amountMinor,
@@ -235,6 +237,7 @@ export function useInstallmentPlanForm({
           {
             accountId: selectedAccount!.id,
             concept: values.concept,
+            category: values.category,
             totalMinor,
             installments: count,
             installmentAmountMinor: amountMinor,
@@ -292,6 +295,7 @@ export function useInstallmentPlanForm({
     saving,
     setAccountId,
     setConcept,
+    setCategory,
     setTotal,
     setInstallments,
     setInstallmentAmount,

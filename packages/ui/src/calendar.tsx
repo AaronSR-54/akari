@@ -96,8 +96,14 @@ export type CalendarProps = {
   month?: string;
   /** Se llama al cambiar de mes desde las flechas o el selector de meses. */
   onMonthChange?: (month: string) => void;
+  /** Mes mínimo navegable en `YYYY-MM`; las flechas anteriores se desactivan. */
+  minMonth?: string;
   /** Marcadores compactos por día, por ejemplo el importe de un pago. */
   dayBadges?: Record<string, CalendarDayBadge>;
+  /** Reduce celdas y cabecera para widgets y paneles estrechos. */
+  compact?: boolean;
+  /** Estira el calendario al alto disponible del contenedor. */
+  fill?: boolean;
 };
 
 /** Superficie hundida común para calendarios embebidos en páginas. */
@@ -130,7 +136,10 @@ export function Calendar({
   showToday = true,
   month: controlledMonth,
   onMonthChange,
+  minMonth,
   dayBadges,
+  compact = false,
+  fill = false,
 }: CalendarProps) {
   const monthLabelId = useId();
   const tooltipIdPrefix = useId();
@@ -183,6 +192,15 @@ export function Calendar({
   const activeDate = parseBusinessDate(activeKey);
   const days = startOfMonthGrid(month);
   const gridLabel = labelledBy ?? monthLabelId;
+  // En modo compacto solo se pintan las semanas que usa el mes; el calendario
+  // completo conserva siempre seis filas para no cambiar de alto al navegar.
+  const weekRows = compact
+    ? Math.ceil(
+        (((month.getDay() + 6) % 7) +
+          new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) /
+          7,
+      )
+    : 6;
 
   useEffect(() => {
     if (view !== 'days') return;
@@ -202,11 +220,13 @@ export function Calendar({
   }, [view, month, selectedMonth, selectedYear]);
 
   const showMonth = (year: number, monthIndex: number) => {
+    if (minMonth && toBusinessKey(new Date(year, monthIndex, 1)).slice(0, 7) < minMonth) return;
     setMonth(new Date(year, monthIndex, 1));
     setActiveKey(toBusinessKey(clampToMonth(activeDate, year, monthIndex)));
   };
 
   const changeMonth = (delta: number) => {
+    if (delta < 0 && minMonth && toBusinessKey(month).slice(0, 7) <= minMonth) return;
     const nextMonth = addMonths(month, delta);
     setActiveKey(toBusinessKey(clampToMonth(activeDate, nextMonth.getFullYear(), nextMonth.getMonth())));
     setMonth(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1));
@@ -298,6 +318,7 @@ export function Calendar({
         next = addDays(activeDate, 6 - offset);
         break;
       case 'PageUp':
+        if (minMonth && toBusinessKey(month).slice(0, 7) <= minMonth) return;
         next = addMonths(activeDate, -1);
         break;
       case 'PageDown':
@@ -329,28 +350,38 @@ export function Calendar({
     view === 'years' ? 'Década anterior' : view === 'months' ? 'Año anterior' : 'Mes anterior';
   const nextLabel =
     view === 'years' ? 'Década siguiente' : view === 'months' ? 'Año siguiente' : 'Mes siguiente';
+  const previousDisabled = Boolean(
+    view === 'days' && minMonth && toBusinessKey(month).slice(0, 7) <= minMonth,
+  );
 
   return (
-    <div className="flex w-full flex-col gap-3" onKeyDown={handleKeyDown}>
+    <div
+      className={cn('flex w-full flex-col', compact ? 'gap-2' : 'gap-3', fill && 'h-full')}
+      onKeyDown={handleKeyDown}
+    >
       <div className="flex items-center justify-between gap-2">
         <IconButton
-          size="lg"
+          size={compact ? 'sm' : 'lg'}
           icon={<IconChevronLeft size={16} />}
           aria-label={previousLabel}
+          disabled={previousDisabled}
           onClick={() => shift(-1)}
         />
         <button
           type="button"
           onClick={cycleView}
           aria-label={headerAction}
-          className="rounded-md px-2 py-1 text-ui-13-strong text-text-primary transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className={cn(
+            'rounded-md px-2 py-1 text-text-primary transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+            compact ? 'text-ui-12-strong' : 'text-ui-13-strong',
+          )}
         >
           <span id={monthLabelId} aria-live="polite">
             {headerLabel}
           </span>
         </button>
         <IconButton
-          size="lg"
+          size={compact ? 'sm' : 'lg'}
           icon={<IconChevronLeft size={16} className="rotate-180" />}
           aria-label={nextLabel}
           onClick={() => shift(1)}
@@ -359,7 +390,11 @@ export function Calendar({
 
       <div data-testid="calendar-body" className="flex min-h-0 flex-1 flex-col justify-center">
       {view === 'days' ? (
-        <div role="grid" aria-labelledby={gridLabel} className="flex flex-col gap-1">
+        <div
+          role="grid"
+          aria-labelledby={gridLabel}
+          className={cn('flex flex-col', compact ? 'gap-0.5' : 'gap-1', fill && 'flex-1')}
+        >
           <div role="row" className="grid grid-cols-7">
             {WEEKDAYS.map((weekday) => (
               <div
@@ -368,15 +403,19 @@ export function Calendar({
                 aria-label={weekday.long}
                 className={cn(
                   'flex items-center justify-center text-ui-10 text-text-tertiary',
-                  'h-6',
+                  compact ? 'h-5' : 'h-6',
                 )}
               >
                 {weekday.short}
               </div>
             ))}
           </div>
-          {Array.from({ length: 6 }, (_, row) => (
-            <div key={row} role="row" className="grid grid-cols-7">
+          {Array.from({ length: weekRows }, (_, row) => (
+            <div
+              key={row}
+              role="row"
+              className={cn('grid grid-cols-7', compact ? 'gap-0.5' : 'gap-1', fill && 'flex-1')}
+            >
               {days.slice(row * 7, row * 7 + 7).map((day, column) => {
                 const key = toBusinessKey(day);
                 const outside = day.getMonth() !== month.getMonth();
@@ -453,8 +492,8 @@ export function Calendar({
                       aria-current={isToday ? 'date' : undefined}
                       onClick={() => selectDay(key)}
                       className={cn(
-                        'flex w-full items-center justify-center text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
-                        'aspect-square',
+                        'flex w-full items-center justify-center transition-colors duration-fast motion-reduce:transition-none',
+                        fill ? 'h-full min-h-8 text-ui-11' : 'aspect-square text-ui-12',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(
@@ -554,7 +593,8 @@ export function Calendar({
                       aria-current={isCurrent ? 'true' : undefined}
                       onClick={() => selectMonth(monthIndex)}
                       className={cn(
-                        'h-11 w-full rounded-lg text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        compact ? 'h-9' : 'h-11',
+                        'w-full rounded-lg text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         selected
                           ? 'bg-accent-default text-accent-ink hover:brightness-95'
@@ -593,7 +633,8 @@ export function Calendar({
                       aria-current={isCurrent ? 'true' : undefined}
                       onClick={() => selectYear(year)}
                       className={cn(
-                        'h-11 w-full rounded-lg text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                        compact ? 'h-9' : 'h-11',
+                        'w-full rounded-lg text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         selected
                           ? 'bg-accent-default text-accent-ink hover:brightness-95'

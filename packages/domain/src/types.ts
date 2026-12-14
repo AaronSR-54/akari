@@ -199,6 +199,8 @@ export type InstallmentPlan = {
   id: string;
   accountId: string;
   concept: string;
+  /** Categoría del gasto; los planes anteriores a la v10 se tratan como «Otros». */
+  category?: string;
   /** Importe total del plan, en unidad menor. */
   totalMinor: number;
   currency: string;

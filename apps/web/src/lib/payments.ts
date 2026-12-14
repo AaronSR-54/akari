@@ -8,6 +8,7 @@ import {
   installmentProgress,
   nextInstallment,
   type Account,
+  type BankId,
   type Frequency,
   type InstallmentPlan,
   type Recurrence,
@@ -29,6 +30,8 @@ export type PaymentEntry = {
   concept: string;
   category: string;
   accountName: string;
+  /** Banco de la cuenta de origen, para el distintivo de la fila. */
+  accountBankId?: BankId | null;
   amountMinor: number;
   currency: string;
   date: string;
@@ -61,6 +64,7 @@ export type PaymentEntryInput = {
   recurrences: Recurrence[];
   plans: InstallmentPlan[];
   accountNames: ReadonlyMap<string, string>;
+  accountBanks: ReadonlyMap<string, BankId | null>;
   today: string;
 };
 
@@ -74,6 +78,10 @@ export function activeAccountIds(accounts: Account[]): Set<string> {
 
 export function buildAccountNames(accounts: Account[]): Map<string, string> {
   return new Map(accounts.map((account) => [account.id, account.name]));
+}
+
+export function buildAccountBanks(accounts: Account[]): Map<string, BankId | null> {
+  return new Map(accounts.map((account) => [account.id, account.bankId ?? null]));
 }
 
 export function selectVisibleRecurrences(
@@ -105,9 +113,11 @@ export function buildPaymentEntries({
   recurrences,
   plans,
   accountNames,
+  accountBanks,
   today,
 }: PaymentEntryInput): PaymentEntry[] {
   const accountName = (id: string) => accountNames.get(id) ?? '—';
+  const accountBank = (id: string) => accountBanks.get(id) ?? null;
 
   const recurrenceEntries: PaymentEntry[] = recurrences.map((recurrence) => ({
     occurrence: recurrence.id,
@@ -116,6 +126,7 @@ export function buildPaymentEntries({
     concept: recurrence.concept,
     category: recurrence.category,
     accountName: accountName(recurrence.accountId),
+    accountBankId: accountBank(recurrence.accountId),
     amountMinor: recurrence.amountMinor,
     currency: recurrence.currency,
     date: recurrence.nextDate,
@@ -133,8 +144,9 @@ export function buildPaymentEntries({
       id: plan.id,
       kind: 'installment',
       concept: plan.concept,
-      category: 'A plazos',
+      category: plan.category ?? 'Otros',
       accountName: accountName(plan.accountId),
+      accountBankId: accountBank(plan.accountId),
       amountMinor: next?.amountMinor ?? 0,
       currency: plan.currency,
       date: next?.dueDate ?? plan.firstDueDate,
@@ -181,6 +193,7 @@ export function buildPaymentSchedule({
   recurrences,
   plans,
   accountNames,
+  accountBanks,
   today,
   filter,
 }: PaymentEntryInput & { filter: PaymentsFilter }): PaymentEntry[] {
@@ -194,6 +207,7 @@ export function buildPaymentSchedule({
     for (const recurrence of recurrences) {
       if (recurrence.paused) continue;
       const accountName = accountNames.get(recurrence.accountId) ?? '—';
+      const accountBankId = accountBanks.get(recurrence.accountId) ?? null;
       const meta = `${frequencyLabel(recurrence.frequency)} · ${accountName}`;
       let cursor = recurrence.nextDate;
       for (let index = 0; index < MAX_OCCURRENCES && cursor <= horizon; index += 1) {
@@ -205,6 +219,7 @@ export function buildPaymentSchedule({
           concept: recurrence.concept,
           category: recurrence.category,
           accountName,
+          accountBankId,
           amountMinor: recurrence.amountMinor,
           currency: recurrence.currency,
           date: cursor,
@@ -222,6 +237,7 @@ export function buildPaymentSchedule({
     for (const plan of plans) {
       if (plan.finishedAt) continue;
       const accountName = accountNames.get(plan.accountId) ?? '—';
+      const accountBankId = accountBanks.get(plan.accountId) ?? null;
       const amounts = installmentAmounts(plan);
       amounts.forEach((amount, position) => {
         if (position < plan.paidInstallments) return;
@@ -232,8 +248,9 @@ export function buildPaymentSchedule({
           id: plan.id,
           kind: 'installment',
           concept: plan.concept,
-          category: 'A plazos',
+          category: plan.category ?? 'Otros',
           accountName,
+          accountBankId,
           amountMinor: amount,
           currency: plan.currency,
           date,

@@ -296,7 +296,7 @@ La aplicación SHALL identificar suscripciones e ingresos recurrentes, mostrar s
 
 ### Requirement: Pagos a plazos
 
-La aplicación SHALL representar pagos a plazos con número de cuotas, importe pagado, importe pendiente y estado de cada cuota, y SHALL mostrar los planes activos en una tarjeta informativa «Próximas cuotas» bajo Cuentas, en filas verticales, con barra de progreso, cuotas restantes y fecha de próximo pago.
+La aplicación SHALL representar pagos a plazos con número de cuotas, importe pagado, importe pendiente y estado de cada cuota, y SHALL mostrar los planes activos en una tarjeta informativa «Próximas cuotas» bajo Cuentas, en filas verticales, con barra de progreso, cuotas restantes y fecha de próximo pago. Cada plan SHALL tener una categoría propia, editable, que las filas del panel de pagos muestran igual que en las recurrencias y que el movimiento de cada cuota hereda al registrarse; los planes sin categoría cuentan como «Otros».
 
 #### Scenario: Cuota vencida
 
@@ -311,6 +311,14 @@ La aplicación SHALL representar pagos a plazos con número de cuotas, importe p
 - **THEN** la tarjeta muestra su importe, etiqueta y fecha
 - **AND** no se renderiza un aviso adicional del mismo plan en otra sección del resumen
 - **AND** la cuota se registra automáticamente al llegar su fecha o, con el registro automático desactivado, desde los avisos
+
+#### Scenario: Categoría del plan
+
+- **WHEN** la persona crea o edita un plan de cuotas
+- **THEN** elige su categoría en el formulario, junto al concepto
+- **AND** las filas del panel de pagos la muestran después del tipo de pago, como en las recurrencias
+- **AND** el movimiento que registra cada cuota usa esa categoría en lugar de la etiqueta genérica «Plazos»
+- **AND** los planes anteriores sin categoría se leen como «Otros»
 
 #### Scenario: Progreso del plazo
 
@@ -960,7 +968,7 @@ La aplicación SHALL permitir crear una recurrencia desde el panel de la cuenta 
 
 ### Requirement: Panel global de pagos periódicos
 
-La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con el nombre de la cuenta en cada elemento, una acción para añadir y un estado vacío con acción. Cada cobro SHALL aparecer en el mes en el que se pasa y el panel SHALL incluir un resumen del compromiso mensual y un filtro por tipo en el panel de filtros compartido. Cada elemento MUST ser navegable a su detalle y MUST NOT mostrar botones de edición o borrado en la fila.
+La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los planes de cuotas de todas las cuentas activas, con la cuenta de cada elemento bajo su importe —distintivo del banco y nombre—, una acción para añadir y un estado vacío con acción. La línea del tipo de pago SHALL reservarse al tipo, el progreso y la categoría, de modo que el nombre de la cuenta no compita con ellos. Cada cobro SHALL aparecer en el mes en el que se pasa y el panel SHALL incluir un resumen del compromiso mensual y un filtro por tipo en el panel de filtros compartido. Cada elemento MUST ser navegable a su detalle y MUST NOT mostrar botones de edición o borrado en la fila.
 
 #### Scenario: Pagos de todas las cuentas
 
@@ -968,6 +976,13 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 - **THEN** ve sus recurrencias y sus planes de cuotas en una sola lista agrupada por mes, cada elemento con la cuenta a la que pertenece
 - **AND** puede abrir el detalle de cualquier pago y la cuenta a la que pertenece
 - **AND** el resumen muestra el compromiso mensual de los pagos visibles; los ingresos recurrentes no se suman
+
+#### Scenario: Cuenta bajo el importe
+
+- **WHEN** la persona revisa las filas de `/pagos`
+- **THEN** bajo el importe aparece el distintivo del banco y el nombre de la cuenta, alineados a la derecha
+- **AND** la línea bajo el concepto queda para el tipo de pago, su progreso y la categoría
+- **AND** las filas sin banco asignado usan el distintivo genérico de cuenta
 
 #### Scenario: Cobros repetidos por mes
 
@@ -1498,15 +1513,15 @@ La aplicación SHALL mostrar en el resumen métricas del gasto calculadas para e
 
 ### Requirement: Panel de próximos pagos del resumen
 
-El panel «Próximos pagos» del resumen SHALL mezclar planes de cuotas y recurrencias de gasto activas en una lista única de filas de agenda: cada fila SHALL empezar por una ficha con el día y el mes del próximo pago y SHALL mostrar el concepto y el importe al lado, con el estado debajo. Todas las filas SHALL medir lo mismo. Los planes SHALL mostrar una barra de progreso corta junto a la etiqueta «x de y»; las recurrencias, una cápsula con su frecuencia.
+El panel «Próximos pagos» del resumen SHALL mezclar planes de cuotas y recurrencias de gasto activas en una lista única de filas de agenda: cada fila SHALL empezar por una ficha con el día y el mes del próximo pago y SHALL mostrar el concepto y el importe al lado, con el estado debajo. Todas las filas SHALL medir lo mismo. Los planes SHALL mostrar una cápsula neutra con la barra de progreso corta y la etiqueta «x de y»; las recurrencias, la misma cápsula con su frecuencia, de modo que ambos tipos pesen lo mismo.
 
 #### Scenario: Fila de plan con progreso
 
 - **WHEN** el panel muestra un plan de cuotas con cuotas pendientes
 - **THEN** la fila empieza por la ficha del día y el mes de la próxima cuota y muestra el concepto y el importe de esa cuota al lado
-- **AND** debajo aparecen una barra corta y la etiqueta «x de y»
+- **AND** debajo aparecen una cápsula con la barra corta y la etiqueta «x de y»
 - **AND** la etiqueta alterna entre fracción, cuotas restantes e importe pagado al pulsarla, igual que hoy
-- **AND** la barra usa el acento del tema y el tono de peligro cuando la cuota está atrasada
+- **AND** la barra usa el acento del tema y el tono de peligro cuando la cuota está atrasada, sobre una pista que deja ver el tramo pendiente
 
 #### Scenario: Fila de recurrencia con cadencia
 
@@ -1545,13 +1560,13 @@ La lista de `/pagos` SHALL mostrar cada pago con la fila de agenda del resumen: 
 
 - **WHEN** la persona abre `/pagos`
 - **THEN** cada pago muestra a la izquierda la ficha con el día y el mes de su fecha
-- **AND** el concepto con sus etiquetas y, debajo, la barra de la cuota o la cápsula de tipo, la categoría y la cuenta separadas por una regla vertical
+- **AND** el concepto con sus etiquetas y, debajo, la cápsula de la cuota —barra y «x de y»— o la cápsula de tipo, la categoría y la cuenta separadas por una regla vertical
 - **AND** el importe aparece a la derecha, más grande y centrado en vertical con la fila
 
 #### Scenario: Tipo de pago con las piezas del resumen
 
 - **WHEN** la lista mezcla recurrencias y planes de cuotas
-- **THEN** los planes muestran la barra corta con «x de y» y las recurrencias de gasto la cápsula con su frecuencia
+- **THEN** los planes muestran la cápsula con la barra corta y «x de y» y las recurrencias de gasto la cápsula con su frecuencia, con el mismo peso visual
 - **AND** las recurrencias de ingreso sustituyen esa cápsula por una «Ingreso» en tono positivo
 - **AND** el tipo de pago se distingue sin abrir el detalle
 

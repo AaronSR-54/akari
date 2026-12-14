@@ -8,6 +8,7 @@ import {
   recurrencePaymentEntries,
 } from '../../lib/payment-entries';
 import {
+  buildAccountBanks,
   buildAccountNames,
   buildPaymentEntries,
   buildPaymentSchedule,
@@ -53,6 +54,7 @@ export function usePaymentsScreen() {
     [activeAccounts],
   );
   const accountNames = useMemo(() => buildAccountNames(accounts ?? []), [accounts]);
+  const accountBanks = useMemo(() => buildAccountBanks(accounts ?? []), [accounts]);
 
   const visibleRecurrences = useMemo(
     () => (recurrences ? selectVisibleRecurrences(recurrences, activeIds) : []),
@@ -69,9 +71,10 @@ export function usePaymentsScreen() {
         recurrences: visibleRecurrences,
         plans: visiblePlans,
         accountNames,
+        accountBanks,
         today,
       }),
-    [visibleRecurrences, visiblePlans, accountNames, today],
+    [visibleRecurrences, visiblePlans, accountNames, accountBanks, today],
   );
 
   const filtered = useMemo(
@@ -118,13 +121,14 @@ export function usePaymentsScreen() {
           recurrences: visibleRecurrences,
           plans: visiblePlans,
           accountNames,
+          accountBanks,
           today,
           filter,
         }),
         'all',
         query,
       ),
-    [visibleRecurrences, visiblePlans, accountNames, today, filter, query],
+    [visibleRecurrences, visiblePlans, accountNames, accountBanks, today, filter, query],
   );
 
   const monthGroups = useMemo(() => groupPaymentsByMonth(scheduleEntries), [scheduleEntries]);

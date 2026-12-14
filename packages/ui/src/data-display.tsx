@@ -615,7 +615,7 @@ export function ProgressInstallments({
         </div>
       </div>
       <div
-        className="h-2 overflow-hidden rounded-full bg-surface-sunken"
+        className="h-2 overflow-hidden rounded-full bg-border-strong"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={total}
@@ -660,6 +660,7 @@ export function ProgressInline({
   status,
   label = 'Plazos',
   value,
+  variant = 'bar',
   className,
 }: {
   paid: number;
@@ -669,12 +670,23 @@ export function ProgressInline({
   label?: string;
   /** Contenido de la etiqueta; por defecto «paid de total». */
   value?: ReactNode;
+  /** `pill` iguala la cápsula de las recurrentes con la barra corta dentro. */
+  variant?: 'bar' | 'pill';
   className?: string;
 }) {
+  const progress = Math.min(100, Math.max(0, percent));
   return (
-    <span className={cn('inline-flex h-6 shrink-0 items-center gap-2', className)}>
+    <span
+      className={cn(
+        'inline-flex h-6 shrink-0 items-center',
+        variant === 'pill'
+          ? 'gap-1.5 rounded-full bg-surface-sunken px-2 transition-colors duration-fast group-hover:bg-surface-raised'
+          : 'gap-2',
+        className,
+      )}
+    >
       <span
-        className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-border-subtle"
+        className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-border-strong"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={total}
@@ -683,7 +695,7 @@ export function ProgressInline({
       >
         <span
           className={cn('block h-full rounded-full', progressTone[status])}
-          style={{ width: `${Math.min(100, percent)}%` }}
+          style={{ width: `${progress}%` }}
         />
       </span>
       <span className="whitespace-nowrap text-ui-10-strong text-text-secondary">

@@ -147,7 +147,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         data-shell-frame
         aria-hidden={showSplash ? true : undefined}
         inert={showSplash ? true : undefined}
-        className="h-screen bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0"
+        className="h-dvh bg-surface-canvas lg:p-4 lg:pb-0 lg:pr-0"
       >
         <a
           href="#contenido"

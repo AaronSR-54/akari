@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { InstallmentPlan, Recurrence } from '@akari/domain';
 import {
   buildUpcomingEntries,
+  buildUpcomingMonthEntries,
   nextProgressMode,
   planProgressLabel,
   upcomingCountLabel,
@@ -104,5 +105,35 @@ describe('upcomingCountLabel', () => {
     expect(upcomingCountLabel(2, 2, true)).toBe('2 pagos activos');
     expect(upcomingCountLabel(8, 3, true)).toBe('3 de 8 pagos activos');
     expect(upcomingCountLabel(8, 3, true, false)).toBe('8 pagos activos');
+  });
+});
+
+describe('buildUpcomingMonthEntries', () => {
+  it('proyecta recurrencias y cuotas dentro del mes visible', () => {
+    const entries = buildUpcomingMonthEntries(
+      [plan({ firstDueDate: '2026-11-30' })],
+      [
+        recurrence({ id: 'monthly', nextDate: '2026-11-15' }),
+        recurrence({ id: 'income', type: 'income' }),
+      ],
+      '2026-11',
+      TODAY,
+    );
+
+    expect(entries.map((entry) => entry.date)).toEqual(['2026-11-15', '2026-11-30']);
+    expect(entries.map((entry) => entry.status)).toEqual(['overdue', 'pending']);
+    expect(entries.map((entry) => entry.concept)).toEqual(['Suscripción', 'Compra']);
+  });
+
+  it('avanza las recurrencias hasta el mes pedido', () => {
+    const entries = buildUpcomingMonthEntries(
+      [],
+      [recurrence({ nextDate: '2026-11-15' })],
+      '2027-01',
+      TODAY,
+    );
+
+    expect(entries.map((entry) => entry.date)).toEqual(['2027-01-15']);
+    expect(entries[0]?.status).toBe('pending');
   });
 });

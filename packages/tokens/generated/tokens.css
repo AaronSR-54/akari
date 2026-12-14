@@ -77,9 +77,11 @@
   --size-hairline: 5px;
   --size-row-relaxed: 58px;
   --size-top-expense-min: 174px;
+  --size-installments-panel: 404px;
   --size-sidebar-collapsed: 76px;
   --size-sidebar-expanded: 240px;
   --size-header: 72px;
+  --size-mobile-nav-clearance: 112px;
   --size-content-offset: 108px;
   --size-content-offset-expanded: 272px;
   --border-width-1: 1px;

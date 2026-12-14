@@ -264,4 +264,44 @@ describe('UpcomingInstallments', () => {
     );
     expect(screen.getAllByRole('link', { name: /Ver detalle de/ })).toHaveLength(2);
   });
+
+  it('sin showCalendar no ofrece el cambio de vista', () => {
+    render(<UpcomingInstallments plans={[plan]} recurrences={[recurrence]} />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Ver calendario de próximos pagos' }),
+    ).toBeNull();
+  });
+
+  it('alterna entre lista y calendario con detalle lateral', async () => {
+    const user = userEvent.setup();
+    render(
+      <UpcomingInstallments
+        plans={[]}
+        recurrences={[{ ...recurrence, nextDate: '2026-11-30' }]}
+        title="Próximos pagos"
+        showCalendar
+      />,
+    );
+
+    const toCalendar = screen.getByRole('button', {
+      name: 'Ver calendario de próximos pagos',
+    });
+    expect(toCalendar).toHaveTextContent('Calendario');
+
+    await user.click(toCalendar);
+    expect(screen.getByText('Próximo pago')).toBeInTheDocument();
+    expect(screen.getAllByText('Suscripción vídeo').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: /30 nov 2026/ }));
+    expect(screen.getAllByText('Suscripción vídeo').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Ver próximo pago' }));
+    expect(screen.getByText('Próximo pago')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ver lista de próximos pagos' }));
+    expect(
+      screen.getByRole('group', { name: 'Próximos pagos en carrusel' }),
+    ).toBeInTheDocument();
+  });
 });

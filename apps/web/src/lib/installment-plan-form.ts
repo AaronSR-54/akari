@@ -38,6 +38,7 @@ export const splitModeOptions: Array<{
 export type InstallmentPlanFormValues = {
   accountId: string;
   concept: string;
+  category: string;
   total: string;
   installments: string;
   installmentAmount: string;
@@ -91,6 +92,7 @@ export function initialInstallmentPlanValues({
   return {
     accountId: plan?.accountId ?? account?.id ?? accounts[0]?.id ?? '',
     concept: plan?.concept ?? '',
+    category: plan?.category ?? 'Otros',
     total: plan ? amountInput(plan.totalMinor, plan.currency) : '',
     installments: plan ? String(plan.installments) : '',
     installmentAmount,

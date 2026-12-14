@@ -10,8 +10,9 @@ import {
   type InstallmentPlan,
   type Recurrence,
 } from '@akari/domain';
-import { Amount, Badge, Card, DateTile, IconRepeat, ProgressInline, SectionHeader, cn } from '@akari/ui';
+import { Amount, Badge, Card, DateTile, IconCalendar, IconList, IconRepeat, ProgressInline, cn } from '@akari/ui';
 import { CarouselDots } from './carousel-dots';
+import { UpcomingCalendar } from './upcoming-calendar';
 import { appTodayKey } from '../lib/clock';
 import { parseDateOnly } from '../lib/format';
 import { useCarousel } from '../hooks/layout/use-carousel';
@@ -68,6 +69,7 @@ function PlanRow({ plan }: { plan: InstallmentPlan }) {
               percent={progress.percent}
               status={status}
               label={plan.concept}
+              variant="pill"
               value={
                 <button
                   type="button"
@@ -113,7 +115,7 @@ function RecurrenceRow({ recurrence }: { recurrence: Recurrence }) {
             {overdue ? <Badge tone="negative">Atrasado</Badge> : null}
           </div>
           <div className="flex h-6 items-center">
-            <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-surface-sunken px-2 text-ui-10-strong text-text-secondary transition-colors duration-fast group-hover:bg-surface-raised">
+            <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-surface-sunken px-2 text-ui-10-strong text-text-secondary transition-colors duration-fast group-hover:bg-surface-raised">
               <IconRepeat size={16} />
               {frequencyLabel(recurrence.frequency)}
             </span>
@@ -140,6 +142,7 @@ export function UpcomingInstallments({
   hideEmptyOnMobile = false,
   title = 'Próximas cuotas',
   fill = true,
+  showCalendar = false,
 }: {
   plans: InstallmentPlan[];
   recurrences?: Recurrence[];
@@ -156,7 +159,10 @@ export function UpcomingInstallments({
   title?: string;
   /** Ocupa el alto de su columna. */
   fill?: boolean;
+  /** Añade el selector «Lista / Calendario» con el mes y el detalle lateral. */
+  showCalendar?: boolean;
 }) {
+  const [view, setView] = useState<'list' | 'calendar'>('list');
   const isDesktop = useMinWidth('(min-width: 1024px)');
   const listRef = useRef<HTMLDivElement>(null);
   const fitted = useFitCount(listRef, FITTED_ROW_HEIGHT);
@@ -198,31 +204,50 @@ export function UpcomingInstallments({
   return (
     <section
       aria-labelledby="proximas-cuotas"
-      className={cn('w-full', fill && 'h-full', hiddenOnMobile && 'hidden md:block')}
+      className={cn(
+        'w-full',
+        fill && 'h-full',
+        hiddenOnMobile && 'hidden md:block',
+        showCalendar && 'lg:min-h-installments-panel',
+      )}
     >
       <Card
         padding="none"
         className={cn('flex flex-col py-6', fill && 'h-full')}
         data-panel="installments"
       >
-        <div className="px-6">
-          <SectionHeader
-            id="proximas-cuotas"
-            title={title}
-            action={
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <span className="hidden text-ui-11 text-text-secondary sm:inline">
-                  {countLabel}
-                </span>
-                {action}
-              </div>
-            }
-          />
+        <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2 px-6">
+          <h2 id="proximas-cuotas" className="text-ui-13-strong text-text-primary">
+            {title}
+          </h2>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+            {showCalendar ? null : (
+              <span className="hidden text-ui-11 text-text-secondary sm:inline">{countLabel}</span>
+            )}
+            {!empty && showCalendar ? (
+              <button
+                type="button"
+                onClick={() => setView((current) => (current === 'list' ? 'calendar' : 'list'))}
+                aria-label={
+                  view === 'list'
+                    ? 'Ver calendario de próximos pagos'
+                    : 'Ver lista de próximos pagos'
+                }
+                className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-ui-10 text-text-secondary transition-colors duration-fast hover:bg-surface-sunken hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                {view === 'list' ? <IconCalendar size={16} /> : <IconList size={16} />}
+                <span>{view === 'list' ? 'Calendario' : 'Lista'}</span>
+              </button>
+            ) : null}
+            {action}
+          </div>
         </div>
         {empty ? (
           <div className="flex flex-1 flex-col items-start justify-center gap-2 px-6 pt-4">
             <p className="text-ui-11 text-text-secondary">{emptyMessage}</p>
           </div>
+        ) : showCalendar && view === 'calendar' ? (
+          <UpcomingCalendar plans={plans} recurrences={recurrences} today={today} />
         ) : (
           <div className={cn('flex flex-col pt-4', fitToHeight && 'min-h-0 flex-1')}>
             <div

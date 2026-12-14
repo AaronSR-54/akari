@@ -725,14 +725,21 @@ Las pantallas con panel lateral SHALL usar la misma proporción de columnas que 
 
 ### Requirement: Vuelta desde las subpáginas
 
-Las subpáginas SHALL ofrecer una vuelta plana a su ruta padre conocida. En móvil ocupa el hueco de la marca y sustituye al logo; en escritorio con navegación lateral va delante del título de `DesktopHeader`. SHALL medir al menos 44×44 px, MUST NOT añadir altura ni una fila y SHALL seguir visible al hacer scroll en móvil. Las páginas principales MUST NOT mostrarla y conservan el logo. SHALL ser un enlace, MUST NOT depender del historial y SHALL anunciarse como «Volver a {sección}».
+Las subpáginas SHALL ofrecer una vuelta a su ruta padre conocida. En móvil ocupa el hueco de la marca y sustituye al logo; en escritorio con navegación lateral va delante del título de `DesktopHeader`. SHALL medir al menos 44×44 px, MUST NOT añadir altura ni una fila y SHALL seguir visible al hacer scroll en móvil. En reposo SHALL ser plana, sin fondo ni borde; al desplazar la página SHALL aparecer una burbuja redonda con el mismo tratamiento que la píldora de acciones sobre el mismo hueco, sin cambiar el tamaño ni la posición del control ni la altura de la cabecera. Las páginas principales MUST NOT mostrarla y conservan el logo. SHALL ser un enlace, MUST NOT depender del historial y SHALL anunciarse como «Volver a {sección}».
 
 #### Scenario: Detalle de movimiento en móvil
 
 - **WHEN** la persona abre `/movimientos/<id>` en un ancho de móvil
-- **THEN** la barra superior muestra un botón volver plano de 44 px en el hueco del logo y el logo no aparece
+- **THEN** la barra superior muestra una vuelta de 44 px en el hueco del logo y el logo no aparece
 - **AND** el botón se anuncia como «Volver a Movimientos» y enlaza a `/movimientos`
 - **AND** el título de la página sigue visible en el contenido
+
+#### Scenario: Vuelta en burbuja al hacer scroll
+
+- **WHEN** la persona desplaza el contenido de una subpágina en móvil
+- **THEN** aparece una burbuja redonda con fondo, sombra y desenfoque sobre el mismo hueco de la vuelta, con el tratamiento de la píldora de buscar y avisos
+- **AND** el control conserva tamaño, posición y centro vertical, así que el chevron no salta, y la cabecera no cambia de altura ni de posición
+- **AND** al volver al inicio la vuelta recupera su estado plano
 
 #### Scenario: Vuelta al resumen desde una cuenta
 

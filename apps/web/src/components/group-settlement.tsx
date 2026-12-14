@@ -26,7 +26,7 @@ export function GroupSettlement({
   return (
     <section aria-labelledby="liquidacion">
       <Card padding="none" className="overflow-hidden">
-        <div className="border-b border-border-subtle px-4 py-3">
+        <div className="px-4 py-3">
           <SectionHeader
             id="liquidacion"
             title="Liquidación"
@@ -121,7 +121,7 @@ export function GroupSettlementHistory({
   return (
     <section aria-label="Historial de transferencias">
       <Card padding="none" className="overflow-hidden">
-        <div className="border-b border-border-subtle px-4 py-3">
+        <div className="px-4 py-3">
           <SectionHeader
             title="Historial de transferencias"
             action={

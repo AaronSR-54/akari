@@ -3,6 +3,7 @@ import {
   paymentCalendarInitialDate,
   paymentCalendarPage,
   paymentCalendarUpcoming,
+  paymentDayBadges,
   type PaymentCalendarEntry,
 } from '@web/lib/payment-calendar';
 
@@ -61,5 +62,16 @@ describe('calendario de pagos', () => {
       safePage: 2,
       firstIndex: 10,
     });
+  });
+
+  it('resume el importe del día con o sin divisa', () => {
+    const entries = [
+      entry({ id: 'a', date: '2026-12-05', amountMinor: 4500 }),
+      entry({ id: 'b', date: '2026-12-05', amountMinor: 2990 }),
+    ];
+    expect(paymentDayBadges(entries)['2026-12-05']?.label).toContain('74,90');
+    expect(
+      paymentDayBadges(entries, { hideCurrency: true })['2026-12-05']?.label,
+    ).toBe('74,90');
   });
 });

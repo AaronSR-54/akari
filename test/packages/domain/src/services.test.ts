@@ -1177,6 +1177,7 @@ describe('altas de plazos y recurrencias', () => {
     expect(plan.currency).toBe('USD');
     expect(plan.paidInstallments).toBe(0);
     expect(plan.installments).toBe(3);
+    expect(plan.category).toBe('Otros');
     expect(await repositories.installments.list()).toHaveLength(1);
     expect(await repositories.movements.list()).toHaveLength(0);
     expect(nextInstallment(plan)?.dueDate).toBe('2026-12-01');
@@ -1415,6 +1416,35 @@ describe('altas de plazos y recurrencias', () => {
     expect(cleared.downPaymentMinor).toBeUndefined();
     expect(cleared.finalPaymentMinor).toBeUndefined();
     expect(cleared.principalMinor).toBeUndefined();
+  });
+
+  it('guarda la categoría del plan y la hereda cada cuota registrada', async () => {
+    const repositories = memoryRepositories();
+    const created = await account(repositories);
+    const plan = await createInstallmentPlan(repositories, {
+      accountId: created.id,
+      concept: 'Sofá',
+      category: 'Vivienda',
+      totalMinor: 20000,
+      installments: 2,
+      firstDueDate: '2027-06-01',
+      frequency: 'monthly',
+    });
+
+    expect(plan.category).toBe('Vivienda');
+    const movement = await registerInstallment(repositories, plan.id);
+    expect(movement.category).toBe('Vivienda');
+
+    const updated = await updateInstallmentPlan(repositories, plan.id, {
+      accountId: created.id,
+      concept: 'Sofá',
+      category: 'Compras',
+      totalMinor: 20000,
+      installments: 2,
+      firstDueDate: '2027-06-01',
+      frequency: 'monthly',
+    });
+    expect(updated.category).toBe('Compras');
   });
 
   it('registra la cuota con la fecha indicada o con la de vencimiento', async () => {

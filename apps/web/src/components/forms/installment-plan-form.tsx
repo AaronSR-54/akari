@@ -14,7 +14,7 @@ import {
 } from '@akari/ui';
 import { useInstallmentPlanForm } from '../../hooks/forms/use-installment-plan-form';
 import { splitModeOptions } from '../../lib/installment-plan-form';
-import { frequencyOptions } from '../../lib/options';
+import { frequencyOptions, movementCategoryOptions } from '../../lib/options';
 import { AccountSelect } from '../account-select';
 
 export function InstallmentPlanForm({
@@ -42,6 +42,7 @@ export function InstallmentPlanForm({
   const {
     accountId,
     concept,
+    category,
     total,
     installments,
     installmentAmount,
@@ -63,6 +64,7 @@ export function InstallmentPlanForm({
     saving,
     setAccountId,
     setConcept,
+    setCategory,
     setTotal,
     setInstallments,
     setInstallmentAmount,
@@ -101,14 +103,22 @@ export function InstallmentPlanForm({
             required
           />
         )}
-        <TextField
-          label="Concepto"
-          value={concept}
-          onChange={(event) => setConcept(event.target.value)}
-          error={errors.concept}
-          required
-          autoComplete="off"
-        />
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextField
+            label="Concepto"
+            value={concept}
+            onChange={(event) => setConcept(event.target.value)}
+            error={errors.concept}
+            required
+            autoComplete="off"
+          />
+          <SelectField
+            label="Categoría"
+            value={category}
+            onValueChange={setCategory}
+            options={movementCategoryOptions}
+          />
+        </div>
         <p className="border-l-2 border-accent-strong pl-3 text-ui-11 text-text-secondary">
           Introduce los datos que recuerdes. Con al menos dos de los campos podemos calcular todo de
           forma automática.

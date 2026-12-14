@@ -20,10 +20,17 @@ function compactAmount(amountMinor: number, currency: string) {
   return formatMinor(amountMinor, currency).replace(/,00(\u00a0?\s?[€$£¥])$/, '$1');
 }
 
+/** Solo la cifra, sin símbolo ni código de divisa, para rejillas estrechas. */
+function amountOnly(amountMinor: number, currency: string) {
+  return compactAmount(amountMinor, currency).replace(/[^\d.,]/g, '');
+}
+
 /** Marcadores por día para el calendario: importe y fondo según el estado. */
 export function paymentDayBadges(
   entries: PaymentCalendarEntry[],
+  { hideCurrency = false }: { hideCurrency?: boolean } = {},
 ): Record<string, CalendarDayBadge> {
+  const formatAmount = hideCurrency ? amountOnly : compactAmount;
   const totals = new Map<
     string,
     {
@@ -54,7 +61,7 @@ export function paymentDayBadges(
   for (const [date, total] of totals) {
     badges[date] = {
       label: [...total.currencies.entries()]
-        .map(([currency, minor]) => compactAmount(minor, currency))
+        .map(([currency, minor]) => formatAmount(minor, currency))
         .join(' · '),
       ariaLabel: [...total.currencies.entries()]
         .map(([currency, minor]) => formatMinor(minor, currency))

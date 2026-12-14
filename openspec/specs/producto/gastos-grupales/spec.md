@@ -306,7 +306,8 @@ La aplicación SHALL presentar la lista de grupos como un balance global por div
 - **THEN** la parte superior resume en dos cajas los totales de «Debes» y «Te deben» por divisa
 - **AND** cada grupo aparece como una tarjeta blanca sobre un bloque hundido con avatares, número de miembros, las dos direcciones y la contraparte
 - **AND** los grupos se ordenan primero por lo que la persona debe pagar, después por lo que le deben, luego los que no le afectan y al final los saldados
-- **AND** el sentido sin deuda muestra «—» y un grupo saldado muestra una fila «Saldado» en lugar de dos cajas vacías
+- **AND** el sentido sin deuda muestra «0 €» atenuado, sin guion, y un grupo saldado conserva las dos cajas a 0 € y una línea positiva «Saldado»
+- **AND** sin perfil reconocido no se pintan las cajas y manda la línea «Pendiente de liquidar» con el total del grupo
 - **AND** cada tarjeta enlaza al detalle del grupo
 - **AND** la lista conserva las acciones «Contactos» y «Crear grupo»
 

@@ -17,6 +17,7 @@ import {
 import { formatLongDate } from '../lib/format';
 import type { PaymentEntry, PaymentMonthGroup } from '../lib/payments';
 import { useNearViewport } from '../hooks/layout/use-near-viewport';
+import { BankIcon } from './bank-icon';
 
 type ListProps = {
   today: string;
@@ -75,6 +76,7 @@ export const PaymentRow = memo(function PaymentRow({
                       : 'on-track'
               }
               label={entry.concept}
+              variant="pill"
               value={
                 <span>
                   {entry.installmentNumber} de {entry.installmentTotal}
@@ -87,34 +89,33 @@ export const PaymentRow = memo(function PaymentRow({
               Ingreso
             </span>
           ) : entry.frequency ? (
-            <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-surface-sunken px-2 text-ui-10-strong text-text-secondary transition-colors duration-fast group-hover:bg-surface-raised">
+            <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-surface-sunken px-2 text-ui-10-strong text-text-secondary transition-colors duration-fast group-hover:bg-surface-raised">
               <IconRepeat size={16} />
               {frequencyLabel(entry.frequency)}
             </span>
           ) : null}
-          {entry.category && entry.category !== 'A plazos' ? (
-            <>
-              <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
-                {categoryColor ? <CategoryDot color={categoryColor} /> : null}
-                {entry.category}
-              </span>
-              <span
-                aria-hidden="true"
-                className="hidden h-3.5 w-px shrink-0 bg-border-strong sm:inline-block"
-              />
-            </>
+          {entry.category ? (
+            <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+              {categoryColor ? <CategoryDot color={categoryColor} /> : null}
+              {entry.category}
+            </span>
           ) : null}
-          <span className="min-w-0 truncate">{entry.accountName}</span>
         </p>
       </div>
 
-      <Amount
-        minor={entry.amountMinor}
-        currency={entry.currency}
-        type={entry.income ? 'income' : undefined}
-        signed={entry.income}
-        className="shrink-0 text-ui-16-bold"
-      />
+      <div className="flex shrink-0 flex-col items-end gap-0.5">
+        <Amount
+          minor={entry.amountMinor}
+          currency={entry.currency}
+          type={entry.income ? 'income' : undefined}
+          signed={entry.income}
+          className="text-ui-16-bold"
+        />
+        <span className="flex max-w-28 items-center gap-1 text-ui-10 text-text-tertiary">
+          <BankIcon bankId={entry.accountBankId} size={16} />
+          <span className="min-w-0 truncate">{entry.accountName}</span>
+        </span>
+      </div>
 
       <IconChevronLeft
         size={16}

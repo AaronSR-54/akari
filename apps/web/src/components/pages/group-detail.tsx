@@ -150,7 +150,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                       className={settledTransfers.length > 0 ? 'lg:col-span-3' : undefined}
                     >
                       <Card padding="none" className="overflow-hidden">
-                        <div className="border-b border-border-subtle px-4 py-3">
+                        <div className="px-4 py-3">
                           <SectionHeader
                             id="ultimos-gastos"
                             title="Últimos gastos"
@@ -183,7 +183,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
               {tab === 'gastos' ? (
                 <section aria-labelledby="gastos-grupo">
                   <Card padding="none" className="overflow-hidden">
-                    <div className="border-b border-border-subtle px-4 py-3">
+                    <div className="px-4 py-3">
                       <SectionHeader
                         id="gastos-grupo"
                         title="Gastos del grupo"

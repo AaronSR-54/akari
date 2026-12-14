@@ -148,9 +148,11 @@ module.exports = {
         "hairline": "5px",
         "row-relaxed": "58px",
         "top-expense-min": "174px",
+        "installments-panel": "404px",
         "sidebar-collapsed": "76px",
         "sidebar-expanded": "240px",
         "header": "72px",
+        "mobile-nav-clearance": "112px",
         "content-offset": "108px",
         "content-offset-expanded": "272px"
       },

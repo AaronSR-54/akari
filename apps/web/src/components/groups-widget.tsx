@@ -26,8 +26,8 @@ export function GroupsWidget({
   const memberName = currentUserName(settings);
 
   const rows = summaries ? groupSummaryRows(summaries, memberName) : [];
-  const pendingRows = rows.filter((row) => row.view.kind !== 'settled');
-  const visibleRows = sortGroupRows(pendingRows).slice(0, limit);
+  const pendingCount = rows.filter((row) => row.view.kind !== 'settled').length;
+  const visibleRows = sortGroupRows(rows).slice(0, limit);
   const { ref, index, goTo, onScroll, onKeyDown } = useCarousel(visibleRows.length);
 
   return (
@@ -37,7 +37,11 @@ export function GroupsWidget({
           <h2 id="grupos-widget" className="text-ui-13-strong text-text-primary">
             Grupos
           </h2>
-          {pendingRows.length > 0 ? <Badge tone="neutral">{pendingRows.length}</Badge> : null}
+          {pendingCount > 0 ? (
+            <Badge tone="neutral">{pendingCount}</Badge>
+          ) : summaries && summaries.length > 0 ? (
+            <Badge tone="positive">Al día</Badge>
+          ) : null}
         </div>
         <Link
           href="/grupos"
@@ -69,18 +73,13 @@ export function GroupsWidget({
             Ir a grupos
           </Link>
         </div>
-      ) : visibleRows.length === 0 ? (
-        <div className="mt-3 flex items-center gap-2 px-6 text-ui-11 text-text-secondary max-sm:px-4">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-status-positive" />
-          Todo saldado. No tienes liquidaciones pendientes.
-        </div>
       ) : (
         <>
-          <GroupTotals rows={rows} className="px-6 py-3 max-sm:px-4" />
+          <GroupTotals rows={rows} className="px-6 py-3 max-sm:px-4" includeZero />
           <div
             ref={ref}
             role="group"
-            aria-label="Grupos pendientes"
+            aria-label="Grupos"
             tabIndex={0}
             onScroll={onScroll}
             onKeyDown={onKeyDown}

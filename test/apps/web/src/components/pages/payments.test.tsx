@@ -92,6 +92,7 @@ const account: Account = {
   id: 'acc-1',
   name: 'Cuenta diaria',
   type: 'personal',
+  bankId: 'bbva',
 };
 
 const recurrence: Recurrence = {
@@ -156,6 +157,9 @@ describe('PaymentsScreen', () => {
         .getAllByRole('link', { name: /Ver detalle de Portátil/ })[0]
         ?.getAttribute('href'),
     ).toBe('/cuotas/plan-1');
+    const fila = screen.getAllByRole('link', { name: /Ver detalle de Vídeo/ })[0];
+    expect(fila?.querySelector('[data-bank="bbva"]')).not.toBeNull();
+    expect(screen.getAllByText('Cuenta diaria').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /Pausar|Editar|Finalizar|Eliminar/ })).toBeNull();
   });
 
