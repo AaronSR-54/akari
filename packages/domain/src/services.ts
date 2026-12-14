@@ -873,6 +873,7 @@ export async function unsettlePlannedMovement(
 export type InstallmentPlanInput = {
   accountId: string;
   concept: string;
+  category?: string | null;
   totalMinor?: number | null;
   installments?: number | null;
   endDate?: string | null;
@@ -941,6 +942,7 @@ export async function createInstallmentPlan(
     id: createId('plan'),
     accountId: account.id,
     concept: input.concept.trim(),
+    category: (input.category ?? '').trim() || 'Otros',
     totalMinor: resolved.totalMinor,
     currency: account.currency,
     installments: resolved.installments,
@@ -1122,6 +1124,7 @@ export async function deleteRecurrence(
 export type InstallmentPlanEditInput = {
   accountId: string;
   concept: string;
+  category?: string | null;
   totalMinor?: number | null;
   installments?: number | null;
   installmentAmountMinor?: number | null;
@@ -1174,6 +1177,7 @@ export async function updateInstallmentPlan(
     ...plan,
     accountId: account.id,
     concept,
+    category: (input.category ?? plan.category ?? '').trim() || 'Otros',
     totalMinor: resolved.totalMinor,
     currency: account.currency,
     installments: resolved.installments,
@@ -1273,7 +1277,7 @@ export async function registerInstallment(
       currency: plan.currency,
       date: input.date ?? next.dueDate,
       concept: `${plan.concept} · cuota ${next.number}/${plan.installments}`,
-      category: 'Plazos',
+      category: plan.category ?? 'Plazos',
       installmentPlanId: plan.id,
       createdAt: nowIso(),
     };

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Account, InstallmentPlan, Recurrence } from '@akari/domain';
 import {
   activeAccountIds,
+  buildAccountBanks,
   buildAccountNames,
   buildPaymentEntries,
   buildPaymentSchedule,
@@ -131,6 +132,7 @@ describe('buildPaymentEntries', () => {
         plan({ id: 'finished', paidInstallments: 1, finishedAt: '2026-11-20' }),
       ],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
     });
 
@@ -149,6 +151,7 @@ describe('buildPaymentEntries', () => {
       recurrences: [recurrence({ id: 'suscripcion' })],
       plans: [plan({ id: 'compra', paidInstallments: 1 })],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
     });
 
@@ -163,11 +166,26 @@ describe('buildPaymentEntries', () => {
       recurrences: [recurrence({ accountId: 'missing' })],
       plans: [],
       accountNames: new Map(),
+      accountBanks: new Map(),
       today: TODAY,
     });
 
     expect(rows[0]?.accountName).toBe('—');
     expect(rows[0]?.meta).toBe('Mensual · —');
+    expect(rows[0]?.accountBankId).toBeNull();
+  });
+
+  it('lleva el banco de la cuenta a la fila', () => {
+    const withBank = account({ bankId: 'bbva' });
+    const entries = buildPaymentEntries({
+      recurrences: [recurrence({ id: 'suscripcion' })],
+      plans: [plan({ id: 'compra', paidInstallments: 1 })],
+      accountNames: buildAccountNames([withBank]),
+      accountBanks: buildAccountBanks([withBank]),
+      today: TODAY,
+    });
+
+    expect(entries.map((item) => item.accountBankId)).toEqual(['bbva', 'bbva']);
   });
 });
 
@@ -202,6 +220,7 @@ describe('buildPaymentSchedule', () => {
       recurrences: [recurrence({ nextDate: '2026-12-01' })],
       plans: [],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
       filter: 'all',
     });
@@ -219,6 +238,7 @@ describe('buildPaymentSchedule', () => {
       ],
       plans: [],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
       filter: 'all',
     });
@@ -237,6 +257,7 @@ describe('buildPaymentSchedule', () => {
       recurrences: [recurrence({ id: 'rec-1', concept: 'Vídeo' })],
       plans: [plan({ id: 'plan-1', concept: 'Portátil' })],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
       filter: 'all',
     });
@@ -252,6 +273,7 @@ describe('buildPaymentSchedule', () => {
       recurrences: [recurrence({ paused: true })],
       plans: [],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
       filter: 'all',
     });
@@ -268,6 +290,7 @@ describe('buildPaymentSchedule', () => {
         plan({ id: 'far', firstDueDate: '2028-01-10' }),
       ],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
       filter: 'all',
     });
@@ -283,6 +306,7 @@ describe('buildPaymentSchedule', () => {
       recurrences: [recurrence({ nextDate: '2026-12-01' })],
       plans: [plan()],
       accountNames: buildAccountNames([account()]),
+      accountBanks: buildAccountBanks([account()]),
       today: TODAY,
     };
 

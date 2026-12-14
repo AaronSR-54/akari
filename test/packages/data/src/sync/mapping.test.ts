@@ -169,6 +169,13 @@ describe('mapeo de sincronización', () => {
     ).toEqual(planned);
   });
 
+  it('sincroniza la categoría de un plan de plazos', () => {
+    const withCategory = { ...plan, category: 'Compras' };
+    const row = remote(toRemoteRow('installments', withCategory));
+    expect(row.category).toBe('Compras');
+    expect(fromRemoteRow('installments', row)).toEqual(withCategory);
+  });
+
   it('sincroniza la finalización de un plan de plazos', () => {
     const finished = { ...plan, finishedAt: '2026-11-29' };
     expect(fromRemoteRow('installments', remote(toRemoteRow('installments', finished)))).toEqual(
@@ -198,6 +205,7 @@ describe('mapeo de sincronización', () => {
     delete row.final_payment_minor;
     delete row.principal_minor;
     delete row.last_due_date;
+    delete row.category;
     expect(fromRemoteRow('installments', row)).toEqual(plan);
   });
 

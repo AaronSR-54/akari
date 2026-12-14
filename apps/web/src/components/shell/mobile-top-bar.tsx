@@ -35,7 +35,7 @@ export function MobileTopBar({
         className="safe-top sticky top-0 z-30 -mb-14 flex h-auto min-h-14 items-center px-5 md:hidden"
       >
         {back ? (
-          <BackLink target={back} />
+          <BackLink target={back} bubbled={scrolled} />
         ) : (
           <Link
             href="/"

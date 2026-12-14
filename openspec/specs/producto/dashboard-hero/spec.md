@@ -500,7 +500,7 @@ El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en
 
 - **WHEN** hay más pagos activos que los que caben en una página
 - **THEN** los puntos recorren todos los pagos activos sin un tope de cuatro
-- **AND** el encabezado indica el total de pagos activos, no solo los visibles
+- **AND** el resumen no muestra un contador de pagos activos en el encabezado
 
 #### Scenario: Navegación con ratón y teclado en escritorio
 
@@ -556,6 +556,17 @@ El resumen SHALL mostrar «Próximos pagos» en la columna izquierda del hero en
 - **AND** el registro sigue disponible en el detalle del plan o de la recurrencia
 - **AND** el resumen no crea movimientos por sí solo
 
+#### Scenario: Vista de calendario
+
+- **WHEN** se pulsa «Calendario» en el control de vista de la cabecera de «Próximos pagos»
+- **THEN** se muestra el mes en curso en una rejilla que estira sus semanas al alto del contenedor, con cada pago pendiente o vencido marcado con su importe y flechas para cambiar de mes sin retroceder antes del mes actual
+- **AND** a la derecha, el panel de detalle ocupa el alto del contenedor y muestra «Próximo pago» con concepto, importe, fecha y estado, seguido de los dos siguientes
+- **AND** al seleccionar un día, el panel muestra los pagos de ese día o «Sin pagos este día» y permite volver al próximo pago
+- **AND** no hay leyenda de colores ni total del mes al pie del calendario
+- **AND** el control de vista muestra el icono de calendario o de lista según la vista activa y la tarjeta conserva el mismo alto en ambas
+- **AND** «Lista» conserva el carrusel y la paginación actuales
+- **AND** la cabecera muestra el cambio de vista donde antes iba el contador, conserva «Ver todos los pagos» a la derecha y ya no ofrece «Planificar»
+
 #### Scenario: Sin pagos activos
 
 - **WHEN** no hay ningún plan ni recurrente de gasto activo y el ancho es de escritorio
@@ -608,25 +619,31 @@ En escritorio, el hero SHALL usar el mismo hueco de 16 px que el resto de panele
 
 ### Requirement: Widget de grupos en el resumen
 
-El resumen SHALL incluir un widget de grupos con la posición personal de hasta tres grupos con liquidaciones pendientes, ordenados primero por lo que la persona debe pagar y después por lo que le deben, mostrados de uno en uno en un carrusel con puntos, y un enlace a la lista completa de grupos. SHALL NOT sumar importes de grupos con divisas distintas.
+El resumen SHALL incluir un widget de grupos con la posición personal de hasta tres grupos —primero los pendientes, con los que la persona debe pagar antes que los que le deben, y después los saldados—, mostrados de uno en uno en un carrusel con puntos, y un enlace a la lista completa de grupos. El widget SHALL mantener el mismo alto haya o no liquidaciones, mostrando los totales por divisa a cero y los grupos saldados cuando no hay deuda. SHALL NOT sumar importes de grupos con divisas distintas.
 
 #### Scenario: Grupos con liquidaciones pendientes
 
 - **WHEN** se abre el resumen y hay grupos con transferencias pendientes
-- **THEN** el widget resume por divisa lo que la persona debe y lo que le deben en dos cajas neutras —«Debes en total» y «Te deben en total»— y muestra hasta tres grupos, primero los que debe pagar y después los que le deben
-- **AND** cada grupo aparece como una tarjeta blanca dentro de un bloque hundido, con avatares, nombre, número de miembros y los dos importes —«Debes» y «Te deben»— en cajas tintadas, mostrando «—» en el sentido que no tenga deuda
+- **THEN** el widget resume por divisa lo que la persona debe y lo que le deben en dos cajas neutras —«Debes en total» y «Te deben en total»— y muestra hasta tres grupos, primero los que debe pagar, después los que le deben, luego los que no le afectan y al final los saldados
+- **AND** la cabecera muestra el número de grupos pendientes como contador
+- **AND** cada grupo aparece como una tarjeta blanca dentro de un bloque hundido, con avatares, nombre, número de miembros y los dos importes —«Debes» y «Te deben»— en cajas tintadas, mostrando «0 €» atenuado en el sentido que no tenga deuda
 - **AND** los grupos se separan por el fondo hundido y el aire entre tarjetas, sin líneas divisorias
 - **AND** un grupo con deudas en ambos sentidos muestra los dos importes a la vez
 - **AND** debajo de los importes se resume la contraparte: «Pagas a…», «… te debe», «Entre otros» o «Sin tu parte»
 - **AND** los grupos que no afectan a la persona aparecen después con «Entre otros»
 - **AND** cada mini-tarjeta enlaza al detalle del grupo y «Ver todos» enlaza a `/grupos`
-- **AND** los grupos saldados no ocupan filas
+
+#### Scenario: Todo saldado
+
+- **WHEN** se abre el resumen y ningún grupo tiene transferencias pendientes
+- **THEN** el widget mantiene su altura, muestra las dos cajas de totales por divisa a «0 €» y la insignia positiva «Al día» en la cabecera
+- **AND** el carrusel sigue mostrando hasta tres grupos, con sus importes a cero y la línea «Saldado», en lugar de ocultarlos
 
 #### Scenario: Paginación de grupos
 
-- **WHEN** hay más de un grupo pendiente
+- **WHEN** hay más de un grupo
 - **THEN** el widget muestra una tarjeta por página y puntos para cambiar de grupo, conservando el orden por urgencia
-- **AND** con un solo grupo pendiente no aparecen puntos
+- **AND** con un solo grupo no aparecen puntos
 
 #### Scenario: Sin grupos
 

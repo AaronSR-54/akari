@@ -230,7 +230,7 @@ export function BalanceMovementsWidget({
             ) : null}
           </div>
           {monthTotals ? (
-            <dl className="flex flex-col gap-1 border-t border-border-subtle pt-2.5">
+            <dl className="mt-2.5 flex flex-col gap-1 rounded-lg bg-surface-sunken px-3 py-2.5">
               {monthTotals.map((row) => (
                 <div key={row.id} className="flex items-baseline justify-between gap-4">
                   <dt className="text-ui-10 text-text-secondary">{row.label}</dt>

@@ -122,18 +122,22 @@ export function groupPositionBadgeTone(kind: GroupPositionKind): BadgeTone {
   }
 }
 
-export function sumGroupTotals(rows: GroupSummaryRow[]): GroupTotalsEntry[] {
+export function sumGroupTotals(
+  rows: GroupSummaryRow[],
+  { includeZero = false }: { includeZero?: boolean } = {},
+): GroupTotalsEntry[] {
   const totals = new Map<string, GroupTotalsEntry>();
   for (const row of rows) {
-    if (!row.position) continue;
     const currency = row.summary.group.currency;
     const current = totals.get(currency) ?? { currency, incomingMinor: 0, outgoingMinor: 0 };
-    current.incomingMinor += row.position.incomingMinor;
-    current.outgoingMinor += row.position.outgoingMinor;
+    if (row.position) {
+      current.incomingMinor += row.position.incomingMinor;
+      current.outgoingMinor += row.position.outgoingMinor;
+    }
     totals.set(currency, current);
   }
   return [...totals.values()].filter(
-    (entry) => entry.incomingMinor > 0 || entry.outgoingMinor > 0,
+    (entry) => includeZero || entry.incomingMinor > 0 || entry.outgoingMinor > 0,
   );
 }
 
@@ -233,14 +237,22 @@ function DirectionAmount({
         'flex min-w-0 flex-col rounded-lg',
         size === 'compact' ? 'gap-0.5' : 'gap-1',
         boxPadding[size],
-        kind === 'incoming' ? 'bg-status-positive-soft' : 'bg-status-warning-soft',
+        hasAmount
+          ? kind === 'incoming'
+            ? 'bg-status-positive-soft'
+            : 'bg-status-warning-soft'
+          : 'bg-surface-sunken',
       )}
     >
       <p
         className={cn(
           'uppercase tracking-overline',
           labelText[size],
-          kind === 'incoming' ? 'text-status-positive-text' : 'text-status-warning-text',
+          hasAmount
+            ? kind === 'incoming'
+              ? 'text-status-positive-text'
+              : 'text-status-warning-text'
+            : 'text-text-secondary',
         )}
       >
         {label}
@@ -249,18 +261,19 @@ function DirectionAmount({
         className={cn(
           'truncate font-tabular',
           amountText[size],
-          hasAmount ? 'text-text-primary' : 'text-text-disabled',
+          hasAmount ? 'text-text-primary' : 'text-text-secondary',
         )}
       >
-        {hasAmount ? formatMinor(amountMinor, currency) : '—'}
+        {formatMinor(amountMinor, currency)}
       </p>
     </div>
   );
 }
 
-function SettledRow({ size }: { size: TileSize }) {
+/** Marca sobria del grupo sin deuda, bajo las dos cajas a cero. */
+export function SettledNote({ size }: { size: TileSize }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-status-positive-soft px-3 py-2.5">
+    <p className={cn('flex items-center gap-2', metaText[size])}>
       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-status-positive" />
       <span
         className={cn(
@@ -270,14 +283,12 @@ function SettledRow({ size }: { size: TileSize }) {
       >
         Saldado
       </span>
-      <span className={cn('truncate text-text-secondary', metaText[size])}>
-        Sin transferencias pendientes
-      </span>
-    </div>
+      <span className="min-w-0 truncate text-text-secondary">Sin transferencias pendientes</span>
+    </p>
   );
 }
 
-/** Cajas de dirección —«Debes» y «Te deben»— o fila de saldado. */
+/** Cajas de dirección —«Debes» y «Te deben»— con el sentido sin deuda en cero. */
 export function GroupDirections({
   row,
   size = 'compact',
@@ -292,9 +303,9 @@ export function GroupDirections({
   const outgoing = position?.outgoingMinor ?? 0;
   const incoming = position?.incomingMinor ?? 0;
 
-  if (view.kind === 'settled') {
-    return <SettledRow size={size} />;
-  }
+  // Sin perfil reconocido no hay dirección atribuible: manda la línea de
+  // «Pendiente de liquidar» y las cajas sobran.
+  if (view.kind === 'unresolved') return null;
 
   return (
     <div className={cn('grid grid-cols-2', gridGap[size], className)}>
@@ -329,7 +340,12 @@ export function GroupPositionBlock({
   const { view } = row;
 
   if (view.kind === 'settled') {
-    return <SettledRow size={size} />;
+    return (
+      <div className={cn('flex flex-col', blockGap[size], className)}>
+        <GroupDirections row={row} size={size} />
+        <SettledNote size={size} />
+      </div>
+    );
   }
 
   return (
@@ -432,10 +448,10 @@ function GlobalTotal({
         className={cn(
           'truncate font-tabular',
           size === 'page' ? 'text-ui-28-bold' : 'text-ui-20-bold',
-          hasAmount ? 'text-text-primary' : 'text-text-disabled',
+          hasAmount ? 'text-text-primary' : 'text-text-secondary',
         )}
       >
-        {hasAmount ? formatMinor(amountMinor, currency) : '—'}
+        {formatMinor(amountMinor, currency)}
       </p>
     </div>
   );
@@ -445,12 +461,14 @@ export function GroupTotals({
   rows,
   size = 'compact',
   className,
+  includeZero = false,
 }: {
   rows: GroupSummaryRow[];
   size?: 'compact' | 'page';
   className?: string;
+  includeZero?: boolean;
 }) {
-  const entries = sumGroupTotals(rows);
+  const entries = sumGroupTotals(rows, { includeZero });
   if (entries.length === 0) return null;
   const singleCurrency = entries.length === 1;
 

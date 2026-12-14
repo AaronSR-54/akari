@@ -184,6 +184,24 @@ describe('data display', () => {
     expect(screen.getByText('3 de 12')).toBeInTheDocument();
   });
 
+  it('progress inline pill iguala la cápsula de las recurrentes con un anillo', () => {
+    render(
+      <ProgressInline
+        paid={3}
+        total={12}
+        percent={25}
+        status="on-track"
+        label="Portátil"
+        variant="pill"
+      />,
+    );
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
+    const capsule = screen.getByText('3 de 12').parentElement;
+    expect(capsule).toHaveClass('rounded-full');
+    expect(capsule).toHaveClass('bg-surface-sunken');
+    expect(capsule).toHaveClass('group-hover:bg-surface-raised');
+  });
+
   it('date tile muestra día y mes y anuncia la fecha completa', () => {
     render(<DateTile date="2026-12-15" />);
     const tile = document.querySelector('time[datetime="2026-12-15"]');

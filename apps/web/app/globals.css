@@ -78,7 +78,7 @@
 
   @media (max-width: 767px) {
     main.safe-bottom-content {
-      padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(var(--size-mobile-nav-clearance) + env(safe-area-inset-bottom, 0px));
     }
   }
 

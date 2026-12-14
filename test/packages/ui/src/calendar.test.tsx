@@ -112,6 +112,21 @@ describe('calendar', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('no retrocede antes del mes mínimo', async () => {
+    const user = userEvent.setup();
+    renderCalendar({ minMonth: '2026-11' });
+
+    expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Mes siguiente' }));
+    expect(screen.getByRole('grid', { name: 'Diciembre 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Mes anterior' }));
+    expect(screen.getByRole('grid', { name: 'Noviembre 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeDisabled();
+  });
+
   it('camina por días, semanas y meses con el teclado', async () => {
     const user = userEvent.setup();
     renderCalendar();

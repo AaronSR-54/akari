@@ -91,7 +91,7 @@ beforeEach(() => {
 });
 
 describe('GroupsWidget', () => {
-  it('prioriza lo que debes, muestra ambas direcciones y oculta los grupos saldados', () => {
+  it('prioriza lo que debes, muestra ambas direcciones y deja los saldados al final', () => {
     render(<GroupsWidget />);
 
     const pisoLink = screen.getByRole('link', { name: /Piso compartido/ });
@@ -104,14 +104,14 @@ describe('GroupsWidget', () => {
     expect(within(pisoLink).getByText('50,00 €')).toBeVisible();
     expect(within(pisoLink).getByText('Pagas a Ana')).toBeVisible();
     expect(within(pisoLink).getByText('Te deben')).toBeVisible();
-    expect(within(pisoLink).getByText('—')).toBeVisible();
+    expect(within(pisoLink).getByText('0,00 €')).toBeVisible();
 
     expect(within(viajeLink).getByText('Te deben')).toBeVisible();
     expect(within(viajeLink).getByText('20,00 €')).toBeVisible();
     expect(within(viajeLink).getByText('Luis te debe')).toBeVisible();
 
     expect(within(cenaLink).getByText('Entre otros · sin transferencias tuyas')).toBeVisible();
-    expect(within(cenaLink).getAllByText('—')).toHaveLength(2);
+    expect(within(cenaLink).getAllByText('0,00 €')).toHaveLength(2);
 
     expect(
       pisoLink.compareDocumentPosition(viajeLink) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -185,11 +185,17 @@ describe('GroupsWidget', () => {
     expect(within(link).getByText('Pagas a Ana')).toBeVisible();
   });
 
-  it('resume que todo está saldado cuando no hay liquidaciones pendientes', () => {
+  it('enseña los grupos saldados y los totales a cero cuando no hay liquidaciones pendientes', () => {
     state.summaries = [saldadoSummary];
     render(<GroupsWidget />);
 
-    expect(screen.getByText(/Todo saldado/)).toBeVisible();
+    expect(screen.getByText('Al día')).toBeVisible();
+    expect(screen.getByText('Debes en total')).toBeVisible();
+    expect(screen.getByText('Te deben en total')).toBeVisible();
+
+    const link = screen.getByRole('link', { name: /Saldado/ });
+    expect(within(link).getAllByText('Saldado').length).toBeGreaterThan(0);
+    expect(within(link).getAllByText('0,00 €')).toHaveLength(2);
   });
 
   it('muestra el esqueleto mientras llegan los resúmenes', () => {

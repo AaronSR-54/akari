@@ -6,6 +6,7 @@ import { Badge, Card } from '@akari/ui';
 import {
   GroupDirections,
   MemberStack,
+  SettledNote,
   counterpartSummary,
   groupPositionBadgeTone,
   type GroupSummaryRow,
@@ -24,7 +25,7 @@ export function GroupDetailPositionCard({
   const showsBadge = view.kind !== 'settled';
   const detail =
     view.kind === 'settled' ? 'Grupo al día' : (view.detail ?? 'Sin transferencias pendientes');
-  const amount = view.kind === 'settled' ? '—' : formatMinor(view.amountMinor, group.currency);
+  const amount = formatMinor(view.amountMinor, group.currency);
 
   return (
     <Card padding="md" className="flex flex-col gap-4" data-panel="group-position">
@@ -46,9 +47,11 @@ export function GroupDetailPositionCard({
           {memberCount} {memberCount === 1 ? 'miembro' : 'miembros'} · {group.currency}
         </p>
       </div>
-      {view.kind !== 'settled' ? (
+      {view.kind === 'settled' ? (
+        <SettledNote size="page" />
+      ) : (
         <p className="text-ui-11 text-text-secondary">{counterpartSummary(row)}</p>
-      ) : null}
+      )}
       <GroupDirections row={row} size="page" />
       {action}
     </Card>

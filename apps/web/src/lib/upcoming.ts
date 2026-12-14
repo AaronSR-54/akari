@@ -1,10 +1,14 @@
 import {
+  addFrequency,
   formatMinor,
+  installmentAmounts,
+  installmentDueDate,
   installmentProgress,
   nextInstallment,
   type InstallmentPlan,
   type Recurrence,
 } from '@akari/domain';
+import type { PaymentCalendarEntry } from './payment-calendar';
 
 export type ProgressMode = 'fraction' | 'remaining' | 'amount';
 
@@ -113,4 +117,71 @@ export function upcomingCountLabel(
   const plural = hasRecurrences ? 'pagos' : 'planes';
   if (limited) return `${listed} de ${totalActive} ${plural} activos`;
   return totalActive === 1 ? `1 ${noun} activo` : `${totalActive} ${plural} activos`;
+}
+
+/** Tope de ocurrencias que se recorren al proyectar un mes del calendario. */
+const MONTH_OCCURRENCE_GUARD = 400;
+
+/**
+ * Pagos de un mes concreto para el calendario del resumen: las cuotas
+ * pendientes de los planes y las ocurrencias de las recurrencias de gasto que
+ * caen en el mes visible. Solo incluye lo próximo (nunca pagos ya hechos).
+ */
+export function buildUpcomingMonthEntries(
+  plans: InstallmentPlan[],
+  recurrences: Recurrence[],
+  month: string,
+  today: string,
+): PaymentCalendarEntry[] {
+  const monthStart = `${month}-01`;
+  const monthEnd = `${month}-31`;
+  const entries: PaymentCalendarEntry[] = [];
+
+  for (const recurrence of recurrences) {
+    if (recurrence.type !== 'expense' || recurrence.paused) continue;
+    let cursor = recurrence.nextDate;
+    let guard = 0;
+    while (cursor < monthStart && guard < MONTH_OCCURRENCE_GUARD) {
+      cursor = addFrequency(cursor, recurrence.frequency);
+      guard += 1;
+    }
+    while (cursor <= monthEnd && guard < MONTH_OCCURRENCE_GUARD) {
+      if (recurrence.endDate && cursor > recurrence.endDate) break;
+      entries.push({
+        id: `recurrence-${recurrence.id}-${cursor}`,
+        date: cursor,
+        label: recurrence.concept,
+        concept: recurrence.concept,
+        amountMinor: recurrence.amountMinor,
+        currency: recurrence.currency,
+        status: cursor < today ? 'overdue' : 'pending',
+      });
+      cursor = addFrequency(cursor, recurrence.frequency);
+      guard += 1;
+    }
+  }
+
+  for (const plan of plans) {
+    if (plan.finishedAt) continue;
+    installmentAmounts(plan).forEach((amount, index) => {
+      if (index < plan.paidInstallments) return;
+      const date = installmentDueDate(plan, index);
+      if (!date.startsWith(month)) return;
+      entries.push({
+        id: `plan-${plan.id}-${index + 1}`,
+        date,
+        label: `Cuota ${index + 1}`,
+        concept: plan.concept,
+        amountMinor: amount,
+        currency: plan.currency,
+        status: date < today ? 'overdue' : 'pending',
+      });
+    });
+  }
+
+  return entries.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      (a.concept ?? a.label).localeCompare(b.concept ?? b.label, 'es'),
+  );
 }

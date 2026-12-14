@@ -56,6 +56,19 @@ export function IconArrows(props: IconProps) {
   );
 }
 
+export function IconList(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M8.5 6h12" />
+      <path d="M8.5 12h12" />
+      <path d="M8.5 18h12" />
+      <path d="M4 6h.01" />
+      <path d="M4 12h.01" />
+      <path d="M4 18h.01" />
+    </svg>
+  );
+}
+
 export function IconRepeat(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -296,6 +309,7 @@ export const icons = {
   home: IconHome,
   wallet: IconWallet,
   arrows: IconArrows,
+  list: IconList,
   users: IconUsers,
   add: IconAdd,
   check: IconCheck,

@@ -91,10 +91,30 @@ describe('vuelta desde subpáginas', () => {
     const enlace = screen.getByRole('link', { name: 'Volver a Movimientos' });
     expect(enlace).toHaveAttribute('href', '/movimientos');
     expect(enlace).toHaveAttribute('data-back-link');
+    expect(enlace).toHaveAttribute('data-back-link-bubbled', 'true');
     expect(enlace).not.toHaveAttribute('aria-hidden');
-    expect(enlace.className).toContain('h-11');
+    expect(enlace.className).toContain('h-12');
+    expect(enlace.className).toContain('elevation-2');
+    expect(enlace.className).toContain('bg-surface-raised/90');
     expect(enlace.className).not.toContain('opacity-0');
     expect(screen.queryByRole('img', { name: 'akari' })).toBeNull();
+  });
+
+  it('móvil: sin scroll la flecha queda plana, sin burbuja', () => {
+    render(
+      <MobileTopBar
+        onOpenSearch={vi.fn()}
+        onToggleNotifications={vi.fn()}
+        notificationCount={0}
+        notificationsOpen={false}
+        back={back}
+      />,
+    );
+    const enlace = screen.getByRole('link', { name: 'Volver a Movimientos' });
+    expect(enlace.className).toContain('h-12');
+    expect(enlace.className).not.toContain('elevation-2');
+    expect(enlace.className).not.toContain('bg-surface-raised/90');
+    expect(enlace).not.toHaveAttribute('data-back-link-bubbled');
   });
 
   it('escritorio: la flecha se coloca antes del título', () => {

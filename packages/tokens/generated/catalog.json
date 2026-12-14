@@ -388,9 +388,11 @@
     "size/hairline": 5,
     "size/row-relaxed": 58,
     "size/top-expense-min": 174,
+    "size/installments-panel": 404,
     "size/sidebar-collapsed": 76,
     "size/sidebar-expanded": 240,
     "size/header": 72,
+    "size/mobile-nav-clearance": 112,
     "size/content-offset": 108,
     "size/content-offset-expanded": 272
   },

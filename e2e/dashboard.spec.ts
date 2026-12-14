@@ -564,11 +564,7 @@ test.describe('dashboard hero', () => {
 
     const panel = page.locator('[data-panel="installments"]');
     await expect(panel.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
-    if (widthOf(page) >= 640) {
-      await expect(panel.getByText('20 pagos activos')).toBeVisible();
-    } else {
-      await expect(panel.getByText('20 pagos activos')).toBeHidden();
-    }
+    await expect(panel.getByText('20 pagos activos')).toHaveCount(0);
     await expect(panel.getByRole('link', { name: 'Ver todos los pagos' })).toHaveAttribute(
       'href',
       '/pagos',
@@ -658,6 +654,34 @@ test.describe('dashboard hero', () => {
     for (let index = 1; index < columnXs.length; index += 1) {
       expect(columnXs[index]!).toBeGreaterThan(columnXs[index - 1]!);
     }
+  });
+
+  test('alterna Próximos pagos entre lista y calendario con detalle lateral', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+
+    const panel = page.locator('[data-panel="installments"]');
+    await panel.getByRole('button', { name: 'Ver calendario de próximos pagos' }).click();
+
+    await expect(panel.getByText('Próximo pago')).toBeVisible();
+    await panel.getByRole('button', { name: 'Mes siguiente' }).click();
+
+    const tripDay = panel.getByRole('button', { name: /11 dic 2026/ });
+    await expect(tripDay).toBeVisible();
+    await tripDay.click();
+
+    const rail = panel.getByText('Viaje');
+    await expect(rail.first()).toBeVisible();
+    await expect(panel.getByText('500,00 €').last()).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Ver próximo pago' }).click();
+    await expect(panel.getByText('Próximo pago')).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Ver lista de próximos pagos' }).click();
+    await expect(
+      panel.getByRole('group', { name: 'Próximos pagos en carrusel' }),
+    ).toBeVisible();
   });
 
   test('mantiene Próximos pagos con estado vacío y enlace a Pagos', async ({ page }) => {

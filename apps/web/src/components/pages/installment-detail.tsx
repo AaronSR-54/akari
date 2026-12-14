@@ -81,6 +81,7 @@ export function InstallmentDetailScreen({ planId }: { planId: string }) {
               <span className="font-normal italic">
                 {' · '}
                 {plan.installments} cuotas
+                {plan.category ? ` · ${plan.category}` : ''}
                 {account ? ` · ${account.name}` : ''}
               </span>
             </p>
