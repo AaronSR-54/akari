@@ -47,8 +47,6 @@ export function CategoryBudgetsPanel({
     periodLabel,
     defaultPeriod,
     focusedStatus,
-    visibleStatuses,
-    hiddenCount,
     setSelectedCurrency,
     setFocusedId,
     allOpen,
@@ -155,7 +153,7 @@ export function CategoryBudgetsPanel({
 
           {statuses.length > 1 ? (
             <BudgetStateChips
-              items={visibleStatuses.map((status) => ({
+              items={statuses.map((status) => ({
                 id: status.budget.id,
                 category: status.budget.category,
                 color: categoryColors[status.budget.category],
@@ -164,7 +162,6 @@ export function CategoryBudgetsPanel({
               }))}
               focusedId={focusedStatus.budget.id}
               onFocus={setFocusedId}
-              hiddenCount={hiddenCount}
               onShowAll={() => setAllOpen(true)}
             />
           ) : null}

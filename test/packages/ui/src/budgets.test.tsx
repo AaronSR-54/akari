@@ -9,6 +9,7 @@ import {
   BudgetStrip,
   BudgetSummary,
   CategoryDonut,
+  fitBudgetChips,
 } from '@ui/budgets.js';
 
 const segments = [
@@ -394,14 +395,19 @@ describe('presupuesto por categoría', () => {
         items={[
           { id: 'a', category: 'Alimentación', color: 'amber', percent: 500, state: 'over' },
           { id: 'b', category: 'Ocio', color: 'plum', percent: 20, state: 'ok' },
+          { id: 'c', category: 'Compras', color: 'plum', percent: 10, state: 'ok' },
+          { id: 'd', category: 'Transporte', color: 'plum', percent: 5, state: 'ok' },
         ]}
         focusedId="a"
         onFocus={onFocus}
-        hiddenCount={3}
         onShowAll={onShowAll}
       />,
     );
+    // Sin layout medible (jsdom) muestra el número conservador de reserva.
     expect(container.querySelectorAll('[data-budget-chip-dot]')).toHaveLength(2);
+    const row = container.querySelector('[data-budget-chips]');
+    expect(row).toHaveClass('flex-nowrap');
+    expect(row).not.toHaveClass('flex-wrap');
     expect(
       (container.querySelector('[data-budget-chip-dot] span') as HTMLElement).style
         .backgroundColor,
@@ -412,9 +418,54 @@ describe('presupuesto por categoría', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ocio, dentro del límite, 20 %' }));
     expect(onFocus).toHaveBeenCalledWith('b');
-    const more = screen.getByRole('button', { name: 'Ver los 3 límites restantes' });
-    expect(more).toHaveTextContent('+3');
+    const more = screen.getByRole('button', { name: 'Ver los 2 límites restantes' });
+    expect(more).toHaveTextContent('+2');
+    expect(more).toHaveClass('shrink-0');
     fireEvent.click(more);
     expect(onShowAll).toHaveBeenCalled();
+  });
+
+  it('reparte los chips según el ancho real de la fila', () => {
+    const items = [
+      { id: 'a', category: 'Alimentación' },
+      { id: 'b', category: 'Ocio' },
+      { id: 'c', category: 'Compras' },
+      { id: 'd', category: 'Transporte' },
+    ];
+    const widths = [80, 70, 60, 50];
+
+    expect(
+      fitBudgetChips({
+        items,
+        focusedId: 'a',
+        availableWidth: 300,
+        chipWidths: widths,
+        moreWidth: 32,
+        gap: 6,
+      }),
+    ).toEqual({ visible: items, hiddenCount: 0 });
+
+    const narrow = fitBudgetChips({
+      items,
+      focusedId: 'a',
+      availableWidth: 220,
+      chipWidths: widths,
+      moreWidth: 32,
+      gap: 6,
+    });
+    expect(narrow.visible).toEqual(items.slice(0, 2));
+    expect(narrow.hiddenCount).toBe(2);
+
+    // La categoría enfocada siempre entra, aunque quede fuera del prefijo.
+    const focusedOutside = fitBudgetChips({
+      items,
+      focusedId: 'd',
+      availableWidth: 230,
+      chipWidths: widths,
+      moreWidth: 32,
+      gap: 6,
+    });
+    expect(focusedOutside.visible.map((item) => item.id)).toEqual(['a', 'd']);
+    expect(focusedOutside.hiddenCount).toBe(2);
   });
 });

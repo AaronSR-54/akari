@@ -46,9 +46,6 @@ export function statsBudgetPeriod(period: StatsPeriod): BudgetPeriod {
   return STATS_BUDGET_PERIOD[period];
 }
 
-/** Chips visibles antes de resumir el resto en «+N». */
-export const BUDGET_VISIBLE_CHIPS = 5;
-
 /** Divisas presentes en los límites, ordenadas. */
 export function budgetCurrencies(budgets: CategoryBudget[]): string[] {
   return [...new Set(budgets.map((budget) => budget.currency))].sort();
@@ -95,17 +92,6 @@ export function focusedBudgetStatus(
 ): CategoryBudgetStatus | undefined {
   return (focusedId ? statuses.find((status) => status.budget.id === focusedId) : undefined) ??
     statuses[0];
-}
-
-export function visibleBudgetStatuses(
-  statuses: CategoryBudgetStatus[],
-  focusedId: string | null,
-): CategoryBudgetStatus[] {
-  if (statuses.length === 0) return [];
-  return statuses.filter(
-    (status, index) =>
-      index < BUDGET_VISIBLE_CHIPS || status.budget.id === focusedId,
-  );
 }
 
 /**

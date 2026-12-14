@@ -11,7 +11,6 @@ import {
   sortBudgetStatuses,
   statsBudgetPeriod,
   statsPeriodLabel,
-  visibleBudgetStatuses,
 } from '../../lib/stats';
 import { useCategoryBudgets } from '../data/categories';
 import { useCategoryColors } from '../data/categories';
@@ -53,8 +52,6 @@ export function useCategoryBudgetsPanel(period: StatsPeriod, currency?: string) 
 
   const summary = budgetSummary(statuses);
   const focusedStatus = focusedBudgetStatus(statuses, focusedId);
-  const visibleStatuses = visibleBudgetStatuses(statuses, focusedStatus?.budget.id ?? null);
-  const hiddenCount = statuses.length - visibleStatuses.length;
 
   const openCreate = useCallback(() => {
     setEditing(null);
@@ -78,8 +75,6 @@ export function useCategoryBudgetsPanel(period: StatsPeriod, currency?: string) 
     periodLabel: statsPeriodLabel(period),
     defaultPeriod: statsBudgetPeriod(period),
     focusedStatus,
-    visibleStatuses,
-    hiddenCount,
     selectedCurrency,
     setSelectedCurrency,
     focusedId,

@@ -258,6 +258,18 @@ test.describe('dashboard hero', () => {
     }
   });
 
+  test('la gráfica dibuja su trazado en la caja real del bloque', async ({ page }) => {
+    await seedDemo(page);
+    const svg = page.locator('[data-hero="month"] svg');
+    const box = await svg.boundingBox();
+    const viewBox = ((await svg.getAttribute('viewBox')) ?? '').split(' ').map(Number);
+    // Sin `preserveAspectRatio="none"`: el dibujo no se estira y las esquinas
+    // conservan el mismo radio en ambos ejes a cualquier ancho.
+    await expect(svg).not.toHaveAttribute('preserveAspectRatio', /.*/);
+    expect(Math.abs((viewBox[2] ?? 0) - (box?.width ?? 0))).toBeLessThan(1.5);
+    expect(Math.abs((viewBox[3] ?? 0) - (box?.height ?? 0))).toBeLessThan(1.5);
+  });
+
   test('la línea de la gráfica usa el acento mostaza en ambos temas', async ({ page }) => {
     await seedDemo(page);
     const line = page.locator('[data-hero="month"] svg path[fill="none"]');
@@ -705,7 +717,7 @@ test.describe('dashboard hero', () => {
     await expect(panel.locator('[data-installment-plan]')).toHaveCount(0);
   });
 
-  test('una variación pequeña no ocupa toda la altura de la gráfica', async ({ page }) => {
+  test('una variación pequeña se lee con proporción y no se sale de la base', async ({ page }) => {
     await startEmpty(page);
     await openNewAccount(page);
     await page.getByLabel('Nombre de la cuenta').fill('Cuenta grande');
@@ -727,14 +739,17 @@ test.describe('dashboard hero', () => {
     await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
     await expect(dialog).toBeHidden();
 
-    const line = page.locator('[data-hero="month"] svg path[fill="none"]');
-    const path = await line.getAttribute('d');
-    const points = [
-      ...(path ?? '').matchAll(/C [\d.-]+ [\d.-]+ [\d.-]+ [\d.-]+ ([\d.-]+) ([\d.-]+)/g),
-    ].map((match) => Number(match[2]));
-    const lastY = points.at(-1);
-    expect(lastY).toBeGreaterThan(0);
-    expect(lastY).toBeLessThan(2);
+    const chart = page.locator('[data-hero="month"] svg');
+    const height = await chart.evaluate((element) => element.getBoundingClientRect().height);
+    const line = chart.locator('path[fill="none"]');
+    const lastY = await line.evaluate((element) => {
+      const path = element as SVGPathElement;
+      return path.getPointAtLength(path.getTotalLength()).y;
+    });
+    // El gasto de 5 € es toda la variación del mes: la línea baja con
+    // proporción hasta cerca de la base, sin salirse por debajo.
+    expect(lastY).toBeGreaterThan(height * 0.8);
+    expect(lastY).toBeLessThan(height);
   });
 
   test('abre el detalle del plan desde el resumen', async ({ page }) => {

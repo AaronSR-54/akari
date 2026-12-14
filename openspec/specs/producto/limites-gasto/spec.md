@@ -84,7 +84,7 @@ Cada límite SHALL mostrar su estado como dentro del límite, en riesgo o excedi
 
 ### Requirement: Panel de límites en el dashboard
 
-El panel de límites SHALL ser la segunda vista del panel de estadísticas del resumen, con un resumen global, un card de la categoría enfocada con su barra y una fila de chips con una categoría por límite y su punto de color. SHALL ordenar las categorías de peor a mejor por estado y porcentaje gastado, SHALL enfocar por defecto la peor, SHALL mantener el foco al cambiar de periodo y SHALL acotar los chips visibles para que el panel no crezca con el número de límites; el resto SHALL consultarse en una hoja con todos los límites. SHALL compartir con las demás vistas el filtro de periodo y la navegación horizontal, y MUST NOT mostrar un selector de periodo propio.
+El panel de límites SHALL ser la segunda vista del panel de estadísticas del resumen, con un resumen global, un card de la categoría enfocada con su barra y una fila de chips con una categoría por límite y su punto de color. SHALL ordenar las categorías de peor a mejor por estado y porcentaje gastado, SHALL enfocar por defecto la peor, SHALL mantener el foco al cambiar de periodo y SHALL acotar los chips visibles para que el panel no crezca con el número de límites; el resto SHALL consultarse en una hoja con todos los límites. La fila de chips MUST NOT envolver: SHALL mostrar las categorías que quepan en el ancho real disponible de la fila, con las etiquetas truncadas, incluir siempre la de la categoría enfocada y mantener visible el chip «+N» al final cuando haya más límites. SHALL compartir con las demás vistas el filtro de periodo y la navegación horizontal, y MUST NOT mostrar un selector de periodo propio.
 
 #### Scenario: Panel con límites
 
@@ -105,10 +105,18 @@ El panel de límites SHALL ser la segunda vista del panel de estadísticas del r
 
 #### Scenario: Más límites que filas
 
-- **WHEN** hay más de cinco categorías con límite
-- **THEN** la fila muestra como máximo cinco chips por orden y el de la categoría enfocada, que siempre está presente, y resume el resto en un chip «+N»
+- **WHEN** hay más límites que chips que caben en el ancho actual de la fila
+- **THEN** la fila muestra las categorías que caben en ese ancho, en orden de peor a mejor, incluye siempre la enfocada y resume el resto en un chip «+N»
+- **AND** al ensanchar la pantalla caben más categorías y al estrecharla caben menos, sin cambiar de fila
 - **AND** al pulsar «+N» se abre una hoja con todos los límites ordenados y su detalle
 - **AND** el panel conserva su altura y no expande filas en línea
+
+#### Scenario: Chips en una sola línea en móvil
+
+- **WHEN** la vista de límites se muestra a 320 px o 390 px de ancho con varias categorías
+- **THEN** los chips ocupan una sola línea, sin envolver a una segunda
+- **AND** las etiquetas que no caben se truncan y el chip «+N» sigue visible al final de la fila
+- **AND** el resumen global y el card de la categoría enfocada no cambian de alto por ello
 
 #### Scenario: Estados y umbrales
 

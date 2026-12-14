@@ -1,6 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { formatMinor, type CategoryBudgetState } from '@akari/domain';
 import { categoryColorVar } from './categories.js';
 import { CategoryDot } from './category-dot.js';
@@ -29,6 +35,67 @@ const stateFill: Record<CategoryBudgetState, string> = {
   risk: 'bg-status-warning',
   over: 'bg-status-danger',
 };
+
+/** Chips visibles antes de medir el ancho real (servidor o jsdom sin layout). */
+const FALLBACK_VISIBLE_CHIPS = 2;
+/** Separación de reserva entre chips (`gap-1.5`) si el estilo no se puede leer. */
+const FALLBACK_CHIP_GAP = 6;
+
+const useMeasureEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+const chipBaseClass =
+  'inline-flex max-w-40 min-w-0 items-center gap-1 rounded-full border px-2.5 py-1.5 text-ui-11-strong transition-[background-color,box-shadow,color,border-color] duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+
+const moreChipClass =
+  'shrink-0 rounded-full border border-border-subtle bg-surface-default px-2.5 py-1.5 text-ui-11-strong text-text-secondary transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+
+type BudgetChipFitInput<T extends { id: string }> = {
+  items: T[];
+  focusedId: string;
+  availableWidth: number;
+  chipWidths: number[];
+  moreWidth: number;
+  gap: number;
+};
+
+/**
+ * Elige qué chips caben en el ancho real de la fila: conserva el mayor prefijo
+ * posible en su orden, incluye siempre el enfocado y reserva sitio para «+N»
+ * cuando sobran categorías. Si ni el mínimo cabe con holgura, la fila encoge
+ * las etiquetas con `min-w-0` para no envolver.
+ */
+export function fitBudgetChips<T extends { id: string }>({
+  items,
+  focusedId,
+  availableWidth,
+  chipWidths,
+  moreWidth,
+  gap,
+}: BudgetChipFitInput<T>): { visible: T[]; hiddenCount: number } {
+  if (items.length === 0) return { visible: [], hiddenCount: 0 };
+  const indexesFor = (limit: number) =>
+    items.reduce<number[]>((indexes, item, index) => {
+      if (index < limit || item.id === focusedId) indexes.push(index);
+      return indexes;
+    }, []);
+
+  for (let limit = items.length; limit >= 1; limit -= 1) {
+    const indexes = indexesFor(limit);
+    const hiddenCount = items.length - indexes.length;
+    const width = indexes.reduce((sum, index) => sum + (chipWidths[index] ?? 0), 0);
+    const gaps = gap * Math.max(0, indexes.length - 1) + (hiddenCount > 0 ? gap : 0);
+    const total = width + gaps + (hiddenCount > 0 ? moreWidth : 0);
+    if (total <= availableWidth + 0.5) {
+      return { visible: indexes.map((index) => items[index]!), hiddenCount };
+    }
+  }
+
+  const indexes = indexesFor(1);
+  return {
+    visible: indexes.map((index) => items[index]!),
+    hiddenCount: items.length - indexes.length,
+  };
+}
 
 export type BudgetStripSegment = {
   label: string;
@@ -482,72 +549,179 @@ export type BudgetChipItem = {
 /**
  * Chips de categorías con límite, ordenados de peor a mejor. Cada uno lleva el
  * punto de color de su categoría y el tinte de su estado; al pulsar uno se
- * enfoca su detalle. El desbordamiento se resume en un chip «+N» que abre la
- * lista completa, de forma que el panel no crece con el número de límites.
+ * enfoca su detalle. La fila mide su ancho real y el de cada chip para mostrar
+ * solo las categorías que caben, incluir siempre la enfocada y resumir el resto
+ * en un chip «+N» que abre la lista completa.
  */
 export function BudgetStateChips({
   items,
   focusedId,
   onFocus,
-  hiddenCount,
   onShowAll,
   className,
 }: {
   items: BudgetChipItem[];
   focusedId: string;
   onFocus: (id: string) => void;
-  hiddenCount: number;
   onShowAll: () => void;
   className?: string;
 }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<{
+    availableWidth: number;
+    chipWidths: number[];
+    moreWidth: number;
+    gap: number;
+  } | null>(null);
+  const itemSignature = items.map((item) => `${item.id}\u0000${item.category}`).join('\u0001');
+
+  useMeasureEffect(() => {
+    const row = rowRef.current;
+    const measureRow = measureRef.current;
+    if (!row || !measureRow) return;
+
+    const update = () => {
+      const availableWidth = row.getBoundingClientRect().width;
+      const chipNodes = measureRow.querySelectorAll<HTMLElement>('[data-budget-chip-measure]');
+      const chipWidths = Array.from(chipNodes, (node) => node.getBoundingClientRect().width);
+      const moreNode = measureRow.querySelector<HTMLElement>('[data-budget-more-measure]');
+      const moreWidth = moreNode?.getBoundingClientRect().width ?? 0;
+      const parsedGap = Number.parseFloat(getComputedStyle(row).columnGap);
+      const gap = Number.isFinite(parsedGap) ? parsedGap : FALLBACK_CHIP_GAP;
+      const valid =
+        availableWidth > 0 &&
+        chipWidths.length === items.length &&
+        chipWidths.every((width) => width > 0) &&
+        moreWidth > 0;
+      if (!valid) {
+        setMeasured(null);
+        return;
+      }
+      setMeasured((current) => {
+        const same =
+          current &&
+          Math.abs(current.availableWidth - availableWidth) < 0.5 &&
+          Math.abs(current.moreWidth - moreWidth) < 0.5 &&
+          Math.abs(current.gap - gap) < 0.5 &&
+          current.chipWidths.length === chipWidths.length &&
+          current.chipWidths.every(
+            (width, index) => Math.abs(width - (chipWidths[index] ?? 0)) < 0.5,
+          );
+        return same
+          ? current
+          : { availableWidth, chipWidths, moreWidth, gap };
+      });
+    };
+
+    update();
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(row);
+    observer?.observe(measureRow);
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [itemSignature, items.length]);
+
+  const fitted = measured
+    ? fitBudgetChips({
+        items,
+        focusedId,
+        availableWidth: measured.availableWidth,
+        chipWidths: measured.chipWidths,
+        moreWidth: measured.moreWidth,
+        gap: measured.gap,
+      })
+    : null;
+  const fallbackVisible = items.filter(
+    (item, index) => index < FALLBACK_VISIBLE_CHIPS || item.id === focusedId,
+  );
+  const visibleItems = fitted?.visible ?? fallbackVisible;
+  const hiddenCount = fitted?.hiddenCount ?? items.length - fallbackVisible.length;
+
   return (
-    <div
-      role="group"
-      aria-label="Categorías con límite, ordenadas de peor a mejor"
-      data-budget-chips
-      className={cn('flex flex-wrap gap-1.5', className)}
-    >
-      {items.map((item) => {
-        const active = item.id === focusedId;
-        return (
-          <button
+    <div className="relative min-w-0">
+      <div
+        ref={measureRef}
+        aria-hidden="true"
+        data-budget-chips-measure
+        className="pointer-events-none invisible fixed left-0 top-0 flex w-max flex-nowrap items-center gap-1.5"
+      >
+        {items.map((item) => (
+          <span
             key={item.id}
-            type="button"
-            onClick={() => onFocus(item.id)}
-            aria-pressed={active}
-            aria-label={`${item.category}, ${budgetStateAria[item.state]}, ${item.percent} %`}
-            data-budget-chip={item.category}
+            data-budget-chip-measure
             className={cn(
-              'inline-flex max-w-40 items-center gap-1 rounded-full border px-2.5 py-1.5 text-ui-11-strong transition-[background-color,box-shadow,color,border-color] duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+              chipBaseClass,
+              'shrink-0 border-border-subtle bg-surface-default',
               budgetStateText[item.state],
-              active
-                ? cn('border-transparent', budgetStateSoft[item.state])
-                : 'border-border-subtle bg-surface-default hover:bg-surface-sunken',
             )}
-            style={{
-              boxShadow: active
-                ? `inset 0 0 0 1.5px var(${budgetStateTint[item.state]})`
-                : undefined,
-            }}
           >
-            <span data-budget-chip-dot className="shrink-0">
+            <span className="shrink-0">
               <CategoryDot color={item.color} className="h-1.5 w-1.5" />
             </span>
             <span className="min-w-0 truncate">{item.category}</span>
-          </button>
-        );
-      })}
-      {hiddenCount > 0 ? (
-        <button
-          type="button"
-          onClick={onShowAll}
-          aria-label={`Ver los ${hiddenCount} límites restantes`}
-          data-budget-more
-          className="rounded-full border border-border-subtle bg-surface-default px-2.5 py-1.5 text-ui-11-strong text-text-secondary transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          </span>
+        ))}
+        <span
+          data-budget-more-measure
+          className={cn(moreChipClass, 'shrink-0')}
         >
-          +{hiddenCount}
-        </button>
-      ) : null}
+          +{items.length}
+        </span>
+      </div>
+      <div
+        ref={rowRef}
+        role="group"
+        aria-label="Categorías con límite, ordenadas de peor a mejor"
+        data-budget-chips
+        className={cn('flex flex-nowrap gap-1.5', className)}
+      >
+        {visibleItems.map((item) => {
+          const active = item.id === focusedId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onFocus(item.id)}
+              aria-pressed={active}
+              aria-label={`${item.category}, ${budgetStateAria[item.state]}, ${item.percent} %`}
+              data-budget-chip={item.category}
+              className={cn(
+                chipBaseClass,
+                budgetStateText[item.state],
+                active
+                  ? cn('border-transparent', budgetStateSoft[item.state])
+                  : 'border-border-subtle bg-surface-default hover:bg-surface-sunken',
+              )}
+              style={{
+                boxShadow: active
+                  ? `inset 0 0 0 1.5px var(${budgetStateTint[item.state]})`
+                  : undefined,
+              }}
+            >
+              <span data-budget-chip-dot className="shrink-0">
+                <CategoryDot color={item.color} className="h-1.5 w-1.5" />
+              </span>
+              <span className="min-w-0 truncate">{item.category}</span>
+            </button>
+          );
+        })}
+        {hiddenCount > 0 ? (
+          <button
+            type="button"
+            onClick={onShowAll}
+            aria-label={`Ver los ${hiddenCount} límites restantes`}
+            data-budget-more
+            className={moreChipClass}
+          >
+            +{hiddenCount}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

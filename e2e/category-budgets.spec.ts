@@ -117,4 +117,99 @@ test.describe('límites de gasto por categoría', () => {
     await reloaded.getByRole('button', { name: 'Eliminar', exact: true }).click();
     await expect(reloaded).not.toContainText('Mascotas');
   });
+
+  test('en viewport estrecho los chips caben en una línea y dejan el +N visible', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 640, 'Solo viewport estrecho');
+
+    await seedDemo(page);
+    const panel = page.locator('[data-panel="budgets"]');
+
+    const addLimit = async (category: string, amount: string) => {
+      await panel.getByRole('button', { name: 'Añadir límite' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Nuevo límite' });
+      await dialog.getByRole('combobox', { name: 'Categoría' }).click();
+      await page.getByRole('option', { name: category, exact: true }).click();
+      await dialog.getByLabel(/Importe del límite/).fill(amount);
+      await dialog.getByRole('button', { name: 'Crear límite' }).click();
+      await expect(dialog).toBeHidden();
+    };
+
+    await addLimit('Alimentación', '400');
+    await addLimit('Ocio', '10');
+    await addLimit('Compras', '200');
+    await addLimit('Transporte', '80');
+
+    const row = panel.locator('[data-budget-chips]');
+    await expect(row).toBeVisible();
+    const more = panel.locator('[data-budget-more]');
+    await expect(more).toBeVisible();
+
+    const boxes = await panel
+      .locator('[data-budget-chip], [data-budget-more]')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { x: Math.round(rect.x), y: Math.round(rect.y), height: Math.round(rect.height) };
+        }),
+      );
+    // Todos los chips comparten fila: nada de una segunda línea.
+    expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
+    const rowBox = await row.boundingBox();
+    expect(rowBox?.height ?? 0).toBeLessThanOrEqual(Math.max(...boxes.map((box) => box.height)) + 4);
+    // La fila cabe en el ancho del panel sin desbordar la vista.
+    expect(rowBox?.width ?? 0).toBeLessThanOrEqual((page.viewportSize()?.width ?? 0) - 16);
+
+    await more.click();
+    const dialog = page.getByRole('dialog', { name: 'Todos los límites' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /Editar límite/ })).toHaveCount(4);
+  });
+
+  test('adapta el número de chips al ancho disponible de la fila', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    const panel = page.locator('[data-panel="budgets"]');
+    const row = panel.locator('[data-budget-chips]');
+    const chips = row.locator('[data-budget-chip]');
+    const more = row.locator('[data-budget-more]');
+
+    const addLimit = async (category: string, amount: string) => {
+      await panel.getByRole('button', { name: 'Añadir límite' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Nuevo límite' });
+      await dialog.getByRole('combobox', { name: 'Categoría' }).click();
+      await page.getByRole('option', { name: category, exact: true }).click();
+      await dialog.getByLabel(/Importe del límite/).fill(amount);
+      await dialog.getByRole('button', { name: 'Crear límite' }).click();
+      await expect(dialog).toBeHidden();
+    };
+
+    await addLimit('Alimentación', '400');
+    await addLimit('Ocio', '10');
+    await addLimit('Compras', '200');
+    await addLimit('Transporte', '80');
+
+    // En escritorio caben las cuatro categorías sin chip de desbordamiento.
+    await expect(chips).toHaveCount(4);
+    await expect(more).toHaveCount(0);
+
+    // Al estrechar la fila, solo quedan las que caben y aparece el «+N».
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect.poll(async () => chips.count()).toBeLessThan(4);
+    await expect(more).toBeVisible();
+    const boxes = await row
+      .locator('[data-budget-chip], [data-budget-more]')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => Math.round(node.getBoundingClientRect().y)),
+      );
+    expect(new Set(boxes).size).toBe(1);
+    const rowBox = await row.boundingBox();
+    expect(rowBox?.width ?? 0).toBeLessThanOrEqual(320 - 16);
+
+    // Al volver a ensanchar, vuelven a caber todas.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(chips).toHaveCount(4);
+    await expect(more).toHaveCount(0);
+  });
 });

@@ -104,7 +104,7 @@ describe('useCategoryBudgetsPanel', () => {
     expect(result.current.editing).toEqual(leisure);
   });
 
-  it('resume los límites que no caben en las fichas visibles', async () => {
+  it('expone todos los límites ordenados para que la fila decida cuántos caben', async () => {
     const extra = Array.from({ length: 4 }, (_, index) =>
       budget(`budget-${index}`, `Categoría ${index}`, 'EUR', 10000 + index),
     );
@@ -117,8 +117,10 @@ describe('useCategoryBudgetsPanel', () => {
     const { result } = renderHook(() => useCategoryBudgetsPanel('month', 'EUR'));
     await waitFor(() => expect(result.current.focusedStatus).toBeDefined());
 
-    expect(result.current.visibleStatuses).toHaveLength(5);
-    expect(result.current.hiddenCount).toBe(1);
+    expect(result.current.statuses).toHaveLength(6);
+    const categories = result.current.statuses.map((item) => item.budget.category);
+    expect(categories).toContain('Ocio');
+    expect(categories).toContain('Categoría 3');
   });
 
   it('queda cargando mientras no hay datos', () => {
