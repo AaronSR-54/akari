@@ -37,6 +37,12 @@ import { PaymentsWeekStrip } from '../payments-week-strip';
 const SCROLL_GAP = PAYMENTS_READING_GAP;
 /** Parte del pago que debe verse bajo la cabecera para no mover el scroll. */
 const MIN_VISIBLE_PAYMENT = 48;
+/**
+ * El salto al pago alinea su borde superior 1 px por encima de la línea de
+ * lectura para que el redondeo subpíxel del scroll no deje activa la fila
+ * anterior en lugar del día pulsado.
+ */
+const SCROLL_ALIGN = 1;
 
 export function PaymentsScreen() {
   const {
@@ -102,7 +108,7 @@ export function PaymentsScreen() {
     if (row && rect.top < headerBottom && rect.bottom - headerBottom >= MIN_VISIBLE_PAYMENT) {
       return;
     }
-    const delta = rect.top - headerBottom - SCROLL_GAP;
+    const delta = rect.top - headerBottom - SCROLL_GAP + SCROLL_ALIGN;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     scroller.scrollBy({ top: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
   };
