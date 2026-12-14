@@ -60,6 +60,11 @@ async function openCompactPaymentsCalendar(page: Page) {
   });
   const compact = page.locator('[data-payments-compact]');
   await expect(compact).toBeVisible();
+  // La entrada de la cabecera mueve su borde inferior; esperamos a que se
+  // asiente para medir la fila activa con la línea definitiva.
+  await compact.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
   return compact;
 }
 
