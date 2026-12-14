@@ -81,11 +81,14 @@ import { CloudProvider, useCloud } from '@web/components/cloud-provider';
 import { CLOUD_OWNERSHIP_MESSAGE } from '@web/lib/cloud-session';
 import { NATIVE_AUTH_REDIRECT } from '@web/lib/native-auth';
 
-function setNative(value: boolean) {
+function setNative(value: boolean, browserPlugin = true) {
   if (value) {
     Object.defineProperty(window, 'Capacitor', {
       configurable: true,
-      value: { isNativePlatform: () => true },
+      value: {
+        isNativePlatform: () => true,
+        isPluginAvailable: (name: string) => name === 'Browser' && browserPlugin,
+      },
     });
     return;
   }
@@ -371,6 +374,19 @@ describe('CloudProvider', () => {
     expect(mocks.openBrowser).toHaveBeenCalledWith({
       url: 'https://auth.example.com/authorize',
     });
+  });
+
+  it('pide actualizar la app si el binario no trae el complemento de navegador', async () => {
+    setNative(true, false);
+    const { result } = renderHook(() => useCloud(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('signed-out'));
+
+    await act(async () => {
+      await expect(result.current.signInWithGoogle('signin')).rejects.toThrow('Actualiza akari');
+    });
+
+    expect(mocks.client.auth.signInWithOAuth).not.toHaveBeenCalled();
+    expect(mocks.openBrowser).not.toHaveBeenCalled();
   });
 
   it('mantiene el retorno web y no abre el navegador del sistema fuera de la app', async () => {
