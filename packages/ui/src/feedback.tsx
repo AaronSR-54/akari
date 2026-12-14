@@ -17,8 +17,10 @@ import { IconButton } from './buttons.js';
 import { AnchoredSelectProvider } from './anchored-select.js';
 import { fieldHelpModeContext } from './field-help.js';
 import { IconClose } from './icons.js';
+import { MOBILE_MEDIA_QUERY, useMediaQuery } from './media.js';
 import { useAnimatedModalHeight } from './modal-height.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
+import { useSheetDrag } from './sheet-drag.js';
 
 export type ModalPlacement = 'responsive' | 'center' | 'bottom';
 
@@ -81,6 +83,13 @@ export function Modal({
   const canAnimateHeight = true;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
+  const sheetDraggable = placement === 'bottom' || (placement === 'responsive' && isMobile);
+  const { dragging, handlers: dragHandlers } = useSheetDrag({
+    enabled: open && sheetDraggable,
+    panelRef,
+    onDismiss: () => onCloseRef.current(),
+  });
 
   useAnimatedModalHeight({
     open,
@@ -185,12 +194,18 @@ export function Modal({
         {placement !== 'center' ? (
           <div
             aria-hidden="true"
+            data-sheet-drag={sheetDraggable ? (dragging ? 'dragging' : 'idle') : undefined}
+            style={sheetDraggable ? { touchAction: 'none' } : undefined}
             className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden"
+            {...(sheetDraggable ? dragHandlers : {})}
           />
         ) : null}
         <div
           ref={headerRef}
+          data-sheet-drag={sheetDraggable ? (dragging ? 'dragging' : 'idle') : undefined}
+          style={sheetDraggable ? { touchAction: 'none' } : undefined}
           className="flex items-center justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6"
+          {...(sheetDraggable ? dragHandlers : {})}
         >
           <h2 id={titleId} className="text-ui-20-bold text-text-primary">
             {title}

@@ -70,10 +70,35 @@ export function usePaymentsScroll({
     update();
     target.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+
+    // La cabecera compacta entra con una animación de transform que desplaza
+    // su borde inferior; la fila activa debe seguir ese borde mientras dura.
+    let settleFrame = 0;
+    const settle = () => {
+      settleFrame = 0;
+      update();
+      const compactHeader = document.querySelector<HTMLElement>('[data-payments-compact]');
+      const animating =
+        typeof compactHeader?.getAnimations === 'function' &&
+        compactHeader
+          .getAnimations()
+          .some((animation) => animation.playState === 'running');
+      if (animating) settleFrame = window.requestAnimationFrame(settle);
+    };
+    settle();
+
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onScroll);
+    if (calendarRef.current) resizeObserver?.observe(calendarRef.current);
+    const compactHeader = document.querySelector<HTMLElement>('[data-payments-compact]');
+    if (compactHeader) resizeObserver?.observe(compactHeader);
+
     return () => {
       target.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      resizeObserver?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
+      if (settleFrame) window.cancelAnimationFrame(settleFrame);
       delete root.dataset.compactPayments;
     };
   }, [isMobile, calendarRef, compactCalendar]);

@@ -148,6 +148,29 @@ test.describe('overlays', () => {
     expect(Math.abs(metrics.footerBottom - metrics.panelBottom)).toBeLessThanOrEqual(1);
   });
 
+  test('la hoja se cierra al arrastrar la cabecera hacia abajo en móvil', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile-web', 'Cobertura del gesto en viewport móvil');
+    await page.setViewportSize({ width: 390, height: 700 });
+    await seedDemo(page);
+    await page.goto('/movimientos');
+    const dialog = await openIndividualMovement(page);
+
+    const header = dialog.getByRole('heading', { name: 'Nuevo movimiento' }).locator('..');
+    const box = await header.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const panelBox = await dialog.boundingBox();
+    const distance = Math.round((panelBox?.height ?? 200) * 0.6);
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + distance / 2, { steps: 8 });
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + distance, { steps: 8 });
+    await page.mouse.up();
+
+    await expect(dialog).toBeHidden();
+  });
+
   test('la ayuda de un campo de modal se muestra como tooltip en la etiqueta', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/movimientos');
