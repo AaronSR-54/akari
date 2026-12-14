@@ -1,0 +1,12 @@
+{
+  "changeId": "native-auth-plugin-guard",
+  "branch": "native-auth-plugin-guard",
+  "cards": [
+    {
+      "publicId": "w005w0y6aabk",
+      "title": "fix: avisar de actualizar la app cuando falta el plugin del login con Google en nativo"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/80",
+  "claimedAt": "2026-12-14T08:37:51.930Z"
+}

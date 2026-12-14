@@ -39,7 +39,13 @@ import {
   type TemporarySession,
 } from '../lib/temporary-session';
 import { resolveProfileName } from '../lib/profile';
-import { authRedirectTo, isNativePlatform, readNativeAuthCode } from '../lib/native-auth';
+import {
+  NATIVE_AUTH_UPDATE_MESSAGE,
+  authRedirectTo,
+  hasBrowserPlugin,
+  isNativePlatform,
+  readNativeAuthCode,
+} from '../lib/native-auth';
 import { VaultContext } from './vault-context';
 import {
   CLOUD_OWNERSHIP_MESSAGE,
@@ -551,6 +557,13 @@ export function CloudProvider({
       mode: 'signin' | 'signup',
       options?: { localData?: LocalDataChoice },
     ): Promise<void> => {
+      // Las apps anteriores al acceso por deep link cargan esta web pero no
+      // registran el complemento: sin él no hay forma de completar el flujo.
+      const native = isNativePlatform();
+      if (native && !hasBrowserPlugin()) {
+        throw new Error(NATIVE_AUTH_UPDATE_MESSAGE);
+      }
+
       const activeClient = await resolveClient();
       setError(null);
 
@@ -567,7 +580,6 @@ export function CloudProvider({
         rememberConnectIntent(options?.localData === 'sync' ? 'upload' : 'download');
       }
 
-      const native = isNativePlatform();
       const redirectTo = authRedirectTo(
         typeof window !== 'undefined' ? window.location.origin : undefined,
         native,

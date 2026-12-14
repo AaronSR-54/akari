@@ -1,9 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   NATIVE_AUTH_REDIRECT,
+  NATIVE_AUTH_UPDATE_MESSAGE,
   authRedirectTo,
+  hasBrowserPlugin,
   readNativeAuthCode,
 } from '@web/lib/native-auth';
+
+function setCapacitor(value: null | { browser?: boolean }) {
+  if (!value) {
+    Reflect.deleteProperty(window, 'Capacitor');
+    return;
+  }
+  Object.defineProperty(window, 'Capacitor', {
+    configurable: true,
+    value: {
+      isNativePlatform: () => true,
+      isPluginAvailable: (name: string) => name === 'Browser' && Boolean(value.browser),
+    },
+  });
+}
 
 describe('authRedirectTo', () => {
   it('vuelve a la app por su esquema cuando corre en nativo', () => {
@@ -36,5 +52,27 @@ describe('readNativeAuthCode', () => {
 
   it('devuelve null cuando el retorno no trae código', () => {
     expect(readNativeAuthCode('com.akarifinance.app://auth-callback')).toBeNull();
+  });
+});
+
+describe('hasBrowserPlugin', () => {
+  afterEach(() => setCapacitor(null));
+
+  it('detecta el complemento en la app actual', () => {
+    setCapacitor({ browser: true });
+    expect(hasBrowserPlugin()).toBe(true);
+  });
+
+  it('lo da por ausente en una app anterior', () => {
+    setCapacitor({ browser: false });
+    expect(hasBrowserPlugin()).toBe(false);
+  });
+
+  it('no comprueba nada en web', () => {
+    expect(hasBrowserPlugin()).toBe(false);
+  });
+
+  it('expone el aviso de actualización', () => {
+    expect(NATIVE_AUTH_UPDATE_MESSAGE).toContain('Actualiza akari');
   });
 });
