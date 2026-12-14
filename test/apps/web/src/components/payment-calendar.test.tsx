@@ -36,16 +36,16 @@ function entry(index: number): PaymentCalendarEntry {
 const entries = Array.from({ length: 10 }, (_, index) => entry(index + 1));
 
 function renderCalendar(overrides: Partial<Parameters<typeof PaymentCalendar>[0]> = {}) {
-  const onChangeBaseDate = vi.fn();
+  const onEdit = vi.fn();
   render(
     <PaymentCalendar
       entries={entries}
-      onChangeBaseDate={onChangeBaseDate}
+      onEdit={onEdit}
       emptyMessage="Sin pagos."
       {...overrides}
     />,
   );
-  return { onChangeBaseDate };
+  return { onEdit };
 }
 
 describe('paymentDayBadges', () => {
@@ -69,6 +69,20 @@ describe('paymentDayBadges', () => {
 });
 
 describe('PaymentCalendar', () => {
+  it('muestra Editar en la cabecera cuando se pasa onEdit', async () => {
+    const user = userEvent.setup();
+    const { onEdit } = renderCalendar();
+
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it('no muestra Editar si no se pasa onEdit', () => {
+    renderCalendar({ onEdit: undefined });
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+  });
+
   it('abre en el calendario y resume el día con el próximo pago', () => {
     renderCalendar();
 
@@ -166,18 +180,15 @@ describe('PaymentCalendar', () => {
     expect(screen.queryByText('Pago 2')).toBeNull();
   });
 
-  it('avisa de los pagos vencidos y permite cambiar la fecha base', async () => {
+  it('avisa de los pagos vencidos', async () => {
     const user = userEvent.setup();
-    const { onChangeBaseDate } = renderCalendar({
+    renderCalendar({
       entries: [{ ...entry(1), status: 'overdue' }],
     });
 
     await user.click(screen.getByRole('tab', { name: 'Lista' }));
     expect(screen.getByText('11,00 €')).not.toBeNull();
     expect(screen.getByText('Vencido')).not.toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Cambiar fecha' }));
-    expect(onChangeBaseDate).toHaveBeenCalledTimes(1);
   });
 
   it('muestra el estado vacío', () => {

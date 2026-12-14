@@ -15,12 +15,15 @@ export function MovementDialog({
   defaultAccountId,
   open,
   onClose,
+  onDeleted,
 }: {
   accounts: Account[];
   movement?: Movement | null;
   defaultAccountId?: string;
   open: boolean;
   onClose: () => void;
+  /** Se llama tras eliminar el movimiento desde la edición. */
+  onDeleted?: () => void;
 }) {
   const { repositories } = useData();
   const { toast } = useToast();
@@ -48,6 +51,7 @@ export function MovementDialog({
         },
       });
       close();
+      onDeleted?.();
     } catch {
       toast({ title: 'No se ha podido eliminar el movimiento', tone: 'error' });
       setDeleting(false);

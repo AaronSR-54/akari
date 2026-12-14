@@ -2,8 +2,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './base';
 import { openIndividualMovement, seedDemo } from './helpers';
 
-function visible(page: Page, text: string) {
+function visible(page: Page, text: string | RegExp) {
   return page.getByText(text).filter({ visible: true }).first();
+}
+
+/** Acepta la fecha completa de escritorio o la compacta de móvil. */
+function dayYearPattern(date: string) {
+  const parts = date.split(' ');
+  return new RegExp(`${parts[0]} .* ${parts.at(-1)}`);
 }
 
 function mobileOnly() {
@@ -50,7 +56,7 @@ test.describe('calendario de fecha en móvil', () => {
 
     await visible(page, 'Cena móvil').click();
     await expect(page.getByRole('heading', { name: 'Cena móvil' })).toBeVisible();
-    await expect(page.getByText(pickedDate).first()).toBeVisible();
+    await expect(visible(page, dayYearPattern(pickedDate))).toBeVisible();
   });
 
   test('el panel de fecha dentro del diálogo de edición se cierra solo con Escape', async ({ page }) => {
@@ -65,7 +71,7 @@ test.describe('calendario de fecha en móvil', () => {
 
     const { pickedDate } = await pickDay(page, 21, { inModal: true });
     await dialog.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByText(pickedDate).first()).toBeVisible();
+    await expect(visible(page, dayYearPattern(pickedDate))).toBeVisible();
 
     await page.getByRole('button', { name: 'Editar' }).click();
     await dialog.getByRole('button', { name: 'Fecha' }).click();
