@@ -38,11 +38,12 @@ const statusLabel: Record<PaymentCalendarStatus, string> = {
 
 export function PaymentCalendar({
   entries,
-  onChangeBaseDate,
+  onEdit,
   emptyMessage,
 }: {
   entries: PaymentCalendarEntry[];
-  onChangeBaseDate: () => void;
+  /** Abre la edición del pago recurrente o del plan. */
+  onEdit?: () => void;
   emptyMessage: string;
 }) {
   const sorted = useMemo(
@@ -73,14 +74,16 @@ export function PaymentCalendar({
       <SectionHeader
         title="Calendario de pagos"
         action={
-          <Button
-            size="sm"
-            variant="tertiary"
-            icon={<Icon name="pencil" size={16} />}
-            onClick={onChangeBaseDate}
-          >
-            Cambiar fecha
-          </Button>
+          onEdit ? (
+            <Button
+              size="sm"
+              variant="tertiary"
+              icon={<Icon name="pencil" size={16} />}
+              onClick={onEdit}
+            >
+              Editar
+            </Button>
+          ) : undefined
         }
       />
 

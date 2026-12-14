@@ -1,6 +1,6 @@
 'use client';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Account, Movement } from '@akari/domain';
@@ -131,7 +131,8 @@ beforeEach(() => {
 });
 
 describe('MovementDetailScreen', () => {
-  it('muestra los datos completos con fecha completa y saldo tras el movimiento', () => {
+  it('muestra los datos completos con fecha completa y saldo tras el movimiento', async () => {
+    const user = userEvent.setup();
     render(<MovementDetailScreen movementId="mov-2" />);
 
     expect(screen.getAllByText('Cena').length).toBeGreaterThan(0);
@@ -142,13 +143,88 @@ describe('MovementDetailScreen', () => {
     expect(screen.getByText('Saldo antes')).not.toBeNull();
     expect(screen.getByText('Saldo después')).not.toBeNull();
     expect(screen.getByText(/965,00/)).not.toBeNull();
-    expect(screen.getByText('Ese día')).not.toBeNull();
-    expect(screen.getAllByText('Pan').length).toBeGreaterThan(0);
     expect(screen.getByText('Gasto de Ocio en el mes')).not.toBeNull();
     expect(screen.getByText('88 %')).not.toBeNull();
+    expect(screen.getByText('Reparto del mes')).not.toBeNull();
+    expect(screen.getByText(/Gastos por categoría en noviembre de 2026/)).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Cuenta diaria' }).getAttribute('href')).toBe(
       '/cuentas/acc-1',
     );
+
+    await user.click(screen.getByRole('tab', { name: 'Ese día' }));
+
+    expect(screen.getByText(/1 movimiento más/)).not.toBeNull();
+    expect(screen.getAllByText('Pan').length).toBeGreaterThan(0);
+  });
+
+  it('muestra el contexto de un ingreso', () => {
+    state.movement = {
+      ...movement,
+      id: 'mov-income',
+      type: 'income',
+      amountMinor: 5000,
+      category: 'Ingresos',
+      concept: 'Devolución',
+    };
+    state.movements = [
+      state.movement,
+      {
+        ...movement,
+        id: 'mov-income-2',
+        type: 'income',
+        amountMinor: 15000,
+        category: 'Ingresos',
+        date: '2026-11-11',
+      },
+    ];
+    render(<MovementDetailScreen movementId="mov-income" />);
+
+    expect(screen.getByText('Ingresos del mes')).not.toBeNull();
+    expect(screen.getByText('25 %')).not.toBeNull();
+    expect(screen.queryByText('% del gasto del mes')).toBeNull();
+  });
+
+  it('usa Historial para la categoría si no hay vínculo y para la recurrencia si lo hay', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<MovementDetailScreen movementId="mov-2" />);
+
+    await user.click(screen.getByRole('tab', { name: 'Historial' }));
+    expect(screen.getByText('Últimos movimientos de Ocio')).not.toBeNull();
+    expect(screen.getAllByText('Café').length).toBeGreaterThan(0);
+    unmount();
+
+    state.movement = { ...movement, recurrenceId: 'rec-1' };
+    state.movements = [{ ...movement, recurrenceId: 'rec-1' }];
+    state.recurrences = [
+      {
+        id: 'rec-1',
+        accountId: 'acc-1',
+        type: 'expense',
+        amountMinor: 2500,
+        currency: 'EUR',
+        concept: 'Cena',
+        category: 'Ocio',
+        frequency: 'monthly',
+        nextDate: '2026-12-10',
+        createdAt: '2026-10-01T00:00:00.000Z',
+      },
+    ];
+    render(<MovementDetailScreen movementId="mov-2" />);
+
+    await user.click(screen.getByRole('tab', { name: 'Historial' }));
+
+    expect(screen.getByText(/1 pago · 25,00/)).not.toBeNull();
+    expect(screen.getByText('Este pago')).not.toBeNull();
+    const recurrenceLinks = screen.getAllByRole('link', { name: 'Ver recurrencia' });
+    expect(recurrenceLinks.length).toBeGreaterThan(0);
+    expect(recurrenceLinks[0]!.getAttribute('href')).toBe('/recurrentes/rec-1');
+  });
+
+  it('oculta Ese día cuando el movimiento es el único de la fecha', () => {
+    state.movements = [movement];
+    render(<MovementDetailScreen movementId="mov-2" />);
+
+    expect(screen.queryByText('Ese día')).toBeNull();
   });
 
   it('abre la modal de edición sin salir de la página', async () => {
@@ -161,16 +237,15 @@ describe('MovementDetailScreen', () => {
     expect(screen.getByRole('button', { name: 'Guardar' })).not.toBeNull();
   });
 
-  it('elimina con confirmación en la página y vuelve al listado', async () => {
+  it('elimina desde la edición y vuelve al listado', async () => {
     const user = userEvent.setup();
     render(<MovementDetailScreen movementId="mov-2" />);
 
-    await user.click(screen.getByRole('button', { name: 'Eliminar' }));
-    expect(screen.getByRole('heading', { name: 'Eliminar movimiento' })).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    const dialog = screen.getByRole('dialog', { name: 'Editar movimiento' });
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
 
-    await user.click(screen.getByRole('button', { name: 'Eliminar movimiento' }));
-
-    expect(remove).toHaveBeenCalledWith('mov-2');
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('mov-2'));
     expect(push).toHaveBeenCalledWith('/movimientos');
   });
 
@@ -192,7 +267,8 @@ describe('MovementDetailScreen', () => {
     expect(otherDay?.getAttribute('aria-label')).toContain('10');
   });
 
-  it('muestra la cuota del plan y su pendiente', () => {
+  it('resume las cuotas pagadas del plan en el historial', async () => {
+    const user = userEvent.setup();
     state.movement = {
       ...movement,
       installmentPlanId: 'plan-1',
@@ -214,21 +290,24 @@ describe('MovementDetailScreen', () => {
     ];
     render(<MovementDetailScreen movementId="mov-2" />);
 
-    expect(screen.getByText('Cuota')).not.toBeNull();
-    expect(screen.getByText('1 de 3')).not.toBeNull();
-    expect(screen.getByText('Pendiente del plan')).not.toBeNull();
-    expect(screen.getByText(/200,00/)).not.toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Historial' }));
+
+    expect(screen.getByText(/1 de 3 cuotas/)).not.toBeNull();
+    expect(screen.getAllByText(/100,00/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Ver plan' }).getAttribute('href')).toBe(
+      '/cuotas/plan-1',
+    );
   });
 
-  it('enlaza los vínculos del movimiento', () => {
-    state.movement = { ...movement, recurrenceId: 'rec-1', installmentPlanId: 'plan-1' };
+  it('enlaza con la recurrencia desde el historial', async () => {
+    const user = userEvent.setup();
+    state.movement = { ...movement, recurrenceId: 'rec-1' };
     render(<MovementDetailScreen movementId="mov-2" />);
+
+    await user.click(screen.getByRole('tab', { name: 'Historial' }));
 
     expect(screen.getByRole('link', { name: 'Ver recurrencia' }).getAttribute('href')).toBe(
       '/recurrentes/rec-1',
-    );
-    expect(screen.getByRole('link', { name: 'Ver plan' }).getAttribute('href')).toBe(
-      '/cuotas/plan-1',
     );
   });
 

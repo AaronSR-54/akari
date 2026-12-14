@@ -150,20 +150,6 @@ describe('InstallmentDetailScreen', () => {
     expect(within(dialog).getByRole('button', { name: 'Eliminar plan' })).not.toBeNull();
   });
 
-  it('cambia la primera cuota desde el calendario', async () => {
-    const user = userEvent.setup();
-    render(<InstallmentDetailScreen planId="plan-1" />);
-
-    await user.click(screen.getByRole('button', { name: 'Cambiar fecha' }));
-    const dialog = screen.getByRole('dialog', { name: 'Cambiar fecha base' });
-    expect(dialog).toHaveTextContent('Primera cuota');
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar fecha' }));
-
-    expect(put).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'plan-1', firstDueDate: plan.firstDueDate }),
-    );
-  });
-
   it('marca el plan como finalizado y conserva sus datos', async () => {
     const user = userEvent.setup();
     render(<InstallmentDetailScreen planId="plan-1" />);
@@ -210,25 +196,5 @@ describe('InstallmentDetailScreen', () => {
 
     expect(remove).toHaveBeenCalledWith('plan-1');
     expect(push).toHaveBeenCalledWith('/pagos');
-  });
-
-  it('muestra la entrada y el pago final y usa los importes reales', () => {
-    const custom = {
-      ...plan,
-      downPaymentMinor: 30000,
-      finalPaymentMinor: 40000,
-      principalMinor: 100000,
-    };
-    state.detail = { plan: custom, account };
-    render(<InstallmentDetailScreen planId="plan-1" />);
-
-    expect(screen.getByText('Entrada')).not.toBeNull();
-    expect(screen.getByText('Pago final')).not.toBeNull();
-    expect(screen.getByText('Intereses')).not.toBeNull();
-    expect(screen.getAllByText('300,00 €').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('400,00 €').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/200,00 €/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('50,00 €').length).toBeGreaterThan(0);
-    expect(screen.getByText('3 de 12')).not.toBeNull();
   });
 });

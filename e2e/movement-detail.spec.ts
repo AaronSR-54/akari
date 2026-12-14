@@ -11,10 +11,20 @@ test.describe('detalle de movimiento', () => {
     await page.getByRole('button', { name: /Cena con amigos/ }).click();
     await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
     await expect(page.getByRole('heading', { name: 'Cena con amigos' })).toBeVisible();
+    await expect(page.locator('[aria-label="Impacto en la cuenta"]')).toBeVisible();
     await expect(page.getByText('Saldo después')).toBeVisible();
     await expect(page.getByText(/45,00/).first()).toBeVisible();
     await expect(page.getByText('Ocio').first()).toBeVisible();
-    await expect(page.getByText(/de \w+ de \d{4}/).first()).toBeVisible();
+    await expect(
+      page.getByText(/^\d{1,2} .* \d{4}$/).filter({ visible: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Resumen' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByRole('tab', { name: 'Historial' })).toBeVisible();
+    await expect(page.locator('[data-calendar-filter]')).toBeVisible();
+    await expect(page.getByText('% del gasto del mes')).toBeVisible();
 
     await page.getByRole('button', { name: 'Editar' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar movimiento' });
@@ -44,13 +54,13 @@ test.describe('detalle de movimiento', () => {
     await expect(page.getByRole('heading', { name: 'Cena con amigos' })).toBeVisible();
   });
 
-  test('elimina con confirmación en la página y deshace', async ({ page }) => {
+  test('elimina desde la edición y deshace', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/movimientos/demo-mov-dinner');
 
-    await page.getByRole('button', { name: 'Eliminar' }).click();
-    await expect(page.getByRole('heading', { name: 'Eliminar movimiento' })).toBeVisible();
-    await page.getByRole('button', { name: 'Eliminar movimiento' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar movimiento' });
+    await edit.getByRole('button', { name: 'Eliminar' }).click();
 
     await expect(page).toHaveURL(/\/movimientos$/);
     await expect(page.getByText('Movimiento eliminado')).toBeVisible();
