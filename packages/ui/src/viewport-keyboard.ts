@@ -66,15 +66,17 @@ export function useViewportKeyboard(): ViewportKeyboard {
   return state;
 }
 
-/** Mantiene visible el control enfocado cuando el teclado reduce la hoja. */
+/** Mantiene visible el control enfocado dentro del viewport que deja el teclado. */
 export function useRevealFocusedInKeyboard({
   panelRef,
   enabled,
   height,
+  offsetTop = 0,
 }: {
   panelRef: RefObject<HTMLElement | null>;
   enabled: boolean;
   height: number;
+  offsetTop?: number;
 }) {
   useEffect(() => {
     if (!enabled) return;
@@ -84,14 +86,36 @@ export function useRevealFocusedInKeyboard({
     const reveal = () => {
       const active = document.activeElement as HTMLElement | null;
       if (!active || !panel.contains(active)) return;
-      active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      const scroller = active.closest<HTMLElement>('[data-modal-scroll]');
+      if (!scroller || height <= 0) {
+        active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        return;
+      }
+      const rect = active.getBoundingClientRect();
+      const visibleTop = offsetTop;
+      const visibleBottom = offsetTop + height;
+      const margin = 16;
+      if (rect.bottom > visibleBottom - margin) {
+        scroller.scrollTop += rect.bottom - (visibleBottom - margin);
+      } else if (rect.top < visibleTop + margin) {
+        scroller.scrollTop -= visibleTop + margin - rect.top;
+      }
     };
 
-    const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(reveal) : 0;
-    panel.addEventListener('focusin', reveal);
-    return () => {
-      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
-      panel.removeEventListener('focusin', reveal);
+    let scheduled = false;
+    const schedule = () => {
+      if (scheduled) return;
+      scheduled = true;
+      queueMicrotask(() => {
+        scheduled = false;
+        reveal();
+      });
     };
-  }, [enabled, height, panelRef]);
+
+    schedule();
+    panel.addEventListener('focusin', schedule);
+    return () => {
+      panel.removeEventListener('focusin', schedule);
+    };
+  }, [enabled, height, offsetTop, panelRef]);
 }

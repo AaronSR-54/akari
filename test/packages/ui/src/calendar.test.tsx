@@ -64,6 +64,34 @@ describe('calendar', () => {
     );
   });
 
+  it('pinta las iniciales de la semana en el tono secundario', () => {
+    renderCalendar();
+    expect(screen.getByRole('columnheader', { name: 'lunes' })).toHaveClass(
+      'text-text-secondary',
+    );
+    expect(screen.getByRole('columnheader', { name: 'lunes' })).not.toHaveClass(
+      'text-text-tertiary',
+    );
+  });
+
+  it('mantiene las celdas cuadradas también con fill', () => {
+    renderCalendar({ compact: true, fill: true, showToday: false });
+    expect(screen.getByRole('button', { name: '25 nov 2026' })).toHaveClass('aspect-square');
+  });
+
+  it('separa las columnas de días cuando no es un rango', () => {
+    renderCalendar();
+    const row = screen.getByRole('button', { name: '25 nov 2026' }).closest('[role="row"]');
+    expect(row).toHaveClass('gap-1');
+  });
+
+  it('junta los días del rango sin separación horizontal entre columnas', () => {
+    renderRangeCalendar({ range: { start: '2026-11-10', end: '2026-11-20' } });
+    const row = screen.getByRole('button', { name: '15 nov 2026' }).closest('[role="row"]');
+    expect(row).not.toHaveClass('gap-1');
+    expect(row).not.toHaveClass('gap-0.5');
+  });
+
   it('dibuja 42 días desde el lunes y permite elegir los meses contiguos', async () => {
     const user = userEvent.setup();
     const { onSelect } = renderCalendar();
@@ -343,7 +371,7 @@ describe('calendar', () => {
     expect(end).not.toHaveClass('rounded-l-lg');
   });
 
-  it('mantiene rectos los cortes de semana en rangos de más de dos semanas', () => {
+  it('redondea los cortes de semana también en rangos de más de dos semanas', () => {
     renderRangeCalendar({ range: { start: '2026-11-04', end: '2026-11-24' } });
 
     const start = screen.getByRole('button', { name: '04 nov 2026' });
@@ -351,10 +379,10 @@ describe('calendar', () => {
     expect(start).not.toHaveClass('rounded-r-lg');
 
     for (const day of ['08 nov 2026', '15 nov 2026', '22 nov 2026']) {
-      expect(screen.getByRole('button', { name: day })).not.toHaveClass('rounded-r-lg');
+      expect(screen.getByRole('button', { name: day })).toHaveClass('rounded-r-lg');
     }
     for (const day of ['09 nov 2026', '16 nov 2026', '23 nov 2026']) {
-      expect(screen.getByRole('button', { name: day })).not.toHaveClass('rounded-l-lg');
+      expect(screen.getByRole('button', { name: day })).toHaveClass('rounded-l-lg');
     }
 
     const end = screen.getByRole('button', { name: '24 nov 2026' });

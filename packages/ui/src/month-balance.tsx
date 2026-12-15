@@ -42,7 +42,7 @@ const useMeasureEffect = typeof window === 'undefined' ? useEffect : useLayoutEf
 
 export type MonthBalanceDay = {
   id: string;
-  /** Cabecera del detalle, p. ej. «jue 26 nov». */
+  /** Cabecera del detalle, p. ej. «Jueves, 26 de noviembre de 2026». */
   label: string;
   /** Saldo al cierre del día, en la unidad menor de la divisa. */
   balanceMinor: number;
@@ -57,7 +57,7 @@ export type MonthBalanceProps = {
   days: MonthBalanceDay[];
   /** Saldo al cierre del mes anterior: base de la serie. */
   openingBalanceMinor: number;
-  /** Fecha del cierre anterior para el detalle, p. ej. «sáb 31 oct». */
+  /** Fecha del cierre anterior para el detalle, p. ej. «Sábado, 31 de octubre de 2026». */
   openingLabel: string;
   /** Saldo de apertura ya formateado. */
   openingTotal: string;

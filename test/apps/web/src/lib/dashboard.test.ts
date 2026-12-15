@@ -48,10 +48,11 @@ describe('buildDashboardMonthView', () => {
     const view = buildDashboardMonthView({ overview, currency: 'EUR' });
 
     expect(view.monthDays).toHaveLength(1);
+    expect(view.monthDays[0]?.label).toBe('Jueves, 5 de noviembre de 2026');
     expect(view.monthDays[0]?.items[0]?.label).toBe('Cena');
     expect(view.monthDays[0]?.items[0]?.value).toContain('20,00');
     expect(view.openingTotal).toContain('1.000,00');
-    expect(view.openingLabel).toBe('sáb 31 oct');
+    expect(view.openingLabel).toBe('Sábado, 31 de octubre de 2026');
     expect(view.estimatedTotalMinor).toBe(250000);
     expect(view.currentTotalMinor).toBe(180000);
   });

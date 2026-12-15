@@ -494,7 +494,7 @@ El campo de rango de fechas SHALL mostrar un disparador con la etiqueta del rang
 #### Scenario: Rango de más de dos semanas
 
 - **WHEN** el rango ocupa más de dos semanas
-- **THEN** los cortes entre semanas quedan rectos porque la banda continúa, y solo se redondean los extremos reales del rango
+- **THEN** cada fila redondea sus propios cortes de semana —domingo a la derecha y lunes a la izquierda— igual que en los rangos cortos, y los extremos reales del rango conservan su redondeo exterior
 
 #### Scenario: Atajos centrados
 

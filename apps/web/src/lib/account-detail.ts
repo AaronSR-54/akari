@@ -7,7 +7,7 @@ import {
   type Account,
   type Movement,
 } from '@akari/domain';
-import { formatWeekdayDate, formatWeekdayFullDate } from './format';
+import { formatFullDayLabel, formatWeekdayFullDate } from './format';
 
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
@@ -34,7 +34,7 @@ export function buildAccountMonthView({
   const monthData = currentMonthMovements(movements, account.currency, now, openingBalanceMinor);
   const monthDays = monthData.days.map((day) => ({
     id: day.date,
-    label: formatWeekdayDate(day.date),
+    label: formatFullDayLabel(day.date),
     balanceMinor: day.balanceMinor,
     total: formatMinor(day.balanceMinor, account.currency),
     items: day.movements.map((movement) => ({

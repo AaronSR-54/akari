@@ -298,16 +298,16 @@ test.describe('dashboard hero', () => {
     await expect(month.getByText(/31 oct/)).toHaveCount(0);
     await bar.focus();
 
-    await expect(month.getByText('dom 29 nov')).toBeVisible();
+    await expect(month.getByText('Domingo, 29 de noviembre de 2026')).toBeVisible();
     await expect(month.getByText('Brunch de domingo')).toBeVisible();
 
     await page.keyboard.press('ArrowLeft');
-    await expect(month.getByText('sáb 28 nov')).toBeVisible();
+    await expect(month.getByText('Sábado, 28 de noviembre de 2026')).toBeVisible();
     await expect(month.getByText('Suscripción vídeo')).toBeVisible();
     await expect(month.getByText('Saldo tras el día')).toBeVisible();
 
     await page.keyboard.press('Home');
-    await expect(month.getByText('sáb 31 oct')).toBeVisible();
+    await expect(month.getByText('Sábado, 31 de octubre de 2026')).toBeVisible();
     await expect(month.getByText('Cierre del mes anterior')).toBeVisible();
     await expect(month.getByText('Saldo al cierre')).toBeVisible();
     await expect(month.getByText('13.726,00 €', { exact: true })).toBeVisible();

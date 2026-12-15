@@ -114,6 +114,7 @@ export function useSheetDrag({ enabled, panelRef, onDismiss }: SheetDragOptions)
       if (!enabled) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       if ((event.target as Element | null)?.closest(NO_DRAG_FROM)) return;
+      event.preventDefault();
       clearTimer();
       event.currentTarget.setPointerCapture?.(event.pointerId);
       stateRef.current = {

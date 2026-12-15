@@ -153,12 +153,13 @@ export function Modal({
     panelRef,
     enabled: open && viewportKeyboard.open,
     height: viewportKeyboard.height,
+    offsetTop: viewportKeyboard.offsetTop,
   });
 
   if (!open) return null;
 
   const bottom = placement === 'bottom';
-  const sheetHeight = 'max-h-[90dvh] md:max-h-[90vh]';
+  const sheetHeight = 'max-h-[90vh]';
   const panelShape =
     placement === 'responsive'
       ? cn(
@@ -176,9 +177,6 @@ export function Modal({
 
   const overlayStyle = keyboardOpen
     ? { top: viewportKeyboard.offsetTop, height: viewportKeyboard.height, bottom: 'auto' }
-    : undefined;
-  const panelStyle = keyboardOpen
-    ? { maxHeight: Math.round(viewportKeyboard.height * 0.9) }
     : undefined;
 
   const content = (
@@ -199,13 +197,14 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         data-modal-height={height}
+        data-sheet-drag={sheetDraggable ? (dragging ? 'dragging' : 'idle') : undefined}
         tabIndex={-1}
-        style={panelStyle}
         className={cn(
           'flex w-full flex-col overflow-hidden bg-surface-raised elevation-3',
           canAnimateHeight &&
             'transition-[height] duration-base ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
           panelShape,
+          dragging && 'select-none',
           className,
         )}
       >
@@ -214,15 +213,20 @@ export function Modal({
             aria-hidden="true"
             data-sheet-drag={sheetDraggable ? (dragging ? 'dragging' : 'idle') : undefined}
             style={sheetDraggable ? { touchAction: 'none' } : undefined}
-            className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden"
+            className="flex h-5 w-full shrink-0 cursor-grab items-center justify-center md:hidden"
             {...(sheetDraggable ? dragHandlers : {})}
-          />
+          >
+            <span className="h-1 w-10 rounded-full bg-border-strong" />
+          </div>
         ) : null}
         <div
           ref={headerRef}
           data-sheet-drag={sheetDraggable ? (dragging ? 'dragging' : 'idle') : undefined}
           style={sheetDraggable ? { touchAction: 'none' } : undefined}
-          className="flex items-center justify-between gap-4 px-5 pb-4 pt-3 md:px-6 md:pb-4 md:pt-6"
+          className={cn(
+            'flex items-center justify-between gap-4 px-5 pb-4 pt-2 md:px-6 md:pb-4 md:pt-6',
+            dragging && '[&>*]:pointer-events-none',
+          )}
           {...(sheetDraggable ? dragHandlers : {})}
         >
           <h2 id={titleId} className="text-ui-20-bold text-text-primary">
@@ -238,7 +242,10 @@ export function Modal({
         </div>
         <div
           data-modal-scroll
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain"
+          className={cn(
+            'flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain',
+            dragging && 'pointer-events-none',
+          )}
         >
           <div
             ref={bodyRef}
@@ -270,6 +277,7 @@ export function Modal({
               className={cn(
                 'sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col justify-end gap-2 bg-surface-raised/80 px-5 backdrop-blur-md md:flex-row md:flex-wrap md:items-center md:px-6',
                 compactSpacing ? 'pb-2 pt-2 md:py-2' : 'pb-6 pt-6 md:py-6',
+                dragging && 'pointer-events-none',
               )}
             >
               {footer}

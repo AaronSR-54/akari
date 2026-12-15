@@ -1,5 +1,5 @@
 import { formatMinor, type Overview } from '@akari/domain';
-import { formatWeekdayDate, formatWeekdayFullDate } from './format';
+import { formatFullDayLabel, formatWeekdayFullDate } from './format';
 
 export function greeting(now: Date): string {
   const hour = now.getHours();
@@ -23,7 +23,7 @@ export function buildDashboardMonthView({
   const projected = overview.projections.find((entry) => entry.currency === currency);
   const monthDays = month.days.map((day) => ({
     id: day.date,
-    label: formatWeekdayDate(day.date),
+    label: formatFullDayLabel(day.date),
     balanceMinor: day.balanceMinor,
     total: formatMinor(day.balanceMinor, currency),
     items: day.movements.map((movement) => ({
@@ -42,7 +42,7 @@ export function buildDashboardMonthView({
     (entry) => entry.currency === currency,
   )?.minor;
   const openingTotal = formatMinor(month.openingBalanceMinor, currency);
-  const openingLabel = formatWeekdayDate(month.openingDate);
+  const openingLabel = formatFullDayLabel(month.openingDate);
   const openingAriaLabel = `${formatWeekdayFullDate(month.openingDate)}: saldo de cierre ${openingTotal}`;
 
   return {
