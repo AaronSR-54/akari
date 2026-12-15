@@ -115,7 +115,7 @@ De menor a mayor abstracción:
 | `SelectField`, `SelectPill`, `SelectInline`, `SelectLabel` | Selección única con panel propio | open, focus, disabled | Nunca el desplegable nativo. |
 | `SearchField` | Búsqueda | — | Filtros y búsqueda. |
 | `FieldShell` | Envoltura de campo (label, ayuda, error) | — | Reutilizar en campos nuevos; dentro de una modal la ayuda se muestra como tooltip junto a la etiqueta. |
-| `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. Las modales de contenido animan el cambio de alto y las hojas ancladas abajo se cierran arrastrando el asa o la cabecera en móvil. |
+| `Modal`, `BottomSheet`, `FloatingScrim` | Overlay | — | Usar `Modal`/`BottomSheet`; scrim y bloqueo de scroll incluidos. Las modales de contenido animan el cambio de alto, las hojas ancladas abajo se cierran arrastrando el asa o la cabecera en móvil y los overlays se ajustan al viewport visual cuando el teclado virtual está abierto. |
 | `Banner` | Mensaje contextual | tonos | Avisos inline; no para feedback transitorio (usar Toast). |
 | `SlidingTabs` | Selección de vista y filtros segmentados | activo, tamaños sm/md/lg, teclado | Filtros y vistas dentro de una pantalla; único control segmentado. |
 | `Grid`, `Stack`, `Inline` | Layout | — | Espaciado por tokens; no `style` con px. |
@@ -170,7 +170,7 @@ De menor a mayor abstracción:
 | `GroupMembersDialog` (`apps/web`) | Gestión de roles, cuentas e ingresos de los miembros de un grupo. |
 | `ContactsDialog` (`apps/web`) | Libreta local de contactos con dos apartados: invitación propia (QR/código) y alta por código o cámara. |
 | `SettingsInstallCard` (`apps/web`) | Tarjeta «Aplicación» de Ajustes: botón de instalación con `beforeinstallprompt`, instrucciones de iOS, estado instalado o nativo y explicación del menú del navegador. |
-| `LoadingScreen` (`apps/web`) | Pantalla de carga de marca. |
+| `LoadingScreen` (`apps/web`) | Pantalla de carga de marca; la variante a pantalla completa se fija al viewport y bloquea el scroll del documento. |
 
 ### 4.4 Plantillas (`packages/ui` y `apps/web`)
 
@@ -261,6 +261,7 @@ De menor a mayor abstracción:
 | UI-056 | La tarjeta del hero del resumen se titula «Pagos» en lugar de «Próximos pagos» | Título más corto y coherente con la sección Pagos a la que enlaza | `dashboard.tsx` | 2026-12 |
 | UI-057 | La cabecera móvil sigue siendo transparente y superpuesta, pero crece a 72 px dentro de una fila interior bajo el área segura superior: el `safe-top` va en el padding del header y la píldora de acciones comparte la misma altura de 72 px, de modo que marca y acciones mantienen el centro vertical también con notch. Las cabeceras compactas de Movimientos y Pagos reservan esa misma franja de 72 px | Dar más aire a la barra respecto al borde superior sin cambiar el fondo transparente ni el desvanecido del contenido | `mobile-top-bar.tsx`, `movements.tsx`, `payments.tsx` | 2026-12 |
 | UI-058 | En móvil, la cabecera compacta de Pagos muestra la fecha completa del día visible (día de la semana, día, mes y año), igual que Movimientos, y el filtro de cuenta vive en la hoja «Filtros» como campo; la página filtra recurrencias, planes, calendario y compromiso mensual por la cuenta elegida y el hero indica «Compromiso mensual de <cuenta>». En escritorio y tablet el selector ocupa el panel de filtros | Unificar la lectura de Pagos con Movimientos y poder acotar los pagos por cuenta desde el mismo filtro | `payments.tsx`, `use-payments-screen.ts`, `lib/format.ts` | 2026-12 |
+| UI-059 | La pantalla de carga a pantalla completa se fija al viewport y bloquea el scroll del documento en ambos puntos de montaje. En pantallas estrechas o táctiles los campos de texto usan `size/control-text-min` (16 px) mediante `text-control-touch` para evitar el zoom automático al enfocar, sin bloquear el zoom del usuario. `ViewportSync` publica el viewport visual en variables CSS y `Modal`/`BottomSheet` adaptan su overlay y alto al teclado virtual, con `interactive-widget=resizes-content` como complemento | Evitar scroll en la carga y que el foco del teclado quede perdido o ampliado en iOS/Android | `LoadingScreen`, `ViewportSync`, `globals.css`, `layout.tsx`, `Modal`, `fields.tsx`, `size/control-text-min` | 2026-12 |
 
 Las decisiones obsoletas se marcan como ~~obsoleta~~ pero no se borran.
 

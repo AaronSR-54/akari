@@ -1,0 +1,12 @@
+{
+  "changeId": "mobile-viewport-fixes",
+  "branch": "mobile-viewport-fixes",
+  "cards": [
+    {
+      "publicId": "gekjy6neakcd",
+      "title": "mobile: en movil, la pantalla de carga se puede scrollear vertical y horizontalmente"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/86",
+  "claimedAt": "2026-12-15T11:01:15.869Z"
+}

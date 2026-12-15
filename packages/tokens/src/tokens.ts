@@ -129,6 +129,7 @@ export const sizes: Record<string, number> = {
   'size/control-lg': 52,
   'size/control-xs': 34,
   'size/control-tight': 38,
+  'size/control-text-min': 16,
   'size/avatar-xs': 30,
   'size/hairline': 5,
   'size/row-relaxed': 58,

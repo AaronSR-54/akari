@@ -192,7 +192,7 @@ export function GroupExpenseForm({
                           }
                           onChange={(event) => setPercentage(member.id, event.target.value)}
                           inputMode="decimal"
-                          className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
+                          className="text-control-touch h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
                         />
                       ) : null}
                       {mode === 'fixed' ? (
@@ -206,7 +206,7 @@ export function GroupExpenseForm({
                           }
                           onChange={(event) => setFixed(member.id, event.target.value)}
                           inputMode="decimal"
-                          className="h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
+                          className="text-control-touch h-8 w-20 shrink-0 rounded-lg border border-border-subtle bg-surface-default px-2 text-right text-ui-11 sm:w-24"
                         />
                       ) : null}
                       {mode === 'income' ? (

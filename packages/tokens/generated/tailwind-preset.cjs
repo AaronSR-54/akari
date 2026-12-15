@@ -144,6 +144,7 @@ module.exports = {
         "control-lg": "52px",
         "control-xs": "34px",
         "control-tight": "38px",
+        "control-text-min": "16px",
         "avatar-xs": "30px",
         "hairline": "5px",
         "row-relaxed": "58px",

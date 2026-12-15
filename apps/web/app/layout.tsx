@@ -5,6 +5,7 @@ import './globals.css';
 import { Providers } from '../src/components/providers';
 import { NativeBackHandler } from '../src/components/native-back-handler';
 import { ServiceWorkerRegistrar } from '../src/components/service-worker-registrar';
+import { ViewportSync } from '../src/components/viewport-sync';
 
 export const metadata: Metadata = {
   title: {
@@ -26,6 +27,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
   colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: semanticColors['surface/canvas']!.light },
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript() }} />
       </head>
       <body>
+        <ViewportSync />
         <ServiceWorkerRegistrar />
         <NativeBackHandler />
         <Providers>{children}</Providers>
