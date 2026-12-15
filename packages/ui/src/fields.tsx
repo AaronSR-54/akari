@@ -1110,6 +1110,28 @@ export function SearchField({ className, showShortcut = true, ...props }: Search
   );
 }
 
+const CURRENCY_LOCALE: Record<string, string> = {
+  EUR: 'es-ES',
+  USD: 'en-US',
+  GBP: 'en-GB',
+  JPY: 'ja-JP',
+};
+
+function currencyPresentation(currency: string): { symbol: string; prefix: boolean } {
+  const code = currency.toUpperCase();
+  const locale = CURRENCY_LOCALE[code] ?? 'es-ES';
+  const parts = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: code,
+  }).formatToParts(0);
+  const currencyIndex = parts.findIndex((part) => part.type === 'currency');
+  const numberIndex = parts.findIndex((part) => part.type === 'integer');
+  return {
+    symbol: currencyIndex >= 0 ? (parts[currencyIndex]?.value ?? code) : code,
+    prefix: currencyIndex >= 0 && numberIndex >= 0 ? currencyIndex < numberIndex : true,
+  };
+}
+
 export type AmountFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'value'> & {
   label: string;
   value: string;
@@ -1132,16 +1154,16 @@ export function AmountField({
 }: AmountFieldProps) {
   const generated = useId();
   const fieldId = id ?? generated;
-  const symbol =
-    new Intl.NumberFormat('es-ES', { style: 'currency', currency })
-      .formatToParts(0)
-      .find((part) => part.type === 'currency')?.value ?? currency;
+  const { symbol, prefix } = currencyPresentation(currency);
   return (
     <FieldShell id={fieldId} label={label} help={help} error={error} required={required}>
       <div className="relative">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ui-14-strong text-text-tertiary"
+          className={cn(
+            'pointer-events-none absolute top-1/2 -translate-y-1/2 text-ui-14-strong text-text-tertiary',
+            prefix ? 'left-4' : 'right-4',
+          )}
         >
           {symbol}
         </span>
@@ -1154,7 +1176,8 @@ export function AmountField({
           aria-describedby={error ? `${fieldId}-error` : help ? `${fieldId}-help` : undefined}
           className={cn(
             controlClass,
-            'h-16 pl-12 text-right font-tabular text-ui-20-strong',
+            'h-16 text-right font-tabular text-ui-20-strong',
+            prefix ? 'pl-12' : 'pr-12',
             error && 'border-status-danger',
             className,
           )}
