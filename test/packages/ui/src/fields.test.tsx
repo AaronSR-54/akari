@@ -162,6 +162,22 @@ describe('fields', () => {
     expect(screen.getByText('€')).toBeInTheDocument();
   });
 
+  it('coloca el símbolo a la derecha cuando la divisa lo usa así', () => {
+    render(<AmountField label="Importe" value="12,50" currency="EUR" onChange={() => undefined} />);
+    const input = screen.getByRole('textbox', { name: /Importe/ });
+    expect(input.className).toContain('pr-12');
+    expect(input.className).not.toContain('pl-12');
+    expect(screen.getByText('€').className).toContain('right-4');
+  });
+
+  it('coloca el símbolo a la izquierda cuando la divisa lo usa así', () => {
+    render(<AmountField label="Importe" value="12,50" currency="USD" onChange={() => undefined} />);
+    const input = screen.getByRole('textbox', { name: /Importe/ });
+    expect(input.className).toContain('pl-12');
+    expect(input.className).not.toContain('pr-12');
+    expect(screen.getByText('$').className).toContain('left-4');
+  });
+
   it('select, fecha, búsqueda, textarea y checkbox son accesibles', () => {
     render(
       <>
