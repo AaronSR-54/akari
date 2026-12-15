@@ -1,11 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { addDays, format, parseISO, startOfWeek } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { cn, toBusinessKey, type CalendarDayBadge } from '@akari/ui';
-
-const WEEKDAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+import type { CalendarDayBadge } from '@akari/ui';
+import { cn } from '@akari/ui';
+import { usePaymentsWeekStrip } from '../hooks/layout/use-payments-week-strip';
 
 const badgeDotClass: Record<NonNullable<CalendarDayBadge['tone']>, string> = {
   positive: 'bg-status-positive',
@@ -32,25 +29,11 @@ export function PaymentsWeekStrip({
   /** Salta al primer pago del día; solo se ofrece en días con pagos. */
   onSelectDate?: (date: string) => void;
 }) {
-  const weekStart = startOfWeek(parseISO(date), { weekStartsOn: 1 });
-  const weekStartKey = toBusinessKey(weekStart);
-  const previousWeek = useRef(weekStartKey);
-  const direction =
-    weekStartKey === previousWeek.current
-      ? null
-      : weekStartKey > previousWeek.current
-        ? 'next'
-        : 'prev';
-
-  useEffect(() => {
-    previousWeek.current = weekStartKey;
-  }, [weekStartKey]);
-
-  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
-  const activeIndex = Math.max(
-    0,
-    days.findIndex((day) => toBusinessKey(day) === date),
-  );
+  const { weekStartKey, activeIndex, days, direction } = usePaymentsWeekStrip({
+    date,
+    todayKey,
+    badges,
+  });
 
   return (
     <div data-payments-week-strip className="rounded-xl bg-surface-sunken p-1">
@@ -72,12 +55,9 @@ export function PaymentsWeekStrip({
             direction === 'prev' && 'week-strip-prev',
           )}
         >
-          {days.map((day, index) => {
-            const key = toBusinessKey(day);
-            const active = key === date;
-            const isToday = key === todayKey;
-            const badge = badges[key];
-            const selectable = Boolean(badge && onSelectDate);
+          {days.map((day) => {
+            const { key, weekdayLabel, dayNumber, active, isToday, hasBadge, label } = day;
+            const selectable = Boolean(hasBadge && onSelectDate);
             const cellClass = cn(
               'relative flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg',
               !active && isToday && 'ring-1 ring-border-strong',
@@ -94,34 +74,31 @@ export function PaymentsWeekStrip({
                     active ? 'text-accent-ink' : 'text-text-tertiary',
                   )}
                 >
-                  {WEEKDAY_LABELS[index]}
+                  {weekdayLabel}
                 </span>
                 <span
                   className={cn(
                     'text-ui-14-strong leading-none transition-colors duration-fast',
                     active
                       ? 'text-accent-ink'
-                      : badge
+                      : hasBadge
                         ? 'text-text-primary'
                         : 'text-text-tertiary',
                   )}
                 >
-                  {day.getDate()}
+                  {dayNumber}
                 </span>
-                {badge ? (
+                {hasBadge ? (
                   <span
                     aria-hidden="true"
                     className={cn(
                       'absolute bottom-1 h-1 w-1 rounded-full',
-                      badgeDotClass[badge.tone ?? 'positive'],
+                      badgeDotClass[badges[key]?.tone ?? 'positive'],
                     )}
                   />
                 ) : null}
               </>
             );
-            const label = `${format(day, "EEEE d 'de' MMMM", { locale: es })}${
-              active ? ', día visible' : ''
-            }${isToday ? ', hoy' : ''}${badge ? `, ${badge.ariaLabel ?? badge.label}` : ''}`;
             return (
               <li key={key} className="min-w-0">
                 {selectable ? (

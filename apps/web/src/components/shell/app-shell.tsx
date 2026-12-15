@@ -11,8 +11,9 @@ import {
   useNotifications,
   useSettings,
 } from '../../hooks';
-import { PageTitleProvider, usePageTitle } from '../page-title';
-import { backTargetFor, routeTitles } from '../nav';
+import { PageTitleProvider } from '../page-title';
+import { usePageTitle } from '../../hooks/layout/use-page-title';
+import { backTargetFor, routeTitles } from '../../lib/nav';
 import { resolveProfileName } from '../../lib/profile';
 import { shouldRedirectToLogin } from '../../lib/session-gate';
 import {

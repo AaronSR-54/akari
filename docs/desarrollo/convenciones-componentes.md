@@ -152,6 +152,9 @@ commit.
 - La lógica nueva se escribe primero como función pura en `packages/domain/src`
   o `apps/web/src/lib`, con su prueba. El hook solo envuelve estado, refs y
   efectos.
+- Los hooks viven en `apps/web/src/hooks/<sección>` (`data`, `cloud`, `forms`,
+  `layout` o `screens`); en la raíz de `hooks/` solo queda `index.ts`. El guard
+  lo comprueba, igual que el espejo de `test/` sobre `src`.
 - No se añaden excepciones a la lista base del guard: un import nuevo de I/O en
   un componente se resuelve con un hook o un adaptador, nunca ampliando la
   lista.

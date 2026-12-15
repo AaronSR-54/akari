@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import type { Account, PlannedMovement } from '@akari/domain';
 import { Button, Modal } from '@akari/ui';
 import { PlannedMovementForm } from './forms/planned-movement-form';
+import { usePlannedMovementDialog } from '../hooks/screens/use-planned-movement-dialog';
 
 const FORM_ID = 'planned-movement-dialog-form';
 
@@ -22,7 +22,7 @@ export function PlannedMovementDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const [saving, setSaving] = useState(false);
+  const { saving, setSaving } = usePlannedMovementDialog();
   const editing = Boolean(planned);
 
   return (

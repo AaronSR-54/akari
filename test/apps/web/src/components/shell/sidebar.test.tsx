@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const ruta = vi.hoisted(() => ({ actual: '/' }));
 const abrirComposer = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ usePathname: () => ruta.actual }));
-vi.mock('@web/components/movement-composer', () => ({ useMovementComposer: () => abrirComposer }));
+vi.mock('@web/hooks/screens/use-movement-composer', () => ({ useMovementComposer: () => abrirComposer }));
 
 afterEach(() => {
   ruta.actual = '/';

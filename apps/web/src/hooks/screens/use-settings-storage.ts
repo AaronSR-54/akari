@@ -16,7 +16,7 @@ import {
 import { appNow } from '../../lib/clock';
 import type { StorageStatus } from '../../lib/storage-error';
 import { useData } from '../../components/providers';
-import { useVault } from '../../components/vault-context';
+import { useVault } from '../data/vault';
 
 export type BackupFile =
   | { kind: 'encrypted'; payload: EncryptedBackup }

@@ -65,7 +65,7 @@ vi.mock('@web/hooks', () => ({
 vi.mock('@web/components/providers', () => ({
   useData: () => ({ repositories: {} }),
 }));
-vi.mock('@web/components/movement-composer', () => ({
+vi.mock('@web/hooks/screens/use-movement-composer', () => ({
   useMovementComposer: () => vi.fn(),
 }));
 vi.mock('@akari/ui', async () => {

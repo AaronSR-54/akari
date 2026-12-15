@@ -1,10 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import type { Account, Group, GroupExpense } from '@akari/domain';
 import { Button, Modal, SelectField } from '@akari/ui';
-import { useGroupSummary } from '../hooks';
+import { useGroupExpenseDialog } from '../hooks/screens/use-group-expense-dialog';
 import { GroupExpenseForm } from './forms/group-expense-form';
 
 const FORM_ID = 'group-expense-dialog-form';
@@ -29,29 +27,20 @@ export function GroupExpenseDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const router = useRouter();
-  const [saving, setSaving] = useState(false);
-  const [selectedGroupId, setSelectedGroupId] = useState('');
-  const selectingGroup = !group;
-  const automaticGroupId = groups?.length === 1 ? groups[0]!.id : '';
-  const effectiveGroupId = group?.id ?? (selectedGroupId || automaticGroupId);
-  const summary = useGroupSummary(selectingGroup ? effectiveGroupId : '');
-  const activeGroup = group ?? summary?.group ?? null;
-  const activeIncomes = memberIncomes ?? summary?.memberIncomes ?? {};
-  const noGroups = selectingGroup && groups !== undefined && groups.length === 0;
-
-  const close = () => {
-    setSaving(false);
-    onClose();
-  };
-
-  const goToGroups = () => {
-    close();
-    router.push('/grupos');
-  };
-
-  const title = expense ? 'Editar gasto' : 'Nuevo gasto grupal';
-  const hasForm = Boolean(activeGroup);
+  const {
+    saving,
+    setSaving,
+    effectiveGroupId,
+    setSelectedGroupId,
+    selectingGroup,
+    activeGroup,
+    activeIncomes,
+    noGroups,
+    close,
+    goToGroups,
+    title,
+    hasForm,
+  } = useGroupExpenseDialog({ group, groups, memberIncomes, expense, onClose });
 
   return (
     <Modal

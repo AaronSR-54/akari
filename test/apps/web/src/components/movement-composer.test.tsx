@@ -30,10 +30,8 @@ vi.mock('@web/components/group-expense-dialog', () => ({
     ) : null,
 }));
 
-import {
-  MovementComposerProvider,
-  useMovementComposer,
-} from '@web/components/movement-composer';
+import { MovementComposerProvider } from '@web/components/movement-composer';
+import { useMovementComposer } from '@web/hooks/screens/use-movement-composer';
 
 function Trigger() {
   const open = useMovementComposer();

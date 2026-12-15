@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { Badge, Button, Card, SectionHeader } from '@akari/ui';
-import type { InstallPrompt } from '../hooks/use-install-prompt';
+import { useInstallCard } from '../hooks/screens/use-install-card';
+import type { InstallPrompt } from '../hooks/screens/use-install-prompt';
 
 const copy: Record<InstallPrompt['state'], string> = {
   prompt:
@@ -16,17 +16,8 @@ const copy: Record<InstallPrompt['state'], string> = {
 
 /** Tarjeta de Ajustes con el estado real de instalación de la PWA. */
 export function SettingsInstallCard({ install }: { install: InstallPrompt }) {
-  const [installing, setInstalling] = useState(false);
+  const { installing, handleInstall } = useInstallCard(install);
   const { state } = install;
-
-  const handleInstall = async () => {
-    setInstalling(true);
-    try {
-      await install.promptInstall();
-    } finally {
-      setInstalling(false);
-    }
-  };
 
   return (
     <Card padding="md" className="flex flex-col gap-3">

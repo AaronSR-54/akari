@@ -1,19 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { Badge, Button, Card, Grid, Icon, Stack, StatePage } from '@akari/ui';
-import { useGroupsOverview, useSettings } from '../../hooks';
-import { currentUserName } from '../../lib/current-user';
+import { useGroupsScreen } from '../../hooks/screens/use-groups-screen';
 import { ContactsDialog } from '../../components/contacts-dialog';
 import { GroupDialog } from '../../components/group-dialog';
-import {
-  GroupTile,
-  GroupTotals,
-  groupSummaryRows,
-  sortGroupRows,
-  sumGroupTotals,
-  type GroupSummaryRow,
-} from '../../components/group-summary';
+import { sumGroupTotals, type GroupSummaryRow } from '../../lib/group-summary';
+import { GroupTile, GroupTotals } from '../../components/group-summary';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
@@ -60,18 +52,21 @@ function GroupBalance({
 }
 
 export function GroupsScreen() {
-  const summaries = useGroupsOverview();
-  const settings = useSettings();
-  const [creating, setCreating] = useState(false);
-  const [contactsOpen, setContactsOpen] = useState(false);
-  const memberName = currentUserName(settings);
+  const {
+    summaries,
+    settings,
+    creating,
+    setCreating,
+    contactsOpen,
+    setContactsOpen,
+    rows,
+    pendingCount,
+    loading,
+  } = useGroupsScreen();
 
-  if (!summaries || !settings) {
+  if (loading || !summaries || !settings) {
     return <PageLoader />;
   }
-
-  const rows = sortGroupRows(groupSummaryRows(summaries, memberName));
-  const pendingCount = rows.filter((row) => row.view.kind !== 'settled').length;
 
   return (
     <div>

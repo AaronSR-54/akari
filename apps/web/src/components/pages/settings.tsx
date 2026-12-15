@@ -1,13 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
 import { autoRegisterPaymentsEnabled } from '@akari/domain';
-import { Banner, Button, Modal, Stack, useToast, useTheme } from '@akari/ui';
-import { useSettings } from '../../hooks';
-import { useInstallPrompt } from '../../hooks/use-install-prompt';
-import { useProfileEditor } from '../../hooks/screens/use-profile-editor';
-import { useSettingsDataActions } from '../../hooks/screens/use-settings-data-actions';
-import { useDemoMode } from '../../hooks/screens/use-demo-mode';
+import { Banner, Button, Modal, Stack } from '@akari/ui';
 import { SettingsAppearanceCard } from '../../components/settings-appearance-card';
 import { SettingsContactsCard } from '../../components/settings-contacts-card';
 import { SettingsDataSection } from '../../components/settings-data-section';
@@ -20,58 +14,34 @@ import { SettingsStorageCard } from '../../components/settings-storage-card';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { HeadingMeta } from '../../components/heading-meta';
-import { resolveProfileName } from '../../lib/profile';
-import { storageErrorMessage } from '../../lib/storage-error';
-import { useData } from '../../components/providers';
+import { useSettingsScreen } from '../../hooks/screens/use-settings-screen';
 import { PageLoader } from '../../components/page-loader';
-import { useCloud } from '../../components/cloud-provider';
 import { BackupPasscodeDialog } from '../../components/settings-passcode-dialog';
 import { ContactsDialog } from '../../components/contacts-dialog';
 
 export function SettingsScreen() {
-  const settings = useSettings();
-  const install = useInstallPrompt();
-  const { repositories } = useData();
-  const cloud = useCloud();
-  const connected = Boolean(cloud.user);
-  const { toast } = useToast();
-  const { preference, setPreference } = useTheme();
-  const profileEditor = useProfileEditor();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const data = useSettingsDataActions({ connected, fileRef });
-  const demo = useDemoMode();
-  const [contactsOpen, setContactsOpen] = useState(false);
+  const {
+    settings,
+    install,
+    cloud,
+    connected,
+    preference,
+    setPreference,
+    profileEditor,
+    fileRef,
+    data,
+    demo,
+    profileName,
+    update,
+    confirmAction,
+    contactsOpen,
+    setContactsOpen,
+    saveProfile,
+  } = useSettingsScreen();
 
   if (!settings) {
     return <PageLoader />;
   }
-
-  const profileName =
-    resolveProfileName({
-      displayName: settings.displayName,
-      demoLoaded: settings.demoLoaded,
-      email: cloud.user?.email,
-    }) || 'Sin nombre';
-
-  const update = async (patch: Parameters<typeof repositories.settings.update>[0]) => {
-    try {
-      await repositories.settings.update(patch);
-      toast({ title: 'Ajustes guardados', tone: 'success' });
-    } catch (error) {
-      toast({
-        title: 'No se han podido guardar',
-        description: storageErrorMessage(error),
-        tone: 'error',
-      });
-    }
-  };
-
-  const confirmAction =
-    data.confirm === 'demo'
-      ? data.loadDemoData
-      : data.confirm === 'import-legacy'
-        ? data.importLegacy
-        : data.resetData;
 
   return (
     <div>
@@ -223,19 +193,7 @@ export function SettingsScreen() {
         onCurrencyChange={profileEditor.setCurrency}
         onIncomeDayChange={profileEditor.setIncomeDay}
         onClose={profileEditor.close}
-        onSave={() => {
-          void profileEditor.save().then((result) => {
-            if (!result.ok) {
-              toast({
-                title: 'No se ha podido guardar',
-                description: result.message,
-                tone: 'error',
-              });
-              return;
-            }
-            toast({ title: 'Perfil actualizado', tone: 'success' });
-          });
-        }}
+        onSave={saveProfile}
       />
     </div>
   );

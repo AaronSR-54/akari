@@ -1,6 +1,7 @@
 import { format, parseISO, subMonths } from 'date-fns';
 import {
   addFrequency,
+  formatMinor,
   installmentAmounts,
   installmentDueDate,
   type InstallmentPlan,
@@ -193,4 +194,105 @@ export function buildCategoryMonthSpend({
     hasPrevious: previousExpenses.length > 0,
     previousKey,
   };
+}
+
+export type RecurrenceDetailTab = 'resumen' | 'historial' | 'dia';
+
+export type RecurrenceFigureRow = {
+  key: string;
+  label: string;
+  value: string;
+};
+
+/** Cifras anuales y de registro de una recurrencia para la pestaña de resumen. */
+export function buildRecurrenceFigures({
+  recurrence,
+  registered,
+  registeredTotal,
+  today,
+}: {
+  recurrence: Recurrence;
+  registered: Movement[];
+  registeredTotal: number;
+  today: string;
+}): RecurrenceFigureRow[] {
+  const currentYear = today.slice(0, 4);
+  const registeredThisYear = registered.filter(
+    (payment) => payment.date.slice(0, 4) === currentYear,
+  );
+  const yearTotalMinor = registeredThisYear.reduce(
+    (sum, payment) => sum + payment.amountMinor,
+    0,
+  );
+  const annualOccurrences =
+    recurrence.frequency === 'weekly' ? 52 : recurrence.frequency === 'yearly' ? 1 : 12;
+  const annualMinor = recurrence.amountMinor * annualOccurrences;
+
+  return [
+    {
+      key: 'annual',
+      label: recurrence.type === 'income' ? 'Ingreso anual' : 'Coste anual',
+      value: formatMinor(annualMinor, recurrence.currency),
+    },
+    {
+      key: 'registered',
+      label: recurrence.type === 'income' ? 'Cobros registrados' : 'Pagos registrados',
+      value: String(registered.length),
+    },
+    {
+      key: 'year',
+      label: recurrence.type === 'income' ? 'Cobrado este año' : 'Pagado este año',
+      value: formatMinor(yearTotalMinor, recurrence.currency),
+    },
+    {
+      key: 'average',
+      label: recurrence.type === 'income' ? 'Media por cobro' : 'Media por pago',
+      value:
+        registered.length > 0
+          ? formatMinor(Math.round(registeredTotal / registered.length), recurrence.currency)
+          : '—',
+    },
+  ];
+}
+
+export function buildRecurrenceTabs(hasOtherPayments: boolean): Array<{
+  value: RecurrenceDetailTab;
+  label: string;
+}> {
+  const tabs: Array<{ value: RecurrenceDetailTab; label: string }> = [
+    { value: 'resumen', label: 'Resumen' },
+    { value: 'historial', label: 'Historial' },
+  ];
+  if (hasOtherPayments) tabs.push({ value: 'dia', label: 'Ese día' });
+  return tabs;
+}
+
+export function resolveRecurrenceTab(
+  tab: RecurrenceDetailTab,
+  hasOtherPayments: boolean,
+): RecurrenceDetailTab {
+  return buildRecurrenceTabs(hasOtherPayments).some((option) => option.value === tab)
+    ? tab
+    : 'resumen';
+}
+
+export function visibleRecurrenceHistory(
+  registered: Movement[],
+  showAllHistory: boolean,
+): Movement[] {
+  return showAllHistory ? registered : registered.slice(0, 5);
+}
+
+export function recurrenceIncomePercent({
+  type,
+  amountMinor,
+  monthIncomeMinor,
+}: {
+  type: Movement['type'];
+  amountMinor: number;
+  monthIncomeMinor: number;
+}): number | null {
+  return type === 'income' && monthIncomeMinor > 0
+    ? Math.round((amountMinor / monthIncomeMinor) * 100)
+    : null;
 }

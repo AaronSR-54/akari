@@ -31,10 +31,10 @@ vi.mock('@web/components/balance-movements-widget', () => ({
 vi.mock('@web/components/upcoming-installments', () => ({
   UpcomingInstallments: () => <div data-testid="installments" />,
 }));
-vi.mock('@web/components/movement-composer', () => ({
+vi.mock('@web/hooks/screens/use-movement-composer', () => ({
   useMovementComposer: () => () => {},
 }));
-vi.mock('@web/components/import-csv-composer', () => ({
+vi.mock('@web/hooks/screens/use-import-csv', () => ({
   useImportCsv: () => importSpy,
 }));
 vi.mock('@web/components/page-title', () => ({ PageTitle: () => null }));

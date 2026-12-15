@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Avatar, IconButton, IconSearch, cn } from '@akari/ui';
 import { defaultProfile, initialsFromName } from '../../lib/profile';
-import { isNavItemActive, navItems } from '../nav';
+import { isNavItemActive, navItems } from '../../lib/nav';
 import { HeaderBlur, NavLogo } from './nav-visuals';
 import { NotificationsMenu } from './notifications-menu';
 

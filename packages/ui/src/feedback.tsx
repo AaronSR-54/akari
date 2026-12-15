@@ -21,6 +21,7 @@ import { MOBILE_MEDIA_QUERY, useMediaQuery } from './media.js';
 import { useAnimatedModalHeight } from './modal-height.js';
 import { acquireScrollLock, isTopOverlay, popOverlay, pushOverlay } from './overlay-stack.js';
 import { useSheetDrag } from './sheet-drag.js';
+import { useRevealFocusedInKeyboard, useViewportKeyboard } from './viewport-keyboard.js';
 
 export type ModalPlacement = 'responsive' | 'center' | 'bottom';
 
@@ -57,52 +58,6 @@ const overlayPlacement: Record<ModalPlacement, string> = {
   center: 'items-center p-4',
   bottom: 'items-end p-0',
 };
-
-const KEYBOARD_MIN_INSET = 120;
-
-type ViewportKeyboard = { open: boolean; height: number; offsetTop: number };
-
-/**
- * Detecta el teclado virtual comparando el viewport visual con la ventana de
- * layout. En iOS el teclado reduce `visualViewport` sin cambiar el layout, así
- * que las hojas fijas quedarían tapadas si no se ajustan a estas medidas.
- */
-function useViewportKeyboard(): ViewportKeyboard {
-  const [state, setState] = useState<ViewportKeyboard>({
-    open: false,
-    height: 0,
-    offsetTop: 0,
-  });
-
-  useEffect(() => {
-    const viewport = typeof window === 'undefined' ? null : window.visualViewport;
-    if (!viewport) return;
-
-    const sync = () => {
-      const height = Math.round(viewport.height);
-      const offsetTop = Math.max(0, Math.round(viewport.offsetTop));
-      const open = window.innerHeight - height - offsetTop > KEYBOARD_MIN_INSET;
-      const next = open ? { open, height, offsetTop } : { open: false, height: 0, offsetTop: 0 };
-      setState((current) =>
-        current.open === next.open &&
-        current.height === next.height &&
-        current.offsetTop === next.offsetTop
-          ? current
-          : next,
-      );
-    };
-
-    sync();
-    viewport.addEventListener('resize', sync);
-    viewport.addEventListener('scroll', sync);
-    return () => {
-      viewport.removeEventListener('resize', sync);
-      viewport.removeEventListener('scroll', sync);
-    };
-  }, []);
-
-  return state;
-}
 
 export function Modal({
   open,
@@ -194,24 +149,11 @@ export function Modal({
     };
   }, [open, overlayId]);
 
-  useEffect(() => {
-    if (!open || !viewportKeyboard.open) return;
-    const panel = panelRef.current;
-    if (!panel) return;
-
-    const reveal = () => {
-      const active = document.activeElement as HTMLElement | null;
-      if (!active || !panel.contains(active)) return;
-      active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    };
-
-    const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(reveal) : 0;
-    panel.addEventListener('focusin', reveal);
-    return () => {
-      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
-      panel.removeEventListener('focusin', reveal);
-    };
-  }, [open, viewportKeyboard.open, viewportKeyboard.height]);
+  useRevealFocusedInKeyboard({
+    panelRef,
+    enabled: open && viewportKeyboard.open,
+    height: viewportKeyboard.height,
+  });
 
   if (!open) return null;
 

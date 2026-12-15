@@ -1,27 +1,15 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
-import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { Icon, Modal, type IconName } from '@akari/ui';
 import { useAccounts, useGroups, useOverview } from '../hooks';
+import {
+  MovementComposerContext,
+  useMovementComposerState,
+  type MovementComposerStep,
+} from '../hooks/screens/use-movement-composer';
 import { GroupExpenseDialog } from './group-expense-dialog';
 import { MovementDialog } from './movement-dialog';
-
-type OpenOptions = { accountId?: string };
-type MovementComposer = (options?: OpenOptions) => void;
-
-const MovementComposerContext = createContext<MovementComposer | null>(null);
-
-type Step = 'choice' | 'individual' | 'group';
-type ComposerState = { open: boolean; step: Step; accountId?: string };
 
 function ChoiceCard({
   icon,
@@ -53,26 +41,7 @@ export function MovementComposerProvider({ children }: { children: ReactNode }) 
   const accounts = useAccounts();
   const groups = useGroups();
   const overview = useOverview();
-  const pathname = usePathname();
-  const [state, setState] = useState<ComposerState>({ open: false, step: 'choice' });
-
-  const open = useCallback<MovementComposer>((options) => {
-    setState({ open: true, step: 'choice', accountId: options?.accountId });
-  }, []);
-
-  const choose = useCallback((step: Step) => {
-    setState((current) => ({ ...current, step }));
-  }, []);
-
-  const close = useCallback(() => {
-    setState({ open: false, step: 'choice' });
-  }, []);
-
-  useEffect(() => {
-    setState((current) => (current.open ? { open: false, step: 'choice' } : current));
-  }, [pathname]);
-
-  const value = useMemo(() => open, [open]);
+  const { state, value, choose, close } = useMovementComposerState();
 
   return (
     <MovementComposerContext.Provider value={value}>
@@ -88,13 +57,13 @@ export function MovementComposerProvider({ children }: { children: ReactNode }) 
             icon="wallet"
             title="Movimiento individual"
             description="Un gasto o ingreso en una de tus cuentas."
-            onClick={() => choose('individual')}
+            onClick={() => choose('individual' as MovementComposerStep)}
           />
           <ChoiceCard
             icon="users"
             title="Gasto grupal"
             description="Reparte un gasto entre los miembros de un grupo."
-            onClick={() => choose('group')}
+            onClick={() => choose('group' as MovementComposerStep)}
           />
         </div>
       </Modal>
@@ -118,8 +87,3 @@ export function MovementComposerProvider({ children }: { children: ReactNode }) 
   );
 }
 
-export function useMovementComposer(): MovementComposer {
-  const open = useContext(MovementComposerContext);
-  if (!open) throw new Error('useMovementComposer debe usarse dentro de MovementComposerProvider');
-  return open;
-}

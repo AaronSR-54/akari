@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { InstallmentPlan, Movement, Recurrence } from '@akari/domain';
+import { formatMinor, type InstallmentPlan, type Movement, type Recurrence } from '@akari/domain';
 import {
   buildCategoryMonthSpend,
   buildIncomeMonthTotals,
   buildOtherPaymentsOnDate,
   buildRecurrenceDetailView,
+  buildRecurrenceFigures,
+  buildRecurrenceTabs,
+  recurrenceIncomePercent,
+  resolveRecurrenceTab,
+  visibleRecurrenceHistory,
 } from '@web/lib/recurrence-detail';
 
 const recurrence: Recurrence = {
@@ -190,5 +195,74 @@ describe('buildCategoryMonthSpend', () => {  it('separa el mes actual, el anteri
     });
 
     expect(result.percent).toBeNull();
+  });
+});
+
+
+describe('recurrence detail figures', () => {
+  it('calcula las cifras anuales y de registro', () => {
+    const registered = [
+      movement({ id: 'a', date: '2026-10-01', amountMinor: 1000 }),
+      movement({ id: 'b', date: '2026-11-01', amountMinor: 1200 }),
+    ];
+    const rows = buildRecurrenceFigures({
+      recurrence,
+      registered,
+      registeredTotal: 2200,
+      today: '2026-11-29',
+    });
+
+    expect(rows.map((row) => row.key)).toEqual(['annual', 'registered', 'year', 'average']);
+    expect(rows[0]?.value).toBe(formatMinor(1299 * 12, 'EUR'));
+    expect(rows[1]?.value).toBe('2');
+    expect(rows[2]?.value).toBe(formatMinor(2200, 'EUR'));
+    expect(rows[3]?.value).toBe(formatMinor(1100, 'EUR'));
+  });
+
+  it('usa «Cobrado» y ocurrencias semanales para ingresos', () => {
+    const rows = buildRecurrenceFigures({
+      recurrence: { ...recurrence, type: 'income', frequency: 'weekly' },
+      registered: [],
+      registeredTotal: 0,
+      today: '2026-11-29',
+    });
+
+    expect(rows[0]?.label).toBe('Ingreso anual');
+    expect(rows[0]?.value).toBe(formatMinor(1299 * 52, 'EUR'));
+    expect(rows[3]?.value).toBe('—');
+  });
+
+  it('limita el historial a cinco pagos salvo que se pida todo', () => {
+    const registered = Array.from({ length: 7 }, (_, index) =>
+      movement({ id: `m-${index}`, date: `2026-11-0${index + 1}` }),
+    );
+    expect(visibleRecurrenceHistory(registered, false)).toHaveLength(5);
+    expect(visibleRecurrenceHistory(registered, true)).toHaveLength(7);
+  });
+
+  it('añade la pestaña del día solo cuando hay otros pagos', () => {
+    expect(buildRecurrenceTabs(false).map((tab) => tab.value)).toEqual([
+      'resumen',
+      'historial',
+    ]);
+    expect(buildRecurrenceTabs(true).map((tab) => tab.value)).toEqual([
+      'resumen',
+      'historial',
+      'dia',
+    ]);
+    expect(resolveRecurrenceTab('dia', false)).toBe('resumen');
+    expect(resolveRecurrenceTab('dia', true)).toBe('dia');
+  });
+
+  it('calcula el porcentaje de ingresos del mes solo para ingresos', () => {
+    expect(
+      recurrenceIncomePercent({ type: 'income', amountMinor: 500, monthIncomeMinor: 2000 }),
+    ).toBe(25);
+    expect(
+      recurrenceIncomePercent({ type: 'expense', amountMinor: 500, monthIncomeMinor: 2000 }),
+    ).toBeNull();
+    expect(
+      recurrenceIncomePercent({ type: 'income', amountMinor: 500, monthIncomeMinor: 0 }),
+    ).toBeNull();
   });
 });

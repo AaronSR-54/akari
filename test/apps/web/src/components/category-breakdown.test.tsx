@@ -23,7 +23,7 @@ vi.mock('@web/hooks', () => ({
 vi.mock('@web/components/category-settings-dialog', () => ({
   CategorySettingsDialog: () => null,
 }));
-vi.mock('@web/components/movement-composer', () => ({
+vi.mock('@web/hooks/screens/use-movement-composer', () => ({
   useMovementComposer: () => () => {},
 }));
 

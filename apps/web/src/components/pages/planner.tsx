@@ -1,24 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
-import {
-  buildPlannerMonth,
-  clampPlannerMonth,
-  formatMinor,
-  isPlannerMonthInRange,
-  payRecurrence,
-  plannedMovementMoveId,
-  plannerMonthRange,
-  plannerTotals,
-  registerInstallment,
-  settlePlannedMovement,
-  shiftPlannerMonth,
-  unsettlePlannedMovement,
-  type PlannedMovement,
-  type PlannerEntry,
-} from '@akari/domain';
+import { formatMinor, shiftPlannerMonth, type PlannerEntry } from '@akari/domain';
 import {
   Amount,
   Badge,
@@ -31,324 +14,70 @@ import {
   Icon,
   IconButton,
   IconChevronLeft,
-  MOBILE_MEDIA_QUERY,
   SlidingTabs,
   StatePage,
   cn,
-  useMediaQuery,
-  useToast,
-  type CalendarDayBadge,
 } from '@akari/ui';
-import {
-  useAccounts,
-  useCategoryColors,
-  useInstallments,
-  useMovements,
-  usePlannedMovements,
-  useRecurrences,
-  useSettings,
-} from '../../hooks';
-import { useData } from '../providers';
+import { usePlannerScreen } from '../../hooks/screens/use-planner-screen';
 import { ActionLink } from '../action-link';
 import { PageLoader } from '../page-loader';
 import { PaymentsWeekStrip } from '../payments-week-strip';
 import { TickerNumber } from '../ticker-number';
 import { PlannedMovementDialog } from '../planned-movement-dialog';
-import { appTodayKey } from '../../lib/clock';
-import { CURRENT_USER } from '../../lib/current-user';
-import { errorMessage, formatMonthKey, formatShortDate } from '../../lib/format';
-
-function plannerStatusLabel(entry: PlannerEntry): string {
-  if (entry.status === 'paid') return entry.type === 'income' ? 'Cobrado' : 'Pagado';
-  if (entry.status === 'overdue') return entry.type === 'income' ? 'Sin cobrar' : 'Vencido';
-  return 'Pendiente';
-}
-
-/** Importe corto para la etiqueta del calendario: sin divisa ni decimales. */
-function compactMinor(minor: number): string {
-  const formatted = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(
-    Math.abs(minor) / 100,
-  );
-  if (minor < 0) return `−${formatted}`;
-  if (minor > 0) return `+${formatted}`;
-  return formatted;
-}
-
-function monthTitle(month: string): string {
-  const label = formatMonthKey(month);
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function shortMonth(month: string): string {
-  const name = formatMonthKey(month).split(' de ')[0] ?? month;
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
-/** Cabecera de un día del plan: «Hoy · 9 dic» o «10 dic». */
-function daySectionLabel(date: string, today: string): string {
-  const label = formatShortDate(date);
-  return date === today ? `Hoy · ${label}` : label;
-}
+import { formatShortDate } from '../../lib/format';
+import {
+  plannerDaySectionLabel as daySectionLabel,
+  plannerMonthTitle as monthTitle,
+  plannerRowPresentation,
+  plannerShortMonth as shortMonth,
+} from '../../lib/planner-screen';
 
 export function PlannerScreen() {
-  const accounts = useAccounts();
-  const recurrences = useRecurrences();
-  const plans = useInstallments();
-  const plannedMovements = usePlannedMovements();
-  const movements = useMovements();
-  const categoryColors = useCategoryColors();
-  const settings = useSettings();
-  const { repositories } = useData();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { toast } = useToast();
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [creatingPlanned, setCreatingPlanned] = useState(false);
-  const [editingPlanned, setEditingPlanned] = useState<PlannedMovement | null>(null);
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [calendarCurrency, setCalendarCurrency] = useState<string | null>(null);
-  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
-  const today = appTodayKey();
-  const currentMonth = today.slice(0, 7);
+  const {
+    categoryColors,
+    isMobile,
+    busyKey,
+    creatingPlanned,
+    setCreatingPlanned,
+    editingPlanned,
+    setEditingPlanned,
+    setSelectedDay,
+    setCalendarCurrency,
+    today,
+    currentMonth,
+    month,
+    monthLabel,
+    monthName,
+    past,
+    nextMonth,
+    canGoPrevious,
+    canGoNext,
+    planner,
+    dayGroups,
+    activeCurrency,
+    paidCount,
+    pendingCount,
+    progressPercent,
+    activeDay,
+    calendarBadges,
+    dayEntries,
+    daySeries,
+    isMinimum,
+    nextNet,
+    activeAccounts,
+    empty,
+    noPayments,
+    editingPlannedSettled,
+    findPlanned,
+    goToMonth,
+    markPaid,
+    unmarkPlanned,
+    loading,
+  } = usePlannerScreen();
 
-  const range = useMemo(
-    () =>
-      plannerMonthRange({
-        today,
-        accounts: accounts ?? [],
-        recurrences: recurrences ?? [],
-        plans: plans ?? [],
-        plannedMovements: plannedMovements ?? [],
-        movements: movements ?? [],
-      }),
-    [today, accounts, recurrences, plans, plannedMovements, movements],
-  );
-
-  const month = clampPlannerMonth(searchParams.get('mes'), range, today);
-  const past = month < currentMonth;
-  const nextMonth = shiftPlannerMonth(month, 1);
-  const canGoPrevious = isPlannerMonthInRange(shiftPlannerMonth(month, -1), range);
-  const canGoNext = isPlannerMonthInRange(nextMonth, range);
-
-  const source = useMemo(
-    () => ({
-      today,
-      accounts: accounts ?? [],
-      recurrences: recurrences ?? [],
-      plans: plans ?? [],
-      plannedMovements: plannedMovements ?? [],
-      movements: movements ?? [],
-    }),
-    [today, accounts, recurrences, plans, plannedMovements, movements],
-  );
-
-  const planner = useMemo(
-    () => buildPlannerMonth({ ...source, month }),
-    [source, month],
-  );
-
-  // Secciones por día, como los meses de Pagos: cabecera con recuento y neto.
-  const dayGroups = useMemo(() => {
-    const groups = new Map<string, PlannerEntry[]>();
-    for (const entry of planner.entries) {
-      const entries = groups.get(entry.date);
-      if (entries) entries.push(entry);
-      else groups.set(entry.date, [entry]);
-    }
-    return [...groups.entries()].map(([date, entries]) => ({
-      date,
-      entries,
-      totals: plannerTotals(entries),
-    }));
-  }, [planner.entries]);
-
-  const nextPlanner = useMemo(
-    () => buildPlannerMonth({ ...source, month: nextMonth }),
-    [source, nextMonth],
-  );
-
-  const cashCurrencies = planner.cash.map((cash) => cash.currency);
-  const fallbackCurrency =
-    cashCurrencies[0] ?? planner.totals[0]?.currency ?? settings?.primaryCurrency ?? 'EUR';
-  const activeCurrency =
-    calendarCurrency && cashCurrencies.includes(calendarCurrency)
-      ? calendarCurrency
-      : fallbackCurrency;
-  const activeSeries = planner.cashSeries.find((series) => series.currency === activeCurrency);
-
-  const paidCount = planner.entries.filter((entry) => entry.status === 'paid').length;
-  const pendingCount = planner.entries.length - paidCount;
-  const progressPercent =
-    planner.entries.length === 0 ? 0 : Math.round((paidCount / planner.entries.length) * 100);
-
-  const defaultDay = month === currentMonth ? today : `${month}-01`;
-  const activeDay =
-    selectedDay && selectedDay.startsWith(month) ? selectedDay : defaultDay;
-
-  const calendarBadges = useMemo(() => {
-    const badges: Record<string, CalendarDayBadge> = {};
-    const pendingByDate = new Map<string, PlannerEntry[]>();
-
-    for (const entry of planner.entries) {
-      if (entry.status === 'paid' || entry.currency !== activeCurrency) continue;
-      const date =
-        month === currentMonth && entry.date < today ? today : entry.date;
-      pendingByDate.set(date, [...(pendingByDate.get(date) ?? []), entry]);
-    }
-
-    for (const [date, entries] of pendingByDate) {
-      const day = activeSeries?.days.find((value) => value.date === date);
-      const incomes = entries
-        .filter((entry) => entry.type === 'income')
-        .reduce((sum, entry) => sum + entry.amountMinor, 0);
-      const expenses = entries
-        .filter((entry) => entry.type !== 'income')
-        .reduce((sum, entry) => sum + entry.amountMinor, 0);
-      const tone = day?.negative ? 'danger' : incomes > 0 ? 'positive' : 'accent';
-      const label = day?.negative
-        ? compactMinor(day.balanceMinor)
-        : compactMinor(incomes - expenses);
-      const details = entries.map((entry) => ({
-        id: entry.key,
-        label: entry.concept,
-        value: formatMinor(entry.amountMinor, entry.currency),
-      }));
-      if (day) {
-        details.push({
-          id: `${date}-balance`,
-          label: 'Saldo',
-          value: formatMinor(day.balanceMinor, activeCurrency),
-        });
-      }
-      badges[date] = { label, tone, details };
-    }
-
-    for (const day of activeSeries?.days ?? []) {
-      if (!day.negative || badges[day.date]) continue;
-      badges[day.date] = {
-        label: compactMinor(day.balanceMinor),
-        tone: 'danger',
-        details: [
-          {
-            id: `${day.date}-balance`,
-            label: 'Saldo',
-            value: formatMinor(day.balanceMinor, activeCurrency),
-          },
-        ],
-      };
-    }
-
-    return badges;
-  }, [planner.entries, activeSeries, month, currentMonth, today, activeCurrency]);
-
-  const dayEntries = useMemo(
-    () =>
-      planner.entries.filter((entry) => {
-        if (entry.currency !== activeCurrency) return false;
-        const date =
-          entry.status !== 'paid' && month === currentMonth && entry.date < today
-            ? today
-            : entry.date;
-        return date === activeDay;
-      }),
-    [planner.entries, activeDay, month, currentMonth, today, activeCurrency],
-  );
-  const daySeries = activeSeries?.days.find((day) => day.date === activeDay);
-  const minimum = activeSeries?.minimum;
-  const isMinimum = Boolean(
-    minimum && minimum.date === activeDay && minimum.balanceMinor < 0,
-  );
-
-  const nextTotals = nextPlanner.totals.find((total) => total.currency === activeCurrency);
-  const nextNet = nextTotals?.netMinor;
-
-  if (
-    !accounts ||
-    !recurrences ||
-    !plans ||
-    !plannedMovements ||
-    !movements ||
-    !categoryColors
-  ) {
+  if (loading) {
     return <PageLoader />;
   }
-
-  const activeAccounts = accounts.filter((account) => !account.archivedAt);
-  const empty = planner.entries.length === 0;
-  const noPayments =
-    recurrences.length === 0 && plans.length === 0 && plannedMovements.length === 0;
-  const monthLabel = formatMonthKey(month);
-  const monthName = monthLabel.split(' de ')[0] ?? monthLabel;
-  const editingPlannedSettled = editingPlanned
-    ? movements.some((movement) => movement.id === plannedMovementMoveId(editingPlanned.id))
-    : false;
-  const findPlanned = (id: string) =>
-    plannedMovements.find((planned) => planned.id === id) ?? null;
-
-  const goToMonth = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value === currentMonth) {
-      params.delete('mes');
-    } else {
-      params.set('mes', value);
-    }
-    const query = params.toString();
-    router.replace(query ? `/pagos/planificacion?${query}` : '/pagos/planificacion');
-  };
-
-  const markPaid = async (entry: PlannerEntry) => {
-    if (busyKey) return;
-    setBusyKey(entry.key);
-    try {
-      if (entry.kind === 'planned') {
-        await settlePlannedMovement(repositories, entry.entityId, {
-          date: today,
-          currentMemberName: CURRENT_USER.name,
-        });
-      } else if (entry.kind === 'recurrence') {
-        await payRecurrence(repositories, entry.entityId, {
-          date: today,
-          currentMemberName: CURRENT_USER.name,
-        });
-      } else {
-        await registerInstallment(repositories, entry.entityId);
-      }
-      toast({
-        title: entry.type === 'income' ? 'Cobro registrado' : 'Pago registrado',
-        description: entry.concept,
-        tone: 'success',
-      });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido registrar el pago',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setBusyKey(null);
-    }
-  };
-
-  const unmarkPlanned = async (entry: PlannerEntry) => {
-    if (busyKey) return;
-    setBusyKey(entry.key);
-    try {
-      await unsettlePlannedMovement(repositories, entry.entityId);
-      toast({
-        title: 'Partida desmarcada',
-        description: entry.concept,
-        tone: 'success',
-      });
-    } catch (error) {
-      toast({
-        title: 'No se ha podido desmarcar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setBusyKey(null);
-    }
-  };
 
   return (
     <>
@@ -763,37 +492,19 @@ function PlannerRow({
   onUnmark: () => void;
   onEdit: () => void;
 }) {
-  const detailHref =
-    entry.kind === 'recurrence'
-      ? `/recurrentes/${entry.entityId}`
-      : entry.kind === 'installment'
-        ? `/cuotas/${entry.entityId}`
-        : null;
-  const movementHref = entry.movementId ? `/movimientos/${entry.movementId}` : null;
-  const planned = entry.kind === 'planned';
-  const paid = entry.status === 'paid';
-  const overdue = entry.status === 'overdue';
-  const actionLabel = entry.type === 'income' ? 'Marcar cobrado' : 'Marcar pagado';
-  const dateLabel = entry.date === today ? 'Hoy' : formatShortDate(entry.date);
-  const statusText = plannerStatusLabel(entry);
-  const hasLink = Boolean(movementHref) || (!planned && Boolean(detailHref));
-  const canToggle = entry.actionable || (planned && paid);
-  const checkboxLabel =
-    planned && paid
-      ? `Desmarcar partida: ${entry.concept}`
-      : entry.actionable
-        ? `${actionLabel}: ${entry.concept}`
-        : paid
-          ? `${statusText}: ${entry.concept}`
-          : `Pendiente: ${entry.concept}`;
-  const checkboxTitle =
-    planned && paid
-      ? 'Desmarcar y volver a pendiente'
-      : paid
-        ? 'Registrado en movimientos'
-        : entry.actionable
-          ? undefined
-          : 'Marca antes la ocurrencia anterior';
+  const {
+    detailHref,
+    movementHref,
+    planned,
+    paid,
+    overdue,
+    dateLabel,
+    statusText,
+    hasLink,
+    canToggle,
+    checkboxLabel,
+    checkboxTitle,
+  } = plannerRowPresentation(entry, today);
 
   const content = (
     <>

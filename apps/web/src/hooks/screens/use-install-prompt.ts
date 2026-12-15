@@ -1,6 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  detectInstallPlatform,
+  isStandaloneDisplay,
+  resolveInstallState,
+  type InstallOutcome,
+  type InstallPlatform,
+  type InstallState,
+} from '../../lib/install-prompt';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -13,9 +21,7 @@ type CapacitorWindow = Window & {
 
 type NavigatorWithStandalone = Navigator & { standalone?: boolean };
 
-export type InstallPlatform = 'ios' | 'android' | 'desktop' | 'native' | 'unknown';
-export type InstallState = 'prompt' | 'ios' | 'installed' | 'native' | 'unsupported';
-export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
+export type { InstallOutcome, InstallPlatform, InstallState };
 
 export type InstallPrompt = {
   canPrompt: boolean;
@@ -26,32 +32,23 @@ export type InstallPrompt = {
   promptInstall: () => Promise<InstallOutcome>;
 };
 
-function isNativePlatform() {
-  if (typeof window === 'undefined') return false;
-  return Boolean((window as CapacitorWindow).Capacitor?.isNativePlatform?.());
-}
-
-function isIos() {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent;
-  return (
-    /iPad|iPhone|iPod/.test(ua) ||
-    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1)
-  );
-}
-
 function detectPlatform(native: boolean): InstallPlatform {
-  if (native) return 'native';
-  if (typeof navigator === 'undefined') return 'unknown';
-  if (isIos()) return 'ios';
-  if (/Android/i.test(navigator.userAgent)) return 'android';
-  return navigator.userAgent ? 'desktop' : 'unknown';
+  if (typeof navigator === 'undefined') return native ? 'native' : 'unknown';
+  return detectInstallPlatform({
+    native,
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    maxTouchPoints: navigator.maxTouchPoints,
+  });
 }
 
-function isStandaloneMode() {
+function isStandaloneMode(): boolean {
   if (typeof window === 'undefined') return false;
   const media = window.matchMedia?.('(display-mode: standalone)');
-  return Boolean(media?.matches) || (navigator as NavigatorWithStandalone).standalone === true;
+  return isStandaloneDisplay({
+    matchMediaMatches: Boolean(media?.matches),
+    navigatorStandalone: (navigator as NavigatorWithStandalone).standalone,
+  });
 }
 
 /**
@@ -68,7 +65,7 @@ export function useInstallPrompt(): InstallPrompt {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const native = isNativePlatform();
+    const native = Boolean((window as CapacitorWindow).Capacitor?.isNativePlatform?.());
     setIsNative(native);
     setPlatform(detectPlatform(native));
     setIsStandalone(isStandaloneMode());
@@ -119,13 +116,10 @@ export function useInstallPrompt(): InstallPrompt {
     return choice.outcome;
   }, []);
 
-  const state = useMemo<InstallState>(() => {
-    if (isNative) return 'native';
-    if (isStandalone) return 'installed';
-    if (canPrompt) return 'prompt';
-    if (platform === 'ios') return 'ios';
-    return 'unsupported';
-  }, [canPrompt, isNative, isStandalone, platform]);
+  const state = useMemo<InstallState>(
+    () => resolveInstallState({ canPrompt, isStandalone, isNative, platform }),
+    [canPrompt, isNative, isStandalone, platform],
+  );
 
   return {
     canPrompt,

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button, StatePage } from '@akari/ui';
 import { LoadingScreen } from './loading-screen';
-import { useVaultOptional } from './vault-context';
+import { useVaultOptional } from '../hooks/data/vault';
 
 export function VaultGate({ children }: { children: ReactNode }) {
   const vault = useVaultOptional();

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { cn } from '@akari/ui';
 import { LOADER_CYCLE_MS, LOADER_EXIT_MS } from '../lib/loader';
+import { useLoadingLock } from '../hooks/layout/use-loading-lock';
 
 export type LoadingScreenProps = {
   /** Ocupa todo el viewport, como splash de arranque. */
@@ -47,14 +48,7 @@ export function LoadingScreen({
   label = 'Cargando contenido',
   className,
 }: LoadingScreenProps) {
-  useEffect(() => {
-    if (!fullscreen) return;
-    const root = document.documentElement;
-    root.dataset.loadingLock = 'true';
-    return () => {
-      delete root.dataset.loadingLock;
-    };
-  }, [fullscreen]);
+  useLoadingLock(fullscreen);
 
   return (
     <div

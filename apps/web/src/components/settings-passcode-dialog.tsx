@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Modal, Stack, TextField } from '@akari/ui';
+import { useBackupPasscodeDialog } from '../hooks/forms/use-backup-passcode-dialog';
 
 export function BackupPasscodeDialog({
   open,
@@ -18,16 +18,10 @@ export function BackupPasscodeDialog({
   onClose: () => void;
   onSubmit: (passcode: string) => Promise<void>;
 }) {
-  const [passcode, setPasscode] = useState('');
-
-  useEffect(() => {
-    if (!open) setPasscode('');
-  }, [open]);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    void onSubmit(passcode);
-  };
+  const { passcode, setPasscode, submit, confirm } = useBackupPasscodeDialog({
+    open,
+    onSubmit,
+  });
 
   return (
     <Modal
@@ -36,7 +30,7 @@ export function BackupPasscodeDialog({
       title={mode === 'import' ? 'Descifrar la copia' : 'Cifrar la copia'}
       footer={
         <>
-          <Button loading={busy} onClick={() => void onSubmit(passcode)}>
+          <Button loading={busy} onClick={confirm}>
             {mode === 'import' ? 'Importar' : 'Exportar'}
           </Button>
         </>

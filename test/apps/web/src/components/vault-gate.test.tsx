@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { VaultContextValue } from '@web/components/vault-context';
-import { VaultContext } from '@web/components/vault-context';
+import type { VaultContextValue } from '@web/hooks/data/vault';
+import { VaultContext } from '@web/hooks/data/vault';
 import { VaultGate } from '@web/components/vault-gate';
 
 function vaultValue(overrides: Partial<VaultContextValue>): VaultContextValue {

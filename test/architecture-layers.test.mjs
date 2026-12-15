@@ -46,9 +46,10 @@ const COMPONENT_IO_BASELINE = {
     'dexie-react-hooks',
   ],
   'apps/web/src/components/providers.tsx': ['@akari/data'],
-  'apps/web/src/components/vault-context.ts': ['@akari/data'],
-  'apps/web/src/components/vault-provider.tsx': ['@akari/data'],
 };
+
+const HOOKS_DIRECTORY = 'apps/web/src/hooks';
+const HOOK_SECTIONS = new Set(['cloud', 'data', 'forms', 'layout', 'screens']);
 
 const COMPONENT_DIRECTORY = 'apps/web/src/components';
 const COMPONENT_IO_RULES = [
@@ -163,6 +164,23 @@ function observedComponentIO() {
   return observed;
 }
 
+function hookPlacementViolations() {
+  const directory = path.join(ROOT, HOOKS_DIRECTORY);
+  if (!existsSync(directory)) return [];
+
+  const violations = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const relative = `${HOOKS_DIRECTORY}/${entry.name}`;
+    if (entry.isFile() && entry.name !== 'index.ts') {
+      violations.push(`${relative} (los hooks van en una sección)`);
+    }
+    if (entry.isDirectory() && !HOOK_SECTIONS.has(entry.name)) {
+      violations.push(`${relative} (sección de hooks desconocida)`);
+    }
+  }
+  return violations;
+}
+
 describe('arquitectura por capas', () => {
   for (const rule of LAYER_RULES) {
     it(`${rule.label} respeta sus límites`, () => {
@@ -185,6 +203,12 @@ describe('acceso a I/O desde los componentes web', () => {
       (file) => !existsSync(path.join(ROOT, file)),
     );
     expect(missing).toEqual([]);
+  });
+});
+
+describe('estructura de hooks', () => {
+  it('solo index.ts vive en la raíz y las secciones son las conocidas', () => {
+    expect(hookPlacementViolations()).toEqual([]);
   });
 });
 

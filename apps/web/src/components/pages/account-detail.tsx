@@ -23,7 +23,7 @@ import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
-import { useMovementComposer } from '../../components/movement-composer';
+import { useMovementComposer } from '../../hooks/screens/use-movement-composer';
 import { BankIcon } from '../../components/bank-icon';
 import { AccountSelect } from '../../components/account-select';
 import { AccountDialog } from '../../components/account-dialog';

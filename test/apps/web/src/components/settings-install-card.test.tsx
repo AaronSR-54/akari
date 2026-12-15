@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SettingsInstallCard } from '@web/components/settings-install-card';
-import type { InstallPrompt } from '@web/hooks/use-install-prompt';
+import type { InstallPrompt } from '@web/hooks/screens/use-install-prompt';
 
 function fakeInstall(overrides: Partial<InstallPrompt> = {}): InstallPrompt {
   return {
