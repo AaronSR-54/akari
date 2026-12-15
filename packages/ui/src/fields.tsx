@@ -184,7 +184,12 @@ export function TextField({
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${fieldId}-error` : help ? `${fieldId}-help` : undefined}
-        className={cn(controlClass, 'h-12', error && 'border-status-danger', className)}
+        className={cn(
+          controlClass,
+          'text-control-touch h-12',
+          error && 'border-status-danger',
+          className,
+        )}
         {...props}
       />
     </FieldShell>
@@ -216,7 +221,12 @@ export function TextareaField({
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${fieldId}-error` : help ? `${fieldId}-help` : undefined}
-        className={cn(controlClass, 'min-h-28 py-3', error && 'border-status-danger', className)}
+        className={cn(
+          controlClass,
+          'text-control-touch min-h-28 py-3',
+          error && 'border-status-danger',
+          className,
+        )}
         {...props}
       />
     </FieldShell>
@@ -1096,7 +1106,7 @@ export function SearchField({ className, showShortcut = true, ...props }: Search
         id={fieldId}
         type="search"
         className={cn(
-          'h-10 w-full rounded-full border border-border-subtle bg-surface-default pl-10 pr-12 text-ui-11 text-text-primary placeholder:text-text-tertiary',
+          'text-control-touch h-10 w-full rounded-full border border-border-subtle bg-surface-default pl-10 pr-12 text-ui-11 text-text-primary placeholder:text-text-tertiary',
           'focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
         )}
         {...props}

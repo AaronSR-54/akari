@@ -28,7 +28,7 @@ export function MemberIncomeField({ group, member }: { group: Group; member: Mem
           }}
           inputMode="decimal"
           placeholder="Sin ingreso"
-          className="min-w-0 flex-1 bg-transparent text-right text-ui-10-strong text-text-primary placeholder:text-text-placeholder focus:outline-none"
+          className="text-control-touch min-w-0 flex-1 bg-transparent text-right text-ui-10-strong text-text-primary placeholder:text-text-placeholder focus:outline-none"
         />
         <span className="shrink-0 text-ui-10 text-text-secondary">{group.currency}/mes</span>
       </span>

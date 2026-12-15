@@ -18,6 +18,32 @@ test.describe('pantalla de carga', () => {
     await expect(page.locator('[data-hero="balance"]')).toBeVisible();
   });
 
+  test('no genera scroll vertical ni horizontal mientras está visible', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile-web', 'Cobertura de móvil');
+
+    await seedDemo(page);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    const splash = page.locator('.akari-loading--fullscreen');
+    await expect(splash).toBeVisible();
+
+    const metrics = await page.evaluate(() => {
+      const root = document.documentElement;
+      const body = document.body;
+      return {
+        scrollHeight: Math.max(root.scrollHeight, body.scrollHeight),
+        clientHeight: root.clientHeight,
+        scrollWidth: Math.max(root.scrollWidth, body.scrollWidth),
+        clientWidth: root.clientWidth,
+        loadingLock: root.dataset.loadingLock,
+      };
+    });
+
+    expect(metrics.loadingLock).toBe('true');
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+  });
+
   test('repite la secuencia mientras la carga sigue', async ({ page }) => {
     await seedDemo(page);
 

@@ -57,4 +57,20 @@ describe('LoadingScreen', () => {
     expect(container.firstElementChild).toHaveClass('akari-loading--page');
     expect(container.firstElementChild).not.toHaveClass('akari-loading--fullscreen');
   });
+
+  it('bloquea el scroll del documento mientras la carga a pantalla completa está visible', () => {
+    const { unmount } = render(<LoadingScreen fullscreen />);
+
+    expect(document.documentElement.dataset.loadingLock).toBe('true');
+
+    unmount();
+
+    expect(document.documentElement.dataset.loadingLock).toBeUndefined();
+  });
+
+  it('no bloquea el scroll en la variante integrada', () => {
+    render(<LoadingScreen />);
+
+    expect(document.documentElement.dataset.loadingLock).toBeUndefined();
+  });
 });

@@ -1,4 +1,6 @@
-import type { CSSProperties } from 'react';
+'use client';
+
+import { useEffect, type CSSProperties } from 'react';
 import { cn } from '@akari/ui';
 import { LOADER_CYCLE_MS, LOADER_EXIT_MS } from '../lib/loader';
 
@@ -45,6 +47,15 @@ export function LoadingScreen({
   label = 'Cargando contenido',
   className,
 }: LoadingScreenProps) {
+  useEffect(() => {
+    if (!fullscreen) return;
+    const root = document.documentElement;
+    root.dataset.loadingLock = 'true';
+    return () => {
+      delete root.dataset.loadingLock;
+    };
+  }, [fullscreen]);
+
   return (
     <div
       role="status"

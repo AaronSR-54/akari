@@ -502,3 +502,62 @@ describe('cierre de hojas arrastrando en móvil', () => {
     expect(screen.getByRole('dialog', { name: 'Centrado' })).toBeInTheDocument();
   });
 });
+
+describe('modal con teclado virtual abierto', () => {
+  const originalViewport = window.visualViewport;
+
+  afterEach(() => {
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: originalViewport,
+    });
+    vi.restoreAllMocks();
+  });
+
+  function mockKeyboard(initialHeight: number, offsetTop = 0) {
+    const viewport = Object.assign(new EventTarget(), { height: initialHeight, offsetTop });
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+    return viewport;
+  }
+
+  it('ajusta el overlay y el alto del panel al viewport visible', () => {
+    mockKeyboard(400, 20);
+
+    render(
+      <Modal open onClose={() => undefined} title="Teclado">
+        <input aria-label="Campo" />
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Teclado' });
+    const overlay = dialog.parentElement as HTMLElement;
+
+    expect(overlay.style.top).toBe('20px');
+    expect(overlay.style.height).toBe('400px');
+    expect(overlay.style.bottom).toBe('auto');
+    expect(dialog.style.maxHeight).toBe('360px');
+  });
+
+  it('recupera su altura cuando el teclado se cierra', async () => {
+    const viewport = mockKeyboard(400, 0);
+
+    render(
+      <Modal open onClose={() => undefined} title="Teclado">
+        <input aria-label="Campo" />
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Teclado' });
+    const overlay = dialog.parentElement as HTMLElement;
+    expect(dialog.style.maxHeight).toBe('360px');
+
+    await act(async () => {
+      viewport.height = 844;
+      viewport.dispatchEvent(new Event('resize'));
+    });
+
+    expect(overlay.style.height).toBe('');
+    expect(dialog.style.maxHeight).toBe('');
+  });
+});
