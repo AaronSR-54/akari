@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, cn } from '@akari/ui';
 import { mobileNavGeometry } from '../../lib/mobile-nav';
-import { isActivePath, isNavItemActive, navItems, type NavItem } from '../nav';
-import { useMovementComposer } from '../movement-composer';
+import { isActivePath, isNavItemActive, navItems, type NavItem } from '../../lib/nav';
+import { useMovementComposer } from '../../hooks/screens/use-movement-composer';
 
 export function MobileNav() {
   const pathname = usePathname();

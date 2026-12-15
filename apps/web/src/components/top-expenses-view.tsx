@@ -12,7 +12,7 @@ import {
 import { useCategoryColors, useTopExpenses } from '../hooks';
 import { buildTopExpenseRows, visibleTopExpenseCount } from '../lib/stats';
 import { useFitCount } from '../hooks/layout/use-fit-count';
-import { useMovementComposer } from './movement-composer';
+import { useMovementComposer } from '../hooks/screens/use-movement-composer';
 
 export function TopExpensesView({
   currency,

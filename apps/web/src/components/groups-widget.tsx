@@ -6,12 +6,8 @@ import { useGroupsOverview, useSettings } from '../hooks';
 import { useCarousel } from '../hooks/layout/use-carousel';
 import { currentUserName } from '../lib/current-user';
 import { CarouselDots } from './carousel-dots';
-import {
-  GroupTile,
-  GroupTotals,
-  groupSummaryRows,
-  sortGroupRows,
-} from './group-summary';
+import { groupSummaryRows, sortGroupRows } from '../lib/group-summary';
+import { GroupTile, GroupTotals } from './group-summary';
 
 export function GroupsWidget({
   limit = 3,

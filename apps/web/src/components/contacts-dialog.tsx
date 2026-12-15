@@ -1,6 +1,5 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Avatar,
   Badge,
@@ -11,47 +10,15 @@ import {
   SectionHeader,
   SlidingTabs,
   TextField,
-  type SegmentedOption,
 } from '@akari/ui';
-import { useContactsManager } from '../hooks/screens/use-contacts-manager';
+import { contactTabs, useContactsDialog } from '../hooks/screens/use-contacts-dialog';
+import { useContactScanner } from '../hooks/screens/use-contact-scanner';
 import { ContactInvitePanel } from './contact-invite-panel';
 import { initialsFromName } from '../lib/profile';
 
 
 function ContactScanner({ onScanned }: { onScanned: (text: string) => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const element = videoRef.current;
-    if (!element) return;
-    let cancelled = false;
-    let handled = false;
-    let controls: { stop: () => void } | null = null;
-
-    void (async () => {
-      try {
-        const { BrowserQRCodeReader } = await import('@zxing/browser');
-        const reader = new BrowserQRCodeReader();
-        controls = await reader.decodeFromVideoDevice(undefined, element, (result) => {
-          if (!result || handled || cancelled) return;
-          handled = true;
-          controls?.stop();
-          onScanned(result.getText());
-        });
-        if (cancelled || handled) controls.stop();
-      } catch {
-        if (!cancelled) {
-          setError('No se pudo abrir la cámara. Revisa los permisos del navegador.');
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      controls?.stop();
-    };
-  }, [onScanned]);
+  const { videoRef, error } = useContactScanner({ onScanned });
 
   return (
     <div className="flex flex-col gap-2">
@@ -77,37 +44,9 @@ function ContactScanner({ onScanned }: { onScanned: (text: string) => void }) {
   );
 }
 
-type ContactTab = 'invite' | 'add';
-
-const contactTabs: Array<SegmentedOption<ContactTab>> = [
-  { value: 'invite', label: 'Tu invitación' },
-  { value: 'add', label: 'Añadir contacto' },
-];
-
 export function ContactsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const manager = useContactsManager();
-  const [tab, setTab] = useState<ContactTab>('invite');
-  const [scanning, setScanning] = useState(false);
-
-  useEffect(() => {
-    if (!open) setScanning(false);
-  }, [open]);
-
-  const close = () => {
-    setScanning(false);
-    manager.setError(null);
-    onClose();
-  };
-
-  const add = manager.add;
-  const scanned = useCallback(
-    (text: string) => {
-      setScanning(false);
-      void add({ code: text }, 'qr');
-    },
-    [add],
-  );
-
+  const { manager, tab, setTab, scanning, toggleScanning, scanned, close } =
+    useContactsDialog({ open, onClose });
   const contacts = manager.contacts ?? [];
 
   return (
@@ -162,7 +101,7 @@ export function ContactsDialog({ open, onClose }: { open: boolean; onClose: () =
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => setScanning((current) => !current)}
+                onClick={toggleScanning}
                 icon={<Icon name="camera" size={18} />}
               >
                 {scanning ? 'Detener cámara' : 'Escanear QR'}

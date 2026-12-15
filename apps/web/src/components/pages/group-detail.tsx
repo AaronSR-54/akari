@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import {
   Badge,
   Button,
@@ -12,7 +11,6 @@ import {
   Stack,
   StatePage,
   cn,
-  type SegmentedOption,
 } from '@akari/ui';
 import { GroupActivityCard } from '../../components/group-activity-card';
 import { GroupAddMemberDialog } from '../../components/group-add-member-dialog';
@@ -21,43 +19,41 @@ import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { GroupExpenseList } from '../../components/group-expense-list';
 import { GroupMembersDialog } from '../../components/group-members-dialog';
 import { GroupSettlement, GroupSettlementHistory } from '../../components/group-settlement';
-import { groupSummaryRow } from '../../components/group-summary';
-import { useAccounts, useGroupSummary, useOverview, useSettings } from '../../hooks';
-import { useGroupDetailActions } from '../../hooks/screens/use-group-detail-actions';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
-import { currentUserName } from '../../lib/current-user';
-import { settledTransfersSorted } from '../../lib/group-detail';
-
-type GroupTab = 'resumen' | 'gastos';
-
-const groupTabs: Array<SegmentedOption<GroupTab>> = [
-  { value: 'resumen', label: 'Resumen' },
-  { value: 'gastos', label: 'Gastos' },
-];
+import { useGroupDetailScreen } from '../../hooks/screens/use-group-detail-screen';
 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
-  const summary = useGroupSummary(groupId);
-  const accounts = useAccounts();
-  const overview = useOverview();
-  const settings = useSettings();
-  const actions = useGroupDetailActions({
-    groupId,
-    adminId: summary?.group.members.find((member) => member.role === 'admin')?.id,
-  });
-  const [tab, setTab] = useState<GroupTab>('resumen');
-  const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
-  const [creatingExpense, setCreatingExpense] = useState(false);
-  const [membersOpen, setMembersOpen] = useState(false);
-  const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const {
+    summary,
+    accounts,
+    overview,
+    actions,
+    tab,
+    setTab,
+    setDetailExpenseId,
+    creatingExpense,
+    setCreatingExpense,
+    membersOpen,
+    setMembersOpen,
+    addMemberOpen,
+    setAddMemberOpen,
+    loading,
+    missing,
+    settledTransfers,
+    detailExpense,
+    row,
+    currentMemberId,
+    groupTabs,
+  } = useGroupDetailScreen({ groupId });
 
-  if (summary === undefined || !accounts || !settings) {
+  if (loading) {
     return <PageLoader />;
   }
 
-  if (summary === null) {
+  if (missing || !summary || !accounts || !row) {
     return (
       <StatePage
         layout="panel"
@@ -69,11 +65,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
     );
   }
 
-  const { group, expenses, transfers, settlement, settlementAccountName } = summary;
-  const settledTransfers = settledTransfersSorted(transfers);
-  const detailExpense = expenses.find((expense) => expense.id === detailExpenseId) ?? null;
-  const row = groupSummaryRow(summary, currentUserName(settings));
-  const currentMemberId = row.memberId;
+  const { group, expenses, settlement, settlementAccountName } = summary;
   const expenseEmptyAction = (
     <Button onClick={() => setCreatingExpense(true)}>Registrar gasto</Button>
   );

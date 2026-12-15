@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backTargetFor, isNavItemActive, navItems } from '@web/components/nav';
+import { backTargetFor, isNavItemActive, navItems } from '@web/lib/nav';
 
 const resumen = navItems.find((item) => item.label === 'Resumen')!;
 const movimientos = navItems.find((item) => item.label === 'Movimientos')!;

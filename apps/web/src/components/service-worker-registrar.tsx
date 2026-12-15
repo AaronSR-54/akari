@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useServiceWorkerRegistrar } from '../hooks/screens/use-service-worker-registrar';
 
 export type ServiceWorkerRegistrarProps = {
   /** Permite forzar el registro o la limpieza en pruebas. */
@@ -15,36 +15,7 @@ export type ServiceWorkerRegistrarProps = {
 export function ServiceWorkerRegistrar({
   enabled = process.env.NODE_ENV === 'production',
 }: ServiceWorkerRegistrarProps) {
-  useEffect(() => {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-
-    const prepare = async () => {
-      if (enabled) {
-        try {
-          await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        } catch {
-          // La app sigue funcionando sin service worker.
-        }
-        return;
-      }
-
-      try {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(registrations.map((registration) => registration.unregister()));
-        if (typeof caches === 'undefined') return;
-        const keys = await caches.keys();
-        await Promise.all(
-          keys
-            .filter((key) => key.startsWith('akari-'))
-            .map((key) => caches.delete(key)),
-        );
-      } catch {
-        // En desarrollo, una limpieza fallida no debe romper la app.
-      }
-    };
-
-    void prepare();
-  }, [enabled]);
+  useServiceWorkerRegistrar(enabled);
 
   return null;
 }

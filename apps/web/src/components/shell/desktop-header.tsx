@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { IconSearch, cn } from '@akari/ui';
-import type { BackTarget } from '../nav';
+import type { BackTarget } from '../../lib/nav';
 import { BackLink } from './back-link';
 import { NotificationsMenu } from './notifications-menu';
 import { HeaderBlur } from './nav-visuals';

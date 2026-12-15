@@ -14,6 +14,7 @@ import {
 import { useAnchoredSelect } from './anchored-select.js';
 import { Button } from './buttons.js';
 import { cn } from './cn.js';
+import { currencyPresentation } from './currency.js';
 import { Calendar } from './calendar.js';
 import {
   formatBusinessDateLong,
@@ -1118,28 +1119,6 @@ export function SearchField({ className, showShortcut = true, ...props }: Search
       ) : null}
     </div>
   );
-}
-
-const CURRENCY_LOCALE: Record<string, string> = {
-  EUR: 'es-ES',
-  USD: 'en-US',
-  GBP: 'en-GB',
-  JPY: 'ja-JP',
-};
-
-function currencyPresentation(currency: string): { symbol: string; prefix: boolean } {
-  const code = currency.toUpperCase();
-  const locale = CURRENCY_LOCALE[code] ?? 'es-ES';
-  const parts = new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: code,
-  }).formatToParts(0);
-  const currencyIndex = parts.findIndex((part) => part.type === 'currency');
-  const numberIndex = parts.findIndex((part) => part.type === 'integer');
-  return {
-    symbol: currencyIndex >= 0 ? (parts[currencyIndex]?.value ?? code) : code,
-    prefix: currencyIndex >= 0 && numberIndex >= 0 ? currencyIndex < numberIndex : true,
-  };
 }
 
 export type AmountFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'value'> & {

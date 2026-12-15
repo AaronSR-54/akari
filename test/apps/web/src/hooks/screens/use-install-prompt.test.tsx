@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useInstallPrompt } from '@web/hooks/use-install-prompt';
+import { useInstallPrompt } from '@web/hooks/screens/use-install-prompt';
 
 const originalUserAgent = navigator.userAgent;
 const originalPlatform = navigator.platform;

@@ -46,7 +46,7 @@ import {
   isNativePlatform,
   readNativeAuthCode,
 } from '../lib/native-auth';
-import { VaultContext } from './vault-context';
+import { VaultContext } from '../hooks/data/vault';
 import {
   CLOUD_OWNERSHIP_MESSAGE,
   clearConnectIntent,

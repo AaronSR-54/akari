@@ -1,21 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import {
-  formatMinor,
-  frequencyLabel,
-  nextInstallment,
-  type InstallmentPlan,
-  type Recurrence,
-} from '@akari/domain';
+import { formatMinor, type InstallmentPlan, type Recurrence } from '@akari/domain';
 import { Calendar, cn } from '@akari/ui';
 import { formatLongDate, formatShortDate } from '../lib/format';
-import { paymentDayBadges, type PaymentCalendarEntry } from '../lib/payment-calendar';
+import type { PaymentCalendarEntry } from '../lib/payment-calendar';
 import {
-  buildUpcomingEntries,
-  buildUpcomingMonthEntries,
-  type UpcomingEntry,
-} from '../lib/upcoming';
+  upcomingEntryAmount as entryAmount,
+  upcomingEntryMeta as entryMeta,
+} from '../lib/upcoming-calendar';
+import type { UpcomingEntry } from '../lib/upcoming';
+import { useUpcomingCalendar } from '../hooks/screens/use-upcoming-calendar';
 
 const statusLabel: Record<PaymentCalendarEntry['status'], string> = {
   paid: 'Pagado',
@@ -34,22 +28,6 @@ const statusText: Record<PaymentCalendarEntry['status'], string> = {
   pending: 'text-accent-strong',
   overdue: 'text-status-danger-text',
 };
-
-function entryAmount(entry: UpcomingEntry): { minor: number; currency: string } {
-  if (entry.kind === 'plan') {
-    const next = nextInstallment(entry.plan);
-    return { minor: next?.amountMinor ?? 0, currency: entry.plan.currency };
-  }
-  return { minor: entry.recurrence.amountMinor, currency: entry.recurrence.currency };
-}
-
-function entryMeta(entry: UpcomingEntry): string {
-  if (entry.kind === 'plan') {
-    const next = nextInstallment(entry.plan);
-    return next ? `Cuota ${next.number} de ${entry.plan.installments}` : 'Pago a plazos';
-  }
-  return `${frequencyLabel(entry.recurrence.frequency)}`;
-}
 
 function RailAmount({ minor, currency }: { minor: number; currency: string }) {
   return <p className="font-tabular text-ui-24-bold text-text-primary">{formatMinor(minor, currency)}</p>;
@@ -100,34 +78,17 @@ export function UpcomingCalendar({
   today: string;
 }) {
   const currentMonth = today.slice(0, 7);
-  const [month, setMonth] = useState(currentMonth);
-  const [selected, setSelected] = useState<string | null>(null);
-
-  const monthEntries = useMemo(
-    () => buildUpcomingMonthEntries(plans, recurrences, month, today),
-    [plans, recurrences, month, today],
-  );
-  const badges = useMemo(
-    () => paymentDayBadges(monthEntries, { hideCurrency: true }),
-    [monthEntries],
-  );
-  const upcoming = useMemo(
-    () => buildUpcomingEntries(plans, recurrences, today).entries,
-    [plans, recurrences, today],
-  );
-
-  const next = upcoming[0] ?? null;
-  const after = upcoming.slice(1, 3);
-  const dayEntries = selected ? monthEntries.filter((entry) => entry.date === selected) : [];
-
-  const changeMonth = (nextMonth: string) => {
-    setMonth(nextMonth < currentMonth ? currentMonth : nextMonth);
-    setSelected(null);
-  };
-
-  const selectDay = (date: string) => {
-    setSelected((current) => (current === date ? null : date));
-  };
+  const {
+    month,
+    selected,
+    badges,
+    next,
+    after,
+    dayEntries,
+    changeMonth,
+    selectDay,
+    clearSelection,
+  } = useUpcomingCalendar({ plans, recurrences, today });
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-6 pt-4 md:flex-row md:items-stretch">
@@ -182,7 +143,7 @@ export function UpcomingCalendar({
                 <div aria-hidden="true" className="h-px bg-border-subtle" />
                 <button
                   type="button"
-                  onClick={() => setSelected(null)}
+                  onClick={clearSelection}
                   className="text-left text-ui-10-strong text-accent-strong underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   Ver próximo pago

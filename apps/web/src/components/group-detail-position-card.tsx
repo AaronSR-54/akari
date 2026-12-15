@@ -3,14 +3,8 @@
 import type { ReactNode } from 'react';
 import { formatMinor } from '@akari/domain';
 import { Badge, Card } from '@akari/ui';
-import {
-  GroupDirections,
-  MemberStack,
-  SettledNote,
-  counterpartSummary,
-  groupPositionBadgeTone,
-  type GroupSummaryRow,
-} from './group-summary';
+import { counterpartSummary, groupPositionBadgeTone, type GroupSummaryRow } from '../lib/group-summary';
+import { GroupDirections, MemberStack, SettledNote } from './group-summary';
 
 export function GroupDetailPositionCard({
   row,

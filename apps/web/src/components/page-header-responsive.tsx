@@ -3,7 +3,7 @@
 import { PageHeader } from '@akari/ui';
 import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { useSettings } from '../hooks';
-import { usePageTitle } from './page-title';
+import { usePageTitle } from '../hooks/layout/use-page-title';
 
 type Props = Omit<ComponentProps<typeof PageHeader>, 'hideTitleAtLg'> & {
   /** Nodo centrado en la cabecera de escritorio, como el selector de vistas. */

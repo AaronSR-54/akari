@@ -1,38 +1,21 @@
 'use client';
 
-import { SlidingTabs, type SegmentedOption } from '@akari/ui';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { SlidingTabs } from '@akari/ui';
+import { usePagosTabs } from '../hooks/screens/use-pagos-tabs';
+import type { PagosView } from '../lib/pagos-tabs';
 
-export type PagosView = 'programados' | 'planificacion';
-
-const options: Array<SegmentedOption<PagosView>> = [
-  { value: 'programados', label: 'Programados' },
-  { value: 'planificacion', label: 'Planificación' },
-];
-
-const hrefFor = (view: PagosView) =>
-  view === 'planificacion' ? '/pagos/planificacion' : '/pagos';
+export type { PagosView };
 
 /** Cambia entre el listado de pagos y el plan de caja sin salir de Pagos. */
 export function PagosTabs({ active, className }: { active: PagosView; className?: string }) {
-  const router = useRouter();
-
-  // Ambas vistas se precargan para que la píldora se deslice al instante.
-  useEffect(() => {
-    router.prefetch?.('/pagos');
-    router.prefetch?.('/pagos/planificacion');
-  }, [router]);
+  const { options, select } = usePagosTabs(active);
 
   return (
     <SlidingTabs
       ariaLabel="Vista de pagos"
       options={options}
       value={active}
-      onChange={(value) => {
-        if (value === active) return;
-        router.push(hrefFor(value));
-      }}
+      onChange={select}
       className={className}
     />
   );

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Avatar, IconButton, IconSearch, cn } from '@akari/ui';
 import { defaultProfile, initialsFromName } from '../../lib/profile';
-import type { BackTarget } from '../nav';
+import type { BackTarget } from '../../lib/nav';
 import { BackLink } from './back-link';
 import { HeaderBlur, NavLogo } from './nav-visuals';
 import { NotificationsMenu } from './notifications-menu';

@@ -42,6 +42,7 @@ export function usePaymentsScreen() {
   const [query, setQuery] = useState('');
   const [creatingRecurrence, setCreatingRecurrence] = useState(false);
   const [creatingPlan, setCreatingPlan] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const leftColumnRef = useRef<HTMLDivElement>(null);
 
   const today = appTodayKey();
@@ -157,6 +158,8 @@ export function usePaymentsScreen() {
     setCreatingRecurrence,
     creatingPlan,
     setCreatingPlan,
+    filtersOpen,
+    setFiltersOpen,
     leftColumnRef,
     calendarBadges,
     entries,

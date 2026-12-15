@@ -28,11 +28,11 @@ vi.mock('@web/hooks', () => ({
   useCategoryColors: () => ({}),
 }));
 
-vi.mock('@web/components/movement-composer', () => ({
+vi.mock('@web/hooks/screens/use-movement-composer', () => ({
   useMovementComposer: () => state.openMovement,
 }));
 
-vi.mock('@web/components/import-csv-composer', () => ({
+vi.mock('@web/hooks/screens/use-import-csv', () => ({
   useImportCsv: () => state.openImport,
 }));
 

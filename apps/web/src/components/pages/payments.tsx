@@ -17,12 +17,9 @@ import {
   StatePage,
   useMediaQuery,
 } from '@akari/ui';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { usePaymentsScreen } from '../../hooks/screens/use-payments-screen';
-import {
-  PAYMENTS_READING_GAP,
-  usePaymentsScroll,
-} from '../../hooks/layout/use-payments-scroll';
+import { usePaymentsScroll } from '../../hooks/layout/use-payments-scroll';
 import { TickerNumber } from '../ticker-number';
 import { balanceOrZero } from '../../lib/balances';
 import { PageLoader } from '../page-loader';
@@ -33,17 +30,6 @@ import { formatFullDayLabel, formatMonthYear } from '../../lib/format';
 import type { PaymentsFilter } from '../../lib/payments';
 import { PaymentMonthSection, PaymentStatusSection } from '../payment-list';
 import { PaymentsWeekStrip } from '../payments-week-strip';
-
-/** Separación entre la cabecera compacta y el pago al que se salta. */
-const SCROLL_GAP = PAYMENTS_READING_GAP;
-/** Parte del pago que debe verse bajo la cabecera para no mover el scroll. */
-const MIN_VISIBLE_PAYMENT = 48;
-/**
- * El salto al pago alinea su borde superior 1 px por encima de la línea de
- * lectura para que el redondeo subpíxel del scroll no deje activa la fila
- * anterior en lugar del día pulsado.
- */
-const SCROLL_ALIGN = 1;
 
 export function PaymentsScreen() {
   const {
@@ -60,6 +46,8 @@ export function PaymentsScreen() {
     setCreatingRecurrence,
     creatingPlan,
     setCreatingPlan,
+    filtersOpen,
+    setFiltersOpen,
     leftColumnRef,
     calendarBadges,
     monthly,
@@ -72,9 +60,11 @@ export function PaymentsScreen() {
     categoryColors,
   } = usePaymentsScreen();
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const calendarRef = useRef<HTMLDivElement>(null);
-  const { compactCalendar, visibleDate } = usePaymentsScroll({ isMobile, calendarRef });
+  const { compactCalendar, visibleDate, scrollToPaymentDate } = usePaymentsScroll({
+    isMobile,
+    calendarRef,
+  });
 
   if (loading) {
     return <PageLoader />;
@@ -106,33 +96,6 @@ export function PaymentsScreen() {
       showIcon
     />
   );
-
-  const scrollToPaymentDate = (date: string) => {
-    const scroller = document.querySelector<HTMLElement>('[data-shell-scroll]');
-    if (!scroller) return;
-    const row = Array.from(
-      document.querySelectorAll<HTMLElement>(
-        `[data-payment-month] [data-payment-date="${date}"]`,
-      ),
-    ).find((element) => element.getBoundingClientRect().width > 0);
-    const target =
-      row ??
-      Array.from(document.querySelectorAll<HTMLElement>('[data-payment-month]')).find(
-        (section) => section.dataset.paymentMonth === date.slice(0, 7),
-      );
-    if (!target) return;
-    const header = document.querySelector<HTMLElement>('[data-payments-compact]');
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const rect = target.getBoundingClientRect();
-    // Si el pago ya asoma lo suficiente bajo la cabecera, no se mueve el
-    // scroll: hacerlo hacia arriba volvería a mostrar el calendario grande.
-    if (row && rect.top < headerBottom && rect.bottom - headerBottom >= MIN_VISIBLE_PAYMENT) {
-      return;
-    }
-    const delta = rect.top - headerBottom - SCROLL_GAP + SCROLL_ALIGN;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    scroller.scrollBy({ top: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
-  };
 
   return (
     <>

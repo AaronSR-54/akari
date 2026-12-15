@@ -7,7 +7,7 @@ import { createRepositories } from '@data/repositories.js';
 import { legacyVaultRecord } from './vault-fixtures.js';
 import { DataContext } from '@web/components/providers';
 import { VaultProvider } from '@web/components/vault-provider';
-import { useVault } from '@web/components/vault-context';
+import { useVault } from '@web/hooks/data/vault';
 
 let db: AkariDB | null = null;
 

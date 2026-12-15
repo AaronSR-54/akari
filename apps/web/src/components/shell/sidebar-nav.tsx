@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, Icon, cn } from '@akari/ui';
 import { defaultProfile, initialsFromName } from '../../lib/profile';
-import { isNavItemActive, navItems } from '../nav';
+import { isNavItemActive, navItems } from '../../lib/nav';
 import { NavLogo } from './nav-visuals';
 
 function NavList({

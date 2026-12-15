@@ -12,7 +12,7 @@ vi.mock('@web/components/providers', () => ({
   useData: () => ({ db: holder.db, codec: holder.codec }),
 }));
 
-vi.mock('@web/components/vault-context', () => ({
+vi.mock('@web/hooks/data/vault', () => ({
   useVault: () => ({ refresh: holder.refresh }),
 }));
 

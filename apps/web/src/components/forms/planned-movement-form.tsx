@@ -1,17 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import {
-  createPlannedMovement,
-  decimalString,
-  deletePlannedMovement,
-  money,
-  parseAmountToMinor,
-  updatePlannedMovement,
-  type Account,
-  type MovementType,
-  type PlannedMovement,
-} from '@akari/domain';
+import type { Account, PlannedMovement } from '@akari/domain';
 import {
   AmountField,
   Button,
@@ -21,12 +10,9 @@ import {
   SelectField,
   Stack,
   TextField,
-  useToast,
 } from '@akari/ui';
-import { useData } from '../providers';
 import { movementCategoryOptions } from '../../lib/options';
-import { appTodayKey } from '../../lib/clock';
-import { errorMessage } from '../../lib/format';
+import { usePlannedMovementForm } from '../../hooks/forms/use-planned-movement-form';
 
 export function PlannedMovementForm({
   accounts,
@@ -51,98 +37,29 @@ export function PlannedMovementForm({
   onCancel?: () => void;
   onSavingChange?: (saving: boolean) => void;
 }) {
-  const { repositories } = useData();
-  const { toast } = useToast();
-  const editing = Boolean(planned);
-  const [accountId, setAccountId] = useState(planned?.accountId ?? accounts[0]?.id ?? '');
-  const [type, setType] = useState<MovementType>(planned?.type ?? 'expense');
-  const [amount, setAmount] = useState(
-    planned
-      ? decimalString(money(planned.amountMinor, planned.currency)).replace('.', ',')
-      : '',
-  );
-  const [concept, setConcept] = useState(planned?.concept ?? '');
-  const [category, setCategory] = useState(planned?.category ?? 'Ocio');
-  const [date, setDate] = useState(planned?.date ?? defaultDate ?? appTodayKey());
-  const [note, setNote] = useState(planned?.note ?? '');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
-  const selectedAccount = accounts.find((candidate) => candidate.id === accountId);
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const nextErrors: Record<string, string> = {};
-    if (!selectedAccount) nextErrors.accountId = 'Selecciona una cuenta';
-    const amountMinor = parseAmountToMinor(amount, selectedAccount?.currency ?? 'EUR');
-    if (amountMinor === null || amountMinor <= 0) {
-      nextErrors.amount = 'El importe debe ser mayor que cero';
-    }
-    if (!concept.trim()) nextErrors.concept = 'El concepto es obligatorio';
-    if (!date) nextErrors.date = 'La fecha es obligatoria';
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    setSaving(true);
-    onSavingChange?.(true);
-    try {
-      const input = {
-        accountId: selectedAccount!.id,
-        type,
-        amountMinor: amountMinor!,
-        date,
-        concept,
-        category,
-        note: note.trim() || undefined,
-      };
-      if (planned) {
-        await updatePlannedMovement(repositories, planned.id, input);
-        toast({ title: 'Partida actualizada', tone: 'success' });
-      } else {
-        await createPlannedMovement(repositories, input);
-        toast({ title: 'Partida creada', tone: 'success' });
-      }
-      onSaved?.();
-    } catch (error) {
-      toast({
-        title: 'Revisa los datos',
-        description: errorMessage(
-          error,
-          editing ? 'No se ha podido actualizar la partida' : 'No se ha podido crear la partida',
-        ),
-        tone: 'error',
-      });
-    } finally {
-      setSaving(false);
-      onSavingChange?.(false);
-    }
-  };
-
-  const remove = async () => {
-    if (!planned) return;
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    setSaving(true);
-    onSavingChange?.(true);
-    try {
-      await deletePlannedMovement(repositories, planned.id);
-      toast({ title: 'Partida eliminada', tone: 'success' });
-      onSaved?.();
-    } catch (error) {
-      toast({
-        title: 'No se ha podido eliminar',
-        description: errorMessage(error, 'Inténtalo de nuevo.'),
-        tone: 'error',
-      });
-    } finally {
-      setSaving(false);
-      onSavingChange?.(false);
-      setConfirmDelete(false);
-    }
-  };
+  const {
+    accountId,
+    type,
+    amount,
+    concept,
+    category,
+    date,
+    note,
+    selectedAccount,
+    editing,
+    errors,
+    saving,
+    confirmDelete,
+    setAccountId,
+    setType,
+    setAmount,
+    setConcept,
+    setCategory,
+    setDate,
+    setNote,
+    submit,
+    remove,
+  } = usePlannedMovementForm({ accounts, planned, defaultDate, onSaved, onSavingChange });
 
   const form = (
     <form id={formId} onSubmit={submit} noValidate>

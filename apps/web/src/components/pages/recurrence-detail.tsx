@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { formatMinor, frequencyLabel } from '@akari/domain';
 import {
   Badge,
@@ -17,17 +16,8 @@ import {
   Stack,
   StatePage,
   cn,
-  type SegmentedOption,
 } from '@akari/ui';
-import {
-  useCategoryBudgets,
-  useCategoryColors,
-  useInstallments,
-  useMovements,
-  useRecurrenceDetail,
-  useRecurrences,
-} from '../../hooks';
-import { useRecurrenceDetailActions } from '../../hooks/screens/use-recurrence-detail-actions';
+import { useRecurrenceDetailScreen } from '../../hooks/screens/use-recurrence-detail-screen';
 import { ActionLink } from '../action-link';
 import { BankIcon } from '../bank-icon';
 import { DetailRow } from '../detail-row';
@@ -38,35 +28,40 @@ import { PageHeaderResponsive } from '../page-header-responsive';
 import { PageLoader } from '../page-loader';
 import { PaymentCalendar } from '../payment-calendar';
 import { RecurrenceDialog } from '../recurrence-dialog';
-import { appTodayKey } from '../../lib/clock';
-import {
-  buildCategoryMonthSpend,
-  buildIncomeMonthTotals,
-  buildOtherPaymentsOnDate,
-  buildRecurrenceDetailView,
-} from '../../lib/recurrence-detail';
 import { formatLongDate, formatShortDate } from '../../lib/format';
-
-type RecurrenceTab = 'resumen' | 'historial' | 'dia';
+import type { RecurrenceDetailTab } from '../../lib/recurrence-detail';
 
 const linkClass = 'text-accent-strong underline-offset-4 hover:underline';
 
 export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string }) {
-  const detail = useRecurrenceDetail(recurrenceId);
-  const categoryColors = useCategoryColors();
-  const today = appTodayKey();
-  const actions = useRecurrenceDetailActions({ recurrence: detail?.recurrence, today });
-  const accountId = detail?.recurrence.accountId;
-  const accountRecurrences = useRecurrences(accountId);
-  const accountPlans = useInstallments(accountId);
-  const allMovements = useMovements();
-  const budgets = useCategoryBudgets();
-  const [showAllHistory, setShowAllHistory] = useState(false);
-  const [tab, setTab] = useState<RecurrenceTab>('resumen');
+  const {
+    detail,
+    recurrence,
+    account,
+    categoryColors,
+    today,
+    actions,
+    monthSpend,
+    monthIncomeMinor,
+    monthIncomePercent,
+    budgetStatus,
+    registered,
+    registeredTotal,
+    paidWord,
+    entries,
+    otherPayments,
+    history,
+    figuresRows,
+    showAllHistory,
+    setShowAllHistory,
+    tabs,
+    activeTab,
+    setTab,
+  } = useRecurrenceDetailScreen({ recurrenceId });
 
   if (detail === undefined) return <PageLoader />;
 
-  if (detail === null) {
+  if (detail === null || !recurrence || !monthSpend) {
     return (
       <StatePage
         layout="panel"
@@ -78,86 +73,8 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
     );
   }
 
-  const { recurrence, account, movements } = detail;
-  const { registered, registeredTotal, paidWord, entries } = buildRecurrenceDetailView({
-    recurrence,
-    movements,
-    today,
-  });
-  const otherPayments = buildOtherPaymentsOnDate({
-    current: recurrence,
-    recurrences: accountRecurrences ?? [],
-    plans: accountPlans ?? [],
-    date: recurrence.nextDate,
-  });
-  const monthSpend = buildCategoryMonthSpend({
-    movements: allMovements ?? [],
-    category: recurrence.category,
-    currency: recurrence.currency,
-    today,
-  });
-  const monthIncomeMinor =
-    recurrence.type === 'income'
-      ? buildIncomeMonthTotals({
-          movements: allMovements ?? [],
-          accountId: recurrence.accountId,
-          currency: recurrence.currency,
-          today,
-        })
-      : 0;
-  const monthIncomePercent =
-    recurrence.type === 'income' && monthIncomeMinor > 0
-      ? Math.round((recurrence.amountMinor / monthIncomeMinor) * 100)
-      : null;
-  const budgetStatus = budgets?.statuses.find(
-    (status) =>
-      status.budget.category === recurrence.category &&
-      status.budget.currency === recurrence.currency,
-  );
-
   const paymentWord = recurrence.type === 'income' ? 'cobro' : 'pago';
   const paymentsWord = recurrence.type === 'income' ? 'cobros' : 'pagos';
-  const history = showAllHistory ? registered : registered.slice(0, 5);
-  const currentYear = today.slice(0, 4);
-  const registeredThisYear = registered.filter(
-    (payment) => payment.date.slice(0, 4) === currentYear,
-  );
-  const yearTotalMinor = registeredThisYear.reduce((sum, payment) => sum + payment.amountMinor, 0);
-  const annualOccurrences =
-    recurrence.frequency === 'weekly' ? 52 : recurrence.frequency === 'yearly' ? 1 : 12;
-  const annualMinor = recurrence.amountMinor * annualOccurrences;
-  const figuresRows = [
-    {
-      key: 'annual',
-      label: recurrence.type === 'income' ? 'Ingreso anual' : 'Coste anual',
-      value: formatMinor(annualMinor, recurrence.currency),
-    },
-    {
-      key: 'registered',
-      label: recurrence.type === 'income' ? 'Cobros registrados' : 'Pagos registrados',
-      value: String(registered.length),
-    },
-    {
-      key: 'year',
-      label: recurrence.type === 'income' ? 'Cobrado este año' : 'Pagado este año',
-      value: formatMinor(yearTotalMinor, recurrence.currency),
-    },
-    {
-      key: 'average',
-      label: recurrence.type === 'income' ? 'Media por cobro' : 'Media por pago',
-      value:
-        registered.length > 0
-          ? formatMinor(Math.round(registeredTotal / registered.length), recurrence.currency)
-          : '—',
-    },
-  ];
-
-  const tabs: Array<SegmentedOption<RecurrenceTab>> = [
-    { value: 'resumen', label: 'Resumen' },
-    { value: 'historial', label: 'Historial' },
-  ];
-  if (otherPayments.entries.length > 0) tabs.push({ value: 'dia', label: 'Ese día' });
-  const activeTab = tabs.some((option) => option.value === tab) ? tab : 'resumen';
 
   return (
     <div className="lg:h-full lg:min-h-0">
@@ -233,7 +150,7 @@ export function RecurrenceDetailScreen({ recurrenceId }: { recurrenceId: string 
               </div>
             </section>
 
-            <DetailTabs<RecurrenceTab>
+            <DetailTabs<RecurrenceDetailTab>
               ariaLabel="Contenido del pago recurrente"
               options={tabs}
               value={activeTab}

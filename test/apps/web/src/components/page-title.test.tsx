@@ -2,7 +2,8 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PageTitle, PageTitleProvider, usePageTitle } from '@web/components/page-title';
+import { PageTitle, PageTitleProvider } from '@web/components/page-title';
+import { usePageTitle } from '@web/hooks/layout/use-page-title';
 import { PageHeaderResponsive } from '@web/components/page-header-responsive';
 
 vi.mock('@web/hooks', () => ({

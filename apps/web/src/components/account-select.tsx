@@ -1,21 +1,15 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Account } from '@akari/domain';
-import {
-  Button,
-  FieldShell,
-  IconChevronDown,
-  Modal,
-  cn,
-  FloatingScrim,
-  MOBILE_MEDIA_QUERY,
-  useAnchoredSelect,
-  useFloatingPanel,
-  useMediaQuery,
-} from '@akari/ui';
+import { Button, FieldShell, IconChevronDown, Modal, cn, FloatingScrim } from '@akari/ui';
 import { AccountCard } from './account-card';
 import { BankIcon } from './bank-icon';
+import { useAccountSelect } from '../hooks/screens/use-account-select';
+import {
+  resolveAccountSelectLabel,
+  type AccountSelectVariant,
+} from '../lib/account-select';
 
 type BalanceMap = Record<string, { minor: number } | undefined>;
 
@@ -62,7 +56,7 @@ export function AccountSelect({
   allowEmpty?: boolean;
   /** Muestra el banco de la cuenta seleccionada en el disparador cerrado. */
   showIcon?: boolean;
-  variant?: 'heading' | 'pill' | 'subtitle' | 'field';
+  variant?: AccountSelectVariant;
   /** Título e icono del disparador cuando el selector sustituye a un encabezado. */
   heading?: { title: string; icon?: ReactNode };
   /** Acción opcional para crear una cuenta desde el panel. */
@@ -71,58 +65,33 @@ export function AccountSelect({
   mobileTitle?: string;
   className?: string;
 }) {
-  const generated = useId();
-  const triggerId = `account-select-${generated}`;
-  const listboxId = `${triggerId}-listbox`;
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const anchored = useAnchoredSelect();
-  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
-  const showBalance = balances !== undefined;
-
-  const selected = accounts.find((account) => account.id === value);
-  const selectedLabel = selected?.name ?? emptyLabel;
-  const resolvedMobileTitle =
-    mobileTitle ?? (variant === 'heading' ? 'Cambiar de cuenta' : ariaLabel);
-
-  const position = useFloatingPanel({
-    open,
-    anchorRef: triggerRef,
+  const {
+    triggerId,
+    listboxId,
+    triggerRef,
     panelRef,
-    minWidth: 320,
-    maxHeight: anchored ? Number.POSITIVE_INFINITY : 420,
-    expandWidth: anchored && isMobile && variant !== 'field',
-    // El panel de un campo iguala el ancho del disparador; la pastilla puede crecer al contenido.
-    fitContent: anchored && !isMobile && variant !== 'field',
-    maxWidth: anchored ? 600 : undefined,
-    viewportMargin: anchored ? 16 : undefined,
-    onDismiss: () => setOpen(false),
+    open,
+    mobileOpen,
+    position,
+    anchored,
+    resolvedMobileTitle,
+    choose,
+    createAccount,
+    toggle,
+    dismissPanel,
+    dismissMobile,
+  } = useAccountSelect({
+    ariaLabel,
+    disabled,
+    value,
+    onChange,
+    onCreateAccount,
+    variant,
+    mobileTitle,
   });
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open]);
-
-  const choose = (accountId: string) => {
-    setOpen(false);
-    setMobileOpen(false);
-    if (accountId !== value) onChange(accountId);
-  };
-
-  const createAccount = onCreateAccount
-    ? () => {
-        setOpen(false);
-        setMobileOpen(false);
-        onCreateAccount();
-      }
-    : undefined;
+  const selected = accounts.find((account) => account.id === value);
+  const selectedLabel = resolveAccountSelectLabel(accounts, value, emptyLabel);
+  const showBalance = balances !== undefined;
 
   const options = (
     <>
@@ -162,15 +131,6 @@ export function AccountSelect({
       ) : null}
     </>
   );
-
-  const toggle = () => {
-    if (disabled) return;
-    if (window.matchMedia('(min-width: 768px)').matches || anchored) {
-      setOpen((current) => !current);
-      return;
-    }
-    setMobileOpen(true);
-  };
 
   const headingTrigger =
     variant === 'heading' && heading ? (
@@ -257,7 +217,7 @@ export function AccountSelect({
       ) : (
         trigger
       )}
-      {open && anchored ? <FloatingScrim onDismiss={() => setOpen(false)} /> : null}
+      {open && anchored ? <FloatingScrim onDismiss={dismissPanel} /> : null}
       {open ? (
         <div
           id={listboxId}
@@ -280,7 +240,7 @@ export function AccountSelect({
       ) : null}
       <Modal
         open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
+        onClose={dismissMobile}
         title={resolvedMobileTitle}
       >
         <div

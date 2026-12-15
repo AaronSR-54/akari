@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { IconChevronLeft, cn } from '@akari/ui';
-import type { BackTarget } from '../nav';
+import type { BackTarget } from '../../lib/nav';
 
 /**
  * Vuelta de una subpágina: 44 px, sin fondo ni borde en reposo y con el mismo

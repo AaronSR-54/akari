@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button, Card, CategoryDonut, SectionHeader } from '@akari/ui';
 import type { StatsPeriod } from '@akari/domain';
 import { CategorySettingsDialog } from './category-settings-dialog';
-import { useMovementComposer } from './movement-composer';
+import { useMovementComposer } from '../hooks/screens/use-movement-composer';
 import { statsPeriodLabel } from '../lib/stats';
 import { useCategoryColors, useCategoryTotals } from '../hooks';
 
