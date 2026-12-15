@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './base';
+import { E2E_NOW } from './clock';
 import {
   chooseOption,
   openIndividualMovement,
@@ -319,8 +320,13 @@ test.describe('importación de CSV', () => {
     await recurrenceDialog.getByRole('button', { name: 'Crear recurrencia' }).click();
     await expect(recurrenceDialog).toBeHidden();
 
-    const today = new Date();
-    const date = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+    const nextMonth = new Date(E2E_NOW.getFullYear(), E2E_NOW.getMonth() + 1, 15);
+    const date = `${String(nextMonth.getDate()).padStart(2, '0')}/${String(nextMonth.getMonth() + 1).padStart(2, '0')}/${nextMonth.getFullYear()}`;
+    const longDate = new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(nextMonth);
     const csv = {
       name: 'simyo.csv',
       mimeType: 'text/csv',
@@ -365,9 +371,10 @@ test.describe('importación de CSV', () => {
       .first()
       .click();
     await expect(page.getByText('Pagos registrados')).toBeVisible();
-    await expect(
-      page.getByText('Recibo Simyo, Concepto: Simyo').filter({ visible: true }).first(),
-    ).toBeVisible();
+    await page.getByRole('tab', { name: 'Historial' }).click();
+    const history = page.getByRole('tabpanel', { name: 'Historial' });
+    await expect(history.getByText(/· 1 pago/)).toBeVisible();
+    await expect(history.getByText(longDate, { exact: true })).toBeVisible();
   });
 
   test('omite los duplicados al volver a importar el mismo archivo', async ({ page }) => {
