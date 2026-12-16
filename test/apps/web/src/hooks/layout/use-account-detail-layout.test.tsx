@@ -94,7 +94,7 @@ describe('useAccountDetailLayout', () => {
 
     expect(screen.getByTestId('left').style.top).toBe('100px');
     expect(screen.getByTestId('hero').style.top).toBe('100px');
-    expect(screen.getByTestId('chart').style.height).toBe('300px');
+    expect(screen.getByTestId('chart').style.height).toBe('318px');
   });
 
   it('limpia los estilos en móvil', () => {

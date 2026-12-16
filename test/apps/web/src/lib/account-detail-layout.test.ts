@@ -15,7 +15,7 @@ describe('layout del detalle de cuenta', () => {
   it('ajusta la gráfica entre el mínimo y el máximo', () => {
     expect(computeChartHeight({ available: 600, balanceHeight: 100, detailsHeight: 200 })).toBe(284);
     expect(computeChartHeight({ available: 300, balanceHeight: 100, detailsHeight: 200 })).toBe(128);
-    expect(computeChartHeight({ available: 900, balanceHeight: 100, detailsHeight: 200 })).toBe(300);
+    expect(computeChartHeight({ available: 900, balanceHeight: 100, detailsHeight: 200 })).toBe(356);
   });
 
   it('solo genera máscara cuando el contenido termina antes del borde del scroll', () => {

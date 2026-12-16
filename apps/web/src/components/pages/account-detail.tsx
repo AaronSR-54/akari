@@ -147,7 +147,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
         <div
           ref={heroRef}
           data-hero="balance"
-          className="flex flex-col items-center gap-1 text-center lg:sticky lg:z-20 lg:-mb-3 lg:-mt-3 lg:items-start lg:pt-3 lg:text-left"
+          className="flex flex-col items-center gap-1 text-center lg:sticky lg:z-20 lg:-mb-3 lg:-mt-3 lg:items-start lg:pb-3 lg:pt-3 lg:text-left"
         >
           <Amount minor={balance.minor} currency={account.currency} className="text-ui-52-bold" />
           <p className="text-ui-13-strong text-text-primary">
@@ -166,11 +166,10 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             className="contents lg:sticky lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:self-start"
           >
             <div className="order-2 flex flex-col lg:order-none">
-              {/* Ensancha la gráfica (gap de 20 px + inset de 8 px del trazado) para que su borde visible coincida con «Últimos movimientos». */}
               <div
                 ref={chartRef}
                 data-hero="month"
-                className="hero-chart-emerge relative flex min-h-40 flex-col lg:-mr-7"
+                className="hero-chart-emerge relative flex min-h-40 flex-col lg:pt-2.5"
               >
                 <MonthBalance
                   days={monthDays}

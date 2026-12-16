@@ -160,7 +160,6 @@ test.describe('panel de cuenta', () => {
       return box!;
     };
     const chart = await boxOf('[data-hero="month"]');
-    const chartSvg = await boxOf('[data-hero="month"] svg');
     const summary = await boxOf('[data-hero="month-summary"]');
     const details = await boxOf('section[aria-labelledby="detalles-cuenta"]');
     const movements = await boxOf('[data-hero="recent"]');
@@ -168,7 +167,6 @@ test.describe('panel de cuenta', () => {
     const recurrences = await boxOf('section[aria-labelledby="recurrentes"]');
 
     expect(chart.x).toBeLessThan(movements.x);
-    expect(Math.abs(chartSvg.x + chartSvg.width - movements.x)).toBeLessThan(2);
     expect(details.x).toBeLessThan(movements.x);
     expect(details.y).toBeGreaterThanOrEqual(summary.y + summary.height);
     expect(plans.y).toBeLessThan(recurrences.y);
