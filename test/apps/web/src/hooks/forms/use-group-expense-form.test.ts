@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FormEvent } from 'react';
-import type { Account, Group, GroupExpense } from '@akari/domain';
+import type { Account, Group, GroupExpense, Recurrence } from '@akari/domain';
 
 const addGroupExpense = vi.hoisted(() => vi.fn());
 const updateGroupExpense = vi.hoisted(() => vi.fn());
@@ -181,5 +181,57 @@ describe('useGroupExpenseForm', () => {
       expect.objectContaining({ concept: 'Luz de noviembre', amountMinor: 12000 }),
     );
     expect(result.current.concept).toBe('Luz de noviembre');
+  });
+
+  it('resuelve los ingresos por el mes de la fecha del gasto', () => {
+    const monthlyGroup: Group = {
+      ...group,
+      members: [
+        {
+          id: 'm-1',
+          name: 'Ana',
+          role: 'admin',
+          accountId: 'acc-1',
+          incomeMode: 'recurrences',
+          incomeRecurrenceIds: ['rec-1'],
+        },
+        { id: 'm-2', name: 'Luis', role: 'editor' },
+      ],
+    };
+    const recurrences: Recurrence[] = [
+      {
+        id: 'rec-1',
+        accountId: 'acc-1',
+        type: 'income',
+        amountMinor: 200000,
+        currency: 'EUR',
+        concept: 'Nómina',
+        category: 'Ingresos',
+        frequency: 'monthly',
+        nextDate: '2026-10-01',
+        rateHistory: [
+          { effectiveMonth: '2026-10', amountMinor: 100000, frequency: 'monthly' },
+          { effectiveMonth: '2026-11', amountMinor: 200000, frequency: 'monthly' },
+        ],
+        createdAt: '2026-10-01T00:00:00.000Z',
+      },
+    ];
+    const { result } = renderHook(() =>
+      useGroupExpenseForm({ group: monthlyGroup, accounts, recurrences }),
+    );
+
+    act(() => {
+      result.current.setDate('2026-10-15');
+      result.current.setMode('income');
+      result.current.setAmount('300');
+    });
+    expect(result.current.resolvedMemberIncomes).toEqual({ 'm-1': 100000, 'm-2': 0 });
+    expect(result.current.preview.shares).toEqual([
+      { memberId: 'm-1', amountMinor: 30000 },
+      { memberId: 'm-2', amountMinor: 0 },
+    ]);
+
+    act(() => result.current.setDate('2026-11-15'));
+    expect(result.current.resolvedMemberIncomes['m-1']).toBe(200000);
   });
 });

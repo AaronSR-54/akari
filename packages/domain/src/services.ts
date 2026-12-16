@@ -26,6 +26,7 @@ import { NotFoundError, ValidationError } from './errors.js';
 import {
   addFrequency,
   businessDateKey,
+  businessMonthKey,
   countInstallmentsBefore,
   firstOccurrenceOnOrAfter,
   installmentAmounts,
@@ -39,7 +40,7 @@ import {
 import {
   computeSettlement,
   convertMinor,
-  memberIncomeMinor,
+  memberIncomesForMonth,
   memberName,
   splitByFixed,
   splitByIncome,
@@ -1054,6 +1055,13 @@ export async function createRecurrence(
     accountId: account.id,
     ...normalized,
     nextDate,
+    rateHistory: [
+      {
+        effectiveMonth: nextDate.slice(0, 7),
+        amountMinor: normalized.amountMinor,
+        frequency: normalized.frequency,
+      },
+    ],
     currency: account.currency,
     createdAt: timestamp,
   };
@@ -1065,6 +1073,7 @@ export async function updateRecurrence(
   repositories: Repositories,
   recurrenceId: string,
   input: RecurrenceEditInput,
+  options: { today?: Date } = {},
 ): Promise<Recurrence> {
   const existing = await repositories.recurrences.get(recurrenceId);
   if (!existing) throw new NotFoundError('La recurrencia no existe');
@@ -1090,6 +1099,35 @@ export async function updateRecurrence(
     nextDate,
     currency: account.currency,
   };
+  if (
+    normalized.amountMinor !== existing.amountMinor ||
+    normalized.frequency !== existing.frequency
+  ) {
+    const changedMonth = format(options.today ?? new Date(), 'yyyy-MM');
+    const baseHistory =
+      existing.rateHistory && existing.rateHistory.length > 0
+        ? existing.rateHistory
+        : [
+            {
+              effectiveMonth: businessMonthKey(existing.createdAt),
+              amountMinor: existing.amountMinor,
+              frequency: existing.frequency,
+            },
+          ];
+    const nextHistory = [...baseHistory];
+    const entry = {
+      effectiveMonth: changedMonth,
+      amountMinor: normalized.amountMinor,
+      frequency: normalized.frequency,
+    };
+    const existingIndex = nextHistory.findIndex(
+      (rate) => rate.effectiveMonth === changedMonth,
+    );
+    if (existingIndex >= 0) nextHistory[existingIndex] = entry;
+    else nextHistory.push(entry);
+    nextHistory.sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
+    updated.rateHistory = nextHistory;
+  }
   await repositories.recurrences.put(updated);
   return updated;
 }
@@ -1472,6 +1510,65 @@ export async function registerDuePayments(
   return repositories.transaction ? repositories.transaction(work) : work();
 }
 
+async function validateIncomeRecurrenceIds(
+  repositories: Repositories,
+  accountId: string,
+  recurrenceIds: string[],
+): Promise<string[]> {
+  const unique = [...new Set(recurrenceIds)].sort();
+  if (unique.length === 0) return unique;
+  const recurrences = await repositories.recurrences.list();
+  for (const id of unique) {
+    const recurrence = recurrences.find((candidate) => candidate.id === id);
+    if (!recurrence) {
+      throw new ValidationError('La recurrencia de ingreso no existe', 'incomeRecurrenceIds');
+    }
+    if (recurrence.accountId !== accountId || recurrence.type !== 'income') {
+      throw new ValidationError(
+        'La recurrencia no es un ingreso de la cuenta vinculada',
+        'incomeRecurrenceIds',
+      );
+    }
+  }
+  return unique;
+}
+
+async function resolveMemberIncomeFields(
+  repositories: Repositories,
+  input: {
+    accountId?: string | null;
+    incomeMode?: Member['incomeMode'];
+    incomeRecurrenceIds?: string[] | null;
+    monthlyIncomeMinor?: number | null;
+  },
+): Promise<Pick<Member, 'incomeMode' | 'incomeRecurrenceIds' | 'monthlyIncomeMinor'>> {
+  const income = input.monthlyIncomeMinor ?? null;
+  if (income !== null && (!Number.isFinite(income) || income < 0)) {
+    throw new ValidationError('El ingreso mensual no puede ser negativo', 'monthlyIncomeMinor');
+  }
+  if (!input.accountId) {
+    return income && income > 0 ? { monthlyIncomeMinor: Math.round(income) } : {};
+  }
+  if (input.incomeMode === 'manual') {
+    return {
+      incomeMode: 'manual',
+      ...(income && income > 0 ? { monthlyIncomeMinor: Math.round(income) } : {}),
+    };
+  }
+  if (input.incomeMode === 'recurrences') {
+    const rawIds = input.incomeRecurrenceIds;
+    const recurrenceIds =
+      rawIds === undefined || rawIds === null
+        ? undefined
+        : await validateIncomeRecurrenceIds(repositories, input.accountId, rawIds);
+    return {
+      incomeMode: 'recurrences',
+      ...(recurrenceIds !== undefined ? { incomeRecurrenceIds: recurrenceIds } : {}),
+    };
+  }
+  return {};
+}
+
 export async function createGroup(
   repositories: Repositories,
   input: {
@@ -1483,6 +1580,8 @@ export async function createGroup(
         role?: MemberRole;
         isSelf?: boolean;
         accountId?: string | null;
+        incomeMode?: Member['incomeMode'];
+        incomeRecurrenceIds?: string[] | null;
         monthlyIncomeMinor?: number | null;
       }
     >;
@@ -1507,22 +1606,18 @@ export async function createGroup(
       throw new ValidationError('La cuenta vinculada no existe', 'members');
     }
   }
-  const members: Member[] = named.map((member) => {
-    const income = member.monthlyIncomeMinor ?? null;
-    if (income !== null && (!Number.isFinite(income) || income < 0)) {
-      throw new ValidationError('El ingreso mensual no puede ser negativo', 'members');
-    }
-    return {
+  const members: Member[] = [];
+  for (const member of named) {
+    const incomeFields = await resolveMemberIncomeFields(repositories, member);
+    members.push({
       id: member.id ?? createId('mem'),
       name: member.name.trim(),
       role: member.role ?? 'editor',
       ...(member.isSelf ? { isSelf: true } : {}),
       ...(member.accountId ? { accountId: member.accountId } : {}),
-      ...(!member.accountId && income && income > 0
-        ? { monthlyIncomeMinor: Math.round(income) }
-        : {}),
-    };
-  });
+      ...incomeFields,
+    });
+  }
   if (members.length < 2) {
     throw new ValidationError('Un grupo necesita al menos dos miembros', 'members');
   }
@@ -1598,9 +1693,6 @@ export async function updateGroupMemberIncome(
   if (!member) {
     throw new NotFoundError('El miembro no existe');
   }
-  if (member.accountId) {
-    throw new ValidationError('El ingreso de este miembro se calcula desde su cuenta');
-  }
   if (
     monthlyIncomeMinor !== null &&
     (!Number.isFinite(monthlyIncomeMinor) || monthlyIncomeMinor < 0)
@@ -1609,14 +1701,52 @@ export async function updateGroupMemberIncome(
   }
   const updated: Group = {
     ...group,
-    members: group.members.map((member) => {
-      if (member.id !== memberId) return member;
-      const rest = { ...member };
+    members: group.members.map((candidate) => {
+      if (candidate.id !== memberId) return candidate;
+      const rest = { ...candidate };
       delete rest.monthlyIncomeMinor;
-      return monthlyIncomeMinor && monthlyIncomeMinor > 0
-        ? { ...rest, monthlyIncomeMinor: Math.round(monthlyIncomeMinor) }
-        : rest;
+      if (monthlyIncomeMinor && monthlyIncomeMinor > 0) {
+        rest.monthlyIncomeMinor = Math.round(monthlyIncomeMinor);
+      }
+      if (candidate.accountId) {
+        rest.incomeMode = 'manual';
+      } else {
+        delete rest.incomeMode;
+        delete rest.incomeRecurrenceIds;
+      }
+      return rest;
     }),
+    updatedAt: nowIso(),
+  };
+  await repositories.groups.put(updated);
+  return updated;
+}
+
+export async function updateGroupMemberRecurrenceSelection(
+  repositories: Repositories,
+  groupId: string,
+  memberId: string,
+  recurrenceIds: string[],
+): Promise<Group> {
+  const group = await repositories.groups.get(groupId);
+  if (!group) throw new NotFoundError('El grupo no existe');
+  const member = group.members.find((candidate) => candidate.id === memberId);
+  if (!member) throw new NotFoundError('El miembro no existe');
+  if (!member.accountId) {
+    throw new ValidationError('El miembro no tiene una cuenta vinculada', 'accountId');
+  }
+  const validated = await validateIncomeRecurrenceIds(repositories, member.accountId, recurrenceIds);
+  const updated: Group = {
+    ...group,
+    members: group.members.map((candidate) =>
+      candidate.id === memberId
+        ? {
+            ...candidate,
+            incomeMode: 'recurrences',
+            incomeRecurrenceIds: validated,
+          }
+        : candidate,
+    ),
     updatedAt: nowIso(),
   };
   await repositories.groups.put(updated);
@@ -1648,6 +1778,8 @@ export async function updateGroupMemberAccount(
       const rest = { ...member };
       delete rest.accountId;
       delete rest.monthlyIncomeMinor;
+      delete rest.incomeMode;
+      delete rest.incomeRecurrenceIds;
       return accountId ? { ...rest, accountId } : rest;
     }),
     updatedAt: nowIso(),
@@ -1663,6 +1795,8 @@ export async function addGroupMember(
     name: string;
     role?: MemberRole;
     accountId?: string | null;
+    incomeMode?: Member['incomeMode'];
+    incomeRecurrenceIds?: string[] | null;
     monthlyIncomeMinor?: number | null;
   },
 ): Promise<Group> {
@@ -1681,18 +1815,13 @@ export async function addGroupMember(
       throw new ValidationError('Esa cuenta ya está vinculada a otro miembro', 'accountId');
     }
   }
-  const income = input.monthlyIncomeMinor ?? null;
-  if (income !== null && (!Number.isFinite(income) || income < 0)) {
-    throw new ValidationError('El ingreso mensual no puede ser negativo', 'monthlyIncomeMinor');
-  }
+  const incomeFields = await resolveMemberIncomeFields(repositories, input);
   const member: Member = {
     id: createId('mem'),
     name,
     role: input.role ?? 'editor',
     ...(input.accountId ? { accountId: input.accountId } : {}),
-    ...(!input.accountId && income && income > 0
-      ? { monthlyIncomeMinor: Math.round(income) }
-      : {}),
+    ...incomeFields,
   };
   const updated: Group = {
     ...group,
@@ -1874,12 +2003,7 @@ export async function getGroupSummary(
   const settlement = computeSettlement(group, expenses, transfers);
   const pendingTotalMinor = totalPendingForGroup(group, expenses, transfers);
   const memberNames = Object.fromEntries(group.members.map((member) => [member.id, member.name]));
-  const memberIncomes = Object.fromEntries(
-    group.members.map((member) => [
-      member.id,
-      memberIncomeMinor(member, recurrences, group.currency),
-    ]),
-  );
+  const memberIncomes = memberIncomesForMonth(group, recurrences, format(new Date(), 'yyyy-MM'));
   const memberAccountNames = Object.fromEntries(
     group.members
       .filter((member) => member.accountId)

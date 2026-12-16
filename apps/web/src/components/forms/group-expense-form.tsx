@@ -1,6 +1,12 @@
 'use client';
 
-import { formatMinor, type Account, type Group, type GroupExpense } from '@akari/domain';
+import {
+  formatMinor,
+  type Account,
+  type Group,
+  type GroupExpense,
+  type Recurrence,
+} from '@akari/domain';
 import {
   AmountField,
   Avatar,
@@ -25,6 +31,7 @@ export function GroupExpenseForm({
   accounts,
   balances = {},
   memberIncomes = {},
+  recurrences,
   expense,
   onSaved,
   onSavingChange,
@@ -37,6 +44,7 @@ export function GroupExpenseForm({
   accounts: Account[];
   balances?: Record<string, { minor: number } | undefined>;
   memberIncomes?: Record<string, number>;
+  recurrences?: Recurrence[];
   /** Gasto existente: el formulario arranca con sus datos y guarda una edición. */
   expense?: GroupExpense;
   onSaved?: () => void;
@@ -61,6 +69,7 @@ export function GroupExpenseForm({
     percentages,
     fixed,
     preview,
+    resolvedMemberIncomes,
     memberIds,
     amountMinor,
     groupTotal,
@@ -83,7 +92,15 @@ export function GroupExpenseForm({
     setPercentage,
     setFixed,
     submit,
-  } = useGroupExpenseForm({ group, accounts, memberIncomes, expense, onSaved, onSavingChange });
+  } = useGroupExpenseForm({
+    group,
+    accounts,
+    memberIncomes,
+    recurrences,
+    expense,
+    onSaved,
+    onSavingChange,
+  });
 
   const form = (
     <form id={formId} onSubmit={submit} noValidate>
@@ -211,8 +228,8 @@ export function GroupExpenseForm({
                       ) : null}
                       {mode === 'income' ? (
                         <span className="hidden shrink-0 text-ui-10 text-text-secondary sm:inline">
-                          {memberIncomes[member.id]
-                            ? `${formatMinor(memberIncomes[member.id]!, group.currency)}/mes`
+                          {resolvedMemberIncomes[member.id]
+                            ? `${formatMinor(resolvedMemberIncomes[member.id]!, group.currency)}/mes`
                             : 'Sin ingreso'}
                         </span>
                       ) : null}

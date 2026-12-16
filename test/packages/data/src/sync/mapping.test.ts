@@ -219,6 +219,20 @@ describe('mapeo de sincronización', () => {
     );
   });
 
+  it('sincroniza el histórico de importe y frecuencia de una recurrencia', () => {
+    const withHistory = {
+      ...recurrence,
+      rateHistory: [
+        { effectiveMonth: '2026-11', amountMinor: 999, frequency: 'monthly' as const },
+        { effectiveMonth: '2027-01', amountMinor: 1199, frequency: 'monthly' as const },
+      ],
+    };
+    const row = remote(toRemoteRow('recurrences', withHistory));
+    expect(row.rate_history).toEqual(withHistory.rateHistory);
+    expect(fromRemoteRow('recurrences', row)).toEqual(withHistory);
+    expect(remote(toRemoteRow('recurrences', recurrence)).rate_history).toEqual([]);
+  });
+
   it('conserva grupos, gastos y transferencias con sus repartos', () => {
     expect(fromRemoteRow('groups', remote(toRemoteRow('groups', group)))).toEqual(group);
     expect(

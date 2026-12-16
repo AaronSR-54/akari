@@ -75,15 +75,20 @@ export function useRecurrenceForm({
     onSavingChange?.(true);
     try {
       if (recurrence) {
-        await updateRecurrence(repositories, recurrence.id, {
-          type: payload.type,
-          amountMinor: payload.amountMinor,
-          concept: payload.concept,
-          category: payload.category,
-          frequency: payload.frequency,
-          nextDate: payload.nextDate,
-          endDate: payload.endDate,
-        });
+        await updateRecurrence(
+          repositories,
+          recurrence.id,
+          {
+            type: payload.type,
+            amountMinor: payload.amountMinor,
+            concept: payload.concept,
+            category: payload.category,
+            frequency: payload.frequency,
+            nextDate: payload.nextDate,
+            endDate: payload.endDate,
+          },
+          { today: appNow() },
+        );
         toast({ title: 'Recurrencia actualizada', tone: 'success' });
       } else {
         await createRecurrence(
