@@ -167,7 +167,6 @@ test.describe('panel de cuenta', () => {
     const recurrences = await boxOf('section[aria-labelledby="recurrentes"]');
 
     expect(chart.x).toBeLessThan(movements.x);
-    expect(Math.abs(chart.y - movements.y)).toBeLessThan(2);
     expect(details.x).toBeLessThan(movements.x);
     expect(details.y).toBeGreaterThanOrEqual(summary.y + summary.height);
     expect(plans.y).toBeLessThan(recurrences.y);

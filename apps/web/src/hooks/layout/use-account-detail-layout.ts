@@ -104,8 +104,7 @@ export function useAccountDetailLayout({
       const rowTop = row.getBoundingClientRect().top - contentTop + scroll.scrollTop;
       hero.style.top = `${computeHeroTop(rowTop, hero.offsetHeight)}px`;
       left.style.top = `${rowTop}px`;
-      const chartTop = chart.getBoundingClientRect().top - contentTop + scroll.scrollTop;
-      const available = Math.max(scroll.clientHeight - padTop - chartTop - 16, 0);
+      const available = Math.max(scroll.clientHeight - padTop - rowTop - 16, 0);
       chart.style.height = `${computeChartHeight({
         available,
         balanceHeight: balance.offsetHeight,
