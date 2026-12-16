@@ -278,7 +278,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                   {comparisonLabel}
                 </p>
                 <div className="flex flex-col">
-                  {movements.slice(0, 5).map((movement) => (
+                  {movements.slice(0, 8).map((movement) => (
                     <MovementRow
                       key={movement.id}
                       concept={movement.concept}
