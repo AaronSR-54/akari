@@ -158,7 +158,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
 
         <div
           ref={rowRef}
-          className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)] lg:items-start lg:gap-x-5"
+          className="relative flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)] lg:items-start lg:gap-x-5"
         >
           <div
             ref={leftRef}
@@ -230,22 +230,24 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             </section>
           </div>
 
+          {/* En escritorio se despega de la columna para que los paneles de la derecha suban al nivel de la gráfica. */}
+          <div className="order-4 flex justify-end lg:absolute lg:-top-14 lg:right-0 lg:z-30">
+            <Button
+              size="sm"
+              variant="tertiary"
+              icon={<Icon name="pencil" size={16} />}
+              onClick={() => accountActions.setEditing(true)}
+            >
+              Editar
+            </Button>
+          </div>
+
           <div
             ref={rightRef}
             data-account-column="right"
             className="contents lg:block lg:min-w-0"
           >
             <div className="contents lg:flex lg:flex-col lg:gap-4">
-              <div className="order-4 flex justify-end lg:order-none">
-                <Button
-                  size="sm"
-                  variant="tertiary"
-                  icon={<Icon name="pencil" size={16} />}
-                  onClick={() => accountActions.setEditing(true)}
-                >
-                  Editar
-                </Button>
-              </div>
               <section
                 aria-labelledby="ultimos"
               data-hero="recent"
@@ -278,7 +280,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                   {comparisonLabel}
                 </p>
                 <div className="flex flex-col">
-                  {movements.slice(0, 8).map((movement) => (
+                  {movements.slice(0, 5).map((movement) => (
                     <MovementRow
                       key={movement.id}
                       concept={movement.concept}
