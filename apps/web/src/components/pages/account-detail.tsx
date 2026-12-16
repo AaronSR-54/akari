@@ -165,7 +165,8 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             data-account-column="left"
             className="contents lg:sticky lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:self-start"
           >
-            <div className="order-2 flex flex-col lg:order-none">
+            {/* Alinea la gráfica con «Últimos movimientos»: botón Editar (h-10) + gap de la columna. */}
+            <div className="order-2 flex flex-col lg:order-none lg:pt-14">
               <div
                 ref={chartRef}
                 data-hero="month"
@@ -182,7 +183,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                   className="flex-1"
                 />
               </div>
-              <div ref={balanceRef} data-hero="month-summary" className="relative z-10">
+              <div ref={balanceRef} data-hero="month-summary" className="relative z-10 lg:-mt-2">
                 <Card
                   padding="md"
                   className="hero-card-shadow flex h-full flex-col gap-1 border-t-0"
