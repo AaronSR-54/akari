@@ -144,7 +144,7 @@ describe('feedback', () => {
     expect(dialog).toHaveClass('md:max-w-modal');
     expect(dialog).toHaveClass('rounded-t-xl');
     expect(dialog).toHaveClass('md:rounded-xl');
-    expect(dialog).toHaveClass('max-h-[90dvh]');
+    expect(dialog).toHaveClass('max-h-[90vh]');
     expect(dialog).not.toHaveClass('h-[90dvh]');
     expect(dialog.parentElement).toHaveClass('items-end');
     expect(dialog.parentElement).toHaveClass('md:items-center');
@@ -456,6 +456,22 @@ describe('cierre de hojas arrastrando en móvil', () => {
     expect(dialog.style.transform).toBe('');
   });
 
+  it('amplía el asa y desactiva el hover del contenido mientras se arrastra', async () => {
+    mockMobileMatchMedia();
+    const user = userEvent.setup({ delay: null });
+    render(<BottomSheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'Abrir hoja' }));
+    const dialog = screen.getByRole('dialog', { name: 'Fecha' });
+    const handle = dialog.querySelector<HTMLElement>('[data-sheet-drag]') as HTMLElement;
+    expect(handle).toHaveClass('h-5', 'cursor-grab');
+
+    fireEvent.pointerDown(handle, { pointerId: 1, pointerType: 'touch', clientY: 100 });
+    expect(dialog.querySelector<HTMLElement>('[data-modal-scroll]')).toHaveClass(
+      'pointer-events-none',
+    );
+    fireEvent.pointerCancel(handle, { pointerId: 1, pointerType: 'touch' });
+  });
+
   it('no arranca el arrastre desde la ✕ ni desde el cuerpo desplazable', async () => {
     mockMobileMatchMedia();
     const user = userEvent.setup({ delay: null });
@@ -521,7 +537,7 @@ describe('modal con teclado virtual abierto', () => {
     return viewport;
   }
 
-  it('ajusta el overlay y el alto del panel al viewport visible', () => {
+  it('ancla el overlay al viewport visible sin encoger la modal', () => {
     mockKeyboard(400, 20);
 
     render(
@@ -536,10 +552,43 @@ describe('modal con teclado virtual abierto', () => {
     expect(overlay.style.top).toBe('20px');
     expect(overlay.style.height).toBe('400px');
     expect(overlay.style.bottom).toBe('auto');
-    expect(dialog.style.maxHeight).toBe('360px');
+    expect(dialog.style.maxHeight).toBe('');
   });
 
-  it('recupera su altura cuando el teclado se cierra', async () => {
+  it('desplaza el cuerpo para dejar el campo enfocado sobre el teclado', async () => {
+    mockKeyboard(400, 0);
+
+    render(
+      <Modal open onClose={() => undefined} title="Teclado">
+        <input aria-label="Campo" />
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Teclado' });
+    const input = screen.getByLabelText('Campo');
+    const scroller = dialog.querySelector<HTMLElement>('[data-modal-scroll]') as HTMLElement;
+    vi.spyOn(input, 'getBoundingClientRect').mockReturnValue({
+      width: 200,
+      height: 40,
+      top: 500,
+      bottom: 540,
+      left: 0,
+      right: 200,
+      x: 0,
+      y: 500,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    await act(async () => {
+      input.focus();
+      fireEvent.focusIn(input);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(scroller.scrollTop).toBe(156);
+  });
+
+  it('desancla el overlay cuando el teclado se cierra', async () => {
     const viewport = mockKeyboard(400, 0);
 
     render(
@@ -550,7 +599,7 @@ describe('modal con teclado virtual abierto', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Teclado' });
     const overlay = dialog.parentElement as HTMLElement;
-    expect(dialog.style.maxHeight).toBe('360px');
+    expect(overlay.style.height).toBe('400px');
 
     await act(async () => {
       viewport.height = 844;

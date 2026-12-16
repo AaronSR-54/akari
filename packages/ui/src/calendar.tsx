@@ -152,15 +152,6 @@ export function Calendar({
   const selectedDate = !rangeMode && value ? parseBusinessDate(value) : null;
   const selectedMonth = selectedDate?.getMonth();
   const selectedYear = selectedDate?.getFullYear();
-  const rangeWeekSpan = (() => {
-    if (!rangeStart || !rangeEnd) return 0;
-    const start = parseBusinessDate(rangeStart);
-    const end = parseBusinessDate(rangeEnd);
-    const startMonday = addDays(start, -((start.getDay() + 6) % 7));
-    const endMonday = addDays(end, -((end.getDay() + 6) % 7));
-    return Math.round((endMonday.getTime() - startMonday.getTime()) / 604_800_000) + 1;
-  })();
-  const continuousWeeks = rangeWeekSpan > 2;
   const [view, setView] = useState<CalendarView>('days');
   const [activeKey, setActiveKey] = useState(focusKey);
   const [innerMonth, setInnerMonth] = useState(() => {
@@ -402,7 +393,7 @@ export function Calendar({
                 role="columnheader"
                 aria-label={weekday.long}
                 className={cn(
-                  'flex items-center justify-center text-ui-10 text-text-tertiary',
+                  'flex items-center justify-center text-ui-10 text-text-secondary',
                   compact ? 'h-5' : 'h-6',
                 )}
               >
@@ -414,7 +405,11 @@ export function Calendar({
             <div
               key={row}
               role="row"
-              className={cn('grid grid-cols-7', compact ? 'gap-0.5' : 'gap-1', fill && 'flex-1')}
+              className={cn(
+                'grid grid-cols-7',
+                !rangeMode && (compact ? 'gap-0.5' : 'gap-1'),
+                fill && 'flex-1',
+              )}
             >
               {days.slice(row * 7, row * 7 + 7).map((day, column) => {
                 const key = toBusinessKey(day);
@@ -438,21 +433,13 @@ export function Calendar({
                 const singleRangeDay = Boolean(
                   rangeMode && rangeStart && !rangeEnd && key === rangeStart,
                 );
-                const continuesBefore = Boolean(
-                  continuousWeeks && rangeStart && key > rangeStart,
-                );
-                const continuesAfter = Boolean(continuousWeeks && rangeEnd && key < rangeEnd);
                 const roundLeft = Boolean(
                   dayInRange &&
-                    (singleRangeDay ||
-                      key === rangeStart ||
-                      (day.getDay() === 1 && !continuesBefore)),
+                    (singleRangeDay || key === rangeStart || day.getDay() === 1),
                 );
                 const roundRight = Boolean(
                   dayInRange &&
-                    (singleRangeDay ||
-                      key === rangeEnd ||
-                      (day.getDay() === 0 && !continuesAfter)),
+                    (singleRangeDay || key === rangeEnd || day.getDay() === 0),
                 );
                 const isActive = key === activeKey;
                 const isToday = key === todayKey;
@@ -493,7 +480,8 @@ export function Calendar({
                       onClick={() => selectDay(key)}
                       className={cn(
                         'flex w-full items-center justify-center transition-colors duration-fast motion-reduce:transition-none',
-                        fill ? 'h-full min-h-8 text-ui-11' : 'aspect-square text-ui-12',
+                        'aspect-square',
+                        compact ? 'text-ui-11' : 'text-ui-12',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                         rangeMode && dayInRange
                           ? cn(
@@ -738,7 +726,7 @@ export function MonthDayPicker({ value, onSelect, label = 'Día del mes' }: Mont
             key={weekday.long}
             role="columnheader"
             aria-label={weekday.long}
-            className="flex h-8 items-center justify-center text-ui-10 text-text-tertiary"
+            className="flex h-8 items-center justify-center text-ui-10 text-text-secondary"
           >
             {weekday.short}
           </div>
@@ -774,7 +762,7 @@ export function MonthDayPicker({ value, onSelect, label = 'Día del mes' }: Mont
                     onSelect(day);
                   }}
                   className={cn(
-                    'flex h-11 w-full min-w-11 items-center justify-center rounded-lg text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
+                    'flex aspect-square w-full items-center justify-center rounded-lg text-ui-12 transition-colors duration-fast motion-reduce:transition-none',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                     !selected && 'text-text-primary hover:bg-surface-sunken',
                     selected && 'bg-accent-default text-accent-ink hover:brightness-95',

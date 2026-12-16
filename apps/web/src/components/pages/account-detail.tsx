@@ -32,8 +32,8 @@ import { RecurrenceDialog } from '../../components/recurrence-dialog';
 import { UpcomingInstallments } from '../../components/upcoming-installments';
 import {
   formatFullDate,
+  formatFullDayLabel,
   formatLongDate,
-  formatWeekdayDate,
   formatWeekdayFullDate,
 } from '../../lib/format';
 import { appNow, appTodayKey } from '../../lib/clock';
@@ -170,7 +170,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                 <MonthBalance
                   days={monthDays}
                   openingBalanceMinor={openingBalanceMinor}
-                  openingLabel={formatWeekdayDate(monthData.openingDate)}
+                  openingLabel={formatFullDayLabel(monthData.openingDate)}
                   openingTotal={openingTotal}
                   openingAriaLabel={`${formatWeekdayFullDate(monthData.openingDate)}: saldo de cierre ${openingTotal}`}
                   elapsedDays={monthData.elapsedDays}
