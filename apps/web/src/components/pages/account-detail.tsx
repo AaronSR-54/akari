@@ -166,10 +166,11 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             className="contents lg:sticky lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:self-start"
           >
             <div className="order-2 flex flex-col lg:order-none">
+              {/* Ensancha la gráfica (gap de 20 px + inset de 8 px del trazado) para que su borde visible coincida con «Últimos movimientos». */}
               <div
                 ref={chartRef}
                 data-hero="month"
-                className="hero-chart-emerge relative flex min-h-40 flex-col"
+                className="hero-chart-emerge relative flex min-h-40 flex-col lg:-mr-7"
               >
                 <MonthBalance
                   days={monthDays}
