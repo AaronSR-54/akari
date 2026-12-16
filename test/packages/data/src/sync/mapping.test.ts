@@ -229,6 +229,27 @@ describe('mapeo de sincronización', () => {
     );
   });
 
+  it('sincroniza los anclajes de saldo de una cuenta', () => {
+    const anchored: Account = {
+      ...account,
+      balanceAnchors: [{ date: '2026-11-26', at: now, amountMinor: 50000 }],
+    };
+    const row = remote(toRemoteRow('accounts', anchored));
+    expect(row.balance_anchors).toEqual([
+      { date: '2026-11-26', at: now, amountMinor: 50000 },
+    ]);
+    expect(fromRemoteRow('accounts', row)).toEqual(anchored);
+    expect(
+      (fromRemoteRow('accounts', remote(toRemoteRow('accounts', account))) as Account).balanceAnchors,
+    ).toBeUndefined();
+  });
+
+  it('tolera filas antiguas de cuentas sin anclajes de saldo', () => {
+    const row = remote(toRemoteRow('accounts', account));
+    delete row.balance_anchors;
+    expect(fromRemoteRow('accounts', row)).toEqual(account);
+  });
+
   it('normaliza valores nulos de la nube', () => {
     const row = remote(toRemoteRow('accounts', { ...account, taeBps: null, bankId: null }));
     const parsed = fromRemoteRow('accounts', row) as Account;

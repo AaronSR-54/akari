@@ -15,7 +15,7 @@ export function computeChartHeight({
   detailsHeight,
   gap = 16,
   min = 128,
-  max = 356,
+  max = 300,
 }: {
   available: number;
   balanceHeight: number;

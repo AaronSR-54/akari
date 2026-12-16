@@ -54,6 +54,7 @@ export function toRemoteRow(
         bank_id: account.bankId ?? null,
         include_in_total: account.includeInTotal,
         members: account.members ?? null,
+        balance_anchors: account.balanceAnchors ?? null,
         archived_at: account.archivedAt ?? null,
         created_at: account.createdAt,
       };
@@ -213,6 +214,7 @@ export function fromRemoteRow(table: SyncTable, row: CloudRow): SyncEntity {
         bankId: nullableStr(row.bank_id) as Account['bankId'],
         includeInTotal: Boolean(row.include_in_total),
         members: (row.members as Member[] | null | undefined) ?? undefined,
+        balanceAnchors: (row.balance_anchors as Account['balanceAnchors']) ?? undefined,
         archivedAt: nullableStr(row.archived_at),
         createdAt: str(row.created_at),
         updatedAt: str(row.updated_at ?? row.created_at),

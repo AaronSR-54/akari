@@ -63,6 +63,26 @@ describe('buildAccountMonthView', () => {
     expect(view.comparisonLabel).toMatch(/frente al anterior|sin comparación/);
   });
 
+  it('refleja el anclaje de saldo en la línea del mes sin alterar el neto', () => {
+    const anchored: Account = {
+      ...account,
+      balanceAnchors: [
+        { date: '2026-11-10', at: '2026-11-10T12:00:00.000Z', amountMinor: 50000 },
+      ],
+    };
+    const movements = [movement({ id: 'nov-expense', date: '2026-11-05', amountMinor: 2000 })];
+    const view = buildAccountMonthView({
+      account: anchored,
+      movements,
+      now: new Date('2026-11-29T12:00:00'),
+      today: '2026-11-29',
+    });
+
+    expect(view.balance.minor).toBe(50000);
+    expect(view.monthData.netMinor).toBe(-2000);
+    expect(view.monthDays.find((day) => day.id === '2026-11-10')?.balanceMinor).toBe(50000);
+  });
+
   it('mantiene el tono neutro sin movimientos en el mes', () => {
     const view = buildAccountMonthView({
       account,

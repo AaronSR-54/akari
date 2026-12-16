@@ -1,5 +1,6 @@
 import { endOfMonth, format, subMonths } from 'date-fns';
 import {
+  accountBalanceAdjustments,
   calculateAccountBalance,
   currentMonthMovements,
   formatMinor,
@@ -31,7 +32,13 @@ export function buildAccountMonthView({
     movements,
     previousMonthEnd,
   ).minor;
-  const monthData = currentMonthMovements(movements, account.currency, now, openingBalanceMinor);
+  const monthData = currentMonthMovements(
+    movements,
+    account.currency,
+    now,
+    openingBalanceMinor,
+    accountBalanceAdjustments([account], movements),
+  );
   const monthDays = monthData.days.map((day) => ({
     id: day.date,
     label: formatFullDayLabel(day.date),

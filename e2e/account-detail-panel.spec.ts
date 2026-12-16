@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './base';
-import { openIndividualMovement, openNewAccount, seedDemo } from './helpers';
+import { openIndividualMovement, openNewAccount, seedDemo, startEmpty } from './helpers';
 
 async function openFirstAccount(page: Page) {
   await page.locator('a[data-account]').first().click();
@@ -68,10 +68,14 @@ test.describe('panel de cuenta', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedDemo(page);
     const nombre = 'Cuenta diaria de gastos compartidos y suscripciones';
-    await page.goto('/cuentas/demo-acc-day/editar');
-    await page.getByLabel('Nombre de la cuenta').fill(nombre);
-    await page.getByRole('button', { name: 'Guardar cambios' }).click();
-    await page.waitForURL(/\/cuentas\/demo-acc-day$/);
+    await page.goto('/cuentas/demo-acc-day');
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await editDialog.getByLabel('Nombre de la cuenta').fill(nombre);
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(page).toHaveURL(/\/cuentas\/demo-acc-day$/);
 
     const trigger = page
       .getByRole('button', { name: nombre, exact: true })
@@ -224,7 +228,7 @@ test.describe('panel de cuenta', () => {
     await movementDialog.getByLabel('Importe').fill('25');
     await movementDialog.getByLabel('Concepto').fill('Café de prueba');
     await movementDialog.getByRole('button', { name: 'Guardar movimiento' }).click();
-    await expect(page.getByText('Movimiento guardado')).toBeVisible();
+    await expect(page.getByText('Movimiento guardado').first()).toBeVisible();
     await expect(movementDialog).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Añadir plazo' }).click();
@@ -262,7 +266,7 @@ test.describe('panel de cuenta', () => {
     await openIndividualMovement(page, addButtons.first());
   });
 
-  test('edita y elimina una cuenta desde la pantalla de edición', async ({ page }) => {
+  test('edita y elimina una cuenta desde el detalle con modales', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
     await openNewAccount(page);
@@ -273,13 +277,79 @@ test.describe('panel de cuenta', () => {
     await expect(page).toHaveURL(/\/cuentas\/acc_/);
     await expect(page.getByText('Detalles de la cuenta')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Editar' }).click();
-    await expect(page).toHaveURL(/\/editar$/);
-    await page.getByRole('button', { name: 'Eliminar cuenta' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    await editDialog.getByRole('button', { name: 'Eliminar cuenta' }).click();
     const confirm = page.getByRole('dialog', { name: 'Eliminar cuenta' });
     await expect(confirm).toBeVisible();
     await confirm.getByRole('button', { name: 'Eliminar cuenta' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('link', { name: /Temporal/ })).toHaveCount(0);
+  });
+
+
+  test('actualiza el saldo actual sin que los movimientos anteriores lo alteren', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await startEmpty(page);
+    await openNewAccount(page);
+
+    await page.getByLabel('Nombre de la cuenta').fill('Temporal');
+    await page.getByLabel('Saldo inicial').fill('100');
+    await page.getByRole('button', { name: 'Guardar cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuentas\/acc_/);
+    const accountUrl = page.url();
+    const balance = () => page.locator('[data-hero="balance"]');
+    const openEdit = async () => {
+      await page.getByRole('button', { name: 'Editar' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+      await expect(dialog).toBeVisible();
+      return dialog;
+    };
+
+    const dialog = await openIndividualMovement(page);
+    await dialog.getByLabel('Importe').fill('20');
+    await dialog.getByLabel('Concepto').fill('Café');
+    await dialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('Movimiento guardado').first()).toBeVisible();
+    await expect(balance()).toContainText('80,00');
+
+    let editDialog = await openEdit();
+    await expect(editDialog.getByLabel('Saldo actual')).toHaveValue('80,00');
+    await editDialog.getByLabel('Saldo actual').fill('500');
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(page).toHaveURL(accountUrl);
+    await expect(balance()).toContainText('500,00');
+
+    const nextDialog = await openIndividualMovement(page);
+    await nextDialog.getByLabel('Importe').fill('10');
+    await nextDialog.getByLabel('Concepto').fill('Bus');
+    await nextDialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+    await expect(nextDialog).toBeHidden();
+    await expect(page.getByText('Movimiento guardado').first()).toBeVisible();
+    await expect(balance()).toContainText('490,00');
+
+    editDialog = await openEdit();
+    await editDialog.getByLabel('Nombre de la cuenta').fill('Temporal renombrada');
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(page).toHaveURL(accountUrl);
+    await expect(balance()).toContainText('490,00');
+
+    editDialog = await openEdit();
+    await editDialog.getByLabel('Saldo actual').fill('-50');
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(balance()).toContainText('−50,00');
+
+    editDialog = await openEdit();
+    await expect(editDialog.getByLabel('Saldo actual')).toHaveValue('-50,00');
+    await editDialog.getByLabel('Nombre de la cuenta').fill('Temporal con negativo');
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(balance()).toContainText('−50,00');
   });
 });

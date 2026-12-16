@@ -10,7 +10,9 @@ import {
   Button,
   Card,
   CategoryDot,
+  Icon,
   InfoRow,
+  Modal,
   MonthBalance,
   MovementRow,
   SectionHeader,
@@ -24,6 +26,7 @@ import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
 import { useMovementComposer } from '../../hooks/screens/use-movement-composer';
+import { useAccountEditActions } from '../../hooks/screens/use-account-edit-actions';
 import { BankIcon } from '../../components/bank-icon';
 import { AccountSelect } from '../../components/account-select';
 import { AccountDialog } from '../../components/account-dialog';
@@ -49,6 +52,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const categoryColors = useCategoryColors();
   const recurrences = useRecurrences(accountId);
   const [creatingAccount, setCreatingAccount] = useState(false);
+  const accountActions = useAccountEditActions({ accountId });
   const router = useRouter();
   const openMovement = useMovementComposer();
   const [creatingPlan, setCreatingPlan] = useState(false);
@@ -143,7 +147,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
         <div
           ref={heroRef}
           data-hero="balance"
-          className="flex flex-col items-center gap-1 text-center lg:sticky lg:z-20 lg:-mb-3 lg:-mt-3 lg:items-start lg:pb-3 lg:pt-3 lg:text-left"
+          className="flex flex-col items-center gap-1 text-center lg:sticky lg:z-20 lg:-mb-3 lg:-mt-3 lg:items-start lg:pt-3 lg:text-left"
         >
           <Amount minor={balance.minor} currency={account.currency} className="text-ui-52-bold" />
           <p className="text-ui-13-strong text-text-primary">
@@ -165,7 +169,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
               <div
                 ref={chartRef}
                 data-hero="month"
-                className="hero-chart-emerge relative flex min-h-40 flex-col lg:pt-2.5"
+                className="hero-chart-emerge relative flex min-h-40 flex-col"
               >
                 <MonthBalance
                   days={monthDays}
@@ -205,18 +209,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
               className="order-3 lg:order-none"
             >
               <Card padding="lg">
-                <SectionHeader
-                  id="detalles-cuenta"
-                  title="Detalles de la cuenta"
-                  action={
-                    <Link
-                      href={`/cuentas/${account.id}/editar`}
-                      className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-                    >
-                      Editar
-                    </Link>
-                  }
-                />
+                <SectionHeader id="detalles-cuenta" title="Detalles de la cuenta" />
                 <div className="grid gap-x-8 gap-y-1 pt-4 sm:grid-cols-2">
                   <InfoRow label="Tipo" value={typeLabel[account.type] ?? account.type} />
                   <InfoRow label="Divisa" value={account.currency} />
@@ -243,6 +236,16 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
             className="contents lg:block lg:min-w-0"
           >
             <div className="contents lg:flex lg:flex-col lg:gap-4">
+              <div className="order-4 flex justify-end lg:order-none">
+                <Button
+                  size="sm"
+                  variant="tertiary"
+                  icon={<Icon name="pencil" size={16} />}
+                  onClick={() => accountActions.setEditing(true)}
+                >
+                  Editar
+                </Button>
+              </div>
               <section
                 aria-labelledby="ultimos"
               data-hero="recent"
@@ -401,6 +404,29 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
       </Stack>
 
       <AccountDialog open={creatingAccount} onClose={() => setCreatingAccount(false)} />
+      <AccountDialog
+        open={accountActions.editing}
+        onClose={() => accountActions.setEditing(false)}
+        account={account}
+        currentBalanceMinor={balance.minor}
+        onDelete={accountActions.openDelete}
+      />
+      <Modal
+        open={accountActions.confirmDelete}
+        onClose={() => accountActions.setConfirmDelete(false)}
+        title="Eliminar cuenta"
+        footer={
+          <>
+            <Button onClick={() => void accountActions.remove()} loading={accountActions.busy}>
+              Eliminar cuenta
+            </Button>
+          </>
+        }
+      >
+        {movements.length > 0
+          ? 'Esta cuenta tiene movimientos. No se puede eliminar mientras existan; archívala o elimina sus movimientos primero.'
+          : 'La cuenta se eliminará de este navegador. Esta acción no se puede deshacer.'}
+      </Modal>
 
       <InstallmentPlanDialog
         accounts={[account]}

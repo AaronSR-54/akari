@@ -91,7 +91,7 @@ La navegación principal MUST NOT incluir «Cuentas» como destino en ninguna de
 
 ### Requirement: Destino activo de las rutas de cuenta
 
-Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» como destino activo de la navegación principal en todas sus variantes, sin un destino propio de cuentas. Ningún otro destino SHALL quedar activo en esas rutas.
+La ruta `/cuentas/{id}` SHALL mostrar «Resumen» como destino activo de la navegación principal en todas sus variantes, sin un destino propio de cuentas. Ningún otro destino SHALL quedar activo en esa ruta. La edición y el borrado de una cuenta SHALL ocurrir en un modal sobre el detalle, sin cambiar de ruta.
 
 #### Scenario: Detalle de una cuenta
 
@@ -101,8 +101,8 @@ Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» com
 
 #### Scenario: Edición de una cuenta
 
-- **WHEN** la persona abre la edición de una cuenta
-- **THEN** «Resumen» sigue siendo el destino activo
+- **WHEN** la persona abre la edición de una cuenta desde el detalle
+- **THEN** el modal se abre sin cambiar la ruta y «Resumen» sigue siendo el destino activo
 
 #### Scenario: Mismo destino en todas las variantes
 
@@ -749,8 +749,8 @@ Las subpáginas SHALL ofrecer una vuelta a su ruta padre conocida. En móvil ocu
 
 #### Scenario: Vuelta a la cuenta desde su edición
 
-- **WHEN** la persona abre `/cuentas/<id>/editar`
-- **THEN** la vuelta enlaza a `/cuentas/<id>` y se anuncia como «Volver a la cuenta»
+- **WHEN** la persona abre la edición de una cuenta desde su detalle
+- **THEN** la ruta sigue siendo la del detalle y la vuelta conserva el enlace a `/` anunciándose como «Volver al resumen»
 
 #### Scenario: Vuelta a grupos y pagos
 

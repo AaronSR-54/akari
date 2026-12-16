@@ -133,6 +133,61 @@ describe('backup', () => {
     expect(await db.plannedMovements.count()).toBe(0);
   });
 
+  it('conserva anclajes de saldo al copiar y restaura copias antiguas sin ellos', async () => {
+    const repositories = createRepositories(db);
+    await repositories.accounts.put({
+      id: 'acc-anchor',
+      name: 'Cuenta anclada',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+      includeInTotal: true,
+      balanceAnchors: [
+        { date: '2026-11-10', at: '2026-11-10T12:00:00.000Z', amountMinor: 50000 },
+      ],
+      createdAt: '2026-11-01T00:00:00.000Z',
+      updatedAt: '2026-11-10T12:00:00.000Z',
+    });
+    const backup = await exportBackup(db);
+    await db.accounts.clear();
+    await importBackup(db, JSON.parse(backupToJson(backup)));
+    expect((await repositories.accounts.get('acc-anchor'))?.balanceAnchors).toEqual([
+      { date: '2026-11-10', at: '2026-11-10T12:00:00.000Z', amountMinor: 50000 },
+    ]);
+
+    await db.accounts.clear();
+    await importBackup(db, {
+      app: 'akari',
+      schemaVersion: 2,
+      exportedAt: '2026-11-20T00:00:00.000Z',
+      warning: { encrypted: false, message: 'sin cifrar' },
+      data: {
+        accounts: [
+          {
+            id: 'acc-legacy',
+            name: 'Cuenta antigua',
+            type: 'personal',
+            currency: 'EUR',
+            initialBalanceMinor: 100000,
+            includeInTotal: true,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        movements: [],
+        recurrences: [],
+        installments: [],
+        groups: [],
+        groupExpenses: [],
+        transfers: [],
+        settings: [],
+      },
+    });
+    const old = await repositories.accounts.get('acc-legacy');
+    expect(old?.name).toBe('Cuenta antigua');
+    expect(old?.balanceAnchors).toBeUndefined();
+  });
+
   it('rechaza versiones y secciones inválidas sin tocar los datos', async () => {
     const repositories = createRepositories(db);
     await seedDemoData(repositories, new Date('2026-11-15T12:00:00.000Z'));
