@@ -1,0 +1,12 @@
+{
+  "changeId": "planned-submovements",
+  "branch": "planned-submovements",
+  "cards": [
+    {
+      "publicId": "j6s94c366f3m",
+      "title": "feat: añadir la posibilidad de generar submovimientos de una planificación"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-17T12:10:15.589Z"
+}
