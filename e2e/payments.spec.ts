@@ -91,6 +91,33 @@ test.describe('pagos periódicos', () => {
     expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
   });
 
+  test('en escritorio el selector de cuenta vive en el hero fuera del panel de filtros', async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'desktop', 'Cobertura específica de escritorio');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    const hero = page.locator('[data-hero="payments"]');
+    const trigger = hero.getByLabel('Cuenta');
+    await expect(trigger).toBeVisible();
+    await expect(page.locator('[data-filters-panel]').getByLabel('Cuenta')).toHaveCount(0);
+
+    await trigger.click();
+    const panel = page.getByRole('listbox', { name: 'Cuenta' });
+    await expect(panel).toBeVisible();
+    await panel.getByRole('option', { name: 'Cuenta conjunta' }).click();
+    await expect(trigger).toHaveAttribute('data-value', 'demo-acc-joint');
+    await expect(hero).toContainText('Compromiso mensual');
+    await expect(
+      page.locator('[data-payment-month]').getByText('Sofá', { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-payment-month]').getByText('Alquiler', { exact: true }),
+    ).toHaveCount(0);
+  });
+
   const calendarMetrics = (page: Page, selector: string) =>
     page
       .locator(selector)

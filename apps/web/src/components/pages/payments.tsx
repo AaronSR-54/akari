@@ -96,6 +96,18 @@ export function PaymentsScreen() {
       showIcon
     />
   );
+  const accountFilterTrigger = (
+    <AccountSelect
+      ariaLabel="Cuenta"
+      variant="subtitle"
+      value={accountId}
+      onChange={setAccountId}
+      accounts={activeAccounts}
+      emptyLabel="Todas las cuentas"
+      allowEmpty
+      showIcon
+    />
+  );
 
   return (
     <>
@@ -122,16 +134,16 @@ export function PaymentsScreen() {
               </div>
               <p className="text-ui-13-strong text-text-primary">
                 <span className="font-bold">
-                  {selectedAccount
+                  {isMobile && selectedAccount
                     ? `Compromiso mensual de ${selectedAccount.name}`
                     : 'Compromiso mensual'}
                 </span>
                 <span className="font-normal italic"> · {formatMonthYear()}</span>
               </p>
+              {isMobile ? null : <div className="mt-0.5">{accountFilterTrigger}</div>}
             </div>
 
             <Card data-filters-panel padding="sm" className="flex flex-col gap-2.5">
-              <div className="hidden md:block">{accountFilterField}</div>
               <SlidingTabs
                 ariaLabel="Tipo de pago"
                 options={[
