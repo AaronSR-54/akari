@@ -1071,7 +1071,7 @@ La aplicación SHALL ofrecer una ruta `/pagos` que reúna las recurrencias y los
 
 ### Requirement: Cabecera compacta de pagos
 
-En móvil, al salir el calendario grande de `/pagos` por arriba, la aplicación SHALL fijar una cabecera compacta con la fecha completa del día visible (día de la semana, día, mes y año), el total, el carril semanal y el botón «Filtros». El botón SHALL abrir una hoja con el buscador por concepto, el selector de cuenta como campo, el tipo y «Limpiar filtros» cuando haya filtros activos. La cabecera MUST NOT heredar la máscara del scroll ni mostrar un selector de cuenta ni quedar bajo la barra superior. El filtro de cuenta SHALL acotar recurrencias, planes, calendario y compromiso mensual en todos los anchos.
+En móvil, al salir el calendario grande de `/pagos` por arriba, la aplicación SHALL fijar una cabecera compacta con la fecha completa del día visible (día de la semana, día, mes y año), el total, el carril semanal y el botón «Filtros». El botón SHALL abrir una hoja con el buscador por concepto, el selector de cuenta como campo, el tipo y «Limpiar filtros» cuando haya filtros activos. La cabecera MUST NOT heredar la máscara del scroll ni mostrar un selector de cuenta ni quedar bajo la barra superior. En escritorio y tablet el selector de cuenta SHALL mostrarse en el hero, bajo «Compromiso mensual», fuera del panel de filtros y calendario. El filtro de cuenta SHALL acotar recurrencias, planes, calendario y compromiso mensual en todos los anchos.
 
 #### Scenario: Cabecera compacta con carril y filtros
 

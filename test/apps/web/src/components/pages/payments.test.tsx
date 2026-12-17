@@ -238,13 +238,17 @@ describe('PaymentsScreen', () => {
     expect(day.className).toContain('bg-status-positive-soft');
   });
 
-  it('agrupa el selector, las acciones y el calendario en un mismo panel', () => {
+  it('mantiene el selector de cuenta en el hero y agrupa acciones y calendario en el panel', () => {
     load();
     render(<PaymentsScreen />);
 
+    const hero = document.querySelector('[data-hero="payments"]');
+    expect(hero).not.toBeNull();
+    expect(within(hero as HTMLElement).getByRole('combobox', { name: 'Cuenta' })).not.toBeNull();
     const panel = document.querySelector('[data-filters-panel]');
     expect(panel).not.toBeNull();
     const scope = within(panel as HTMLElement);
+    expect(scope.queryByRole('combobox', { name: 'Cuenta' })).toBeNull();
     expect(scope.getByRole('tab', { name: 'Recurrentes' })).not.toBeNull();
     expect(scope.getByText('Añadir recurrente')).not.toBeNull();
     expect(scope.getByText('Añadir a plazos')).not.toBeNull();
