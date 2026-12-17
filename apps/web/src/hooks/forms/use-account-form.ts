@@ -15,6 +15,7 @@ import {
   validateAccountForm,
   type AccountFormValues,
 } from '../../lib/account-form';
+import { appNow } from '../../lib/clock';
 import { errorMessage } from '../../lib/format';
 import { useData } from '../../components/providers';
 import { useSettings } from '../data/settings';
@@ -22,10 +23,12 @@ import { useSettings } from '../data/settings';
 export function useAccountForm({
   account,
   defaultCurrency,
+  currentBalanceMinor,
   onSaved,
 }: {
   account?: Account;
   defaultCurrency?: string;
+  currentBalanceMinor?: number;
   onSaved: (account: Account) => void;
 }) {
   const { repositories } = useData();
@@ -37,6 +40,7 @@ export function useAccountForm({
       account,
       defaultCurrency,
       primaryCurrency: settings?.primaryCurrency,
+      currentBalanceMinor,
     }),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -64,7 +68,7 @@ export function useAccountForm({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextErrors = validateAccountForm(values);
+    const nextErrors = validateAccountForm(values, account ? 'edit' : 'create');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -72,7 +76,7 @@ export function useAccountForm({
     try {
       const input = accountPayload(values);
       const saved = account
-        ? await updateAccount(repositories, account.id, input)
+        ? await updateAccount(repositories, account.id, input, { today: appNow() })
         : await createAccount(repositories, input);
       toast({ title: account ? 'Cuenta actualizada' : 'Cuenta creada', tone: 'success' });
       onSaved(saved);

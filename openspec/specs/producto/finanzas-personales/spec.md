@@ -8,7 +8,7 @@ Define el comportamiento de las finanzas personales de akari —cuentas, movimie
 
 ### Requirement: Alta y edición de cuentas
 
-La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de depósito con nombre, tipo, divisa y saldo inicial obligatorio, SHALL mostrar los campos condicionales de cada tipo, SHALL ofrecer un selector opcional de banco del catálogo local y SHALL crear cuentas desde un modal sobre la pantalla actual, sin ruta de alta propia.
+La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de depósito con nombre, tipo, divisa y saldo inicial obligatorio, SHALL mostrar los campos condicionales de cada tipo, SHALL ofrecer un selector opcional de banco del catálogo local y SHALL crear cuentas desde un modal sobre la pantalla actual, sin ruta de alta propia, y SHALL editar y eliminar una cuenta existente en un modal sobre su detalle, sin ruta de edición propia. Al editar una cuenta existente, SHALL mostrar su saldo actual a la fecha de hoy y, si cambia, SHALL guardarlo como saldo de referencia anclado al momento de la edición: el saldo para hoy y los días posteriores SHALL partir de ese valor y MUST NOT volver a aplicar los movimientos anteriores a la modificación. El saldo inicial de una cuenta nueva MUST seguir siendo mayor que cero.
 
 #### Scenario: Saldo inicial obligatorio
 
@@ -22,8 +22,27 @@ La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de 
 
 #### Scenario: Edición de una cuenta
 
-- **WHEN** se modifica el nombre, la divisa o el saldo inicial de una cuenta existente
+- **WHEN** se modifica el nombre, la divisa, el banco o la inclusión en el total de una cuenta existente sin cambiar el saldo actual
 - **THEN** los saldos y agregados que dependen de ella se recalculan de inmediato
+- **AND** no se crea un anclaje nuevo y el saldo actual conserva su valor y su comportamiento anterior
+
+#### Scenario: Actualizar el saldo actual
+
+- **WHEN** en la edición de una cuenta existente se cambia el saldo actual y se guarda
+- **THEN** el saldo de la cuenta queda en el importe introducido para hoy y los días posteriores
+- **AND** los movimientos anteriores a la edición dejan de sumarse o restarse al saldo actual
+- **AND** el histórico de días y meses anteriores a la edición se conserva sin reescribir ni borrar movimientos
+
+#### Scenario: Movimientos posteriores a la actualización
+
+- **WHEN** se registra un movimiento con fecha de hoy después de actualizar el saldo de la cuenta
+- **THEN** el movimiento vuelve a afectar al saldo actual
+- **AND** los movimientos registrados antes de la actualización siguen sin afectar al saldo actual
+
+#### Scenario: Saldo actual cero o negativo
+
+- **WHEN** el saldo actual de una cuenta es cero o negativo y se edita otro dato de la cuenta
+- **THEN** la edición se puede guardar sin que el saldo actual bloquee el formulario
 
 #### Scenario: Selección de banco en el formulario
 
@@ -37,6 +56,17 @@ La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de 
 - **AND** al guardar, el modal se cierra y la nueva cuenta queda disponible para abrir su detalle
 - **AND** cancelar cierra el modal sin crear nada
 
+#### Scenario: Edición en modal
+
+- **WHEN** la persona pulsa «Editar» en el detalle de una cuenta
+- **THEN** se abre el modal «Editar cuenta» sobre la misma pantalla sin cambiar la ruta
+- **AND** guardar o cancelar cierra el modal y mantiene el detalle de la cuenta
+
+#### Scenario: Sin ruta de edición
+
+- **WHEN** se navega directamente a `/cuentas/{id}/editar`
+- **THEN** la aplicación muestra el estado de página no encontrada y no un formulario de edición
+
 #### Scenario: Sin ruta de alta
 
 - **WHEN** se navega directamente a `/cuentas/nueva`
@@ -44,7 +74,7 @@ La aplicación SHALL permitir crear y editar cuentas personales, conjuntas y de 
 
 #### Scenario: Eliminar una cuenta
 
-- **WHEN** se abre la edición de una cuenta sin movimientos
+- **WHEN** se abre el modal de edición de una cuenta sin movimientos
 - **THEN** aparece la acción de eliminar dentro de la edición, pide confirmación y, al aceptar, vuelve al resumen
 - **AND** el detalle de la cuenta no muestra una acción de eliminar
 - **AND** si la cuenta tiene movimientos, la eliminación se rechaza con un mensaje comprensible
@@ -412,7 +442,7 @@ La aplicación SHALL ofrecer una página de detalle para cada plan en `/cuotas/<
 
 ### Requirement: Detalle de cuenta
 
-La aplicación SHALL mostrar el detalle de una cuenta como panel de cuentas: la cuenta activa con un selector para cambiar de cuenta, su saldo actual, el balance del mes y los paneles de detalles, últimos movimientos, plazos y recurrentes.
+La aplicación SHALL mostrar el detalle de una cuenta como panel de cuentas: la cuenta activa con un selector para cambiar de cuenta, su saldo actual, la acción «Editar» justo encima del panel de últimos movimientos, alineada a su derecha, el balance del mes y los paneles de detalles, últimos movimientos, plazos y recurrentes.
 
 #### Scenario: Navegación desde el resumen
 
@@ -434,9 +464,15 @@ La aplicación SHALL mostrar el detalle de una cuenta como panel de cuentas: la 
 #### Scenario: Resumen depurado
 
 - **WHEN** se revisa la parte superior del panel de cuenta
-- **THEN** solo aparece la cifra de saldo actual, con su etiqueta y la fecha debajo, y sin barra de tipo, divisa ni actualización
+- **THEN** se muestra la cifra de saldo actual con su etiqueta y la fecha debajo, sin barra de tipo, divisa ni actualización
 - **AND** no aparece una tarjeta de saldo estimado ni una tarjeta de movimientos del mes
 - **AND** la cabecera no muestra las acciones «Editar», «Añadir movimiento» ni «Eliminar»
+
+#### Scenario: Acción Editar
+
+- **WHEN** se consulta la parte superior del detalle de una cuenta
+- **THEN** la acción «Editar» aparece en la parte derecha, justo encima de la caja de «Últimos movimientos»
+- **AND** al pulsarla se abre la modal «Editar cuenta» sin cambiar de ruta
 
 #### Scenario: Balance del mes
 
@@ -462,7 +498,6 @@ La aplicación SHALL mostrar el detalle de una cuenta como panel de cuentas: la 
 
 - **WHEN** se consulta el panel «Detalles de la cuenta»
 - **THEN** se ven tipo, divisa, titular, inclusión en el saldo total, TAE cuando proceda y fecha de creación
-- **AND** el panel integra la acción «Editar» que abre la edición de la cuenta
 
 #### Scenario: Últimos movimientos con subtítulo
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accountBalanceAdjustments,
   aggregateBalances,
   calculateAccountBalance,
   calculateAccountBalanceAfterMovement,
@@ -423,5 +424,171 @@ describe('accounts', () => {
     );
     expect(upcoming).toHaveLength(1);
     expect(upcoming[0]?.overdue).toBe(true);
+  });
+});
+
+describe('saldo anclado', () => {
+  const anchorAccount = (overrides: Partial<Account> = {}) =>
+    account({
+      balanceAnchors: [{ date: '2026-11-10', at: '2026-11-10T12:00:00.000Z', amountMinor: 50000 }],
+      ...overrides,
+    });
+
+  const anchorMovements = () => [
+    movement({
+      id: 'm1',
+      date: '2026-11-01',
+      amountMinor: 10000,
+      createdAt: '2026-11-01T08:00:00.000Z',
+    }),
+    movement({
+      id: 'same-day-before',
+      date: '2026-11-10',
+      amountMinor: 2000,
+      createdAt: '2026-11-10T09:00:00.000Z',
+    }),
+    movement({
+      id: 'same-day-after',
+      date: '2026-11-10',
+      amountMinor: 3000,
+      createdAt: '2026-11-10T13:00:00.000Z',
+    }),
+  ];
+
+  it('reinicia el saldo en el anclaje y conserva el histórico anterior', () => {
+    expect(calculateAccountBalance(anchorAccount(), anchorMovements()).minor).toBe(47000);
+    expect(calculateAccountBalance(anchorAccount(), anchorMovements(), '2026-11-09').minor).toBe(
+      90000,
+    );
+    expect(calculateAccountBalance(anchorAccount(), anchorMovements(), '2026-11-10').minor).toBe(
+      47000,
+    );
+  });
+
+  it('admite varios anclajes y usa el vigente en cada fecha', () => {
+    const movements = [
+      ...anchorMovements(),
+      movement({
+        id: 'second-income',
+        type: 'income',
+        date: '2026-11-20',
+        amountMinor: 5000,
+        createdAt: '2026-11-20T11:00:00.000Z',
+      }),
+    ];
+    const withTwoAnchors = anchorAccount({
+      balanceAnchors: [
+        { date: '2026-11-10', at: '2026-11-10T12:00:00.000Z', amountMinor: 50000 },
+        { date: '2026-11-20', at: '2026-11-20T10:00:00.000Z', amountMinor: 80000 },
+      ],
+    });
+    expect(calculateAccountBalance(withTwoAnchors, movements, '2026-11-15').minor).toBe(47000);
+    expect(calculateAccountBalance(withTwoAnchors, movements).minor).toBe(85000);
+  });
+
+  it('admite anclajes con importe cero o negativo', () => {
+    const zeroAnchor = account({
+      balanceAnchors: [{ date: '2026-11-10', at: '2026-11-10T12:00:00.000Z', amountMinor: 0 }],
+    });
+    const negativeAnchor = account({
+      balanceAnchors: [{ date: '2026-11-10', at: '2026-11-10T12:00:00.000Z', amountMinor: -5000 }],
+    });
+    expect(calculateAccountBalance(zeroAnchor, []).minor).toBe(0);
+    expect(calculateAccountBalance(negativeAnchor, []).minor).toBe(-5000);
+  });
+
+  it('calcula el saldo antes y después de movimientos a ambos lados del anclaje', () => {
+    const movements = anchorMovements();
+    const preAnchor = movements[0]!;
+    const sameDayBefore = movements[1]!;
+    const sameDayAfter = movements[2]!;
+    expect(
+      calculateAccountBalanceAfterMovement(anchorAccount(), movements, preAnchor).minor,
+    ).toBe(90000);
+    expect(
+      calculateAccountBalanceBeforeMovement(anchorAccount(), movements, preAnchor).minor,
+    ).toBe(100000);
+    expect(
+      calculateAccountBalanceAfterMovement(anchorAccount(), movements, sameDayBefore).minor,
+    ).toBe(88000);
+    expect(
+      calculateAccountBalanceBeforeMovement(anchorAccount(), movements, sameDayBefore).minor,
+    ).toBe(90000);
+    expect(
+      calculateAccountBalanceAfterMovement(anchorAccount(), movements, sameDayAfter).minor,
+    ).toBe(47000);
+    expect(
+      calculateAccountBalanceBeforeMovement(anchorAccount(), movements, sameDayAfter).minor,
+    ).toBe(50000);
+  });
+
+  it('calcula deltas de anclaje y los aplica solo a la línea de saldo del mes', () => {
+    const movements = anchorMovements();
+    const adjustments = accountBalanceAdjustments([anchorAccount()], movements);
+    expect(adjustments).toEqual([{ date: '2026-11-10', currency: 'EUR', amountMinor: -38000 }]);
+
+    const withAdjustments = currentMonthMovements(
+      movements,
+      'EUR',
+      new Date('2026-11-29T12:00:00.000Z'),
+      100000,
+      adjustments,
+    );
+    const withoutAdjustments = currentMonthMovements(
+      movements,
+      'EUR',
+      new Date('2026-11-29T12:00:00.000Z'),
+      100000,
+    );
+    const anchorDay = withAdjustments.days.find((day) => day.date === '2026-11-10');
+    expect(anchorDay).toMatchObject({
+      date: '2026-11-10',
+      expenseMinor: 5000,
+      netMinor: -5000,
+      balanceMinor: 47000,
+      count: 2,
+    });
+    expect(withAdjustments.expenseMinor).toBe(withoutAdjustments.expenseMinor);
+    expect(withAdjustments.incomeMinor).toBe(withoutAdjustments.incomeMinor);
+    expect(withAdjustments.netMinor).toBe(withoutAdjustments.netMinor);
+    expect(withAdjustments.count).toBe(withoutAdjustments.count);
+  });
+
+  it('no aplica deltas de anclajes de meses anteriores al mes actual', () => {
+    const movements = anchorMovements();
+    const adjustments = accountBalanceAdjustments([anchorAccount()], movements);
+    const month = currentMonthMovements(
+      movements,
+      'EUR',
+      new Date('2026-12-15T12:00:00.000Z'),
+      47000,
+      adjustments,
+    );
+    expect(month.openingBalanceMinor).toBe(47000);
+    expect(month.days.every((day) => day.balanceMinor === 47000)).toBe(true);
+  });
+
+  it('usa el saldo anclado en agregados y previsión de fin de mes', () => {
+    const movements = anchorMovements();
+    const anchored = anchorAccount();
+    expect(aggregateBalances([anchored], movements, '2026-11-29')).toEqual([
+      { minor: 47000, currency: 'EUR' },
+    ]);
+    const recurrence: Recurrence = {
+      id: 'r1',
+      accountId: 'a1',
+      type: 'expense',
+      amountMinor: 10000,
+      currency: 'EUR',
+      concept: 'Suscripción',
+      category: 'Suscripciones',
+      frequency: 'monthly',
+      nextDate: '2026-11-25',
+      createdAt: '2026-11-01T00:00:00.000Z',
+    };
+    expect(
+      projectMonthEnd(anchored, movements, [recurrence], [], new Date('2026-11-20T12:00:00.000Z'))
+        .minor,
+    ).toBe(37000);
   });
 });

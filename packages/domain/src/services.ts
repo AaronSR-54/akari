@@ -9,6 +9,7 @@ import {
   subMonths,
 } from 'date-fns';
 import {
+  accountBalanceAdjustments,
   aggregateBalances,
   calculateAccountBalance,
   currentMonthMovements,
@@ -433,6 +434,7 @@ export async function updateAccount(
   repositories: Repositories,
   accountId: string,
   input: Partial<AccountInput>,
+  options: { today?: Date } = {},
 ): Promise<Account> {
   const existing = await repositories.accounts.get(accountId);
   if (!existing) throw new NotFoundError('La cuenta no existe');
@@ -440,7 +442,7 @@ export async function updateAccount(
     name: input.name ?? existing.name,
     type: input.type ?? existing.type,
     currency: input.currency ?? existing.currency,
-    initialBalanceMinor: input.initialBalanceMinor ?? existing.initialBalanceMinor,
+    initialBalanceMinor: existing.initialBalanceMinor,
     taeBps: input.taeBps !== undefined ? input.taeBps : existing.taeBps,
     bankId:
       input.bankId !== undefined
@@ -452,6 +454,31 @@ export async function updateAccount(
     members: input.members ?? existing.members,
   };
   validateAccountInput(merged);
+
+  let balanceAnchors = existing.balanceAnchors ?? [];
+  if (input.initialBalanceMinor !== undefined) {
+    if (!Number.isInteger(input.initialBalanceMinor)) {
+      throw new ValidationError('El saldo actual debe ser un número entero', 'initialBalanceMinor');
+    }
+    const today = options.today ?? new Date();
+    const movements = await repositories.movements.listByAccount(accountId);
+    const currentBalanceMinor = calculateAccountBalance(
+      existing,
+      movements,
+      format(today, 'yyyy-MM-dd'),
+    ).minor;
+    if (input.initialBalanceMinor !== currentBalanceMinor) {
+      balanceAnchors = [
+        ...balanceAnchors,
+        {
+          date: format(today, 'yyyy-MM-dd'),
+          at: nowIso(),
+          amountMinor: input.initialBalanceMinor,
+        },
+      ];
+    }
+  }
+
   const account: Account = {
     ...existing,
     ...merged,
@@ -460,6 +487,7 @@ export async function updateAccount(
     taeBps: merged.type === 'deposit' ? (merged.taeBps ?? null) : null,
     updatedAt: nowIso(),
   };
+  if (balanceAnchors.length > 0) account.balanceAnchors = balanceAnchors;
   await repositories.accounts.put(account);
   return account;
 }
@@ -553,7 +581,7 @@ export async function recordMovement(
       note: input.note,
       memberId: input.memberId ?? null,
       recurrenceId,
-      createdAt: timestamp,
+      createdAt: nowIso(),
     };
     await repositories.movements.put(movement);
     return movement;
@@ -2072,7 +2100,13 @@ export async function getOverview(
     totalBalances,
     projections: [...projectedTotals.values()],
     month: {
-      ...currentMonthMovements(balanceMovements, currency, today, openingBalanceMinor),
+      ...currentMonthMovements(
+        balanceMovements,
+        currency,
+        today,
+        openingBalanceMinor,
+        accountBalanceAdjustments(balanceAccounts, movements),
+      ),
       estimate: monthExpenseEstimate(movements, currency, today),
     },
     upcoming: upcomingPayments(recurrences, installments, activeAccounts, today),

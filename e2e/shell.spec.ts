@@ -408,9 +408,6 @@ test.describe('shell web', () => {
     await volver('Volver al resumen').click();
     await expect(page).toHaveURL(/\/$/);
 
-    await page.goto('/cuentas/demo-acc-day/editar');
-    await expect(volver('Volver a la cuenta')).toHaveAttribute('href', '/cuentas/demo-acc-day');
-
     await page.goto('/grupos/demo-grp-flat');
     await expect(volver('Volver a Grupos')).toHaveAttribute('href', '/grupos');
 
@@ -473,8 +470,13 @@ test.describe('shell web', () => {
     await page.goto(`/cuentas/${accountId}`);
     await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
 
-    await page.goto(`/cuentas/${accountId}/editar`);
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/cuentas/${accountId}$`));
     await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
+    await expect(editDialog).toBeHidden();
 
     await page.goto('/movimientos');
     await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute(

@@ -48,6 +48,15 @@ export type Member = {
   monthlyIncomeMinor?: number;
 };
 
+/** Corrección manual de saldo: el día `date` la cuenta pasa a tener `amountMinor`. */
+export type BalanceAnchor = {
+  /** Fecha de negocio (YYYY-MM-DD) en la que se actualizó el saldo. */
+  date: string;
+  /** Instante ISO 8601 de la actualización para ordenar dentro del mismo día. */
+  at: string;
+  amountMinor: number;
+};
+
 export type Account = {
   id: string;
   name: string;
@@ -59,6 +68,8 @@ export type Account = {
   bankId?: BankId | null;
   includeInTotal: boolean;
   members?: Member[];
+  /** Anclajes de saldo en orden de edición; cada uno reinicia el acumulado. */
+  balanceAnchors?: BalanceAnchor[] | null;
   archivedAt?: string | null;
   createdAt: string;
   updatedAt: string;

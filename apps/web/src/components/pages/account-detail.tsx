@@ -10,7 +10,9 @@ import {
   Button,
   Card,
   CategoryDot,
+  Icon,
   InfoRow,
+  Modal,
   MonthBalance,
   MovementRow,
   SectionHeader,
@@ -24,6 +26,7 @@ import { PageHeaderResponsive } from '../../components/page-header-responsive';
 import { ActionLink } from '../../components/action-link';
 import { PageLoader } from '../../components/page-loader';
 import { useMovementComposer } from '../../hooks/screens/use-movement-composer';
+import { useAccountEditActions } from '../../hooks/screens/use-account-edit-actions';
 import { BankIcon } from '../../components/bank-icon';
 import { AccountSelect } from '../../components/account-select';
 import { AccountDialog } from '../../components/account-dialog';
@@ -49,6 +52,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
   const categoryColors = useCategoryColors();
   const recurrences = useRecurrences(accountId);
   const [creatingAccount, setCreatingAccount] = useState(false);
+  const accountActions = useAccountEditActions({ accountId });
   const router = useRouter();
   const openMovement = useMovementComposer();
   const [creatingPlan, setCreatingPlan] = useState(false);
@@ -154,7 +158,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
 
         <div
           ref={rowRef}
-          className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)] lg:items-start lg:gap-x-5"
+          className="relative flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,13fr)] lg:items-start lg:gap-x-5"
         >
           <div
             ref={leftRef}
@@ -205,18 +209,7 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
               className="order-3 lg:order-none"
             >
               <Card padding="lg">
-                <SectionHeader
-                  id="detalles-cuenta"
-                  title="Detalles de la cuenta"
-                  action={
-                    <Link
-                      href={`/cuentas/${account.id}/editar`}
-                      className="text-ui-11-strong text-accent-strong underline-offset-4 hover:underline"
-                    >
-                      Editar
-                    </Link>
-                  }
-                />
+                <SectionHeader id="detalles-cuenta" title="Detalles de la cuenta" />
                 <div className="grid gap-x-8 gap-y-1 pt-4 sm:grid-cols-2">
                   <InfoRow label="Tipo" value={typeLabel[account.type] ?? account.type} />
                   <InfoRow label="Divisa" value={account.currency} />
@@ -235,6 +228,18 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
                 </div>
               </Card>
             </section>
+          </div>
+
+          {/* En escritorio se despega de la columna para que los paneles de la derecha suban al nivel de la gráfica. */}
+          <div className="order-4 flex justify-end lg:absolute lg:-top-14 lg:right-0 lg:z-30">
+            <Button
+              size="sm"
+              variant="tertiary"
+              icon={<Icon name="pencil" size={16} />}
+              onClick={() => accountActions.setEditing(true)}
+            >
+              Editar
+            </Button>
           </div>
 
           <div
@@ -401,6 +406,29 @@ export function AccountDetailScreen({ accountId }: { accountId: string }) {
       </Stack>
 
       <AccountDialog open={creatingAccount} onClose={() => setCreatingAccount(false)} />
+      <AccountDialog
+        open={accountActions.editing}
+        onClose={() => accountActions.setEditing(false)}
+        account={account}
+        currentBalanceMinor={balance.minor}
+        onDelete={accountActions.openDelete}
+      />
+      <Modal
+        open={accountActions.confirmDelete}
+        onClose={() => accountActions.setConfirmDelete(false)}
+        title="Eliminar cuenta"
+        footer={
+          <>
+            <Button onClick={() => void accountActions.remove()} loading={accountActions.busy}>
+              Eliminar cuenta
+            </Button>
+          </>
+        }
+      >
+        {movements.length > 0
+          ? 'Esta cuenta tiene movimientos. No se puede eliminar mientras existan; archívala o elimina sus movimientos primero.'
+          : 'La cuenta se eliminará de este navegador. Esta acción no se puede deshacer.'}
+      </Modal>
 
       <InstallmentPlanDialog
         accounts={[account]}

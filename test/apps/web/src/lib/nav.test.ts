@@ -23,9 +23,8 @@ describe('destinos de la navegación principal', () => {
 });
 
 describe('isNavItemActive', () => {
-  it('marca Resumen en el detalle y la edición de una cuenta', () => {
+  it('marca Resumen en el detalle de una cuenta', () => {
     expect(isNavItemActive('/cuentas/acc-1', resumen)).toBe(true);
-    expect(isNavItemActive('/cuentas/acc-1/editar', resumen)).toBe(true);
     expect(isNavItemActive('/cuentas', resumen)).toBe(true);
   });
 
@@ -59,10 +58,6 @@ describe('backTargetFor', () => {
       href: '/',
       ariaLabel: 'Volver al resumen',
     });
-    expect(backTargetFor('/cuentas/acc-1/editar')).toEqual({
-      href: '/cuentas/acc-1',
-      ariaLabel: 'Volver a la cuenta',
-    });
     expect(backTargetFor('/grupos/grupo-1')).toEqual({
       href: '/grupos',
       ariaLabel: 'Volver a Grupos',
@@ -82,6 +77,7 @@ describe('backTargetFor', () => {
       '/',
       '/movimientos',
       '/cuentas',
+      '/cuentas/acc-1/editar',
       '/grupos',
       '/pagos',
       '/pagos/planificacion',

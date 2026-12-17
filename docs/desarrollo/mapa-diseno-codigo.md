@@ -11,7 +11,7 @@ Este documento relaciona el diseño aprobado, las specs `producto/*` y la implem
 | `M03` | Desbloqueo | — | Diferida con el cifrado |
 | `M04` | Sincronización | `/onboarding` (nota informativa) | Diferida: sin nube |
 | `M05` | Resumen | `/` (`DashboardScreen`) | Implementada |
-| `M06` | Alta de cuenta | Modal `AccountDialog` desde el resumen y el selector; edición en `/cuentas/[id]/editar` | Implementada (alta en modal) |
+| `M06` | Alta y edición de cuenta | Modal `AccountDialog` desde el resumen, el selector y el detalle; edición y borrado en el mismo modal | Implementada |
 | `M07` | Detalle de cuenta | `/cuentas/[id]` | Implementada (panel con selector de cuentas) |
 | `M08` | Movimientos | `/movimientos` con alta en modal y detalle/edición del movimiento | Implementada (filtros en tarjeta y columnas de pagos) |
 | `M09` | Nuevo movimiento | Modal global del shell (resumen, movimientos, cuentas y barra móvil) | Implementada (elección individual/grupal en modal) |

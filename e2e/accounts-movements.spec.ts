@@ -62,9 +62,12 @@ test.describe('cuentas y movimientos', () => {
     await expect(page.getByRole('heading', { name: 'Ahorro' })).toBeVisible();
     await expect(page.getByText(/500,00/).first()).toBeVisible();
 
-    await page.getByRole('link', { name: 'Editar' }).click();
-    await page.getByLabel('Saldo inicial').fill('600');
-    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await editDialog.getByLabel('Saldo actual').fill('600');
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
     await expect(page).toHaveURL(/\/cuentas\/acc_/);
     await expect(page.getByText(/600,00/).first()).toBeVisible();
 
@@ -92,7 +95,8 @@ test.describe('cuentas y movimientos', () => {
 
     await page.goto('/');
     await page.getByText('Ahorro').click();
-    await expect(page.getByText(/550,00/).first()).toBeVisible();
+    // El movimiento con fecha anterior al anclaje del saldo no altera el saldo actual.
+    await expect(page.getByText(/600,00/).first()).toBeVisible();
   });
 
   test('asocia un banco a la cuenta y conserva la elección al editar', async ({ page }) => {
@@ -111,17 +115,27 @@ test.describe('cuentas y movimientos', () => {
     await page.getByRole('button', { name: 'Guardar cuenta' }).click();
     await expect(page).toHaveURL(/\/cuentas\/acc_/);
 
-    await page.getByRole('link', { name: 'Editar' }).click();
-    await expect(page).toHaveURL(/\/editar$/);
+    const accountUrl = page.url();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    let editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await expect(editDialog.getByLabel('Banco')).toHaveAttribute('data-value', 'bbva');
+    await page.keyboard.press('Escape');
+    await expect(editDialog).toBeHidden();
     await page.reload();
-    await expect(page.getByLabel('Banco')).toHaveAttribute('data-value', 'bbva');
+    await page.getByRole('button', { name: 'Editar' }).click();
+    editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await expect(editDialog.getByLabel('Banco')).toHaveAttribute('data-value', 'bbva');
 
     await chooseOption(page, 'Banco', 'Santander');
-    await page.getByRole('button', { name: 'Guardar cambios' }).click();
-    await expect(page).toHaveURL(/\/cuentas\/acc_[^/]+$/);
-    await page.getByRole('link', { name: 'Editar' }).click();
-    await expect(page).toHaveURL(/\/editar$/);
-    await expect(page.getByLabel('Banco')).toHaveAttribute('data-value', 'santander');
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(page).toHaveURL(accountUrl);
+    await page.getByRole('button', { name: 'Editar' }).click();
+    editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await expect(editDialog.getByLabel('Banco')).toHaveAttribute('data-value', 'santander');
   });
 
   test('guarda una cuenta sin banco y mantiene el icono genérico', async ({ page }) => {
@@ -134,9 +148,12 @@ test.describe('cuentas y movimientos', () => {
     await expect(page).toHaveURL(/\/cuentas\/acc_[^/]+$/);
     const accountUrl = page.url();
 
-    await page.getByRole('link', { name: 'Editar' }).click();
-    await expect(page).toHaveURL(/\/editar$/);
-    await expect(page.getByLabel('Banco')).toHaveAttribute('data-value', 'other');
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await expect(editDialog.getByLabel('Banco')).toHaveAttribute('data-value', 'other');
+    await page.keyboard.press('Escape');
+    await expect(editDialog).toBeHidden();
 
     await page.goto(accountUrl);
     const dialog = await openIndividualMovement(page);
@@ -843,9 +860,13 @@ test.describe('cuentas y movimientos', () => {
     const cena = () => page.getByRole('row').filter({ hasText: 'Cena con amigos' }).first();
     await expect(cena().locator('[data-bank="bbva"]')).toBeVisible();
 
-    await page.goto('/cuentas/demo-acc-day/editar');
+    await page.goto('/cuentas/demo-acc-day');
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
     await chooseOption(page, 'Banco', 'Revolut');
-    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editDialog).toBeHidden();
     await expect(page).toHaveURL(/\/cuentas\/demo-acc-day$/);
 
     await page.goto('/movimientos');
