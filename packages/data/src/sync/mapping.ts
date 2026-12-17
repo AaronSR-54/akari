@@ -9,6 +9,7 @@ import type {
   Movement,
   PlannedMovement,
   Recurrence,
+  RecurrenceRate,
   Transfer,
 } from '@akari/domain';
 import type { CloudRow, SyncTable } from './types.js';
@@ -37,6 +38,27 @@ function num(value: unknown): number {
   return typeof value === 'number' ? value : Number(value);
 }
 
+function parseRateHistory(value: unknown): RecurrenceRate[] {
+  if (!Array.isArray(value)) return [];
+  const rates: RecurrenceRate[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const candidate = item as Record<string, unknown>;
+    const effectiveMonth = str(candidate.effectiveMonth ?? candidate.effective_month);
+    const frequency = str(candidate.frequency);
+    if (
+      !/^\d{4}-\d{2}$/.test(effectiveMonth) ||
+      (frequency !== 'weekly' && frequency !== 'monthly' && frequency !== 'yearly')
+    ) {
+      continue;
+    }
+    const amountMinor = num(candidate.amountMinor ?? candidate.amount_minor);
+    if (!Number.isFinite(amountMinor) || amountMinor < 0) continue;
+    rates.push({ effectiveMonth, amountMinor, frequency });
+  }
+  return rates;
+}
+
 export function toRemoteRow(
   table: SyncTable,
   entity: SyncEntity,
@@ -54,6 +76,7 @@ export function toRemoteRow(
         bank_id: account.bankId ?? null,
         include_in_total: account.includeInTotal,
         members: account.members ?? null,
+        balance_anchors: account.balanceAnchors ?? null,
         archived_at: account.archivedAt ?? null,
         created_at: account.createdAt,
       };
@@ -106,6 +129,7 @@ export function toRemoteRow(
         next_date: recurrence.nextDate,
         end_date: recurrence.endDate ?? null,
         paused: recurrence.paused ?? false,
+        rate_history: recurrence.rateHistory ?? [],
         created_at: recurrence.createdAt,
       };
     }
@@ -213,6 +237,7 @@ export function fromRemoteRow(table: SyncTable, row: CloudRow): SyncEntity {
         bankId: nullableStr(row.bank_id) as Account['bankId'],
         includeInTotal: Boolean(row.include_in_total),
         members: (row.members as Member[] | null | undefined) ?? undefined,
+        balanceAnchors: (row.balance_anchors as Account['balanceAnchors']) ?? undefined,
         archivedAt: nullableStr(row.archived_at),
         createdAt: str(row.created_at),
         updatedAt: str(row.updated_at ?? row.created_at),
@@ -269,6 +294,10 @@ export function fromRemoteRow(table: SyncTable, row: CloudRow): SyncEntity {
         nextDate: str(row.next_date),
         endDate: nullableStr(row.end_date),
         ...(row.paused === true ? { paused: true } : {}),
+        ...(() => {
+          const rateHistory = parseRateHistory(row.rate_history);
+          return rateHistory.length > 0 ? { rateHistory } : {};
+        })(),
         createdAt: str(row.created_at),
       }
     case 'installments':

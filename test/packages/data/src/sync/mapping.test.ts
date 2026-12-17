@@ -219,6 +219,20 @@ describe('mapeo de sincronización', () => {
     );
   });
 
+  it('sincroniza el histórico de importe y frecuencia de una recurrencia', () => {
+    const withHistory = {
+      ...recurrence,
+      rateHistory: [
+        { effectiveMonth: '2026-11', amountMinor: 999, frequency: 'monthly' as const },
+        { effectiveMonth: '2027-01', amountMinor: 1199, frequency: 'monthly' as const },
+      ],
+    };
+    const row = remote(toRemoteRow('recurrences', withHistory));
+    expect(row.rate_history).toEqual(withHistory.rateHistory);
+    expect(fromRemoteRow('recurrences', row)).toEqual(withHistory);
+    expect(remote(toRemoteRow('recurrences', recurrence)).rate_history).toEqual([]);
+  });
+
   it('conserva grupos, gastos y transferencias con sus repartos', () => {
     expect(fromRemoteRow('groups', remote(toRemoteRow('groups', group)))).toEqual(group);
     expect(
@@ -227,6 +241,27 @@ describe('mapeo de sincronización', () => {
     expect(fromRemoteRow('transfers', remote(toRemoteRow('transfers', transfer)))).toEqual(
       transfer,
     );
+  });
+
+  it('sincroniza los anclajes de saldo de una cuenta', () => {
+    const anchored: Account = {
+      ...account,
+      balanceAnchors: [{ date: '2026-11-26', at: now, amountMinor: 50000 }],
+    };
+    const row = remote(toRemoteRow('accounts', anchored));
+    expect(row.balance_anchors).toEqual([
+      { date: '2026-11-26', at: now, amountMinor: 50000 },
+    ]);
+    expect(fromRemoteRow('accounts', row)).toEqual(anchored);
+    expect(
+      (fromRemoteRow('accounts', remote(toRemoteRow('accounts', account))) as Account).balanceAnchors,
+    ).toBeUndefined();
+  });
+
+  it('tolera filas antiguas de cuentas sin anclajes de saldo', () => {
+    const row = remote(toRemoteRow('accounts', account));
+    delete row.balance_anchors;
+    expect(fromRemoteRow('accounts', row)).toEqual(account);
   });
 
   it('normaliza valores nulos de la nube', () => {

@@ -406,9 +406,6 @@ test.describe('shell web', () => {
     await volver('Volver al resumen').click();
     await expect(page).toHaveURL(/\/$/);
 
-    await page.goto('/cuentas/demo-acc-day/editar');
-    await expect(volver('Volver a la cuenta')).toHaveAttribute('href', '/cuentas/demo-acc-day');
-
     await page.goto('/grupos/demo-grp-flat');
     await expect(volver('Volver a Grupos')).toHaveAttribute('href', '/grupos');
 
@@ -455,6 +452,23 @@ test.describe('shell web', () => {
     await expect(dialog).toBeHidden();
   });
 
+  test('un movimiento buscado abre su detalle', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedDemo(page);
+    await page.goto('/');
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog', { name: 'Buscar en akari' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('searchbox').fill('Cena');
+    const result = dialog.getByRole('link', { name: /Cena con amigos/ });
+    await expect(result).toHaveAttribute('href', '/movimientos/demo-mov-dinner');
+    await result.click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/movimientos\/demo-mov-dinner$/);
+    await expect(page.getByRole('heading', { name: 'Cena con amigos', level: 1 })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Buscar movimientos' })).toHaveCount(0);
+  });
+
   test('ninguna navegación ofrece el destino Cuentas y las rutas de cuenta marcan Resumen', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedDemo(page);
@@ -471,8 +485,13 @@ test.describe('shell web', () => {
     await page.goto(`/cuentas/${accountId}`);
     await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
 
-    await page.goto(`/cuentas/${accountId}/editar`);
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Editar cuenta' });
+    await expect(editDialog).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/cuentas/${accountId}$`));
     await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
+    await expect(editDialog).toBeHidden();
 
     await page.goto('/movimientos');
     await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute(

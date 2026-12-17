@@ -60,6 +60,12 @@ describe('valores iniciales', () => {
       includeInTotal: false,
     });
   });
+
+  it('precarga el saldo actual en edición aunque sea negativo', () => {
+    expect(initialAccountFormValues({ account, currentBalanceMinor: -5000 }).balance).toBe(
+      '-50,00',
+    );
+  });
 });
 
 describe('validación', () => {
@@ -77,6 +83,14 @@ describe('validación', () => {
     );
     expect(validateAccountForm(values({ tae: '150' })).tae).toBe(
       'La TAE debe estar entre 0 y 100 %',
+    );
+  });
+
+  it('en edición acepta saldo cero o negativo y solo exige que exista', () => {
+    expect(validateAccountForm(values({ balance: '0' }), 'edit')).toEqual({});
+    expect(validateAccountForm(values({ balance: '-50,00' }), 'edit')).toEqual({});
+    expect(validateAccountForm(values({ balance: '' }), 'edit').balance).toBe(
+      'El saldo actual es obligatorio',
     );
   });
 });

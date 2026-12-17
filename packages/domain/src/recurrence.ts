@@ -57,6 +57,16 @@ export function businessDateKey(iso: string): string {
   return format(parseISO(iso), 'yyyy-MM-dd');
 }
 
+/** Mes de negocio (YYYY-MM) de una fecha `YYYY-MM-DD`. */
+export function monthKeyOfDate(dateKey: string): string {
+  return dateKey.slice(0, 7);
+}
+
+/** Mes de negocio (YYYY-MM) de un instante ISO. */
+export function businessMonthKey(iso: string): string {
+  return monthKeyOfDate(businessDateKey(iso));
+}
+
 export function recurrenceAppliesOn(recurrence: Recurrence, date: Date): boolean {
   if (recurrence.paused) return false;
   const next = parseISO(recurrence.nextDate);

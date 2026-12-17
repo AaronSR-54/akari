@@ -91,7 +91,7 @@ La navegación principal MUST NOT incluir «Cuentas» como destino en ninguna de
 
 ### Requirement: Destino activo de las rutas de cuenta
 
-Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» como destino activo de la navegación principal en todas sus variantes, sin un destino propio de cuentas. Ningún otro destino SHALL quedar activo en esas rutas.
+La ruta `/cuentas/{id}` SHALL mostrar «Resumen» como destino activo de la navegación principal en todas sus variantes, sin un destino propio de cuentas. Ningún otro destino SHALL quedar activo en esa ruta. La edición y el borrado de una cuenta SHALL ocurrir en un modal sobre el detalle, sin cambiar de ruta.
 
 #### Scenario: Detalle de una cuenta
 
@@ -101,8 +101,8 @@ Las rutas `/cuentas/{id}` y `/cuentas/{id}/editar` SHALL mostrar «Resumen» com
 
 #### Scenario: Edición de una cuenta
 
-- **WHEN** la persona abre la edición de una cuenta
-- **THEN** «Resumen» sigue siendo el destino activo
+- **WHEN** la persona abre la edición de una cuenta desde el detalle
+- **THEN** el modal se abre sin cambiar la ruta y «Resumen» sigue siendo el destino activo
 
 #### Scenario: Mismo destino en todas las variantes
 
@@ -239,6 +239,22 @@ La aplicación web SHALL soportar atajos para buscar, cerrar overlays y navegar 
 
 - **WHEN** hay un overlay abierto y se pulsa Escape
 - **THEN** el overlay se cierra y el foco vuelve al control de origen
+
+### Requirement: Resultados de movimiento en el buscador global
+
+El buscador global SHALL mostrar hasta cuatro movimientos cuyo concepto coincida con la búsqueda y, al seleccionar uno, SHALL abrir el detalle de ese movimiento en `/movimientos/<id>` cerrando el diálogo de búsqueda. MUST NOT llevar a la lista de movimientos sin filtrar.
+
+#### Scenario: Seleccionar un movimiento buscado
+
+- **WHEN** la persona escribe un concepto en el buscador global y pulsa uno de los movimientos que aparecen en los resultados
+- **THEN** el diálogo de búsqueda se cierra y se abre el detalle de ese movimiento en `/movimientos/<id>`
+- **AND** el detalle muestra el movimiento seleccionado, no la lista completa de movimientos
+- **AND** el título de página sigue siendo «Movimientos»
+
+#### Scenario: Sin coincidencias de movimiento
+
+- **WHEN** la persona escribe un texto que no coincide con el concepto de ningún movimiento
+- **THEN** la sección de movimientos no aparece y el resto de secciones sigue mostrando sus coincidencias o el estado sin resultados
 
 ### Requirement: Estados de página del shell
 
@@ -764,8 +780,8 @@ Las subpáginas SHALL ofrecer una vuelta a su ruta padre conocida. En móvil ocu
 
 #### Scenario: Vuelta a la cuenta desde su edición
 
-- **WHEN** la persona abre `/cuentas/<id>/editar`
-- **THEN** la vuelta enlaza a `/cuentas/<id>` y se anuncia como «Volver a la cuenta»
+- **WHEN** la persona abre la edición de una cuenta desde su detalle
+- **THEN** la ruta sigue siendo la del detalle y la vuelta conserva el enlace a `/` anunciándose como «Volver al resumen»
 
 #### Scenario: Vuelta a grupos y pagos
 

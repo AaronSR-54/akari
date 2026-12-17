@@ -1,0 +1,12 @@
+{
+  "changeId": "movement-search-filter",
+  "branch": "movement-search-filter",
+  "cards": [
+    {
+      "publicId": "nmtvesut8inp",
+      "title": "fix: un movimiento buscado abre la lista sin filtrar"
+    }
+  ],
+  "prUrl": "https://github.com/AaronSR-54/akari/pull/92",
+  "claimedAt": "2026-12-16T18:45:33.191Z"
+}

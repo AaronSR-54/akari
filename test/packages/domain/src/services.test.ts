@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  calculateAccountBalance,
   createAccount,
   createCategory,
   createCategoryBudget,
@@ -56,6 +57,7 @@ import {
   updateGroupExpense,
   updateGroupMemberAccount,
   updateGroupMemberIncome,
+  updateGroupMemberRecurrenceSelection,
   updateGroupRole,
   updateInstallmentPlan,
   updateInstallmentPlanFirstDueDate,
@@ -452,6 +454,82 @@ describe('services', () => {
     expect(updated.frequency).toBe('yearly');
     expect(updated.nextDate).toBe('2026-12-01');
     expect(await repositories.recurrences.get('rec-edit')).toEqual(updated);
+
+    const legacy = await updateRecurrence(
+      repositories,
+      'rec-edit',
+      {
+        type: 'expense',
+        amountMinor: 1599,
+        concept: 'Vídeo Premium Plus',
+        category: 'Suscripciones',
+        frequency: 'yearly',
+        nextDate: '2026-12-01',
+        endDate: null,
+      },
+      { today: new Date('2026-12-16T12:00:00') },
+    );
+    expect(legacy.rateHistory).toEqual(updated.rateHistory);
+  });
+
+  it('guarda el histórico mensual al cambiar importe o frecuencia de una recurrencia', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    await repositories.recurrences.put({
+      id: 'rec-history',
+      accountId: account.id,
+      type: 'income',
+      amountMinor: 200000,
+      currency: 'EUR',
+      concept: 'Nómina',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-11-01',
+      createdAt: '2026-10-01T00:00:00.000Z',
+    });
+
+    const edited = await updateRecurrence(
+      repositories,
+      'rec-history',
+      {
+        type: 'income',
+        amountMinor: 220000,
+        concept: 'Nómina',
+        category: 'Ingresos',
+        frequency: 'monthly',
+        nextDate: '2026-11-01',
+        endDate: null,
+      },
+      { today: new Date('2026-12-16T12:00:00') },
+    );
+    expect(edited.rateHistory).toEqual([
+      { effectiveMonth: '2026-10', amountMinor: 200000, frequency: 'monthly' },
+      { effectiveMonth: '2026-12', amountMinor: 220000, frequency: 'monthly' },
+    ]);
+
+    const sameMonth = await updateRecurrence(
+      repositories,
+      'rec-history',
+      {
+        type: 'income',
+        amountMinor: 230000,
+        concept: 'Nómina',
+        category: 'Ingresos',
+        frequency: 'monthly',
+        nextDate: '2026-11-01',
+        endDate: null,
+      },
+      { today: new Date('2026-12-20T12:00:00') },
+    );
+    expect(sameMonth.rateHistory).toEqual([
+      { effectiveMonth: '2026-10', amountMinor: 200000, frequency: 'monthly' },
+      { effectiveMonth: '2026-12', amountMinor: 230000, frequency: 'monthly' },
+    ]);
   });
 
   it('rechaza una edición de recurrencia con fecha de fin anterior', async () => {
@@ -1072,18 +1150,138 @@ describe('services', () => {
     expect(summary?.memberIncomes[ana!.id]).toBe(220000);
     expect(summary?.memberAccountNames[marta!.id]).toBe('Cuenta diaria');
 
-    await expect(updateGroupMemberIncome(repositories, group.id, marta!.id, 1000)).rejects.toThrow(
-      /cuenta/,
-    );
+    const manual = await updateGroupMemberIncome(repositories, group.id, marta!.id, 1000);
+    expect(manual.members.find((member) => member.id === marta!.id)).toMatchObject({
+      incomeMode: 'manual',
+      monthlyIncomeMinor: 1000,
+    });
+    expect((await getGroupSummary(repositories, group.id))?.memberIncomes[marta!.id]).toBe(1000);
+
     await expect(
       updateGroupMemberAccount(repositories, group.id, ana!.id, account.id),
     ).rejects.toThrow(/vinculada/);
 
     const unlinked = await updateGroupMemberAccount(repositories, group.id, marta!.id, null);
-    expect(unlinked.members.find((member) => member.id === marta!.id)?.accountId).toBeUndefined();
-    expect(
-      unlinked.members.find((member) => member.id === marta!.id)?.monthlyIncomeMinor,
-    ).toBeUndefined();
+    const unlinkedMember = unlinked.members.find((member) => member.id === marta!.id);
+    expect(unlinkedMember?.accountId).toBeUndefined();
+    expect(unlinkedMember?.monthlyIncomeMinor).toBeUndefined();
+    expect(unlinkedMember?.incomeMode).toBeUndefined();
+  });
+
+  it('configura la selección de recurrencias de ingreso de un miembro', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta diaria',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const otherAccount = await createAccount(repositories, {
+      name: 'Otra',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    const base = {
+      accountId: account.id,
+      type: 'income' as const,
+      amountMinor: 200000,
+      currency: 'EUR',
+      concept: 'Nómina',
+      category: 'Ingresos',
+      frequency: 'monthly' as const,
+      nextDate: '2026-11-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    await repositories.recurrences.put({ ...base, id: 'rec-1' });
+    await repositories.recurrences.put({ ...base, id: 'rec-2', amountMinor: 50000, concept: 'Extras' });
+    await repositories.recurrences.put({
+      ...base,
+      id: 'rec-gasto',
+      accountId: account.id,
+      type: 'expense',
+    });
+    await repositories.recurrences.put({ ...base, id: 'rec-otra', accountId: otherAccount.id });
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [
+        { name: 'Marta', accountId: account.id, incomeMode: 'recurrences', incomeRecurrenceIds: ['rec-1'] },
+        { name: 'Ana', monthlyIncomeMinor: 100000 },
+      ],
+    });
+    const [marta, ana] = group.members;
+    expect((await getGroupSummary(repositories, group.id))?.memberIncomes[marta!.id]).toBe(200000);
+
+    const selected = await updateGroupMemberRecurrenceSelection(repositories, group.id, marta!.id, [
+      'rec-2',
+      'rec-1',
+      'rec-1',
+    ]);
+    const selectedMember = selected.members.find((member) => member.id === marta!.id);
+    expect(selectedMember?.incomeMode).toBe('recurrences');
+    expect(selectedMember?.incomeRecurrenceIds).toEqual(['rec-1', 'rec-2']);
+    expect((await getGroupSummary(repositories, group.id))?.memberIncomes[marta!.id]).toBe(250000);
+
+    const manual = await updateGroupMemberIncome(repositories, group.id, marta!.id, 180000);
+    expect(manual.members.find((member) => member.id === marta!.id)).toMatchObject({
+      incomeMode: 'manual',
+      incomeRecurrenceIds: ['rec-1', 'rec-2'],
+      monthlyIncomeMinor: 180000,
+    });
+    expect((await getGroupSummary(repositories, group.id))?.memberIncomes[marta!.id]).toBe(180000);
+
+    await expect(
+      updateGroupMemberRecurrenceSelection(repositories, group.id, marta!.id, ['rec-otra']),
+    ).rejects.toThrow(/cuenta vinculada/);
+    await expect(
+      updateGroupMemberRecurrenceSelection(repositories, group.id, marta!.id, ['rec-gasto']),
+    ).rejects.toThrow(/cuenta vinculada/);
+    await expect(
+      updateGroupMemberRecurrenceSelection(repositories, group.id, marta!.id, ['rec-missing']),
+    ).rejects.toThrow(/no existe/);
+    await expect(
+      updateGroupMemberRecurrenceSelection(repositories, group.id, ana!.id, ['rec-1']),
+    ).rejects.toThrow(/cuenta vinculada/);
+
+    const cleared = await updateGroupMemberRecurrenceSelection(repositories, group.id, marta!.id, []);
+    expect(cleared.members.find((member) => member.id === marta!.id)?.incomeRecurrenceIds).toEqual(
+      [],
+    );
+    expect((await getGroupSummary(repositories, group.id))?.memberIncomes[marta!.id]).toBe(0);
+  });
+
+  it('resuelve el ingreso del resumen según el cambio de importe por mes', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Cuenta diaria',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 1000,
+    });
+    await repositories.recurrences.put({
+      id: 'rec-rate',
+      accountId: account.id,
+      type: 'income',
+      amountMinor: 220000,
+      currency: 'EUR',
+      concept: 'Nómina',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-11-01',
+      rateHistory: [
+        { effectiveMonth: '2026-10', amountMinor: 200000, frequency: 'monthly' },
+        { effectiveMonth: '2026-11', amountMinor: 220000, frequency: 'monthly' },
+      ],
+      createdAt: '2026-10-01T00:00:00.000Z',
+    });
+    const group = await createGroup(repositories, {
+      name: 'Piso',
+      currency: 'EUR',
+      members: [{ name: 'Marta', accountId: account.id }, { name: 'Ana' }],
+    });
+    const [marta] = group.members;
+    expect((await getGroupSummary(repositories, group.id))?.memberIncomes[marta!.id]).toBe(220000);
   });
 
   it('solo permite cambiar roles a administración', async () => {
@@ -1603,6 +1801,9 @@ describe('altas de plazos y recurrencias', () => {
 
     expect(recurrence.currency).toBe('USD');
     expect(recurrence.endDate).toBeNull();
+    expect(recurrence.rateHistory).toEqual([
+      { effectiveMonth: '2026-12', amountMinor: 1299, frequency: 'monthly' },
+    ]);
     expect(await repositories.recurrences.list()).toHaveLength(1);
     expect(await repositories.movements.list()).toHaveLength(0);
 
@@ -2897,5 +3098,189 @@ describe('contactos', () => {
       createContact(repositories, { name: 'Ana', inviteCode: 'nope', source: 'code' }),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(await repositories.contacts.list()).toHaveLength(0);
+  });
+});
+
+describe('saldo anclado de cuentas', () => {
+  it('actualiza el saldo como anclaje del día y conserva el historial', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Nómina',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    await repositories.movements.put({
+      id: 'spent',
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 10000,
+      currency: 'EUR',
+      date: '2026-11-01',
+      concept: 'Cena',
+      category: 'Ocio',
+      createdAt: '2026-11-01T08:00:00.000Z',
+    });
+    const today = new Date('2026-11-29T12:00:00.000Z');
+    const updated = await updateAccount(
+      repositories,
+      account.id,
+      { initialBalanceMinor: 50000 },
+      { today },
+    );
+
+    expect(updated.initialBalanceMinor).toBe(100000);
+    expect(updated.balanceAnchors).toEqual([
+      { date: '2026-11-29', at: expect.any(String), amountMinor: 50000 },
+    ]);
+    const movements = await repositories.movements.listByAccount(account.id);
+    expect(calculateAccountBalance(updated, movements, '2026-11-29').minor).toBe(50000);
+    expect(calculateAccountBalance(updated, movements, '2026-11-01').minor).toBe(90000);
+  });
+
+  it('no crea anclaje si el saldo no cambia ni al editar otros datos', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Nómina',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    await repositories.movements.put({
+      id: 'spent',
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 10000,
+      currency: 'EUR',
+      date: '2026-11-01',
+      concept: 'Cena',
+      category: 'Ocio',
+      createdAt: '2026-11-01T08:00:00.000Z',
+    });
+
+    const unchanged = await updateAccount(repositories, account.id, {
+      initialBalanceMinor: 90000,
+      name: 'Renombrada',
+    });
+    expect(unchanged.name).toBe('Renombrada');
+    expect(unchanged.balanceAnchors).toBeUndefined();
+
+    const firstAnchor = await updateAccount(
+      repositories,
+      account.id,
+      { initialBalanceMinor: 50000 },
+      { today: new Date('2026-11-10T12:00:00.000Z') },
+    );
+    const renamed = await updateAccount(repositories, account.id, {
+      initialBalanceMinor: 50000,
+      name: 'Otra vez',
+    });
+    expect(firstAnchor.balanceAnchors).toHaveLength(1);
+    expect(renamed.balanceAnchors).toHaveLength(1);
+    expect(renamed.name).toBe('Otra vez');
+  });
+
+  it('admite varios anclajes sucesivos y movimientos posteriores del mismo día', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Nómina',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    await repositories.movements.put({
+      id: 'spent',
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 10000,
+      currency: 'EUR',
+      date: '2026-11-01',
+      concept: 'Cena',
+      category: 'Ocio',
+      createdAt: '2026-11-01T08:00:00.000Z',
+    });
+    await updateAccount(
+      repositories,
+      account.id,
+      { initialBalanceMinor: 50000 },
+      { today: new Date('2026-11-10T12:00:00.000Z') },
+    );
+    const second = await updateAccount(
+      repositories,
+      account.id,
+      { initialBalanceMinor: -2500 },
+      { today: new Date('2026-11-20T12:00:00.000Z') },
+    );
+    expect(second.balanceAnchors).toHaveLength(2);
+    const beforeNewMovement = await repositories.movements.listByAccount(account.id);
+    expect(calculateAccountBalance(second, beforeNewMovement, '2026-11-15').minor).toBe(50000);
+    expect(calculateAccountBalance(second, beforeNewMovement, '2026-11-20').minor).toBe(-2500);
+
+    const movement = await recordMovement(repositories, {
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 500,
+      date: '2026-11-20',
+      concept: 'Café',
+      category: 'Ocio',
+    });
+    const movements = await repositories.movements.listByAccount(account.id);
+    expect(movement.date).toBe('2026-11-20');
+    expect(calculateAccountBalance(second, movements, '2026-11-20').minor).toBe(-3000);
+  });
+
+  it('rechaza un saldo no entero y mantiene el saldo inicial mayor que cero al crear', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Nómina',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    await expect(
+      updateAccount(repositories, account.id, { initialBalanceMinor: 12.5 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      createAccount(repositories, {
+        name: 'Vacía',
+        type: 'personal',
+        currency: 'EUR',
+        initialBalanceMinor: 0,
+      }),
+    ).rejects.toThrow(/saldo inicial/);
+  });
+
+  it('refleja el anclaje en la gráfica mensual del resumen sin alterar el gasto', async () => {
+    const repositories = memoryRepositories();
+    const account = await createAccount(repositories, {
+      name: 'Nómina',
+      type: 'personal',
+      currency: 'EUR',
+      initialBalanceMinor: 100000,
+    });
+    await repositories.movements.put({
+      id: 'spent',
+      accountId: account.id,
+      type: 'expense',
+      amountMinor: 10000,
+      currency: 'EUR',
+      date: '2026-11-01',
+      concept: 'Cena',
+      category: 'Ocio',
+      createdAt: '2026-11-01T08:00:00.000Z',
+    });
+    await updateAccount(
+      repositories,
+      account.id,
+      { initialBalanceMinor: 50000 },
+      { today: new Date('2026-11-10T12:00:00.000Z') },
+    );
+
+    const overview = await getOverview(repositories, new Date('2026-11-29T12:00:00.000Z'));
+    expect(overview.totalBalances).toEqual([{ minor: 50000, currency: 'EUR' }]);
+    expect(overview.balancesByAccount[account.id]?.minor).toBe(50000);
+    expect(overview.month.days[9]?.balanceMinor).toBe(50000);
+    expect(overview.month.expenseMinor).toBe(10000);
+    expect(overview.month.netMinor).toBe(-10000);
   });
 });

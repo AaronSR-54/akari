@@ -10,6 +10,7 @@ import { useAccountForm } from '../../hooks/forms/use-account-form';
 export function AccountForm({
   account,
   defaultCurrency,
+  currentBalanceMinor,
   submitLabel,
   showActions = true,
   framed = true,
@@ -18,6 +19,7 @@ export function AccountForm({
 }: {
   account?: Account;
   defaultCurrency?: string;
+  currentBalanceMinor?: number;
   submitLabel?: string;
   showActions?: boolean;
   framed?: boolean;
@@ -45,7 +47,7 @@ export function AccountForm({
     setTae,
     setIncludeInTotal,
     submit,
-  } = useAccountForm({ account, defaultCurrency, onSaved: handleSaved });
+  } = useAccountForm({ account, defaultCurrency, currentBalanceMinor, onSaved: handleSaved });
 
   const form = (
     <form id={formId} onSubmit={submit} noValidate>
@@ -84,13 +86,17 @@ export function AccountForm({
           help="El icono del banco aparecerá en los movimientos de esta cuenta."
         />
         <AmountField
-          label="Saldo inicial"
+          label={account ? 'Saldo actual' : 'Saldo inicial'}
           value={balance}
           currency={currency}
           onChange={(event) => setBalance(event.target.value)}
           placeholder="0,00"
           error={errors.balance}
-          help="Obligatorio y mayor que cero. Se usa como punto de partida del saldo."
+          help={
+            account
+              ? 'Se guarda como saldo de hoy: los movimientos anteriores dejan de aplicarse.'
+              : 'Obligatorio y mayor que cero. Se usa como punto de partida del saldo.'
+          }
           required
         />
         {type === 'deposit' ? (

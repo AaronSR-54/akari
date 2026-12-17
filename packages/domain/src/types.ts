@@ -44,8 +44,21 @@ export type Member = {
   isSelf?: boolean;
   /** Cuenta de la app vinculada; su ingreso mensual se calcula automáticamente. */
   accountId?: string | null;
-  /** Ingreso mensual neto declarado, en la divisa del grupo. Solo para miembros externos. */
+  /** Forma de resolver el ingreso mensual cuando hay cuenta vinculada. */
+  incomeMode?: 'recurrences' | 'manual';
+  /** Recurrencias de ingreso marcadas cuando `incomeMode` es `recurrences`. */
+  incomeRecurrenceIds?: string[];
+  /** Ingreso mensual neto declarado, en la divisa del grupo. */
   monthlyIncomeMinor?: number;
+};
+
+/** Corrección manual de saldo: el día `date` la cuenta pasa a tener `amountMinor`. */
+export type BalanceAnchor = {
+  /** Fecha de negocio (YYYY-MM-DD) en la que se actualizó el saldo. */
+  date: string;
+  /** Instante ISO 8601 de la actualización para ordenar dentro del mismo día. */
+  at: string;
+  amountMinor: number;
 };
 
 export type Account = {
@@ -59,6 +72,8 @@ export type Account = {
   bankId?: BankId | null;
   includeInTotal: boolean;
   members?: Member[];
+  /** Anclajes de saldo en orden de edición; cada uno reinicia el acumulado. */
+  balanceAnchors?: BalanceAnchor[] | null;
   archivedAt?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -99,6 +114,13 @@ export type PlannedMovement = {
   createdAt: string;
 };
 
+export type RecurrenceRate = {
+  /** Mes `YYYY-MM` desde el que aplican `amountMinor` y `frequency`. */
+  effectiveMonth: string;
+  amountMinor: number;
+  frequency: Frequency;
+};
+
 export type Recurrence = {
   id: string;
   accountId: string;
@@ -112,6 +134,8 @@ export type Recurrence = {
   endDate?: string | null;
   /** Una recurrencia pausada no entra en próximos pagos, proyecciones ni avisos. */
   paused?: boolean;
+  /** Histórico de importe y frecuencia con mes de vigencia; ausente en datos anteriores. */
+  rateHistory?: RecurrenceRate[];
   createdAt: string;
 };
 

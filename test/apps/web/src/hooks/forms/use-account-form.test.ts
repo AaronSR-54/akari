@@ -125,9 +125,26 @@ describe('useAccountForm', () => {
         initialBalanceMinor: 12345,
         taeBps: 150,
       }),
+      { today: expect.any(Date) },
     );
     expect(toast).toHaveBeenCalledWith({ title: 'Cuenta actualizada', tone: 'success' });
     expect(onSaved).toHaveBeenCalledWith(saved);
+  });
+
+  it('precarga el saldo actual y acepta un saldo negativo en edición', async () => {
+    const { result } = renderHook(() =>
+      useAccountForm({ account, currentBalanceMinor: -5000, onSaved: vi.fn() }),
+    );
+
+    expect(result.current.balance).toBe('-50,00');
+    await act(() => result.current.submit(event));
+
+    expect(updateAccount).toHaveBeenCalledWith(
+      repositories,
+      'acc-1',
+      expect.objectContaining({ initialBalanceMinor: -5000 }),
+      { today: expect.any(Date) },
+    );
   });
 
   it('muestra el error de guardado y deja de estar ocupado', async () => {

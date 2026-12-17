@@ -65,7 +65,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
               {movementResults.map((movement) => (
                 <li key={movement.id}>
                   <Link
-                    href="/movimientos"
+                    href={`/movimientos/${encodeURIComponent(movement.id)}`}
                     onClick={onClose}
                     className="block rounded-lg px-2 py-2 text-ui-12 text-text-primary hover:bg-surface-sunken"
                   >

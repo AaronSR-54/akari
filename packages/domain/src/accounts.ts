@@ -22,48 +22,89 @@ export function movementsForAccount(movements: Movement[], accountId: string): M
   return movements.filter((movement) => movement.accountId === accountId);
 }
 
+export type AccountBalanceAdjustment = {
+  date: string;
+  currency: string;
+  amountMinor: number;
+};
+
+type LedgerEvent =
+  | {
+      type: 'movement';
+      date: string;
+      at: string;
+      id: string;
+      movement: Movement;
+    }
+  | {
+      type: 'anchor';
+      date: string;
+      at: string;
+      id: string;
+      amountMinor: number;
+    };
+
+function ledgerOrder(a: LedgerEvent, b: LedgerEvent): number {
+  return (
+    a.date.localeCompare(b.date) ||
+    a.at.localeCompare(b.at) ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+function ledgerEvents(account: Account, movements: Movement[]): LedgerEvent[] {
+  const anchors: LedgerEvent[] = (account.balanceAnchors ?? []).map((anchor) => ({
+    type: 'anchor',
+    date: anchor.date,
+    at: anchor.at,
+    id: '',
+    amountMinor: anchor.amountMinor,
+  }));
+  const entries: LedgerEvent[] = movements
+    .filter((movement) => movement.accountId === account.id)
+    .map((movement) => ({
+      type: 'movement',
+      date: movement.date,
+      at: movement.createdAt,
+      id: movement.id,
+      movement,
+    }));
+  return [...anchors, ...entries].sort(ledgerOrder);
+}
+
+function applyLedgerEvent(total: Money, event: LedgerEvent): Money {
+  if (event.type === 'anchor') return money(event.amountMinor, total.currency);
+  const amount = money(event.movement.amountMinor, total.currency);
+  return event.movement.type === 'income' ? add(total, amount) : subtract(total, amount);
+}
+
 export function calculateAccountBalance(
   account: Account,
   movements: Movement[],
   upTo?: string,
 ): Money {
-  const relevant = movements.filter(
-    (movement) => movement.accountId === account.id && (!upTo || movement.date <= upTo),
-  );
   let total = money(account.initialBalanceMinor, account.currency);
-  for (const movement of relevant) {
-    const amount = money(movement.amountMinor, account.currency);
-    total = movement.type === 'income' ? add(total, amount) : subtract(total, amount);
+  for (const event of ledgerEvents(account, movements)) {
+    if (upTo && event.date > upTo) break;
+    total = applyLedgerEvent(total, event);
   }
   return total;
 }
 
-function movementOrder(a: Movement, b: Movement): number {
-  return (
-    a.date.localeCompare(b.date) ||
-    a.createdAt.localeCompare(b.createdAt) ||
-    a.id.localeCompare(b.id)
-  );
-}
-
 /**
- * Saldo de la cuenta justo después de registrar un movimiento: parte del saldo
- * inicial y aplica los movimientos de la cuenta en orden de fecha y, a igual
- * fecha, de creación y de identificador, hasta incluir el movimiento dado.
+ * Saldo de la cuenta justo después de registrar un movimiento: aplica el libro
+ * de movimientos y anclajes en orden de fecha, instante e identificador hasta
+ * incluir el movimiento dado.
  */
 export function calculateAccountBalanceAfterMovement(
   account: Account,
   movements: Movement[],
   movement: Movement,
 ): Money {
-  const ordered = movements
-    .filter((candidate) => candidate.accountId === account.id)
-    .sort(movementOrder);
   let total = money(account.initialBalanceMinor, account.currency);
-  for (const candidate of ordered) {
-    const amount = money(candidate.amountMinor, account.currency);
-    total = candidate.type === 'income' ? add(total, amount) : subtract(total, amount);
-    if (candidate.id === movement.id) break;
+  for (const event of ledgerEvents(account, movements)) {
+    total = applyLedgerEvent(total, event);
+    if (event.type === 'movement' && event.movement.id === movement.id) break;
   }
   return total;
 }
@@ -77,6 +118,32 @@ export function calculateAccountBalanceBeforeMovement(
   const after = calculateAccountBalanceAfterMovement(account, movements, movement);
   const amount = money(movement.amountMinor, account.currency);
   return movement.type === 'income' ? subtract(after, amount) : add(after, amount);
+}
+
+/**
+ * Saltos que cada anclaje introduce en el saldo acumulado respecto al saldo
+ * anterior al anclaje. Las gráficas los aplican sin contarlos como ingreso o gasto.
+ */
+export function accountBalanceAdjustments(
+  accounts: Account[],
+  movements: Movement[],
+): AccountBalanceAdjustment[] {
+  const adjustments: AccountBalanceAdjustment[] = [];
+  for (const account of accounts) {
+    if (!account.balanceAnchors?.length) continue;
+    let total = money(account.initialBalanceMinor, account.currency);
+    for (const event of ledgerEvents(account, movements)) {
+      if (event.type === 'anchor') {
+        adjustments.push({
+          date: event.date,
+          currency: account.currency,
+          amountMinor: event.amountMinor - total.minor,
+        });
+      }
+      total = applyLedgerEvent(total, event);
+    }
+  }
+  return adjustments;
 }
 
 export function aggregateBalances(
@@ -311,6 +378,7 @@ export function currentMonthMovements(
   currency: string,
   today = new Date(),
   openingBalanceMinor = 0,
+  adjustments: AccountBalanceAdjustment[] = [],
 ): CurrentMonthMovements {
   const monthStart = startOfMonth(today);
   const openingDate = format(subDays(monthStart, 1), 'yyyy-MM-dd');
@@ -335,6 +403,9 @@ export function currentMonthMovements(
       .filter((movement) => movement.type === 'income')
       .reduce((sum, movement) => sum + movement.amountMinor, 0);
     const dayNet = dayIncome - dayExpense;
+    const dayAdjustment = adjustments
+      .filter((entry) => entry.currency === currency && entry.date === key)
+      .reduce((sum, entry) => sum + entry.amountMinor, 0);
     const elapsed = key <= todayKey;
     if (elapsed) {
       expenseMinor += dayExpense;
@@ -342,7 +413,7 @@ export function currentMonthMovements(
       netMinor += dayNet;
       count += daily.length;
     }
-    balanceMinor += dayNet;
+    balanceMinor += dayNet + dayAdjustment;
     return {
       date: key,
       day: index + 1,

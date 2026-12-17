@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   computeSettlement,
   convertMinor,
+  effectiveIncomeRecurrenceIds,
   findMemberByName,
+  memberIncomesForMonth,
   memberIncomeMinor,
   memberSettlementPosition,
   minimizeTransfers,
   monthlyIncomeFromRecurrences,
+  monthlyIncomeOfRecurrence,
   resolveCurrentMember,
   splitByFixed,
   splitByIncome,
@@ -145,14 +148,15 @@ describe('group splitting', () => {
         frequency: 'monthly',
       },
     ];
-    expect(monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR')).toBe(240000);
-    expect(monthlyIncomeFromRecurrences(recurrences, 'acc2', 'EUR')).toBe(90000);
-    expect(monthlyIncomeFromRecurrences(recurrences, 'acc3', 'EUR')).toBe(0);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR', '2026-12')).toBe(240000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc2', 'EUR', '2026-12')).toBe(90000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc3', 'EUR', '2026-12')).toBe(0);
     expect(
       memberIncomeMinor(
         { id: 'm1', name: 'Marta', role: 'editor', accountId: 'acc1' },
         recurrences,
         'EUR',
+        '2026-12',
       ),
     ).toBe(240000);
     expect(
@@ -160,11 +164,220 @@ describe('group splitting', () => {
         { id: 'm2', name: 'Ana', role: 'editor', monthlyIncomeMinor: 150000 },
         recurrences,
         'EUR',
+        '2026-12',
       ),
     ).toBe(150000);
-    expect(memberIncomeMinor({ id: 'm3', name: 'Luis', role: 'editor' }, recurrences, 'EUR')).toBe(
-      0,
+    expect(
+      memberIncomeMinor({ id: 'm3', name: 'Luis', role: 'editor' }, recurrences, 'EUR', '2026-12'),
+    ).toBe(0);
+  });
+
+  it('suma las recurrencias seleccionadas y respeta el histórico por mes', () => {
+    const base = {
+      accountId: 'acc1',
+      type: 'income' as const,
+      currency: 'EUR',
+      category: 'Ingresos',
+      concept: 'Ingreso',
+      nextDate: '2026-01-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const recurrences: Recurrence[] = [
+      {
+        ...base,
+        id: 'r1',
+        amountMinor: 220000,
+        frequency: 'monthly',
+        rateHistory: [
+          { effectiveMonth: '2026-01', amountMinor: 200000, frequency: 'monthly' },
+          { effectiveMonth: '2026-03', amountMinor: 220000, frequency: 'monthly' },
+        ],
+      },
+      {
+        ...base,
+        id: 'r2',
+        amountMinor: 50000,
+        frequency: 'monthly',
+        rateHistory: [{ effectiveMonth: '2026-01', amountMinor: 50000, frequency: 'monthly' }],
+      },
+      {
+        ...base,
+        id: 'r3',
+        amountMinor: 120000,
+        frequency: 'yearly',
+        rateHistory: [{ effectiveMonth: '2026-01', amountMinor: 120000, frequency: 'yearly' }],
+      },
+      {
+        ...base,
+        id: 'r4',
+        type: 'expense',
+        amountMinor: 90000,
+        frequency: 'monthly',
+      },
+      {
+        ...base,
+        id: 'r5',
+        accountId: 'acc2',
+        amountMinor: 70000,
+        frequency: 'monthly',
+      },
+      {
+        ...base,
+        id: 'r6',
+        currency: 'USD',
+        amountMinor: 80000,
+        frequency: 'monthly',
+      },
+    ];
+
+    expect(monthlyIncomeOfRecurrence(recurrences[0]!, '2026-02')).toBe(200000);
+    expect(monthlyIncomeOfRecurrence(recurrences[0]!, '2026-03')).toBe(220000);
+    expect(monthlyIncomeOfRecurrence(recurrences[2]!, '2026-02')).toBe(10000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR', '2026-02', ['r1', 'r2'])).toBe(
+      250000,
     );
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR', '2026-03', ['r1', 'r2'])).toBe(
+      270000,
+    );
+    expect(
+      monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR', '2026-02', [
+        'r1',
+        'r2',
+        'r2',
+        'r4',
+        'r5',
+        'r6',
+      ]),
+    ).toBe(250000);
+    expect(monthlyIncomeFromRecurrences(recurrences, 'acc1', 'EUR', '2026-02', [])).toBe(0);
+  });
+
+  it('respeta el alta y el fin de una recurrencia por mes', () => {
+    const recurrence: Recurrence = {
+      id: 'r-new',
+      accountId: 'acc1',
+      type: 'income',
+      amountMinor: 100000,
+      currency: 'EUR',
+      concept: 'Nuevo',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-03-01',
+      endDate: '2026-05-15',
+      rateHistory: [{ effectiveMonth: '2026-03', amountMinor: 100000, frequency: 'monthly' }],
+      createdAt: '2026-02-20T00:00:00.000Z',
+    };
+    expect(monthlyIncomeOfRecurrence(recurrence, '2026-02')).toBe(0);
+    expect(monthlyIncomeOfRecurrence(recurrence, '2026-03')).toBe(100000);
+    expect(monthlyIncomeOfRecurrence(recurrence, '2026-05')).toBe(100000);
+    expect(monthlyIncomeOfRecurrence(recurrence, '2026-06')).toBe(0);
+  });
+
+  it('resuelve el ingreso de miembro por modo y mes', () => {
+    const base = {
+      accountId: 'acc1',
+      type: 'income' as const,
+      currency: 'EUR',
+      category: 'Ingresos',
+      concept: 'Ingreso',
+      nextDate: '2026-01-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      frequency: 'monthly' as const,
+    };
+    const recurrences: Recurrence[] = [
+      {
+        ...base,
+        id: 'r1',
+        amountMinor: 200000,
+        rateHistory: [{ effectiveMonth: '2026-01', amountMinor: 200000, frequency: 'monthly' }],
+      },
+      {
+        ...base,
+        id: 'r2',
+        amountMinor: 50000,
+        rateHistory: [{ effectiveMonth: '2026-01', amountMinor: 50000, frequency: 'monthly' }],
+      },
+    ];
+    const selectedMember = {
+      id: 'm1',
+      name: 'Marta',
+      role: 'editor' as const,
+      accountId: 'acc1',
+      incomeMode: 'recurrences' as const,
+      incomeRecurrenceIds: ['r1', 'r2'],
+    };
+    expect(memberIncomeMinor(selectedMember, recurrences, 'EUR', '2026-02')).toBe(250000);
+    expect(
+      memberIncomeMinor({ ...selectedMember, incomeRecurrenceIds: [] }, recurrences, 'EUR', '2026-02'),
+    ).toBe(0);
+    expect(
+      memberIncomeMinor(
+        {
+          id: 'm2',
+          name: 'Ana',
+          role: 'editor',
+          accountId: 'acc1',
+          incomeMode: 'manual',
+          monthlyIncomeMinor: 180000,
+        },
+        recurrences,
+        'EUR',
+        '2026-02',
+      ),
+    ).toBe(180000);
+    expect(effectiveIncomeRecurrenceIds(selectedMember, recurrences, 'EUR', '2026-02')).toEqual([
+      'r1',
+      'r2',
+    ]);
+    expect(
+      effectiveIncomeRecurrenceIds(
+        { id: 'm3', name: 'Luis', role: 'editor', accountId: 'acc1' },
+        recurrences,
+        'EUR',
+        '2026-02',
+      ),
+    ).toEqual(['r1']);
+    expect(
+      effectiveIncomeRecurrenceIds(
+        {
+          id: 'm4',
+          name: 'Ana',
+          role: 'editor',
+          accountId: 'acc1',
+          incomeMode: 'manual',
+          monthlyIncomeMinor: 1000,
+        },
+        recurrences,
+        'EUR',
+        '2026-02',
+      ),
+    ).toEqual(['r1']);
+    expect(
+      effectiveIncomeRecurrenceIds(
+        {
+          id: 'm5',
+          name: 'Ana',
+          role: 'editor',
+          accountId: 'acc1',
+          incomeMode: 'manual',
+          incomeRecurrenceIds: ['r2'],
+          monthlyIncomeMinor: 1000,
+        },
+        recurrences,
+        'EUR',
+        '2026-02',
+      ),
+    ).toEqual(['r2']);
+    expect(
+      memberIncomesForMonth(
+        {
+          ...group,
+          members: [selectedMember, group.members[1]!, group.members[2]!],
+        },
+        recurrences,
+        '2026-02',
+      ),
+    ).toEqual({ m1: 250000, luis: 0, marta: 0 });
   });
 
   it('valida cantidades fijas contra el total', () => {

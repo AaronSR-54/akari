@@ -171,8 +171,8 @@ describe('destino activo de las rutas de cuenta', () => {
     expect(within(aside).queryByRole('link', { name: 'Cuentas' })).toBeNull();
   });
 
-  it('el header superior marca Resumen en la edición de una cuenta', () => {
-    ruta.actual = '/cuentas/acc-1/editar';
+  it('el header superior marca Resumen en el detalle de una cuenta', () => {
+    ruta.actual = '/cuentas/acc-1';
     render(
       <HeaderNav
         onOpenSearch={vi.fn()}

@@ -22,7 +22,7 @@ export function isActivePath(pathname: string, href: string): boolean {
 
 /**
  * Marca el destino activo: por su propio href o por una ruta heredada, como
- * `/cuentas/{id}` y su edición bajo Resumen.
+ * `/cuentas/{id}` bajo Resumen.
  */
 export function isNavItemActive(pathname: string, item: NavItem): boolean {
   if (item.sections?.some((section) => isActivePath(pathname, section))) return true;
@@ -44,7 +44,6 @@ export type BackTarget = {
 };
 
 const movementDetail = /^\/movimientos\/([^/]+)$/;
-const accountEdit = /^\/cuentas\/([^/]+)\/editar$/;
 const accountDetail = /^\/cuentas\/([^/]+)$/;
 const groupDetail = /^\/grupos\/([^/]+)$/;
 const installmentDetail = /^\/cuotas\/([^/]+)$/;
@@ -59,9 +58,6 @@ const recurrenceDetail = /^\/recurrentes\/([^/]+)$/;
 export function backTargetFor(pathname: string): BackTarget | null {
   if (movementDetail.test(pathname)) {
     return { href: '/movimientos', ariaLabel: 'Volver a Movimientos' };
-  }
-  if (accountEdit.test(pathname)) {
-    return { href: pathname.replace(/\/editar$/, ''), ariaLabel: 'Volver a la cuenta' };
   }
   if (accountDetail.test(pathname)) {
     return { href: '/', ariaLabel: 'Volver al resumen' };

@@ -38,6 +38,18 @@ vi.mock('@web/hooks', () => ({
       nextDate: '2026-12-01',
       createdAt: '2026-01-01T00:00:00.000Z',
     },
+    {
+      id: 'rec_2',
+      accountId: 'acc_1',
+      type: 'income',
+      amountMinor: 60000,
+      currency: 'EUR',
+      concept: 'Alquiler',
+      category: 'Ingresos',
+      frequency: 'monthly',
+      nextDate: '2026-12-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    },
   ],
   useContacts: () => [
     {
@@ -129,6 +141,7 @@ describe('GroupForm', () => {
 
     expect(screen.getByText('2.400,00 €/mes')).toBeVisible();
     expect(screen.getAllByLabelText(/Ingreso mensual/)).toHaveLength(1);
+    expect(screen.queryByRole('checkbox')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Crear grupo' }));
 
@@ -208,6 +221,13 @@ describe('GroupDialog', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Miembro 2' }), 'Luis');
     await user.click(within(dialog).getByRole('button', { name: 'Crear grupo' }));
 
+    await waitFor(() =>
+      expect(screen.getByRole('dialog', { name: 'Selecciona los ingresos' })).toBeVisible(),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(push).toHaveBeenCalledWith('/grupos/grp_1');
   });

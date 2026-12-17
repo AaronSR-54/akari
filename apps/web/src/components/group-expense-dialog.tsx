@@ -2,6 +2,7 @@
 
 import type { Account, Group, GroupExpense } from '@akari/domain';
 import { Button, Modal, SelectField } from '@akari/ui';
+import { useRecurrences } from '../hooks';
 import { useGroupExpenseDialog } from '../hooks/screens/use-group-expense-dialog';
 import { GroupExpenseForm } from './forms/group-expense-form';
 
@@ -41,6 +42,7 @@ export function GroupExpenseDialog({
     title,
     hasForm,
   } = useGroupExpenseDialog({ group, groups, memberIncomes, expense, onClose });
+  const recurrences = useRecurrences();
 
   return (
     <Modal
@@ -92,6 +94,7 @@ export function GroupExpenseDialog({
                   accounts={accounts}
                   balances={balances}
                   memberIncomes={activeIncomes}
+                  recurrences={recurrences}
                   expense={expense ?? undefined}
                   formId={FORM_ID}
                   framed={false}
@@ -115,6 +118,7 @@ export function GroupExpenseDialog({
             accounts={accounts}
             balances={balances}
             memberIncomes={activeIncomes}
+            recurrences={recurrences}
             expense={expense ?? undefined}
             formId={FORM_ID}
             framed={false}
