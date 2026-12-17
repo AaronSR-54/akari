@@ -240,6 +240,22 @@ La aplicación web SHALL soportar atajos para buscar, cerrar overlays y navegar 
 - **WHEN** hay un overlay abierto y se pulsa Escape
 - **THEN** el overlay se cierra y el foco vuelve al control de origen
 
+### Requirement: Resultados de movimiento en el buscador global
+
+El buscador global SHALL mostrar hasta cuatro movimientos cuyo concepto coincida con la búsqueda y, al seleccionar uno, SHALL abrir el detalle de ese movimiento en `/movimientos/<id>` cerrando el diálogo de búsqueda. MUST NOT llevar a la lista de movimientos sin filtrar.
+
+#### Scenario: Seleccionar un movimiento buscado
+
+- **WHEN** la persona escribe un concepto en el buscador global y pulsa uno de los movimientos que aparecen en los resultados
+- **THEN** el diálogo de búsqueda se cierra y se abre el detalle de ese movimiento en `/movimientos/<id>`
+- **AND** el detalle muestra el movimiento seleccionado, no la lista completa de movimientos
+- **AND** el título de página sigue siendo «Movimientos»
+
+#### Scenario: Sin coincidencias de movimiento
+
+- **WHEN** la persona escribe un texto que no coincide con el concepto de ningún movimiento
+- **THEN** la sección de movimientos no aparece y el resto de secciones sigue mostrando sus coincidencias o el estado sin resultados
+
 ### Requirement: Estados de página del shell
 
 El shell SHALL mostrar estados de carga, vacío, error y datos insuficientes sin romper la navegación disponible. El estado de carga SHALL ser la pantalla de carga de marca definida en este capability, tanto en el arranque como dentro del contenido.
