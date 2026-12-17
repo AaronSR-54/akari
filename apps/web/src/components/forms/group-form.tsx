@@ -6,6 +6,7 @@ import {
   createGroup,
   formatMinor,
   memberIncomeMinor,
+  monthKeyOfDate,
   parseAmountToMinor,
   type Group,
   type MemberRole,
@@ -22,6 +23,7 @@ import {
 } from '@akari/ui';
 import { useData } from '../providers';
 import { useAccounts, useContacts, useRecurrences, useSettings } from '../../hooks';
+import { appTodayKey } from '../../lib/clock';
 import { currencyOptions, memberRoleOptions } from '../../lib/options';
 import { errorMessage } from '../../lib/format';
 import { currentUserName } from '../../lib/current-user';
@@ -58,6 +60,7 @@ export function GroupForm({
   const recurrences = useRecurrences() ?? [];
   const contacts = useContacts() ?? [];
   const settings = useSettings();
+  const month = monthKeyOfDate(appTodayKey());
   const automaticIncomeFor = (member: DraftMember, index: number) =>
     member.accountId
       ? memberIncomeMinor(
@@ -69,6 +72,7 @@ export function GroupForm({
           },
           recurrences,
           currency,
+          month,
         )
       : 0;
   const [name, setName] = useState('');

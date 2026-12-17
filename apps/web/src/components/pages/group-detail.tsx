@@ -17,6 +17,7 @@ import { GroupAddMemberDialog } from '../../components/group-add-member-dialog';
 import { GroupDetailPositionCard } from '../../components/group-detail-position-card';
 import { GroupExpenseDialog } from '../../components/group-expense-dialog';
 import { GroupExpenseList } from '../../components/group-expense-list';
+import { GroupIncomeDialog } from '../../components/group-income-dialog';
 import { GroupMembersDialog } from '../../components/group-members-dialog';
 import { GroupSettlement, GroupSettlementHistory } from '../../components/group-settlement';
 import { PageTitle } from '../../components/page-title';
@@ -40,6 +41,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
     setMembersOpen,
     addMemberOpen,
     setAddMemberOpen,
+    incomesOpen,
+    setIncomesOpen,
     loading,
     missing,
     settledTransfers,
@@ -98,6 +101,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                 group={group}
                 expenses={expenses}
                 onManageMembers={openMembers}
+                onEditIncomes={() => setIncomesOpen(true)}
                 onAddMember={() => setAddMemberOpen(true)}
               />
             </div>
@@ -224,6 +228,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         open={membersOpen}
         onClose={closeMembers}
       />
+      <GroupIncomeDialog group={group} open={incomesOpen} onClose={() => setIncomesOpen(false)} />
       {addMemberOpen ? (
         <GroupAddMemberDialog
           group={group}

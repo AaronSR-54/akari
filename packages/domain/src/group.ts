@@ -1,4 +1,12 @@
-import type { Group, GroupExpense, GroupShare, Member, Recurrence, Transfer } from './types.js';
+import type {
+  Group,
+  GroupExpense,
+  GroupShare,
+  Member,
+  Recurrence,
+  RecurrenceRate,
+  Transfer,
+} from './types.js';
 import { ValidationError } from './errors.js';
 
 export type PercentageShare = { memberId: string; percentage: number };
@@ -78,40 +86,126 @@ export function splitByFixed(totalMinor: number, amounts: GroupShare[]): GroupSh
   return amounts.map((share) => ({ ...share }));
 }
 
+export function incomeRecurrencesForAccount(
+  recurrences: Recurrence[],
+  accountId: string,
+  currency: string,
+): Recurrence[] {
+  return recurrences.filter(
+    (recurrence) =>
+      recurrence.accountId === accountId &&
+      recurrence.type === 'income' &&
+      recurrence.currency === currency,
+  );
+}
+
+export function recurrenceRateForMonth(
+  recurrence: Recurrence,
+  month: string,
+): RecurrenceRate | null {
+  if (recurrence.endDate && recurrence.endDate.slice(0, 7) < month) return null;
+  const history = recurrence.rateHistory;
+  if (!history || history.length === 0) {
+    return {
+      effectiveMonth: '',
+      amountMinor: recurrence.amountMinor,
+      frequency: recurrence.frequency,
+    };
+  }
+  let chosen: RecurrenceRate | null = null;
+  for (const rate of history) {
+    if (rate.effectiveMonth <= month && (!chosen || rate.effectiveMonth > chosen.effectiveMonth)) {
+      chosen = rate;
+    }
+  }
+  return chosen;
+}
+
+export function monthlyIncomeOfRecurrence(recurrence: Recurrence, month: string): number {
+  const rate = recurrenceRateForMonth(recurrence, month);
+  if (!rate) return 0;
+  const monthly =
+    rate.frequency === 'weekly'
+      ? (rate.amountMinor * 52) / 12
+      : rate.frequency === 'yearly'
+        ? rate.amountMinor / 12
+        : rate.amountMinor;
+  return Math.round(monthly);
+}
+
 export function monthlyIncomeFromRecurrences(
   recurrences: Recurrence[],
   accountId: string,
   currency: string,
+  month: string,
+  recurrenceIds?: string[],
 ): number {
-  let best = 0;
-  for (const recurrence of recurrences) {
-    if (
-      recurrence.accountId !== accountId ||
-      recurrence.type !== 'income' ||
-      recurrence.currency !== currency
-    ) {
-      continue;
+  const candidates = incomeRecurrencesForAccount(recurrences, accountId, currency);
+  if (recurrenceIds === undefined) {
+    let best = 0;
+    for (const recurrence of candidates) {
+      best = Math.max(best, monthlyIncomeOfRecurrence(recurrence, month));
     }
-    const monthly =
-      recurrence.frequency === 'weekly'
-        ? (recurrence.amountMinor * 52) / 12
-        : recurrence.frequency === 'yearly'
-          ? recurrence.amountMinor / 12
-          : recurrence.amountMinor;
-    best = Math.max(best, Math.round(monthly));
+    return best;
   }
-  return best;
+  const selected = new Set(recurrenceIds);
+  let total = 0;
+  for (const recurrence of candidates) {
+    if (!selected.has(recurrence.id)) continue;
+    total += monthlyIncomeOfRecurrence(recurrence, month);
+  }
+  return total;
+}
+
+export function effectiveIncomeRecurrenceIds(
+  member: Member,
+  recurrences: Recurrence[],
+  currency: string,
+  month: string,
+): string[] {
+  if (!member.accountId) return [];
+  if (member.incomeRecurrenceIds !== undefined) return [...member.incomeRecurrenceIds];
+  let bestId: string | null = null;
+  let best = 0;
+  for (const recurrence of incomeRecurrencesForAccount(recurrences, member.accountId, currency)) {
+    const monthly = monthlyIncomeOfRecurrence(recurrence, month);
+    if (monthly > best) {
+      best = monthly;
+      bestId = recurrence.id;
+    }
+  }
+  return bestId ? [bestId] : [];
 }
 
 export function memberIncomeMinor(
   member: Member,
   recurrences: Recurrence[],
   currency: string,
+  month: string,
 ): number {
-  if (member.accountId) {
-    return monthlyIncomeFromRecurrences(recurrences, member.accountId, currency);
+  if (member.accountId && member.incomeMode !== 'manual') {
+    return monthlyIncomeFromRecurrences(
+      recurrences,
+      member.accountId,
+      currency,
+      month,
+      member.incomeMode === 'recurrences' ? member.incomeRecurrenceIds : undefined,
+    );
   }
   return member.monthlyIncomeMinor ?? 0;
+}
+
+export function memberIncomesForMonth(
+  group: Group,
+  recurrences: Recurrence[],
+  month: string,
+): Record<string, number> {
+  return Object.fromEntries(
+    group.members.map((member) => [
+      member.id,
+      memberIncomeMinor(member, recurrences, group.currency, month),
+    ]),
+  );
 }
 
 export function convertMinor(amountMinor: number, rate: number): number {

@@ -28,6 +28,7 @@ vi.mock('@web/hooks', () => ({
   useAccounts: () => state.accounts,
   useOverview: () => ({ balancesByAccount: state.balances }),
   useContacts: () => [],
+  useRecurrences: () => [],
   useSettings: () => ({ shellMode: 'header' }),
 }));
 

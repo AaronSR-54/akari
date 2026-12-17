@@ -66,10 +66,15 @@ test.describe('gastos grupales', () => {
     await expect(dialog).toBeVisible();
 
     await dialog.getByLabel('Nombre del grupo').fill('Viaje');
-    await expect(dialog.getByRole('textbox', { name: 'Tú' })).toHaveValue('Marta');
-    await expect(dialog.getByRole('textbox', { name: 'Tú' })).toHaveAttribute('readonly');
-    await dialog.getByRole('textbox', { name: 'Miembro 2' }).fill('Luis');
+    await expect(dialog.getByRole('textbox', { name: 'Tú', exact: true })).toHaveValue('Marta');
+    await expect(dialog.getByRole('textbox', { name: 'Tú', exact: true })).toHaveAttribute(
+      'readonly',
+    );
+    await dialog.getByRole('textbox', { name: 'Miembro 2', exact: true }).fill('Luis');
     await dialog.getByRole('button', { name: 'Crear grupo' }).click();
+    const incomeStep = page.getByRole('dialog', { name: 'Selecciona los ingresos' });
+    await expect(incomeStep).toBeVisible();
+    await incomeStep.getByRole('button', { name: 'Guardar y continuar' }).click();
     await expect(page).toHaveURL(/\/grupos\/grp_/);
     await expect(page.getByRole('heading', { name: 'Viaje' })).toBeVisible();
     await page.getByRole('button', { name: 'Gestionar miembros' }).click();
@@ -129,6 +134,91 @@ test.describe('gastos grupales', () => {
 
     await dialog.getByRole('button', { name: 'Guardar y repartir' }).click();
     await expect(page.getByText('Compra')).toBeVisible();
+  });
+
+  test('usa los ingresos propios del mes del gasto y el valor manual de un miembro sin cuenta', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+
+    await page.goto('/pagos');
+    await page.getByRole('button', { name: /recurrente/i }).first().click();
+    const recurrenceDialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
+    await recurrenceDialog.getByRole('tab', { name: 'Ingreso' }).click();
+    await recurrenceDialog.getByLabel('Importe').fill('600');
+    await recurrenceDialog.getByLabel('Concepto').fill('Extra');
+    await recurrenceDialog.getByRole('button', { name: 'Crear recurrencia' }).click();
+    await expect(recurrenceDialog).toBeHidden();
+
+    await page.goto('/grupos/demo-grp-flat');
+    await page.getByRole('button', { name: 'Editar ingresos' }).click();
+    const incomes = page.getByRole('dialog', { name: 'Editar ingresos' });
+    const martaIncome = incomes.getByRole('region', { name: 'Ingreso de Marta' });
+    const extraIncome = martaIncome.getByRole('checkbox', { name: /Extra/ });
+    await expect(extraIncome).not.toBeChecked();
+    await extraIncome.click();
+    await expect(martaIncome.getByText('3.000,00 €')).toBeVisible();
+    await incomes.getByRole('button', { name: 'Guardar ingresos' }).click();
+    await expect(incomes).toBeHidden();
+
+    await page.goto('/pagos');
+    await page.getByRole('link', { name: /Ver detalle de Extra/ }).first().click();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar recurrencia' });
+    await edit.getByLabel('Importe').fill('900');
+    await edit.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(edit).toBeHidden();
+
+    await page.goto('/grupos/demo-grp-flat');
+    const october = await openNewExpense(page);
+    await october.getByLabel('Concepto').fill('Gasto octubre');
+    await october.getByLabel('Importe').fill('54');
+    await october.getByRole('button', { name: 'Fecha' }).click();
+    const dateDialog = page.getByRole('dialog', { name: 'Fecha' });
+    await dateDialog.getByRole('button', { name: 'Mes anterior' }).click();
+    await dateDialog.getByRole('button', { name: /^10 / }).click();
+    await october
+      .getByRole('tablist', { name: 'Reparto' })
+      .getByRole('tab', { name: 'Según ingresos' })
+      .click();
+    await expect(october.getByText('21,60 €')).toBeVisible();
+    await expect(october.getByText('19,80 €')).toBeVisible();
+    await expect(october.getByText('12,60 €')).toBeVisible();
+    await october.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await expect(page.getByText('Gasto octubre')).toBeVisible();
+
+    const november = await openNewExpense(page);
+    await november.getByLabel('Concepto').fill('Gasto noviembre');
+    await november.getByLabel('Importe').fill('69');
+    await november
+      .getByRole('tablist', { name: 'Reparto' })
+      .getByRole('tab', { name: 'Según ingresos' })
+      .click();
+    await expect(november.getByText('33,00 €')).toBeVisible();
+    await expect(november.getByText('22,00 €')).toBeVisible();
+    await expect(november.getByText('14,00 €')).toBeVisible();
+    await november.getByRole('button', { name: 'Guardar y repartir' }).click();
+    await expect(page.getByText('Gasto noviembre')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Gestionar miembros' }).click();
+    const membersAgain = page.getByRole('dialog', { name: 'Miembros y roles' });
+    const anaIncome = membersAgain.getByLabel('Ingreso mensual de Ana');
+    await anaIncome.fill('1000');
+    await anaIncome.press('Enter');
+    await expect(page.getByText('Ingreso actualizado')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(membersAgain).toBeHidden();
+
+    const manualExpense = await openNewExpense(page);
+    await manualExpense.getByLabel('Concepto').fill('Gasto manual');
+    await manualExpense.getByLabel('Importe').fill('57');
+    await manualExpense
+      .getByRole('tablist', { name: 'Reparto' })
+      .getByRole('tab', { name: 'Según ingresos' })
+      .click();
+    await expect(manualExpense.getByText('10,00 €')).toBeVisible();
+    await expect(manualExpense.getByText('14,00 €')).toBeVisible();
+    await expect(manualExpense.getByText('33,00 €')).toBeVisible();
   });
 
   test('edita un gasto del grupo desde su fila', async ({ page }) => {

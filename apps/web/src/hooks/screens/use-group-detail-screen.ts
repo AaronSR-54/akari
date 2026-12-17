@@ -34,6 +34,7 @@ export function useGroupDetailScreen({ groupId }: { groupId: string }) {
   const [creatingExpense, setCreatingExpense] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [incomesOpen, setIncomesOpen] = useState(false);
 
   const loading = summary === undefined || !accounts || !settings;
   const missing = summary === null;
@@ -60,6 +61,8 @@ export function useGroupDetailScreen({ groupId }: { groupId: string }) {
     setMembersOpen,
     addMemberOpen,
     setAddMemberOpen,
+    incomesOpen,
+    setIncomesOpen,
     loading,
     missing,
     settledTransfers,

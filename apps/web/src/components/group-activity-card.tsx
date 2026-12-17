@@ -16,11 +16,13 @@ export function GroupActivityCard({
   group,
   expenses,
   onManageMembers,
+  onEditIncomes,
   onAddMember,
 }: {
   group: Group;
   expenses: GroupExpense[];
   onManageMembers: () => void;
+  onEditIncomes: () => void;
   onAddMember: () => void;
 }) {
   const count = expenses.length;
@@ -41,6 +43,9 @@ export function GroupActivityCard({
       <div className="flex flex-col gap-2">
         <Button variant="secondary" size="sm" onClick={onManageMembers} className="w-full">
           Gestionar miembros
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onEditIncomes} className="w-full">
+          Editar ingresos
         </Button>
         <Button
           variant="secondary"

@@ -3,10 +3,13 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   addGroupExpense,
+  memberIncomesForMonth,
+  monthKeyOfDate,
   updateGroupExpense,
   type Account,
   type Group,
   type GroupExpense,
+  type Recurrence,
   type SplitMode,
 } from '@akari/domain';
 import { useToast } from '@akari/ui';
@@ -29,6 +32,7 @@ export function useGroupExpenseForm({
   group,
   accounts,
   memberIncomes = {},
+  recurrences,
   expense,
   onSaved,
   onSavingChange,
@@ -36,6 +40,7 @@ export function useGroupExpenseForm({
   group: Group;
   accounts: Account[];
   memberIncomes?: Record<string, number>;
+  recurrences?: Recurrence[];
   expense?: GroupExpense;
   onSaved?: () => void;
   onSavingChange?: (saving: boolean) => void;
@@ -48,9 +53,16 @@ export function useGroupExpenseForm({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const resolvedMemberIncomes = useMemo(
+    () =>
+      recurrences
+        ? memberIncomesForMonth(group, recurrences, monthKeyOfDate(values.date))
+        : memberIncomes,
+    [group, memberIncomes, recurrences, values.date],
+  );
   const preview = useMemo(
-    () => previewGroupExpense({ group, values, memberIncomes }),
-    [group, values, memberIncomes],
+    () => previewGroupExpense({ group, values, memberIncomes: resolvedMemberIncomes }),
+    [group, values, resolvedMemberIncomes],
   );
   const currencyChoices = useMemo(() => groupExpenseCurrencyChoices(group), [group]);
   const payerName = groupExpensePayerName(group, values.payerMemberId);
@@ -124,6 +136,7 @@ export function useGroupExpenseForm({
   return {
     ...values,
     preview,
+    resolvedMemberIncomes,
     memberIds: preview.memberIds,
     amountMinor: preview.amountMinor,
     groupTotal: preview.groupTotal,

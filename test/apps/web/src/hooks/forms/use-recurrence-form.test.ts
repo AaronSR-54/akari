@@ -132,6 +132,7 @@ describe('useRecurrenceForm', () => {
       repositories,
       'rec-1',
       expect.objectContaining({ amountMinor: 1499, concept: 'Vídeo', nextDate: '2026-12-07' }),
+      expect.objectContaining({ today: expect.any(Date) }),
     );
     expect(toast).toHaveBeenCalledWith({ title: 'Recurrencia actualizada', tone: 'success' });
   });
