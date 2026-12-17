@@ -14,7 +14,10 @@ const importEncrypted = vi.hoisted(() => vi.fn());
 const importLegacy = vi.hoisted(() => vi.fn());
 const downloadTextFile = vi.hoisted(() => vi.fn());
 const setDemoMode = vi.hoisted(() => vi.fn());
-const cloudState = vi.hoisted(() => ({ demoMode: false }));
+const cloudState = vi.hoisted(() => ({
+  demoMode: false,
+  user: null as { email?: string } | null,
+}));
 
 const settings: Settings = vi.hoisted(() => ({
   id: 'app',
@@ -25,6 +28,7 @@ const settings: Settings = vi.hoisted(() => ({
   primaryCurrency: 'EUR',
   primaryIncomeDay: 25,
   displayName: 'Lucía',
+  contactCode: '1234-5678',
   autoRegisterPayments: false,
 }));
 
@@ -57,7 +61,7 @@ vi.mock('@web/components/cloud-provider', () => ({
     enabled: false,
     demoMode: cloudState.demoMode,
     status: 'disabled',
-    user: null,
+    user: cloudState.user,
     lastSyncedAt: null,
     pendingChanges: 0,
     error: null,
@@ -124,6 +128,7 @@ beforeEach(() => {
   downloadTextFile.mockReset();
   setDemoMode.mockReset();
   cloudState.demoMode = false;
+  cloudState.user = null;
 });
 
 describe('Ajustes', () => {
@@ -133,13 +138,92 @@ describe('Ajustes', () => {
     expect(screen.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeInTheDocument();
     const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
     expect(profile?.textContent).toContain('Lucía');
-    expect(profile?.textContent).toContain('día 25');
+    expect(within(profile).getByText('Divisa principal')).toBeInTheDocument();
+    expect(within(profile).getByText('EUR')).toBeInTheDocument();
+    expect(within(profile).getByText('Ingreso principal')).toBeInTheDocument();
+    expect(within(profile).getByText('Día 25 de cada mes')).toBeInTheDocument();
     expect(within(profile).getByText('Solo este dispositivo')).toBeInTheDocument();
+    expect(within(profile).queryByText('Cuenta')).toBeNull();
+    expect(within(profile).queryByText('Sincronización')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Apariencia', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pagos', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Privacidad', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Datos y copia', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Disponible')).toBeInTheDocument();
+  });
+
+  it('muestra solo el QR en la tarjeta y abre su detalle al pulsarlo', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    render(<SettingsScreen />);
+
+    const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
+    expect(within(profile).queryByText('1234-5678')).toBeNull();
+    const preview = within(profile).getByRole('button', {
+      name: 'Ver detalle del QR de contacto de Lucía',
+    });
+    expect(preview).toHaveAttribute('data-contact-qr', 'preview');
+
+    await user.click(preview);
+
+    const dialog = screen.getByRole('dialog', { name: 'Tu invitación' });
+    expect(
+      within(dialog).getByRole('img', { name: 'QR de invitación de Lucía' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('1234-5678')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Copiar código' }));
+
+    expect(writeText).toHaveBeenCalledWith('1234-5678');
+  });
+
+  it('ordena los apartados por preferencias, personas, privacidad, almacenamiento, datos e instalación', () => {
+    render(<SettingsScreen />);
+
+    const sections = document.querySelector('[data-settings-sections]') as HTMLElement;
+    const headings = within(sections)
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent?.trim());
+    expect(headings).toEqual([
+      'Apariencia',
+      'Pagos',
+      'Contactos',
+      'Privacidad',
+      'Almacenamiento',
+      'Datos y copia',
+      'Aplicación',
+    ]);
+  });
+
+  it('separa el perfil fijo y los apartados en la columna derecha con scroll propio', () => {
+    render(<SettingsScreen />);
+
+    const layout = document.querySelector('[data-settings-layout]') as HTMLElement;
+    const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
+    const sections = document.querySelector('[data-settings-sections]') as HTMLElement;
+    expect(layout.className).toContain('lg:flex');
+    expect(profile).toBeInTheDocument();
+    expect(sections).toBeInTheDocument();
+    expect(sections.contains(profile)).toBe(false);
+    expect(sections.className).toContain('flex-col');
+    expect(sections.parentElement?.className).toContain('lg:overflow-y-auto');
+    expect(within(sections).getByText('Apariencia')).toBeInTheDocument();
+    expect(within(sections).getByText('Datos y copia')).toBeInTheDocument();
+    expect(within(sections).getByText('Aplicación')).toBeInTheDocument();
+  });
+
+  it('muestra el correo junto a la divisa cuando hay cuenta conectada', () => {
+    cloudState.user = { email: 'ana@ejemplo.com' };
+    render(<SettingsScreen />);
+
+    const profile = document.querySelector('[data-profile="panel"]') as HTMLElement;
+    expect(within(profile).getByText('Divisa principal')).toBeInTheDocument();
+    expect(within(profile).getByText('Ingreso principal')).toBeInTheDocument();
+    expect(within(profile).getByText('Correo')).toBeInTheDocument();
+    expect(within(profile).getByText('ana@ejemplo.com')).toBeInTheDocument();
   });
 
   it('edita el perfil con los valores actuales', async () => {

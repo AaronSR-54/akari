@@ -125,28 +125,20 @@ test.describe('shell web', () => {
     const header = page.locator('header.h-header');
     await expect(header).toBeVisible();
     await expect(header).toContainText('Ajustes');
-    await expect(header).not.toContainText('Perfil, preferencias y datos');
     await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toHaveCount(1);
     await expect(header.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
     await expect(page).toHaveTitle('Ajustes · akari', { timeout: 30_000 });
-    await expect(
-      page.locator('main').getByText('Perfil, preferencias y datos', {
-        exact: false,
-      }),
-    ).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('Perfil, preferencias y datos');
+    await expect(page.locator('[data-profile="panel"]')).toBeVisible();
     const before = { aside: await aside.boundingBox(), header: await header.boundingBox() };
     expect(before.header?.y).toBe(0);
-    const contentHeader = page.locator('main header').first();
-    const contentBox = await contentHeader.boundingBox();
-    const gap = (contentBox?.y ?? 0) - ((before.header?.y ?? 0) + (before.header?.height ?? 0));
-    expect(Math.round(gap)).toBe(16);
     const mainPadding = await page.locator('main').evaluate((element) => {
       const style = getComputedStyle(element);
       return { top: style.paddingTop, bottom: style.paddingBottom };
     });
     expect(mainPadding.bottom).toBe('32px');
 
-    const scroller = page.locator('main');
+    const scroller = page.locator('[data-settings-sections]').locator('..');
     await scroller.evaluate((element) => element.scrollTo(0, 220));
     await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(150);
 
@@ -331,7 +323,7 @@ test.describe('shell web', () => {
     await expect(page.locator('header.h-header')).toHaveCount(0);
     expect((await nav.boundingBox())?.y).toBe(0);
 
-    const scroller = page.locator('main');
+    const scroller = page.locator('[data-settings-sections]').locator('..');
     await scroller.evaluate((element) => element.scrollTo(0, 220));
     await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(150);
 
@@ -346,15 +338,21 @@ test.describe('shell web', () => {
     await seedDemo(page);
     await page.goto('/ajustes');
 
-    await expect(page.locator('aside').getByRole('img', { name: 'Marta' })).toHaveCount(1);
-    await expect(page.locator('[data-profile="panel"]').getByRole('img', { name: 'Marta' })).toHaveCount(1);
+    await expect(
+      page.locator('aside').getByRole('img', { name: 'Marta', exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      page.locator('[data-profile="panel"]').getByRole('img', { name: 'Marta', exact: true }),
+    ).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Buscar' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Avisos' })).toBeVisible();
 
     await setShellMode(page, 'header');
     await expect(page.locator('aside')).toHaveCount(0);
     await expect(
-      page.locator('header.sticky.top-0:visible').getByRole('img', { name: 'Marta' }),
+      page
+        .locator('header.sticky.top-0:visible')
+        .getByRole('img', { name: 'Marta', exact: true }),
     ).toHaveCount(1);
   });
 

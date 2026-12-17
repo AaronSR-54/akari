@@ -696,6 +696,37 @@ test.describe('dashboard hero', () => {
     ).toBeVisible();
   });
 
+  test('compacta el importe en el calendario del resumen y conserva el exacto en el detalle', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /recurrente/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
+    await dialog.getByLabel('Importe').fill('1234,56');
+    await dialog.getByLabel('Concepto').fill('Hipoteca grande');
+    await dialog.getByRole('button', { name: /^Próxima fecha/ }).click();
+    const dateDialog = page.getByRole('dialog', { name: 'Próxima fecha' });
+    await dateDialog.getByRole('button', { name: 'Mes siguiente' }).click();
+    await dateDialog.getByRole('button', { name: /^15 / }).first().click();
+    await dialog.getByRole('button', { name: 'Crear recurrencia' }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.goto('/');
+    const panel = page.locator('[data-panel="installments"]');
+    await panel.getByRole('button', { name: 'Ver calendario de próximos pagos' }).click();
+    await panel.getByRole('button', { name: 'Mes siguiente' }).click();
+
+    const day = panel.locator('[data-day][aria-label*="1.234,56"]').first();
+    await expect(day).toBeVisible();
+    await expect(day).toContainText('1,2k');
+    await day.click();
+    const rail = panel.locator('aside');
+    await expect(rail).toContainText('Hipoteca grande');
+    await expect(rail).toContainText(/1\.234,56/);
+  });
+
   test('mantiene Pagos con estado vacío y enlace a Pagos', async ({ page }) => {
     test.skip(widthOf(page) < 768, 'En móvil el bloque no se renderiza sin pagos');
 

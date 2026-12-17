@@ -1122,7 +1122,7 @@ La aplicación SHALL distinguir en cada fila si un pago es una recurrencia o un 
 
 ### Requirement: Calendario de pagos
 
-Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, calendario y lista paginada, SHALL mostrar los pagos pasados y próximos con su importe y un fondo de color por estado —verde para los pagados, acento para los pendientes y rojo para los vencidos—, SHALL resumir los pagos del día sin tapar la rejilla y SHALL permitir cambiar la fecha base del pago desde la propia sección.
+Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir un «Calendario de pagos» con dos vistas, calendario y lista paginada, SHALL mostrar los pagos pasados y próximos con su importe y un fondo de color por estado —verde para los pagados, acento para los pendientes y rojo para los vencidos—, SHALL resumir los pagos del día sin tapar la rejilla y SHALL permitir cambiar la fecha base del pago desde la propia sección. En las celdas del calendario los importes SHALL compactarse y redondearse cuando alcanzan mil unidades de la divisa para no sobresalir del cuadrado.
 
 #### Scenario: Vista de calendario
 
@@ -1132,6 +1132,14 @@ Las páginas de detalle de una recurrencia y de un plan de cuotas SHALL incluir 
 - **AND** los pendientes usan el color de acento y los vencidos el color de aviso
 - **AND** los días con pago quedan separados entre sí y el importe conserva la divisa sin tocar los bordes de la caja
 - **AND** al seleccionar un día se listan los pagos de ese día con su importe y estado
+
+#### Scenario: Importe compacto en la celda
+
+- **WHEN** un día acumula pagos por un importe desde mil unidades de la divisa o más
+- **THEN** la etiqueta visual de la celda muestra el importe redondeado en notación abreviada —`1,2k`, `12k`, `1,2M`— conservando la divisa cuando la vista la muestra
+- **AND** por debajo de mil unidades conserva la abreviatura compacta sin los céntimos nulos
+- **AND** el importe exacto sigue disponible en la etiqueta accesible del día, en el resumen al pasar el ratón y en el resumen del día seleccionado
+- **AND** el texto de la celda queda contenido dentro del cuadrado del día también en el calendario compacto del resumen
 
 #### Scenario: Resumen del día al pasar el ratón
 

@@ -47,6 +47,19 @@ describe('calendar', () => {
     expect(screen.getByText('12,99')).toHaveClass('text-status-positive-text');
   });
 
+  it('contiene las etiquetas largas dentro de la celda del día', () => {
+    renderCalendar({
+      value: '2026-11-10',
+      dayBadges: {
+        [NOVEMBER_25]: { label: '1,2k € · 5k US$ · 123k €' },
+      },
+    });
+
+    const label = screen.getByText('1,2k € · 5k US$ · 123k €');
+    expect(label).toHaveClass('min-w-0', 'w-full', 'overflow-hidden', 'truncate');
+    expect(label.parentElement).toHaveClass('min-w-0', 'w-full', 'overflow-hidden');
+  });
+
   it('distingue los días vencidos y pendientes con su tono', () => {
     renderCalendar({
       value: '2026-11-10',

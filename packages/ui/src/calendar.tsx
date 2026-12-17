@@ -503,12 +503,12 @@ export function Calendar({
                         isToday && badge && !selected && 'ring-1 ring-border-strong',
                       )}
                     >
-                      <span className="flex h-full flex-col items-center justify-center leading-none">
+                      <span className="flex h-full w-full min-w-0 flex-col items-center justify-center overflow-hidden leading-none">
                         <span>{day.getDate()}</span>
                         {badge ? (
                           <span
                             className={cn(
-                              'mt-0.5 max-w-full truncate px-0.5 tabular-nums',
+                              'mt-0.5 w-full min-w-0 overflow-hidden truncate px-0.5 text-center tabular-nums',
                               longBadge ? 'text-ui-8 tracking-tight' : 'text-ui-9',
                               badgeText[badgeTone],
                             )}

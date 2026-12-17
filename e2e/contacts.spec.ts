@@ -42,14 +42,33 @@ test.describe('contactos', () => {
     await expect(dialog.getByText('Añadido por código · 1234-5678')).toBeVisible();
   });
 
-  test('abre el mismo modal desde Ajustes', async ({ page }) => {
+  test('abre el detalle del QR desde el perfil y comparte la invitación con el modal', async ({
+    page,
+  }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await seedDemo(page);
     await page.goto('/ajustes');
+
+    const profile = page.locator('[data-profile="panel"]');
+    await profile
+      .getByRole('button', { name: 'Ver detalle del QR de contacto de Marta' })
+      .click();
+    const inviteDialog = page.getByRole('dialog', { name: 'Tu invitación' });
+    await expect(inviteDialog).toBeVisible();
+    const code = ((await inviteDialog.getByText(/^\d{4}-\d{4}$/).textContent()) ?? '').trim();
+    await inviteDialog.getByRole('button', { name: 'Copiar código' }).click();
+    await expect(page.getByText('Código copiado')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+    await page.keyboard.press('Escape');
+    await expect(inviteDialog).toBeHidden();
+
     await page.getByRole('button', { name: 'Gestionar contactos' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Contactos' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('tab', { name: 'Tu invitación' })).toBeVisible();
     await expect(dialog.getByRole('tab', { name: 'Añadir contacto' })).toBeVisible();
+    await expect(dialog.getByRole('img', { name: 'QR de invitación de Marta' })).toBeVisible();
+    await expect(dialog.getByText(code, { exact: true })).toBeVisible();
   });
 });

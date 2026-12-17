@@ -31,7 +31,7 @@ Instrucciones para agentes que trabajen en este repositorio.
 
 **Fuentes de verdad.** El **código es la fuente de verdad** tanto para el comportamiento como para lo visual; se puede mejorar la interfaz directamente en código. `docs/diseno/` y `design/` son referencia histórica, ya no son bloqueantes (ver «Código como fuente de verdad visual»). Comportamiento: `openspec/specs/producto/`. Arquitectura, convenciones, mapa diseño→código y desviaciones: `docs/desarrollo/`. Rutas y shell: `docs/desarrollo/arquitectura.md`.
 
-**Verificación.** Antes de dar algo por terminado: `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`. Si cambia una pantalla o un flujo, añade o actualiza E2E (`npm run e2e`).
+**Verificación.** Durante el desarrollo: `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`. Si cambia una pantalla o un flujo, añade o actualiza su E2E y ejecuta solo los specs E2E potencialmente afectados (`npm run e2e:worktree -- <specs>` o el filtro equivalente de Playwright). La suite E2E completa (`npm run e2e` / `npm run e2e:worktree` sin filtro) MUST reservarse para cuando se dé el desarrollo por terminado y se vaya a abrir la PR; la CI también la ejecuta entonces.
 
 ## FigCraft (MCP)
 

@@ -49,7 +49,7 @@ La aplicación SHALL permitir añadir personas a una libreta de contactos local 
 
 ### Requirement: Invitación propia por QR y código
 
-La aplicación SHALL mostrar en el modal una invitación propia con QR y un código numérico de 8 dígitos copiable, generada a partir del nombre visible del perfil y un código estable guardado en los ajustes locales.
+La aplicación SHALL mostrar en el modal una invitación propia con QR y un código numérico de 8 dígitos copiable, generada a partir del nombre visible del perfil y un código estable guardado en los ajustes locales. SHALL mostrar un QR de contacto en la tarjeta de usuario de Ajustes que abra el detalle de la misma invitación, con el nombre y el código sincronizados entre ambas superficies.
 
 #### Scenario: Ver y copiar la invitación
 
@@ -69,6 +69,14 @@ La aplicación SHALL mostrar en el modal una invitación propia con QR y un cód
 
 - **WHEN** se cierra y se vuelve a abrir el modal o se recarga la app
 - **THEN** la invitación conserva el mismo código
+
+#### Scenario: Invitación en la tarjeta de usuario
+
+- **WHEN** se abre Ajustes y se consulta la tarjeta de perfil
+- **THEN** solo se ve el QR de contacto propio, sin el código ni textos de invitación alrededor
+- **AND** al pulsar el QR se abre el detalle de la invitación con el QR grande, el código numérico de 8 dígitos y la acción de copiarlo
+- **AND** la invitación comparte el mismo código estable que el modal de Contactos aunque el modal no se haya abierto antes
+- **AND** cambiar el nombre del perfil actualiza el nombre que viaja en el QR sin regenerar el código
 
 #### Scenario: QR legible
 

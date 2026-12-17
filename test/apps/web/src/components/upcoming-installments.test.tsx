@@ -273,6 +273,28 @@ describe('UpcomingInstallments', () => {
     ).toBeNull();
   });
 
+  it('compacta el importe en la celda del calendario y conserva el exacto en el detalle', async () => {
+    const user = userEvent.setup();
+    render(
+      <UpcomingInstallments
+        plans={[]}
+        recurrences={[
+          { ...recurrence, amountMinor: 123456, concept: 'Hipoteca', nextDate: '2026-11-30' },
+        ]}
+        title="Próximos pagos"
+        showCalendar
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Ver calendario de próximos pagos' }),
+    );
+
+    const day = screen.getByRole('button', { name: /30 nov 2026, 1\.234,56/ });
+    expect(day).toHaveTextContent('1,2k');
+    expect(screen.getAllByText('1.234,56 €').length).toBeGreaterThan(0);
+  });
+
   it('alterna entre lista y calendario con detalle lateral', async () => {
     const user = userEvent.setup();
     render(

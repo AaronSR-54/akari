@@ -1,7 +1,7 @@
 'use client';
 
 import { autoRegisterPaymentsEnabled } from '@akari/domain';
-import { Banner, Button, Modal, Stack } from '@akari/ui';
+import { Banner, Button, DetailColumns, Modal, Stack } from '@akari/ui';
 import { SettingsAppearanceCard } from '../../components/settings-appearance-card';
 import { SettingsContactsCard } from '../../components/settings-contacts-card';
 import { SettingsDataSection } from '../../components/settings-data-section';
@@ -13,11 +13,11 @@ import { SettingsProfileDialog } from '../../components/settings-profile-dialog'
 import { SettingsStorageCard } from '../../components/settings-storage-card';
 import { PageTitle } from '../../components/page-title';
 import { PageHeaderResponsive } from '../../components/page-header-responsive';
-import { HeadingMeta } from '../../components/heading-meta';
 import { useSettingsScreen } from '../../hooks/screens/use-settings-screen';
 import { PageLoader } from '../../components/page-loader';
 import { BackupPasscodeDialog } from '../../components/settings-passcode-dialog';
 import { ContactsDialog } from '../../components/contacts-dialog';
+import { ContactInvitePanel } from '../../components/contact-invite-panel';
 
 export function SettingsScreen() {
   const {
@@ -28,6 +28,7 @@ export function SettingsScreen() {
     preference,
     setPreference,
     profileEditor,
+    contactInvite,
     fileRef,
     data,
     demo,
@@ -36,6 +37,8 @@ export function SettingsScreen() {
     confirmAction,
     contactsOpen,
     setContactsOpen,
+    contactQrOpen,
+    setContactQrOpen,
     saveProfile,
   } = useSettingsScreen();
 
@@ -44,14 +47,10 @@ export function SettingsScreen() {
   }
 
   return (
-    <div>
+    <div className="lg:flex lg:h-full lg:min-h-0 lg:flex-col">
       <PageTitle title="Ajustes" />
-      <Stack gap={5}>
+      <Stack gap={5} className="lg:min-h-0 lg:flex-1">
         <PageHeaderResponsive title="Ajustes" />
-        <HeadingMeta
-          label="Perfil, preferencias y datos"
-          detail="guardados en este dispositivo; la nube es opcional"
-        />
 
         {cloud.demoMode ? (
           <Banner
@@ -70,71 +69,59 @@ export function SettingsScreen() {
           </Banner>
         ) : null}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div className="lg:col-span-2 lg:row-start-1">
-            <SettingsIdentityCard
-              profileName={profileName}
-              primaryCurrency={settings.primaryCurrency}
-              primaryIncomeDay={settings.primaryIncomeDay}
-              onEdit={() =>
-                profileEditor.start({
-                  displayName: profileName,
-                  primaryCurrency: settings.primaryCurrency ?? 'EUR',
-                  primaryIncomeDay: settings.primaryIncomeDay ?? null,
-                })
-              }
-            />
-          </div>
-
-          <div className="lg:col-start-1 lg:row-start-2">
-            <SettingsAppearanceCard
-              theme={preference}
-              onThemeChange={(next) => {
-                setPreference(next);
-                void update({ theme: next });
-              }}
-            />
-          </div>
-
-          <div className="lg:col-start-2 lg:row-start-2">
-            <SettingsStorageCard storage={data.storage} />
-          </div>
-
-          <div className="lg:col-start-1 lg:row-start-3">
-            <SettingsPaymentsCard
-              autoRegister={autoRegisterPaymentsEnabled(settings)}
-              onAutoRegisterChange={(checked) => void update({ autoRegisterPayments: checked })}
-            />
-          </div>
-
-          <div className="lg:col-start-2 lg:row-start-3">
-            <SettingsPrivacyCard connected={connected} />
-          </div>
-
-          <div className="lg:col-span-2 lg:row-start-4">
-            <SettingsDataSection
-              connected={connected}
-              importBusy={data.busy}
-              fileRef={fileRef}
-              demoSelectable={demo.selectable}
-              demoMode={cloud.demoMode}
-              onDemoModeChange={demo.setEnabled}
-              onExport={() => void data.exportData()}
-              onImportClick={() => fileRef.current?.click()}
-              onImportFile={(file) => void data.importData(file)}
-              onDemo={() => data.setConfirm('demo')}
-              onReset={() => data.setConfirm('reset')}
-            />
-          </div>
-
-          <div className="lg:col-span-2 lg:row-start-5">
-            <SettingsContactsCard onOpen={() => setContactsOpen(true)} />
-          </div>
-
-          <div className="lg:col-span-2 lg:row-start-6">
-            <SettingsInstallCard install={install} />
-          </div>
-
+        <div data-settings-layout className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+          <DetailColumns
+            className="gap-4 lg:min-h-0 lg:flex-1"
+            asideClassName="lg:self-start"
+            mainClassName="lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
+            aside={
+              <SettingsIdentityCard
+                profileName={profileName}
+                primaryCurrency={settings.primaryCurrency}
+                primaryIncomeDay={settings.primaryIncomeDay}
+                contactInvite={contactInvite}
+                onOpenContactQr={() => setContactQrOpen(true)}
+                onEdit={() =>
+                  profileEditor.start({
+                    displayName: profileName,
+                    primaryCurrency: settings.primaryCurrency ?? 'EUR',
+                    primaryIncomeDay: settings.primaryIncomeDay ?? null,
+                  })
+                }
+              />
+            }
+          >
+            <div data-settings-sections className="flex flex-col gap-4 pb-2">
+              <SettingsAppearanceCard
+                theme={preference}
+                onThemeChange={(next) => {
+                  setPreference(next);
+                  void update({ theme: next });
+                }}
+              />
+              <SettingsPaymentsCard
+                autoRegister={autoRegisterPaymentsEnabled(settings)}
+                onAutoRegisterChange={(checked) => void update({ autoRegisterPayments: checked })}
+              />
+              <SettingsContactsCard onOpen={() => setContactsOpen(true)} />
+              <SettingsPrivacyCard connected={connected} />
+              <SettingsStorageCard storage={data.storage} />
+              <SettingsDataSection
+                connected={connected}
+                importBusy={data.busy}
+                fileRef={fileRef}
+                demoSelectable={demo.selectable}
+                demoMode={cloud.demoMode}
+                onDemoModeChange={demo.setEnabled}
+                onExport={() => void data.exportData()}
+                onImportClick={() => fileRef.current?.click()}
+                onImportFile={(file) => void data.importData(file)}
+                onDemo={() => data.setConfirm('demo')}
+                onReset={() => data.setConfirm('reset')}
+              />
+              <SettingsInstallCard install={install} />
+            </div>
+          </DetailColumns>
         </div>
       </Stack>
 
@@ -181,6 +168,19 @@ export function SettingsScreen() {
       />
 
       {contactsOpen ? <ContactsDialog open onClose={() => setContactsOpen(false)} /> : null}
+
+      <Modal
+        open={contactQrOpen}
+        onClose={() => setContactQrOpen(false)}
+        title="Tu invitación"
+      >
+        <ContactInvitePanel
+          invite={contactInvite.invite}
+          code={contactInvite.code}
+          displayName={contactInvite.displayName}
+          onCopy={() => void contactInvite.copyInvite()}
+        />
+      </Modal>
 
       <SettingsProfileDialog
         open={profileEditor.open}
