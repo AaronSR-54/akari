@@ -1,0 +1,16 @@
+{
+  "changeId": "profile-qr-calendar-amounts",
+  "branch": "profile-qr-calendar-amounts",
+  "cards": [
+    {
+      "publicId": "q0977bp7u0ob",
+      "title": "feat: poder editar tu nombre de usuario y añadir qr de contacto a tu tarjeta de usuario"
+    },
+    {
+      "publicId": "id3o1ieqrgj0",
+      "title": "fix: en el calendario de pagos, redondear los importes para que no sobresalgan del cuadrado"
+    }
+  ],
+  "prUrl": null,
+  "claimedAt": "2026-12-17T10:11:37.196Z"
+}
