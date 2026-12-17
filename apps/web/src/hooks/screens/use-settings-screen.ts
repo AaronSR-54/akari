@@ -8,6 +8,7 @@ import { useCloud } from '../../components/cloud-provider';
 import { storageErrorMessage } from '../../lib/storage-error';
 import { resolveProfileName } from '../../lib/profile';
 import { useInstallPrompt } from './use-install-prompt';
+import { useContactInvite } from './use-contact-invite';
 import { useProfileEditor } from './use-profile-editor';
 import { useSettingsDataActions } from './use-settings-data-actions';
 import { useDemoMode } from './use-demo-mode';
@@ -21,10 +22,12 @@ export function useSettingsScreen() {
   const { toast } = useToast();
   const { preference, setPreference } = useTheme();
   const profileEditor = useProfileEditor();
+  const contactInvite = useContactInvite();
   const fileRef = useRef<HTMLInputElement>(null);
   const data = useSettingsDataActions({ connected, fileRef });
   const demo = useDemoMode();
   const [contactsOpen, setContactsOpen] = useState(false);
+  const [contactQrOpen, setContactQrOpen] = useState(false);
 
   const profileName =
     resolveProfileName({
@@ -75,6 +78,7 @@ export function useSettingsScreen() {
     preference,
     setPreference,
     profileEditor,
+    contactInvite,
     fileRef,
     data,
     demo,
@@ -83,6 +87,8 @@ export function useSettingsScreen() {
     confirmAction,
     contactsOpen,
     setContactsOpen,
+    contactQrOpen,
+    setContactQrOpen,
     saveProfile,
   };
 }

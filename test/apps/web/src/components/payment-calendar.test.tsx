@@ -191,6 +191,21 @@ describe('PaymentCalendar', () => {
     expect(screen.getByText('Vencido')).not.toBeNull();
   });
 
+  it('compacta el importe en la celda y conserva el exacto en el resumen y el tooltip', () => {
+    renderCalendar({
+      entries: [{ ...entry(1), amountMinor: 123456, status: 'pending' }],
+    });
+
+    const day = screen.getByRole('button', { name: /01 dic 2026, 1\.234,56/ });
+    expect(day).toHaveTextContent('1,2k €');
+    const summary = document.querySelector('[data-day-summary]') as HTMLElement;
+    expect(within(summary).getByText('1.234,56 €').textContent).toContain('1.234,56');
+    const tooltip = document.getElementById(
+      day.getAttribute('aria-describedby') ?? '',
+    ) as HTMLElement;
+    expect(within(tooltip).getByText('1.234,56 €')).toBeInTheDocument();
+  });
+
   it('muestra el estado vacío', () => {
     renderCalendar({ entries: [] });
     expect(screen.getByText('Sin pagos.')).not.toBeNull();

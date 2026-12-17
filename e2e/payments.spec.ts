@@ -504,6 +504,31 @@ test.describe('pagos periódicos', () => {
     await expect(page.getByText(nextDateLabel).first()).toBeVisible();
   });
 
+  test('compacta el importe en la celda del calendario y conserva el exacto en el resumen', async ({
+    page,
+  }) => {
+    await seedDemo(page);
+    await page.goto('/pagos');
+
+    await page.getByRole('button', { name: /recurrente/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva recurrencia' });
+    await dialog.getByLabel('Importe').fill('1234,56');
+    await dialog.getByLabel('Concepto').fill('Hipoteca grande');
+    await dialog.getByRole('button', { name: 'Crear recurrencia' }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole('link', { name: /Ver detalle de Hipoteca grande/ }).first().click();
+    const panel = page.locator('[data-panel="payment-calendar"]');
+    const day = panel.locator('[data-day][aria-label*="1.234,56"]').first();
+    await expect(day).toBeVisible();
+    await expect(day).toContainText('1,2k');
+    const labelFits = await day.locator('span span').last().evaluate((element) => {
+      return element.scrollWidth <= element.clientWidth + 1;
+    });
+    expect(labelFits).toBe(true);
+    await expect(panel.locator('[data-day-summary]')).toContainText(/1\.234,56/);
+  });
+
   test('el detalle de recurrencia reparte resumen e historial en pestañas', async ({ page }) => {
     await seedDemo(page);
     await page.goto('/recurrentes/demo-rec-netflix');

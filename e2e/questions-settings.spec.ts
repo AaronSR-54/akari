@@ -16,14 +16,30 @@ test.describe('ajustes', () => {
     const perfil = page.locator('[data-profile="panel"]');
     await expect(perfil.getByRole('heading', { name: 'Perfil', level: 2 })).toBeVisible();
     await expect(perfil).toContainText('Marta');
-    await expect(perfil).toContainText('Cuenta local');
+    await expect(perfil.getByText('Divisa principal')).toBeVisible();
+    await expect(perfil.getByText('EUR')).toBeVisible();
+    await expect(perfil.getByText('Ingreso principal')).toBeVisible();
+    await expect(perfil.getByText('Solo este dispositivo')).toBeVisible();
+    await expect(
+      perfil.getByRole('button', { name: 'Ver detalle del QR de contacto de Marta' }),
+    ).toBeVisible();
   });
 
-  test('edita el nombre del perfil y lo refleja el shell tras recargar', async ({ page }) => {
+  test('edita el nombre del perfil y lo refleja el shell y el QR sin cambiar el código', async ({
+    page,
+  }) => {
     await seedDemo(page);
     await page.getByRole('link', { name: 'Ajustes', exact: true }).click();
 
     const perfil = page.locator('[data-profile="panel"]');
+    await perfil
+      .getByRole('button', { name: 'Ver detalle del QR de contacto de Marta' })
+      .click();
+    const invitationBefore = page.getByRole('dialog', { name: 'Tu invitación' });
+    const code = ((await invitationBefore.getByText(/^\d{4}-\d{4}$/).textContent()) ?? '').trim();
+    await page.keyboard.press('Escape');
+    await expect(invitationBefore).toBeHidden();
+
     await perfil.getByRole('button', { name: 'Editar' }).click();
     const modal = page.getByRole('dialog', { name: 'Editar perfil' });
     await modal.getByLabel('Nombre').fill('   ');
@@ -35,6 +51,17 @@ test.describe('ajustes', () => {
     await expect(page.getByText('Perfil actualizado')).toBeVisible();
     await expect(perfil).toContainText('Ana Ruiz');
 
+    await perfil
+      .getByRole('button', { name: 'Ver detalle del QR de contacto de Ana Ruiz' })
+      .click();
+    const invitationAfter = page.getByRole('dialog', { name: 'Tu invitación' });
+    await expect(
+      invitationAfter.getByRole('img', { name: 'QR de invitación de Ana Ruiz' }),
+    ).toBeVisible();
+    await expect(invitationAfter.getByText(code, { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(invitationAfter).toBeHidden();
+
     const enlacePerfil = page.getByRole('link', { name: 'Ajustes', exact: true });
     await expect(enlacePerfil).toHaveAttribute('title', 'Ajustes');
     await expect(enlacePerfil.getByRole('img', { name: 'Ana Ruiz' })).toBeVisible();
@@ -42,11 +69,49 @@ test.describe('ajustes', () => {
     await page.reload();
     await expect(page.locator('[data-profile="panel"]')).toContainText('Ana Ruiz');
     await expect(
+      page
+        .locator('[data-profile="panel"]')
+        .getByRole('button', { name: 'Ver detalle del QR de contacto de Ana Ruiz' }),
+    ).toBeVisible();
+    await expect(
       page.getByRole('link', { name: 'Ajustes', exact: true }).getByRole('img', { name: 'Ana Ruiz' }),
     ).toBeVisible();
 
     await page.goto('/');
     await expectGreetingForViewport(page);
+  });
+
+  test('mantiene la tarjeta de perfil fija mientras scrollea la columna de apartados', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await seedDemo(page);
+    await page.goto('/ajustes');
+
+    const profile = page.locator('[data-profile="panel"]');
+    const sections = page.locator('[data-settings-sections]');
+    await expect(profile).toBeVisible();
+    await expect(sections).toBeVisible();
+
+    const before = {
+      profile: await profile.boundingBox(),
+      sections: await sections.boundingBox(),
+    };
+    expect(before.profile?.x ?? 0).toBeLessThan(before.sections?.x ?? 0);
+
+    const column = sections.locator('..');
+    expect(await column.evaluate((element) => getComputedStyle(element).overflowY)).toBe('auto');
+    await column.evaluate((element) => element.scrollTo(0, 320));
+    await expect
+      .poll(() => column.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(150);
+
+    const after = {
+      profile: await profile.boundingBox(),
+      sections: await sections.boundingBox(),
+    };
+    expect(Math.round(after.profile?.y ?? 0)).toBe(Math.round(before.profile?.y ?? 0));
+    expect(after.sections?.y ?? 0).toBeLessThan((before.sections?.y ?? 0) - 100);
   });
 
   test('cambia el tema y lo persiste', async ({ page }) => {

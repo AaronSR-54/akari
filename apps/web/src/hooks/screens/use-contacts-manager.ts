@@ -1,11 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   createContact,
-  createContactInviteToken,
   deleteContact,
-  generateContactCode,
   isContactCode,
   normalizeContactCode,
   parseContactInvite,
@@ -13,46 +11,19 @@ import {
   type ContactSource,
 } from '@akari/domain';
 import { useToast } from '@akari/ui';
-import { useCloud } from '../../components/cloud-provider';
 import { useData } from '../../components/providers';
 import { errorMessage } from '../../lib/format';
-import { resolveProfileName } from '../../lib/profile';
 import { useContacts } from '../data/contacts';
-import { useSettings } from '../data/settings';
+import { useContactInvite } from './use-contact-invite';
 
 export function useContactsManager() {
   const contacts = useContacts();
-  const settings = useSettings();
-  const cloud = useCloud();
   const { repositories } = useData();
   const { toast } = useToast();
+  const { displayName, code, invite, copyInvite } = useContactInvite();
   const [codeInput, setCodeInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const generatedCode = useRef<string | null>(null);
-
-  const displayName =
-    resolveProfileName({
-      displayName: settings?.displayName,
-      demoLoaded: settings?.demoLoaded,
-      email: cloud.user?.email,
-    }) || 'Mi cuenta';
-  const storedCode =
-    settings?.contactCode && isContactCode(settings.contactCode) ? settings.contactCode : null;
-  const code = storedCode ?? generatedCode.current ?? '';
-
-  useEffect(() => {
-    if (!settings) return;
-    if (settings.contactCode && isContactCode(settings.contactCode)) return;
-    if (generatedCode.current) return;
-    const next = generateContactCode();
-    generatedCode.current = next;
-    void repositories.settings.update({ contactCode: next }).catch(() => {
-      generatedCode.current = null;
-    });
-  }, [settings, repositories]);
-
-  const invite = code ? createContactInviteToken({ name: displayName, code }) : '';
 
   const add = useCallback(
     async (input: { code: string }, source: ContactSource) => {
@@ -108,16 +79,6 @@ export function useContactsManager() {
     },
     [repositories, toast],
   );
-
-  const copyInvite = useCallback(async () => {
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      toast({ title: 'Código copiado', tone: 'success' });
-    } catch {
-      toast({ title: 'No se ha podido copiar el código', tone: 'error' });
-    }
-  }, [code, toast]);
 
   return {
     contacts,

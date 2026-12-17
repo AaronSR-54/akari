@@ -148,8 +148,10 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
-npm run e2e        # o npm run e2e:worktree
+npm run e2e:worktree -- e2e/questions-settings.spec.ts   # solo specs E2E afectados durante el desarrollo
 ```
+
+Durante el desarrollo se ejecutan solo los specs E2E potencialmente afectados por el cambio. La suite E2E completa (`npm run e2e` o `npm run e2e:worktree` sin filtro) MUST reservarse para cuando se dé el desarrollo por terminado y se vaya a abrir la PR; la CI también la ejecuta en ese momento.
 
 El commit de archivado incluye solo el change, su código y sus pruebas. No incluye `docs/diseno/`, `design/` ni `openspec/specs/diseno/*`.
 
@@ -190,7 +192,8 @@ Se guardan en `.opsx/ports.json`, ignorado por Git. `workflow.json` no los conti
 
 ```bash
 npm run dev:worktree          # Next en el puerto de desarrollo
-npm run e2e:worktree          # Playwright con E2E_PORT del worktree
+npm run e2e:worktree          # Playwright completo con E2E_PORT del worktree (al cerrar el desarrollo)
+npm run e2e:worktree -- e2e/questions-settings.spec.ts   # solo specs concretos
 npm run preview:worktree      # frontal en segundo plano; imprime la URL
 npm run preview:worktree:stop # cierra el frontal
 ```

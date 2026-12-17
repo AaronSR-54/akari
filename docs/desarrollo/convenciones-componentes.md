@@ -136,8 +136,10 @@ comportamiento y necesita su spec.
   frontera servidor/cliente.
 - `test/architecture-layers.test.mjs` es el guard de las capas; no se debilita
   para que pase una extracción.
-- Si cambia una pantalla o un flujo, se añade o actualiza su E2E. El E2E se
-  ejecuta cuando la persona lo pida, no por iniciativa del agente.
+- Si cambia una pantalla o un flujo, se añade o actualiza su E2E. Durante el
+  desarrollo solo se ejecutan los specs E2E potencialmente afectados; la suite
+  E2E completa se reserva para cuando se dé el desarrollo por terminado y se
+  vaya a abrir la PR (la CI también la ejecuta entonces).
 - Toda extracción de lógica nueva lleva su prueba: el momento de sacar una
   función pura es el momento en que se puede probar.
 

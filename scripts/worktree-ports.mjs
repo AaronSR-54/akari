@@ -16,7 +16,14 @@ function gitRoot(cwd) {
 }
 
 function parseArgs(argv) {
-  const args = { command: null, devPort: undefined, e2ePort: undefined, noBuild: false, noDemo: false };
+  const args = {
+    command: null,
+    devPort: undefined,
+    e2ePort: undefined,
+    noBuild: false,
+    noDemo: false,
+    e2eArgs: [],
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
     if (value === '--dev-port') args.devPort = argv[++index];
@@ -24,6 +31,7 @@ function parseArgs(argv) {
     else if (value === '--no-build') args.noBuild = true;
     else if (value === '--no-demo') args.noDemo = true;
     else if (!args.command) args.command = value;
+    else if (args.command === 'e2e') args.e2eArgs.push(value);
     else throw new Error(`Argumento desconocido: ${value}`);
   }
   return args;
@@ -49,7 +57,7 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
     return 1;
   }
   if (!args.command || !['dev', 'e2e'].includes(args.command)) {
-    logError('Uso: node scripts/worktree-ports.mjs <dev|e2e> [--dev-port <puerto>] [--e2e-port <puerto>] [--no-build] [--no-demo]');
+    logError('Uso: node scripts/worktree-ports.mjs <dev|e2e> [--dev-port <puerto>] [--e2e-port <puerto>] [--no-build] [--no-demo] [-- <specs...>]');
     return 1;
   }
 
@@ -103,20 +111,27 @@ async function main(argv, { cwd = process.cwd(), log = console.log, logError = c
         `El puerto de desarrollo ${saved.dev} sigue ocupado. Párale antes de ejecutar E2E: next dev y next build comparten .next.`
       );
     }
-    log(`E2E: E2E_PORT=${saved.e2e}`);
+    log(
+      args.e2eArgs.length > 0
+        ? `E2E (solo ${args.e2eArgs.join(', ')}): E2E_PORT=${saved.e2e}`
+        : `E2E: E2E_PORT=${saved.e2e}`,
+    );
     try {
-      await runNpm(['run', 'e2e'], {
-        cwd: root,
-        env: {
+      await runNpm(
+        args.e2eArgs.length > 0 ? ['run', 'e2e', '--', ...args.e2eArgs] : ['run', 'e2e'],
+        {
+          cwd: root,
+          env: {
           ...process.env,
           E2E_PORT: String(saved.e2e),
           NEXT_PUBLIC_AKARI_DEMO_MODE: '0',
           // Los E2E no dependen de Supabase: se vacía aunque el worktree
           // tenga apps/web/.env.local para revisar la nube en el frontal.
-          NEXT_PUBLIC_SUPABASE_URL: '',
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
+            NEXT_PUBLIC_SUPABASE_URL: '',
+            NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
+          },
         },
-      });
+      );
     } finally {
       if (pausedPreview) await startPreview({ cwd: root, log });
     }
